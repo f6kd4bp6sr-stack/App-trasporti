@@ -14,7 +14,7 @@ ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes()).
 (OUT/"version.json").write_text(json.dumps({"v": ver}), encoding="utf-8")
 (OUT/"manifest.webmanifest").write_text(json.dumps({
   "name": "Muoviti", "short_name": "Muoviti",
-  "description": "Tram 10 GTT: Piazza Statuto ↔ Corso IV Novembre 40, orari e passaggi live",
+  "description": "Tram 10, bus 60 + tram 10 e tram 3 GTT: passaggi in tempo reale, piano e avvisi",
   "start_url": "./", "scope": "./", "display": "standalone",
   "background_color": "#000000", "theme_color": "#000000", "lang": "it",
   "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {{
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (u.origin !== self.location.origin || !u.pathname.includes('/muoviti/')) return; // altri siti e altre app: sempre dalla rete
-  if (/(version|avvisi|osservati)\\.json$/.test(u.pathname)) return; // dati che cambiano: sempre dalla rete, mai in cache
+  if (/(version|avvisi)\\.json$/.test(u.pathname)) return; // dati che cambiano: sempre dalla rete, mai in cache
   if (e.request.mode === 'navigate') {{ // rete con limite di 3 s, poi copia salvata
     const rete = fetch(e.request, {{ cache: 'no-store' }}).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); }} return r; }});
     const limite = new Promise(ok => setTimeout(ok, 3000)).then(() => caches.match('./index.html'));

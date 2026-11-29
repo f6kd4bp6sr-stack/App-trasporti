@@ -11,7 +11,6 @@ Web app per iPhone (GitHub Pages): https://f6kd4bp6sr-stack.github.io/mie-app/mu
 - **Tempo reale GTT** per palina e linea (endpoint JSON del sito GTT; ripiego GPA di MadBob, stessi dati). Etichette: ● reale, «progr.» programmato GTT, «stima» quando il dato reale manca. Il dato vale se ha meno di 5 minuti e contiene passaggi della linea. Aggiornamento ogni 30 s sulla pagina visibile; se GTT e GPA falliscono si riprova dopo 2 minuti; nessuna richiesta dalle 2 alle 5.
 - Il tram a Vittorio Emanuele II è la partenza da Statuto + 9′ (stima dichiarata).
 - «Arrivo +x′» confronta con il primo arrivo calcolato con un tram reale per lo stesso viaggio.
-- `osservati.json` (rilievi manuali) vale solo nel giorno del rilievo.
 
 ## Avvisi e popup
 - `muoviti/avvisi.json` scritto dall'attività programmata. Campi: `agg`, `iso`, `linee` [{linee, titolo, quando, url, da, a}]. Linee seguite: 10, 60, 3. Scaduti nascosti; in arancio solo quelli sui viaggi dei prossimi giorni di lavoro. Controllo «vecchio»: oltre 12 h nelle fasce di viaggio, altrimenti 72 h.
@@ -23,7 +22,7 @@ Impostazioni → «Apertura con Face ID»: passkey del telefono (WebAuthn, nessu
 ## Aggiornare
 1. Modificare `sorgenti/muoviti/index.html` (partendo sempre dall'ultima versione su `main`).
 2. `python3 sorgenti/muoviti/pubblica.py` → scrive `muoviti/` (index, sw.js, version.json, manifest) e controlla la sintassi JS.
-3. Commit e push su `main`. L'app ricarica la nuova versione una volta per sessione, mai con popup o conto alla rovescia aperti. `version.json`, `avvisi.json`, `osservati.json` non vanno mai in cache.
+3. Commit e push su `main`. L'app ricarica la nuova versione una volta per sessione, mai con popup o conto alla rovescia aperti. `version.json` e `avvisi.json` non vanno mai in cache.
 
 ## Memoria sul telefono (localStorage, chiavi `mv-…`)
-`casa`, `out3`, `walk`, `home2`, `giorni`, `vac`, `mine`, `avv`, `meteo`, `oss`, `pop-A/R`, `pagina`, `corse`, `corsa`, `arr-A/R`, `rt-<palina>|<linea>`, `lock` (+ `mv-unlocked` in sessionStorage).
+`casa`, `out3`, `walk`, `home2`, `giorni`, `vac`, `mine`, `avv`, `meteo`, `pop-A/R`, `pagina`, `corse`, `corsa`, `arr-A/R`, `rt-<palina>|<linea>`, `lock`; in sessionStorage `mv-unlocked` e `mv-rl-<versione>`. Chiavi di versioni precedenti (`stop`, `p60a`, `p60b`, `casaMode`, `migrato`, `oss`) cancellate all'avvio.
