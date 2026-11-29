@@ -97,7 +97,7 @@ details[open] summary::after{content:"–"}
 .pl div:first-child{background:var(--or);color:#000}
 .pl b{display:block;font:700 30px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}.pl span{font-size:13px}
 .av p{margin:6px 0;padding:10px 12px;border-radius:12px;background:var(--card);font-size:15px}
-.av p.w{background:#2b1608;color:var(--or2)}
+.av p.w{background:#2b1608;color:var(--or2)}.av a{color:inherit;font-weight:600}.av .qd{display:block;font-size:13px;opacity:.85}
 
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .28s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}}
 .esci{width:100%;min-height:46px;margin-top:6px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);font:700 20px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;cursor:pointer}
@@ -205,14 +205,18 @@ input{width:100%;min-height:44px;font:16px -apple-system,system-ui,sans-serif;pa
   <p class="lab">Casa ↔ Statuto</p>
   <div class="tipi due" id="cMode"><label><input type="radio" name="cm" value="piedi">A piedi</label><label><input type="radio" name="cm" value="bus60">Bus 60 sotto casa</label></div>
   <label for="sHome">Minuti a piedi casa (Corso Umbria 14) ↔ Statuto</label><input id="sHome" type="number" min="0" max="30" value="8">
+  <label for="s60A">Palina del 60 sotto casa, verso Porta Susa</label><input id="s60A" inputmode="numeric" placeholder="lo leggi sulla palina">
+  <label for="s60R">Palina del 60 a Statuto, verso casa</label><input id="s60R" inputmode="numeric" placeholder="lo leggi sulla palina">
+  <p class="tag">Con le paline del 60 il piano usa i passaggi reali GTT del bus; senza, tempi stimati.</p>
 <p class="lab">Giorni di lavoro (popup)</p>
   <div class="days" id="days"><label class="dy"><input type="checkbox" value="1">Lun</label><label class="dy"><input type="checkbox" value="2">Mar</label><label class="dy"><input type="checkbox" value="3">Mer</label><label class="dy"><input type="checkbox" value="4">Gio</label><label class="dy"><input type="checkbox" value="5">Ven</label></div>
   <p class="lab">Vacanze: sospendi i popup</p>
   <div class="vac"><input id="vDa" type="date" aria-label="Dal"><input id="vA" type="date" aria-label="Al"></div>
   <div class="vacb"><button id="vOn" type="button">Sospendi</button><button id="vOff" type="button">Riprendi</button></div>
   <p class="tag" id="vSt"></p>
+  <p class="tag"><b>Popup automatico con Comandi Rapidi:</b> app Comandi → Automazione → + → «Ora del giorno» 06:50, ripeti «Settimanalmente» nei tuoi giorni di lavoro, «Esegui subito» → azione «Apri URL» <b>f6kd4bp6sr-stack.github.io/mie-app/muoviti/#andata</b>. Crea la seconda alle 13:50 con <b>#ritorno</b>. Si apre in Safari con il popup della partenza.</p>
     <p class="tag">Icona sull'iPhone: apri <b>f6kd4bp6sr-stack.github.io/mie-app/muoviti/</b> in Safari → Condividi → «Aggiungi alla schermata Home». Si aggiorna da sola.</p>
-  <p class="tag"><b>Fonti dei dati (da verificare sulla palina):</b> passaggi del 10 in tempo reale dal sito GTT (in ripiego dal servizio GPA di MadBob, stessi dati GTT); tempi tra le fermate indicativi; palina 387 Caprera e 951 Statuto Cap verificate sul sito GTT; palina 385 e linee a Caserma Monte Grappa da Moovit e OpenStreetMap; fermate del 60 da findit/OpenStreetMap; tempi del bus 60 stimati; avvisi dalla pagina GTT «Avvisi e informazioni di servizio».</p>
+  <p class="tag"><b>Fonti dei dati (da verificare sulla palina):</b> passaggi del 10 in tempo reale dal sito GTT (in ripiego dal servizio GPA di MadBob, stessi dati GTT); tempi tra le fermate indicativi; palina 387 Caprera e 951 Statuto Cap verificate sul sito GTT; palina 385 e linee a Caserma Monte Grappa da Moovit e OpenStreetMap; fermate del 60 da findit/OpenStreetMap; passaggi del 60 reali solo se imposti le paline, durata delle corse del 60 stimata; avvisi dalla pagina GTT «Avvisi e informazioni di servizio».</p>
   <label for="sStop">Numero palina ritorno (Caserma Monte Grappa → Statuto)</label><input id="sStop" inputmode="numeric" placeholder="lo leggi sulla palina">
  </div></details>
 
@@ -247,7 +251,7 @@ const m2s=m=>{if(m==null||!Number.isFinite(m))return"—";m=((Math.round(m)%1440
 const s2m=(s,def)=>{const t=/^(\d{1,2}):(\d{2})/.exec(s||"");return t?(+t[1])*60+(+t[2]):def};
 const dur=x=>x>=60?Math.floor(x/60)+" h "+String(x%60).padStart(2,"0"):x+" min";
 const num=(id,def,max)=>{const v=parseInt($(id).value,10);return Number.isFinite(v)&&v>=0?Math.min(v,max):def};
-const W=()=>num("sWalk",2,30),H=()=>num("sHome",8,40);
+const W=()=>num("sWalk",4,30),H=()=>num("sHome",8,40);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const AVV="https://www.gtt.to.it/cms/avvisi-e-informazioni-di-servizio/torino-e-cintura";
 const live=p=>`https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(p)}`;
@@ -261,22 +265,24 @@ const domani=()=>{const d=new Date();d.setDate(d.getDate()+1);return d};
 const nowF=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()+n.getSeconds()/60};
 const dataTra=k=>{const x=new Date();x.setHours(12,0,0,0);x.setDate(x.getDate()+k);return x};
 // ---------- Passaggi REALI dal sito GTT (con ripiego su GPA di MadBob, stessi dati GTT) ----------
-const RT={A:{t:[],ts:0,src:"",err:""},R:{t:[],ts:0,src:"",err:""}};
+const RT={};["A","R","A60","R60"].forEach(k=>RT[k]={t:[],ts:0,src:"",err:""});
+const LIN=k=>k.endsWith("60")?"60":"10";
+const p60=d=>($(d==="A"?"s60A":"s60R").value||"").replace(/\D/g,"");
 const stopR=()=>$("sStop").value.replace(/\D/g,"")||"387";
-const palDi=d=>d==="A"?"951":stopR();
+const palDi=k=>k==="A"?"951":k==="R"?stopR():p60(k[0]);
 const hm=x=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(x||""));return m?(+m[1])*60+(+m[2]):null};
 function inGiornata(m){const fn=Math.floor(nowF());return m<fn-180?m+1440:m} // dopo mezzanotte
-function daGTT(j){if(!Array.isArray(j))throw new Error("formato");const o=[];
- j.filter(x=>x&&String(x.Linea)==="10").forEach(x=>{const rt=new Set((Array.isArray(x.PassaggiRT)?x.PassaggiRT:[]).map(String));
+function daGTT(j,lin){if(!Array.isArray(j))throw new Error("formato");const o=[];
+ j.filter(x=>x&&String(x.Linea)===lin).forEach(x=>{const rt=new Set((Array.isArray(x.PassaggiRT)?x.PassaggiRT:[]).map(String));
   String(x.Passaggi||"").split(";").map(t=>t.trim()).filter(Boolean).forEach(t=>{const m=hm(t);if(m!=null)o.push({m:inGiornata(m),rt:rt.has(t)})});
   rt.forEach(t=>{const m=hm(t);if(m!=null&&!o.some(e=>e.m===inGiornata(m)))o.push({m:inGiornata(m),rt:true})})});
  return o}
-function daGPA(j){if(!Array.isArray(j))throw new Error("formato");return j.filter(x=>x&&String(x.line)==="10").map(x=>({m:inGiornata(hm(x.hour)),rt:!!x.realtime})).filter(x=>x.m!=null)}
+function daGPA(j,lin){if(!Array.isArray(j))throw new Error("formato");return j.filter(x=>x&&String(x.line)===lin).map(x=>({m:inGiornata(hm(x.hour)),rt:!!x.realtime})).filter(x=>x.m!=null)}
 const pulisciT=o=>{const v=new Map();o.forEach(e=>{if(Number.isFinite(e.m)&&!v.has(e.m))v.set(e.m,e)});return [...v.values()].sort((a,b)=>a.m-b.m)};
-async function loadRT(d){const pal=palDi(d),r=RT[d];
+async function loadRT(d){const pal=palDi(d),r=RT[d];if(!pal)return;
  const prova=[["GTT",`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${pal}&bacino=U&realtime=true&get_param=value`,daGTT],["GPA",`https://gpa.madbob.org/query.php?stop=${pal}`,daGPA]];
  for(const [src,url,fn] of prova){try{const j=await conLimite(fetch(url,{cache:"no-store"}).then(x=>{if(!x.ok)throw new Error("HTTP "+x.status);return x.json()}),5000);
-  r.t=pulisciT(fn(j));r.ts=Date.now();r.src=src;r.err="";r.pal=pal;ls.set("rt-"+d,JSON.stringify(r));return}catch(e){r.err=String(e.message||e)}}
+  r.t=pulisciT(fn(j,LIN(d)));r.ts=Date.now();r.src=src;r.err="";r.pal=pal;ls.set("rt-"+d,JSON.stringify(r));return}catch(e){r.err=String(e.message||e)}}
  if(!r.ts){const c=jget("rt-"+d,null,v=>v&&Array.isArray(v.t));if(c&&c.pal===pal){Object.assign(r,c,{err:r.err})}}}
 // passaggi validi da «from» in poi (solo dati reali con meno di 15 minuti)
 function prossime(d,from){const r=RT[d];if(!r.ts||Date.now()-r.ts>15*60000||r.pal!==palDi(d))return [];return r.t.filter(e=>e.m>=from).map(e=>e.m)}
@@ -287,11 +293,10 @@ const nomeGiorno=k=>k===0?"oggi":k===1?"domani":GG[dataTra(k).getDay()];
 function prossimoLavoro(k){for(let i=k;i<k+14;i++){const d=dataTra(i);if(giorni().includes(d.getDay())&&!festivo(d)&&!inVacData(d))return i}return k}
 function stops(){return dir==="A"?A.map(s=>({n:s[0],o:s[1],z:s[2]})):A.slice().reverse().map(s=>({n:s[0]==="Statuto Cap"?"Statuto Nord":s[0],o:RIDE-s[1],z:s[2]}))}
 // ---------- Paline e alternative ----------
-const PAL=[{p:"951",n:"Statuto Cap",l:[["10","tram"]],k:"Partenza del mattino · P. Statuto / C. Beccaria"},{p:"",n:"Umbria · sotto casa",l:[["60","bus"]],k:"Bus 60: verso Porta Susa e verso via Paris"},{p:"387",n:"Caprera",l:[["10","tram"],["91","bus"]],k:"C.so IV Novembre fronte Osp. Militare · ritorno verso Statuto"},{p:"385",n:"Caserma Monte Grappa",l:[["10","tram"],["94","bus"],["55","bus"],["5","bus"],["12","bus"],["64","bus"]],k:"Vicino al civico 40 · dati Moovit/OSM da verificare"}];
-const ALT={A:[{l:"60",ty:"bus",h:"Bus 60 sotto casa → Porta Susa",d:"Fermata Umbria verso Corso Inghilterra (Porta Susa), poi tram 10 da XVIII Dicembre. Si attiva nel piano da Impostazioni.",t60:1},{l:"10",ty:"tram",best:1,h:"Tram 10 diretto",d:"Statuto Cap → Caprera, poi a piedi. Passaggi reali GTT.",p:"951"},
- {l:"94",ty:"bus",h:"Bus 94 · Piazza Statuto ↔ Caserma Monte Grappa",d:"Ferma anche a Caserma Monte Grappa. Palina a Statuto e frequenza da verificare."}],
+const PAL=[{p:"951",n:"Statuto Cap",l:[["10","tram"]],k:"Partenza del mattino · P. Statuto / C. Beccaria"},{p:"",n:"Umbria · sotto casa",l:[["60","bus"]],k:"Bus 60: verso Porta Susa e verso via Paris"},{p:"387",n:"Caprera",l:[["10","tram"],["91","bus"]],k:"C.so IV Novembre fronte Osp. Militare · ritorno verso Statuto"},{p:"385",n:"Caserma Monte Grappa",l:[["10","tram"],["55","bus"],["5","bus"],["12","bus"],["64","bus"]],k:"Vicino al civico 40 · dati Moovit/OSM da verificare"}];
+const ALT={A:[{l:"60",ty:"bus",h:"Bus 60 sotto casa → Porta Susa",d:"Fermata Umbria verso Corso Inghilterra (Porta Susa), poi tram 10 da XVIII Dicembre. Si attiva nel piano da Impostazioni.",t60:1},{l:"10",ty:"tram",best:1,h:"Tram 10 diretto",d:"Statuto Cap → Caprera, poi a piedi. Passaggi reali GTT.",p:"951"}
+ ],
  R:[{l:"10",ty:"tram",best:1,h:"Tram 10 diretto",d:"Caprera (387) → Statuto Nord. Passaggi reali GTT.",p:"387"},
- {l:"94",ty:"bus",h:"Bus 94 · direzione Centro Piazza Statuto",d:"Dalla stessa palina 385, porta in Piazza Statuto. Frequenza da verificare: usa il live.",p:"385"},
  {l:"60",ty:"bus",h:"Bus 60 da Statuto fino a casa",d:"Dopo il tram: Statuto → Regina Margherita → Don Bosco → Umbria.",t60:1},
  {l:"5 · 12 · 55 · 64",ty:"bus",h:"Altre linee alla palina 385",d:"Non vanno a Statuto: 5 Vittorio Veneto, 12 Porta Nuova, 55 Vanchiglia, 64 Serao.",p:"385"}]};
 const TIPI=["ind","pal","tram","bus","metro"];
@@ -321,6 +326,8 @@ function ring(min,lbl,aria){const r=46,C=2*Math.PI*r,f=Math.max(0,Math.min(1,min
  $("ring").innerHTML=`<circle cx="56" cy="56" r="${r}" fill="none" stroke="#3a3a3c" stroke-width="9"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="#ff7a33" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 56 56)"/><text x="56" y="${isN?60:62}" text-anchor="middle" ${FC} font-weight="700" font-size="${isN?40:22}" fill="#ff7a33">${lbl}</text><text x="56" y="84" text-anchor="middle" ${FB} font-size="16" fill="#c7c7cc">${isN?"min":""}</text>`}
 // Bus 60 sotto casa (fermata Umbria): tempi stimati
 const B60={toFerm:2,attesa:4,corsaA:10,aPiediPS:3,corsaR:5,aPiediSt:2};
+// primo passaggio reale del 60 da «at» in poi (null se palina non impostata o dati non disponibili)
+const bus60=(d,at)=>{const v=prossime(d+"60",Math.ceil(at));return v.length?v[0]:null};
 const via60=()=>ls.get("casaMode","piedi")==="bus60";
 const startDef=d=>d==="A"?s2m($("sCasa").value,420):s2m($("sOut").value,840);
 // piano da un'ora di uscita (default: quella impostata); usa la prima corsa utile, anche di domani
@@ -328,14 +335,18 @@ function plan(d,from){const w=W(),h=H(),b=via60(),start=from??startDef(d);
  const first=(at,off=0)=>{const v=prossime(d,Math.floor(at-off)).find(m=>m+off>=at);return v==null?null:v};
  const S=(x,y)=>x==null?null:x+y;
  if(d==="A"){
-  if(b){const bus=start+B60.toFerm+B60.attesa,ps=bus+B60.corsaA,at=ps+B60.aPiediPS,dep=first(at,3),tr=S(dep,3);
-   return{d,start,at,dep,tr,down:S(dep,RIDE),end:S(dep,RIDE+w),wa:h,wb:w,b,rows:[["Esci","da casa",start,0],["Bus 60","Umbria → Porta Susa (tempo indicativo)",bus,0],["Scendi","Porta Susa, poi a piedi",ps,0],["Tram 10","da XVIII Dicembre",tr,1],["Scendi","Caprera",S(dep,RIDE),0],["Ufficio","a piedi "+w+"′",S(dep,RIDE+w),0]]}}
+  if(b){const b60=bus60("A",start+B60.toFerm),bus=b60??start+B60.toFerm+B60.attesa,ps=bus+B60.corsaA,at=ps+B60.aPiediPS,dep=first(at,3),tr=S(dep,3);
+   return{d,start,at,dep,tr,down:S(dep,RIDE),end:S(dep,RIDE+w),wa:h,wb:w,b,rows:[["Esci","da casa",start,0],["Bus 60","Umbria → Porta Susa "+(b60!=null?"(passaggio reale GTT, corsa indicativa)":"(tempo indicativo)"),bus,0],["Scendi","Porta Susa, poi a piedi",ps,0],["Tram 10","da XVIII Dicembre",tr,1],["Scendi","Caprera",S(dep,RIDE),0],["Ufficio","a piedi "+w+"′",S(dep,RIDE+w),0]]}}
   const at=start+h,dep=first(at);
   return{d,start,at,dep,tr:dep,down:S(dep,RIDE),end:S(dep,RIDE+w),wa:h,wb:w,b,rows:[["Esci","da casa",start,0],["Fermata","Statuto Cap · "+h+"′",at,0],["Tram 10","da Statuto Cap",dep,1],["Scendi","Caprera",S(dep,RIDE),0],["Ufficio","a piedi "+w+"′",S(dep,RIDE+w),0]]}}
  const at=start+w,dep=first(at),down=S(dep,RIDE);
- if(b){const bus=S(down,B60.aPiediSt+B60.attesa),end=S(bus,B60.corsaR+B60.toFerm);
-  return{d,start,at,dep,tr:dep,down,end,wa:w,wb:B60.aPiediSt+B60.attesa+B60.corsaR+B60.toFerm,b,rows:[["Esci","dall'ufficio",start,0],["Fermata","Caprera · "+w+"′",at,0],["Tram 10","verso Statuto",dep,1],["Scendi","Statuto Nord",down,0],["Bus 60","Statuto → Umbria (tempo indicativo)",bus,0],["Casa","sotto casa",end,0]]}}
+ if(b){const b60=down==null?null:bus60("R",down+B60.aPiediSt),bus=b60??S(down,B60.aPiediSt+B60.attesa),end=S(bus,B60.corsaR+B60.toFerm);
+  return{d,start,at,dep,tr:dep,down,end,wa:w,wb:end==null||down==null?B60.aPiediSt+B60.attesa+B60.corsaR+B60.toFerm:Math.round(end-down),b,rows:[["Esci","dall'ufficio",start,0],["Fermata","Caprera · "+w+"′",at,0],["Tram 10","verso Statuto",dep,1],["Scendi","Statuto Nord",down,0],["Bus 60","Statuto → Umbria "+(b60!=null?"(passaggio reale GTT, corsa indicativa)":"(tempo indicativo)"),bus,0],["Casa","sotto casa",end,0]]}}
  return{d,start,at,dep,tr:dep,down,end:S(down,h),wa:w,wb:h,b,rows:[["Esci","dall'ufficio",start,0],["Fermata","Caprera · "+w+"′",at,0],["Tram 10","verso Statuto",dep,1],["Scendi","Statuto Nord",down,0],["Casa","a piedi "+h+"′",S(down,h),0]]}}
+// confronto con il primo arrivo calcolato per lo stesso viaggio (salvato una volta per viaggio)
+function scarto(P){if(P.end==null||P.dep==null)return"";const k=isoDi(dataTra(Math.floor(P.start/1440)))+"-"+dir+"-"+P.start%1440+(P.b?"b":"");
+ let o=jget("arr-"+dir,null,v=>v&&typeof v.k==="string"&&Number.isFinite(v.e));if(!o||o.k!==k){o={k,e:P.end};ls.set("arr-"+dir,JSON.stringify(o))}
+ const x=Math.round(P.end-o.e);return x>=2?`arrivo +${x}′ (prima ${m2s(o.e)})`:x<=-2?`arrivo ${x}′ (prima ${m2s(o.e)})`:""}
 const palV=()=>dir==="A"?"951":$("sStop").value.replace(/\D/g,"");
 function render(){
  const n=nowF(),fn=Math.floor(n),st=stops(),oggi=new Date(),r=RT[dir];
@@ -356,7 +367,8 @@ function render(){
  $("palVer").href=live(pv);$("palVer").textContent="Verifica su GTT ↗";
  const quando=nomeGiorno(Math.floor(P.start/1440));
  const nota=P.dep==null?"tram: orario reale disponibile poco prima di partire":(P.tr-P.at>0?"attesa "+Math.round(P.tr-P.at)+" min":"tram appena arrivi")+(isRT(dir,P.dep)?" · tempo reale":" · programmato GTT");
- $("sum").innerHTML=`<div class="ph"><b>Il tuo piano · ${quando}</b><span>${nota}</span></div>`
+ const sc=scarto(P);
+ $("sum").innerHTML=`<div class="ph"><b>Il tuo piano · ${quando}</b><span>${nota}${sc?" · "+sc:""}</span></div>`
   +P.rows.map(x=>`<div class="pr${x[3]?" key":""}${x[2]!=null&&x[2]<fn?" done":""}"><b>${m2s(x[2])}</b><span><strong>${x[0]}</strong>${x[1]}${x[3]?`<a class="verk" href="${live(pv)}">Verifica su GTT ↗</a>`:""}</span></div>`).join("");
  $("live").innerHTML=`<a class="p" href="${live(pv)}">Live GTT · palina ${esc(pv)}</a><a href="${AVV}">Avvisi GTT</a>`;
  draw(st,P);
@@ -398,17 +410,18 @@ function vacUI(){const v=vac(),t=oggiISO();
  $("vSt").textContent=v&&v.a>=t?(v.da<=t?`Popup sospesi fino al ${it(v.a)} compreso.`:`Popup sospesi dal ${it(v.da)} al ${it(v.a)}.`):"Popup attivi nei giorni scelti.";
  if(v){$("vDa").value=v.da;$("vA").value=v.a}}
 // ---------- Impostazioni ----------
-$("sOut").value=ls.get("out3","14:00");$("sWalk").value=ls.get("walk","4");$("sStop").value=(v=>v==="385"?"387":v)(ls.get("stop","387"));$("sHome").value=ls.get("home2","8");$("sWalk").value=ls.get("walk","2");$("sCasa").value=ls.get("casa","07:00");
-const K={sOut:"out3",sWalk:"walk",sStop:"stop",sHome:"home2",sCasa:"casa"};
+$("sOut").value=ls.get("out3","14:00");$("sWalk").value=ls.get("walk","4");$("sStop").value=(v=>v==="385"?"387":v)(ls.get("stop","387"));$("sHome").value=ls.get("home2","8");$("sCasa").value=ls.get("casa","07:00");
+$("s60A").value=ls.get("p60a","");$("s60R").value=ls.get("p60r","");
+const K={sOut:"out3",sWalk:"walk",sStop:"stop",sHome:"home2",sCasa:"casa",s60A:"p60a",s60R:"p60r"};
 Object.keys(K).forEach(id=>$(id).addEventListener("input",()=>{ls.set(K[id],$(id).value);render()}));
-const HINT={ind:["Via e numero, es. Via Roma 20","L'indirizzo apre il percorso con i mezzi in Mappe, da dove sei o da casa.","text"],pal:["Numero palina, es. 470","Passaggi live GTT della palina (il numero è scritto sulla fermata).","numeric"],tram:["Numero linea tram, es. 4","Fermate e prossimi passaggi della linea.","text"],bus:["Numero linea bus, es. 94","Fermate e prossimi passaggi della linea.","text"],metro:["Fermata metro, es. Porta Susa","Percorso fino alla fermata della metro in Mappe.","text"]};
+const HINT={ind:["Via e numero, es. Via Roma 20","L'indirizzo apre il percorso con i mezzi in Mappe, da dove sei o da casa.","text"],pal:["Numero palina, es. 470","Passaggi live GTT della palina (il numero è scritto sulla fermata).","numeric"],tram:["Numero linea tram, es. 4","Fermate e prossimi passaggi della linea.","text"],bus:["Numero linea bus, es. 55","Fermate e prossimi passaggi della linea.","text"],metro:["Fermata metro, es. Porta Susa","Percorso fino alla fermata della metro in Mappe.","text"]};
 const tipo=()=>(document.querySelector('#addP input[name=tipo]:checked')||{value:"ind"}).value;
 document.querySelectorAll('#addP input[name=tipo]').forEach(r=>r.onchange=()=>{const h=HINT[tipo()];$("pNum").placeholder=h[0];$("pHint").textContent=h[1];$("pNum").inputMode=h[2]});
 $("addP").addEventListener("submit",e=>{e.preventDefault();const t=tipo();let p=$("pNum").value.trim().slice(0,80);if(t==="pal")p=p.replace(/\D/g,"");if(!p){$("pHint").textContent="Scrivi un valore valido.";return}
  const m=getMine();m.push({t,p,n:$("pName").value.trim().slice(0,40)});ls.set("mine",JSON.stringify(m));$("pNum").value="";$("pName").value="";render()});
-document.querySelectorAll('#cMode input').forEach(r=>{r.checked=r.value===ls.get("casaMode","piedi");r.onchange=()=>{ls.set("casaMode",r.value);render()}});
+document.querySelectorAll('#cMode input').forEach(r=>{r.checked=r.value===ls.get("casaMode","piedi");r.onchange=()=>{ls.set("casaMode",r.value);render();if(via60())Promise.allSettled([loadRT("A60"),loadRT("R60")]).then(render);try{stato()}catch(e){}}});
 $("bA").onclick=()=>{dir="A";render();loadRT("A").finally(render)};$("bR").onclick=()=>{dir="R";render();loadRT("R").finally(render)};
-render();setInterval(()=>{if(document.hidden)return;loadRT(dir).finally(()=>{if($("go").hidden)render()})},30000);
+render();setInterval(()=>{if(document.hidden)return;Promise.allSettled([loadRT(dir),via60()?loadRT(dir+"60"):0]).finally(()=>{if($("go").hidden)render()})},30000);
 // ---------- Rete con limite d'attesa (3 s) ----------
 const conLimite=(pr,ms=3000)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),ms))]);
 // ---------- Meteo (Open-Meteo, senza chiavi) ----------
@@ -446,19 +459,32 @@ $("vOff").onclick=()=>{ls.del("vac");$("vDa").value="";$("vA").value="";vacUI();
 vacUI();
 // ---------- Avvisi GTT (avvisi.json, scritto dall'attività programmata) ----------
 let avvisi={agg:"",iso:"",linee:[]};
+// «da»/«a»: ora di Roma «AAAA-MM-GGTHH:MM» (letta come ora locale del telefono)
+const tIso=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(String(v||""));return m?new Date(+m[1],+m[2]-1,+m[3],m[4]?+m[4]:0,m[5]?+m[5]:0).getTime():null};
+const fineA=a=>a.a!=null?a.a:a.da!=null?new Date(a.da).setHours(23,59,59,999):null;
+const scad=a=>{const f=fineA(a);return f!=null&&f<Date.now()};
+// finestre dei viaggi nei prossimi 3 giorni di lavoro: da 15′ prima dell'uscita a 75′ dopo
+function finestre(){const w=[];for(let k=0;k<4;k++){const d=dataTra(k);if(!giorni().includes(d.getDay())||festivo(d)||inVacData(d))continue;const b=new Date(d);b.setHours(0,0,0,0);
+ ["A","R"].forEach(x=>{const s=b.getTime()+startDef(x)*60000;w.push([s-15*60000,s+75*60000])})}return w}
+function tocca(a){if(a.da==null&&a.a==null)return true;const da=a.da??0,fi=fineA(a)??Infinity;return finestre().some(([s,e])=>da<=e&&fi>=s)}
+function qLab(a){if(a.da==null)return a.quando;const d=new Date(a.da),k=Math.round((new Date(d).setHours(12,0,0,0)-dataTra(0).getTime())/864e5);
+ const g=k===0?"oggi":k===1?"domani":GG[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");return g+(a.quando?" · "+a.quando:"")}
 function pulisci(v){if(!v||typeof v!=="object")return null;const L=Array.isArray(v.linee)?v.linee:[];
- return{agg:typeof v.agg==="string"?v.agg.slice(0,20):"",iso:typeof v.iso==="string"?v.iso:"",linee:L.filter(a=>a&&typeof a==="object").map(a=>({linee:(Array.isArray(a.linee)?a.linee:[a.linee]).filter(x=>x!=null).map(String).slice(0,8),titolo:String(a.titolo||"").slice(0,200),quando:String(a.quando||"").slice(0,80)})).filter(a=>a.linee.length&&a.titolo)}}
+ return{agg:typeof v.agg==="string"?v.agg.slice(0,20):"",iso:typeof v.iso==="string"?v.iso:"",linee:L.filter(a=>a&&typeof a==="object").map(a=>({linee:(Array.isArray(a.linee)?a.linee:[a.linee]).filter(x=>x!=null).map(String).slice(0,8),titolo:String(a.titolo||"").slice(0,200),quando:String(a.quando||"").slice(0,80),url:/^https:\/\/www\.gtt\.to\.it\//.test(String(a.url||""))?String(a.url):"",da:tIso(a.da),a:tIso(a.a)})).filter(a=>a.linee.length&&a.titolo)}}
 {const c=pulisci(jget("avv",null,v=>!!v));if(c)avvisi=c}
 function loadAvv(){return conLimite(fetch("avvisi.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json())).then(v=>{const c=pulisci(v);if(c){avvisi=c;ls.set("avv",JSON.stringify(c))}}).catch(()=>{}).finally(()=>{try{stato()}catch(e){}})}
-const mieLinee=()=>via60()?["10","94","60"]:["10","94"];
-const miei=()=>avvisi.linee.filter(a=>a.linee.some(l=>mieLinee().includes(l)));
+const mieLinee=()=>via60()?["10","60"]:["10"];
+const tutti=()=>avvisi.linee.filter(a=>!scad(a)&&a.linee.some(l=>mieLinee().includes(l)));
+const miei=()=>tutti().filter(tocca);
 // età del controllo: «iso» se presente, altrimenti «GG/MM HH:MM» dell'anno corrente (o precedente)
 function etaOre(){let t=Date.parse(avvisi.iso);if(!Number.isFinite(t)){const m=/^(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(avvisi.agg);if(!m)return Infinity;const n=new Date();let d=new Date(n.getFullYear(),+m[2]-1,+m[1],+m[3],+m[4]);if(d>n)d.setFullYear(d.getFullYear()-1);t=d.getTime()}return (Date.now()-t)/36e5}
-function stato(){const m=miei(),b=$("stato"),eta=etaOre(),vecchio=eta>72;
+// in fascia (giorno di lavoro, da 90′ prima a 30′ dopo un'uscita) il controllo deve avere meno di 12 ore, altrimenti 72
+function inFascia(){const d=new Date(),m=d.getHours()*60+d.getMinutes();if(!giorni().includes(d.getDay())||festivo(d)||inVac())return false;return ["A","R"].some(x=>{const s=startDef(x);return m>=s-90&&m<=s+30})}
+function stato(){const m=miei(),alt=tutti().length-m.length,b=$("stato"),eta=etaOre(),vecchio=eta>(inFascia()?12:72);
  b.className="stato"+(m.length||vecchio?" warn":"");
  if(inVac()&&!m.length){b.className="stato pausa";b.textContent=`In vacanza: popup sospesi fino al ${it(vac().a)}`;return}
  const lin=mieLinee().join(", ");
- b.textContent=m.length?`${m.length} avvis${m.length>1?"i":"o"} GTT su ${lin}: tocca per leggere`:vecchio?`Avvisi GTT non aggiornati${avvisi.agg?" dal "+avvisi.agg:""}: controlla su GTT`:`Nessun avviso GTT su ${lin} · controllato ${avvisi.agg}`}
+ b.textContent=m.length?`${m.length} avvis${m.length>1?"i":"o"} GTT sui tuoi viaggi (${lin}): tocca per leggere`:vecchio?`Avvisi GTT non aggiornati${avvisi.agg?" dal "+avvisi.agg:""}: controlla su GTT`:`Nessun avviso GTT sui tuoi viaggi · controllato ${avvisi.agg}`+(alt?` · ${alt} in altri giorni`:"")}
 // ---------- Popup di partenza ----------
 function popup(d){if(d)dir=d;render();const n=nowF(),fut=prossime(dir,Math.floor(n)).slice(0,3);
  let P=plan(dir);if(Math.floor(n)>P.end)P=plan(dir,startDef(dir)+1440*prossimoLavoro(1));
@@ -466,7 +492,7 @@ function popup(d){if(d)dir=d;render();const n=nowF(),fut=prossime(dir,Math.floor
  $("popS").textContent=`Il tuo piano${P.start>=1440?" di "+nomeGiorno(Math.floor(P.start/1440)):""}: esci alle ${m2s(P.start)}, tram 10 delle ${m2s(P.tr)}, arrivo ${m2s(P.end)} · passaggi GTT`;
  {const pv=palV();$("popL").innerHTML=fut.length?fut.map(m=>`<a href="${live(pv)}"><b>${m2s(m)}</b><span>tra ${dur(m-Math.floor(n))} · ${isRT(dir,m)?"reale":"progr."}</span><i>verifica GTT ↗</i></a>`).join(""):`<a href="${live(pv)}"><b>—</b><span>non disponibili</span><i>apri GTT ↗</i></a>`}
  $("popM").innerHTML=meteoAt(P.start);
- const m=miei();$("popA").innerHTML=m.length?m.map(a=>`<p class="w"><b>Linea ${esc(a.linee.join(", "))}</b> · ${esc(a.titolo)}${a.quando?" · "+esc(a.quando):""}</p>`).join(""):`<p>Nessuna deviazione o comunicazione GTT per ${esc(mieLinee().join(", "))}${avvisi.agg?" (controllo "+esc(avvisi.agg)+")":""}. Per sicurezza guarda il live.</p>`;
+ const m=tutti();$("popA").innerHTML=m.length?m.map(a=>{const t=`<b>Linea ${esc(a.linee.join(", "))}</b> · ${esc(a.titolo)}`;return `<p${tocca(a)?' class="w"':""}>${a.url?`<a href="${esc(a.url)}">${t} ↗</a>`:t}<span class="qd">${esc(qLab(a)||"")}${tocca(a)?"":" · non tocca i tuoi viaggi"}</span></p>`}).join(""):`<p>Nessuna deviazione o comunicazione GTT per ${esc(mieLinee().join(", "))}${avvisi.agg?" (controllo "+esc(avvisi.agg)+")":""}. Per sicurezza guarda il live.</p>`;
  const p=dir==="A"?"951":$("sStop").value.replace(/\D/g,"");$("popLive").href=p?live(p):AVV;$("popLive").textContent=p?"Passaggi live · palina "+p:"Avvisi GTT";
  $("pop").hidden=false;$("popX").focus()}
 function chiudiPop(){$("pop").hidden=true;try{history.replaceState(null,"",location.pathname)}catch(e){}forseAggiorna()}
@@ -480,7 +506,7 @@ function autoPop(){const d=new Date(),k=d.toDateString(),m=d.getHours()*60+d.get
  if(!giorni().includes(d.getDay())||inVac()||festivo(d))return;
  const a=startDef("A"),r=startDef("R"),slot=Math.abs(m-a)<=15?"A":Math.abs(m-r)<=15?"R":null;if(!slot)return;
  if(ls.get("pop-"+slot,"")===k)return;popup(slot);ls.set("pop-"+slot,k)}
-const carica=()=>Promise.allSettled([loadAvv(),loadMeteo(),loadRT("A"),loadRT("R")]).then(()=>{try{render()}catch(e){}}).then(()=>{try{autoPop()}catch(e){}});
+const carica=()=>Promise.allSettled([loadAvv(),loadMeteo(),loadRT("A"),loadRT("R"),via60()?loadRT("A60"):0,via60()?loadRT("R60"):0]).then(()=>{try{render()}catch(e){}}).then(()=>{try{autoPop()}catch(e){}});
 carica();
 // ---------- Web app: copia senza internet e aggiornamento automatico (senza ricariche a ripetizione) ----------
 const VER="__VER__";
