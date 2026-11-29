@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {{
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (u.origin !== self.location.origin || !u.pathname.includes('/muoviti/')) return; // altri siti e altre app: sempre dalla rete
-  if (u.pathname.endsWith('version.json') || u.pathname.endsWith('avvisi.json')) return;
+  if (/(version|avvisi|osservati)\\.json$/.test(u.pathname)) return; // dati che cambiano: sempre dalla rete, mai in cache
   if (e.request.mode === 'navigate') {{ // rete con limite di 3 s, poi copia salvata
     const rete = fetch(e.request, {{ cache: 'no-store' }}).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); }} return r; }});
     const limite = new Promise(ok => setTimeout(ok, 3000)).then(() => caches.match('./index.html'));

@@ -27,7 +27,7 @@ h1{margin:0;color:var(--or);font:700 30px/1 var(--cn)}
 .sw button{min-height:44px;border:0;border-radius:11px;background:none;color:#d1d1d6;font:600 16px var(--ui);cursor:pointer}
 .sw button[aria-pressed=true]{background:var(--or);color:#000}
 .pgt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-.pgt button{min-height:40px;padding:0 6px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--mut);font:600 14px var(--ui);cursor:pointer;white-space:nowrap}
+.pgt button{min-height:44px;padding:0 6px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--mut);font:600 14px var(--ui);cursor:pointer;white-space:nowrap}
 .pgt button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pager{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .pager::-webkit-scrollbar{display:none}.pg{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always}
@@ -55,7 +55,7 @@ h1{margin:0;color:var(--or);font:700 30px/1 var(--cn)}
 .pr b{font:700 21px/1.15 var(--cn)}.pr span{font-size:12.5px;color:var(--mut)}.pr strong{display:block;color:var(--ink);font-size:15px;font-weight:600}
 .pr.key{background:var(--or)}.pr.key b,.pr.key span,.pr.key strong{color:#000}.pr.done{opacity:.45}
 .co .pr{grid-template-columns:62px 1fr}
-.verk{display:inline-block;margin-top:4px;padding:3px 8px;border-radius:8px;background:#000;color:var(--or)!important;text-decoration:none;font:600 13px var(--ui)}
+.verk{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;padding:0 10px;border-radius:8px;background:#000;color:var(--or)!important;text-decoration:none;font:600 13px var(--ui)}
 .esci{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:46px;margin-top:6px;padding:0 10px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);cursor:pointer}
 .esci b{font:700 22px/1 var(--cn)}.esci span{font:500 14px var(--ui);opacity:.7}
 .live{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
@@ -85,14 +85,14 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"+";margin-left:auto;font-size:24px;color:var(--or)}details[open] summary::after{content:"–"}
 .body{padding:0 16px 14px}
 .tt{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
-.tt>*{min-height:40px;border:0;background:var(--bg);color:var(--ink);border-radius:8px;text-align:center;padding:6px 0;font:600 18px var(--cn);cursor:pointer}
+.tt>*{min-height:44px;border:0;background:var(--bg);color:var(--ink);border-radius:8px;text-align:center;padding:6px 0;font:600 18px var(--cn);cursor:pointer}
 .tt .past{opacity:.5}.tt .nx1{background:var(--or);color:#000;font-weight:700;opacity:1}.tt .mine{box-shadow:inset 0 0 0 2px var(--or);color:var(--or)}
 .tt .ril{text-decoration:underline 2px var(--ok);text-underline-offset:4px}
 .tt .note{grid-column:1/-1;cursor:default;min-height:0;background:none;text-align:left;font:13px var(--ui)}
 .pr[data-m]{cursor:pointer}
 .st-h{font-weight:700;margin:12px 0 2px}.st-l{list-style:none;padding:0;margin:6px 0;font-size:14px}.st-l li{padding:3px 0;border-bottom:1px solid var(--line)}
 .nuova{margin-top:6px}.add2{display:grid;gap:6px;padding:0 12px 12px}
-.tipi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.tipi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}@media(max-width:360px){.tipi{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tipi label,.dy{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:44px;margin:0;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px var(--ui);cursor:pointer}
 .tipi input,.dy input{position:absolute;left:0;top:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
 .tipi label:has(input:checked),.dy:has(input:checked){background:var(--or);border-color:var(--or);color:#000}
@@ -127,8 +127,70 @@ input{width:100%;max-width:100%;min-height:44px;font:16px var(--ui);padding:8px 
 .gbar{height:10px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden;margin-bottom:24px}.gbar i{display:block;height:100%;background:currentColor;width:0}
 .go button{min-height:52px;width:100%;border-radius:14px;border:2px solid currentColor;background:none;color:inherit;font:600 17px var(--ui);cursor:pointer}
 .rtst{margin:0 0 6px;padding:0 4px;font:600 13px -apple-system,system-ui,sans-serif;color:var(--ok)}.rtst.ko{color:var(--or2)}
-.rtd{font-style:normal;color:var(--ok);font-size:12px;margin-left:4px;vertical-align:super}.prg{font-style:normal;font:600 11px -apple-system,system-ui,sans-serif;color:var(--mut);margin-left:4px;vertical-align:super}
+.rtd{font-style:normal;color:var(--ok);font-size:12px;margin-left:4px;vertical-align:super}.prg{font-style:normal;font:600 12px -apple-system,system-ui,sans-serif;color:var(--mut);margin-left:4px;vertical-align:super}
+html.locked body>*:not(#lockScr){visibility:hidden!important}
+#lockScr{position:fixed;inset:0;z-index:2147483000;display:none;place-items:center;background:#000;color:var(--ink);padding:24px}
+html.locked #lockScr{display:grid}
+#lockScr .lk{max-width:360px;width:100%;text-align:center;display:grid;gap:14px}
+#lockScr h1{margin:0;font:700 36px/1 var(--cn);color:var(--or)}#lockScr p{margin:0;color:var(--mut)}
+#lockScr button{min-height:52px;border:0;border-radius:14px;font:700 18px var(--ui);cursor:pointer}
+#lockScr .go1{background:var(--or);color:#000}#lockScr .alt{background:var(--card);color:var(--ink);font-weight:600;font-size:16px}
+#lockScr input{font:22px var(--ui);text-align:center;letter-spacing:6px;border:1px solid var(--line);border-radius:12px;padding:10px;width:100%;background:var(--card);color:var(--ink)}
+#lockScr .err{color:#ff6b5e;font-weight:700;min-height:1.3em}
+.lockset{display:grid;gap:8px}.lockset button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--ui);cursor:pointer}.lockset button.on{background:var(--or);border-color:var(--or);color:#000}
 </style></head><body>
+<div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">
+ <h1>Muoviti</h1><p id="lkMsg">Sblocca con Face ID per continuare.</p>
+ <button type="button" class="go1" id="lkGo">Sblocca con Face ID</button>
+ <div id="lkPinBox" hidden><input id="lkPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="codice di riserva" aria-label="Codice di riserva"><div class="err" id="lkErr"></div><button type="button" class="go1" id="lkPinGo">Entra</button></div>
+ <button type="button" class="alt" id="lkAlt">Usa il codice di riserva</button>
+</div></div>
+<script>
+/* Blocco con Face ID (passkey WebAuthn del telefono, nessun server). Protegge l'apertura dell'app: i dati non sono cifrati.
+   Si riblocca dopo 5 minuti fuori dall'app. Codice di riserva di 4–8 cifre se Face ID non è disponibile. */
+(function(){
+ var KEY="mv-lock",SES="mv-unlocked",IDLE=5*60*1000,root=document.documentElement;
+ function cfg(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
+ function unlocked(){try{var t=+sessionStorage.getItem(SES)||0;return t&&Date.now()-t<IDLE}catch(e){return false}}
+ function mark(){try{sessionStorage.setItem(SES,String(Date.now()))}catch(e){}}
+ var C=cfg();if(C&&C.on&&!unlocked())root.classList.add("locked");
+ var b64=function(buf){var s="",a=new Uint8Array(buf);for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+ var unb64=function(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a};
+ function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
+ async function sha(t){return b64(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))}
+ function der2raw(d){var i=2;if(d[1]&0x80)i+=d[1]&0x7f;function int(){i++;var l=d[i++];var v=d.slice(i,i+l);i+=l;while(v.length>32&&v[0]===0)v=v.slice(1);var o=new Uint8Array(32);o.set(v,32-v.length);return o}var r=int(),s=int(),out=new Uint8Array(64);out.set(r,0);out.set(s,32);return out}
+ async function verify(pk,ad,cj,sig){try{var key=await crypto.subtle.importKey("spki",unb64(pk),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+  var ch=new Uint8Array(await crypto.subtle.digest("SHA-256",cj)),a=new Uint8Array(ad),data=new Uint8Array(a.length+ch.length);data.set(a,0);data.set(ch,a.length);
+  return await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,der2raw(new Uint8Array(sig)),data)}catch(e){return null}}
+ function done(){mark();root.classList.remove("locked");try{window.dispatchEvent(new Event("mv-unlocked"))}catch(e){}}
+ function msg(t){var e=document.getElementById("lkMsg");if(e)e.textContent=t}
+ var busy=false;
+ async function faceId(){C=cfg();if(!C||!C.id){showPin();return}if(busy)return;busy=true;msg("Guarda l'iPhone…");
+  try{var chal=rnd(32);var a=await navigator.credentials.get({publicKey:{challenge:chal,rpId:location.hostname,allowCredentials:[{type:"public-key",id:unb64(C.id)}],userVerification:"required",timeout:60000}});
+   var r=a.response,cj=JSON.parse(new TextDecoder().decode(r.clientDataJSON));
+   if(cj.type!=="webauthn.get"||cj.challenge!==b64(chal))throw new Error("risposta non valida");
+   if(!(new Uint8Array(r.authenticatorData)[32]&4))throw new Error("verifica non fatta");
+   if(C.pk){var ok=await verify(C.pk,r.authenticatorData,r.clientDataJSON,r.signature);if(ok===false)throw new Error("firma non valida")}
+   done()}catch(e){msg(e&&e.name==="NotAllowedError"?"Tocca «Sblocca con Face ID» per riprovare, o usa il codice di riserva.":"Non riuscito: riprova o usa il codice di riserva.")}
+  busy=false}
+ function showPin(){var b=document.getElementById("lkPinBox");if(b){b.hidden=false;var i=document.getElementById("lkPin");if(i)i.focus()}}
+ async function pin(){var el=document.getElementById("lkPin"),v=(el.value||"").trim();C=cfg();
+  if(C&&C.pin&&await sha("mv-pin:"+v)===C.pin){el.value="";document.getElementById("lkErr").textContent="";done()}else document.getElementById("lkErr").textContent="Codice sbagliato"}
+ function wire(){var g=document.getElementById("lkGo");if(!g)return;g.onclick=faceId;document.getElementById("lkAlt").onclick=showPin;document.getElementById("lkPinGo").onclick=pin;
+  document.getElementById("lkPin").onkeydown=function(e){if(e.key==="Enter")pin()};if(root.classList.contains("locked"))faceId()}
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wire);else wire();
+ document.addEventListener("visibilitychange",function(){C=cfg();if(!C||!C.on)return;
+  if(document.visibilityState==="hidden"){if(!root.classList.contains("locked"))mark()}else if(!unlocked()){root.classList.add("locked");msg("Sblocca con Face ID per continuare.");faceId()}});
+ setInterval(function(){if(!root.classList.contains("locked")&&document.visibilityState==="visible")mark()},30000);
+ window.__mvLock={cfg:cfg,
+  available:async function(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}},
+  enable:async function(code){if(!/^\d{4,8}$/.test(code||""))throw new Error("Il codice di riserva deve avere da 4 a 8 cifre");
+   var c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"Muoviti",id:location.hostname},user:{id:rnd(16),name:"muoviti",displayName:"Muoviti"},pubKeyCredParams:[{type:"public-key",alg:-7}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},timeout:60000,attestation:"none"}});
+   var pk=null;try{pk=c.response.getPublicKey?b64(c.response.getPublicKey()):null}catch(e){}
+   localStorage.setItem(KEY,JSON.stringify({on:true,id:b64(c.rawId),pk:pk,pin:await sha("mv-pin:"+code),at:new Date().toISOString()}));mark();return true},
+  disable:function(){localStorage.removeItem(KEY);try{sessionStorage.removeItem(SES)}catch(e){}}};
+})();
+</script>
 <header class="top"><div class="in">
  <div class="hd"><h1>Muoviti</h1><div class="clock" id="clk">--:--</div></div>
  <div class="sw" role="group" aria-label="Direzione"><button id="bA" aria-pressed="true">Andata · mattina</button><button id="bR" aria-pressed="false">Ritorno · pomeriggio</button></div>
@@ -156,7 +218,7 @@ input{width:100%;max-width:100%;min-height:44px;font:16px var(--ui);padding:8px 
 
 <h2 id="mapT">Il percorso</h2>
 <div class="fig" id="map"></div>
-<p class="note">Orari stimati dalla frequenza della linea (non sono l'orario ufficiale): il tram pieno è la posizione stimata. Per i passaggi veri usa «Live GTT».</p>
+<p class="note">Orari dal tempo reale GTT (● reale, «progr.» programmato); «stima» solo quando il tempo reale manca. Il tram sullo schema compare solo dopo «Salgo sul tram».</p>
 <div class="corsa" id="corsa"></div>
 
 
@@ -174,20 +236,22 @@ input{width:100%;max-width:100%;min-height:44px;font:16px var(--ui);padding:8px 
 </form></details>
 
 <div class="grid">
- <details class="wide"><summary id="ttT">Orario del 10 (stime)</summary><div class="body"><p class="tag" id="ttN"></p><p class="tag">Tocca un orario: piano e percorso si aggiornano. Ritoccalo per tornare al tuo.</p><div class="tt" id="tt10"></div><p class="note" id="ttNote"></p></div></details>
+ <details class="wide"><summary id="ttT">Orario del 10</summary><div class="body"><p class="tag" id="ttN"></p><p class="tag">Tocca un orario: piano e percorso si aggiornano. Ritoccalo per tornare al tuo.</p><div class="tt" id="tt10"></div><p class="note" id="ttNote"></p></div></details>
  <details class="wide"><summary>La mia statistica del tram</summary><div class="body stv" id="stat"></div></details>
  <details class="wide"><summary>Impostazioni</summary><div class="body">
   <label for="sCasa">Partenza da casa (mattina)</label><input id="sCasa" type="time" value="07:00">
   <label for="sOut">Uscita dall'ufficio (pomeriggio)</label><input id="sOut" type="time" value="14:00">
   <label for="sWalk">Minuti a piedi fermata ↔ Corso IV Novembre 40</label><input id="sWalk" type="number" min="0" max="20" value="4">
   <label for="sHome">Minuti a piedi casa (Corso Umbria 14) ↔ Statuto</label><input id="sHome" type="number" min="0" max="30" value="8">
+<p class="lab">Apertura con Face ID</p>
+  <div class="lockset"><input id="lkNew" type="password" inputmode="numeric" maxlength="8" placeholder="codice di riserva (4–8 cifre)" aria-label="Codice di riserva"><button type="button" id="lkOn">Attiva Face ID</button><button type="button" id="lkOff">Disattiva</button><p class="tag" id="lkSt"></p></div>
 <p class="lab">Giorni di lavoro (popup)</p>
   <div class="days" id="days"><label class="dy"><input type="checkbox" value="1">Lun</label><label class="dy"><input type="checkbox" value="2">Mar</label><label class="dy"><input type="checkbox" value="3">Mer</label><label class="dy"><input type="checkbox" value="4">Gio</label><label class="dy"><input type="checkbox" value="5">Ven</label></div>
   <p class="lab">Vacanze: sospendi i popup</p>
   <div class="vac"><input id="vDa" type="date" aria-label="Dal"><input id="vA" type="date" aria-label="Al"></div>
   <div class="vacb"><button id="vOn" type="button">Sospendi</button><button id="vOff" type="button">Riprendi</button></div>
   <p class="tag" id="vSt"></p>
-  <p class="tag"><b>Popup automatico con Comandi Rapidi:</b> app Comandi → Automazione → + → «Ora del giorno» 06:50, ripeti «Settimanalmente» nei tuoi giorni di lavoro, «Esegui subito» → azione «Apri URL» <b>f6kd4bp6sr-stack.github.io/mie-app/muoviti/#andata</b>. Crea la seconda alle 13:50 con <b>#ritorno</b>. Si apre in Safari con il popup della partenza.</p>
+  <p class="tag"><b>Popup automatico con Comandi Rapidi:</b> app Comandi → Automazione → + → «Ora del giorno» 06:50, ripeti «Settimanalmente» nei tuoi giorni di lavoro, «Esegui subito» → azione «Apri URL» <b>f6kd4bp6sr-stack.github.io/mie-app/muoviti/#andata</b>. Crea la seconda alle 13:50 con <b>#ritorno</b>. Si apre in Safari con il popup della partenza. Attenzione: Safari e l'icona sulla Home hanno impostazioni separate; se cambi orari o giorni nell'app, rifallo anche aprendo la pagina in Safari.</p>
     <p class="tag">Icona sull'iPhone: apri <b>f6kd4bp6sr-stack.github.io/mie-app/muoviti/</b> in Safari → Condividi → «Aggiungi alla schermata Home». Si aggiorna da sola.</p>
   <p class="tag"><b>Fonti dei dati (da verificare sulla palina):</b> fermate e numeri di palina del 10, del 60 e del 3 dai percorsi GTT; passaggi in tempo reale dal sito GTT (ripiego GPA di MadBob), stime solo quando il tempo reale non c'è; avvisi dalla pagina GTT «Avvisi e informazioni di servizio».</p>
  </div></details>
@@ -217,7 +281,7 @@ input{width:100%;max-width:100%;min-height:44px;font:16px var(--ui);padding:8px 
 <h2 id="coT2">Coincidenze</h2>
 <div class="sum co" id="co2"></div>
 <div class="grid">
- <details class="wide"><summary>Passaggi del 60 (stime)</summary><div class="body"><p class="tag" id="ttN60"></p><p class="tag">Tocca un orario (o una coincidenza): piano e percorso si aggiornano.</p><div class="tt" id="tt60"></div><p class="note">Stima dall'orario GTT del pomeriggio (un passaggio ogni ~19 min). Presto, la sera e nei festivi la frequenza cambia: usa il live.</p></div></details>
+ <details class="wide"><summary>Passaggi del 60</summary><div class="body"><p class="tag" id="ttN60"></p><p class="tag">Tocca un orario (o una coincidenza): piano e percorso si aggiornano.</p><div class="tt" id="tt60"></div><p class="note">Stima dall'orario GTT del pomeriggio (un passaggio ogni ~19 min). Presto, la sera e nei festivi la frequenza cambia: usa il live.</p></div></details>
 </div>
 </main></div>
 <div class="pg" id="pg3"><main>
@@ -240,7 +304,7 @@ input{width:100%;max-width:100%;min-height:44px;font:16px var(--ui);padding:8px 
 <div class="fig" id="map3"></div>
 <p class="note">Corso Regina Margherita da Industria (palina 193, angolo via Bonzanigo) al capolinea Piazza Hermada (221), fermate dal percorso GTT 03A1. Fascia che ti interessa: 15:45–16:45. Il 3 di giorno va «a frequenza»: passaggi e tempi di viaggio sono stimati (circa ogni 13 min, ~2 min a fermata). Verifica con il live.</p>
 <div class="grid">
- <details class="wide" open><summary>Passaggi 15:45–16:45 (stime)</summary><div class="body"><p class="tag">Tocca un orario: il percorso sopra si aggiorna. Ritoccalo per tornare al prossimo.</p><div class="tt" id="tt3"></div></div></details>
+ <details class="wide" open><summary>Passaggi 15:45–16:45</summary><div class="body"><p class="tag">Tocca un orario: il percorso sopra si aggiorna. Ritoccalo per tornare al prossimo.</p><div class="tt" id="tt3"></div></div></details>
 </div>
 </main></div></div>
 <div class="go" id="go" role="dialog" aria-modal="true" aria-label="Conto alla rovescia" hidden><div class="goin">
@@ -257,19 +321,18 @@ input{width:100%;max-width:100%;min-height:44px;font:16px var(--ui);padding:8px 
   <div class="live"><a class="p" id="popLive" href="#">Passaggi live</a><button id="popX" type="button">Chiudi</button></div>
  </div></div>
 <script>{
-"use strict";
 // ---------- Dati della linea 10 (minuti da Statuto Cap, zona, nota) ----------
 const A=[["Statuto Cap",0,"Centro"],["XVIII Dicembre",3,"Centro"],["Questura",6,"Centro"],["Vittorio Emanuele II",9,"Crocetta"],["Stati Uniti",10,"Crocetta"],["Politecnico",11,"Crocetta"],["Einaudi",12,"Crocetta"],["Vespucci",13,"Crocetta"],["Fratelli Carle",15,"Santa Rita"],["Caserma Monte Grappa",17,"Santa Rita"],["Caprera",18,"Santa Rita"]];
 const RIDE=18,$=id=>document.getElementById(id);
 // ---------- Memoria sul telefono: chiavi con prefisso «mv-», lettura sempre validata ----------
 const ls={get(k,d){try{const v=localStorage.getItem("mv-"+k);return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem("mv-"+k,v)}catch(e){}},del(k){try{localStorage.removeItem("mv-"+k)}catch(e){}}};
 const jget=(k,d,ok)=>{try{const v=JSON.parse(ls.get(k,"null"));return ok(v)?v:d}catch(e){return d}};
-let dir=(h=>h<12||h>=17?"A":"R")(new Date().getHours()),sel={};// sera: già la mattina dopo
-const m2s=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
+let dir=(h=>h<12||h>=17?"A":"R")(new Date().getHours()),sel={},dirScelta=false;// sera: già la mattina dopo
+const m2s=m=>{if(m==null||!Number.isFinite(m))return"—";m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
 const s2m=(s,def)=>{const t=/^(\d{1,2}):(\d{2})/.exec(s||"");return t?(+t[1])*60+(+t[2]):def};
 const dur=x=>x>=60?Math.floor(x/60)+" h "+String(x%60).padStart(2,"0"):x+" min";
 const num=(id,def,max)=>{const v=parseInt($(id).value,10);return Number.isFinite(v)&&v>=0?Math.min(v,max):def};
-const W=()=>num("sWalk",4,30),H=()=>num("sHome",8,40);
+const W=()=>num("sWalk",4,20),H=()=>num("sHome",8,30);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const AVV="https://www.gtt.to.it/cms/avvisi-e-informazioni-di-servizio/torino-e-cintura";
 const live=p=>`https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(p)}`;
@@ -292,7 +355,7 @@ const ril=d=>{const l=oss.filter(r=>r.dir===d);if(!l.length)return null;const g=
 const FASCE={A:[405,480],R:[825,945]},fasciaTxt=d=>m2s(FASCE[d][0])+"–"+m2s(FASCE[d][1]);
 const inFascia=(d,m)=>m>=FASCE[d][0]&&m<=FASCE[d][1];
 function deps(d,date){return mergeRT(depsBase(d,date),K10(d),date)}
-function depsBase(d,date){let o=depsStima(d,date);const r=festivo(date||new Date())?null:ril(d);
+function depsBase(d,date){let o=depsStima(d,date);const r0=festivo(date||new Date())?null:ril(d),r=r0&&r0.g===isoDi(new Date(date||Date.now()))?r0:null;
  if(r){const lo=r.t[0],hi=r.t[r.t.length-1];o=[...o.filter(m=>m<lo-3||m>hi+3),...r.t].sort((a,b)=>a-b)}
  return o.filter(m=>inFascia(d,m))}
 function depsStima(d,date){const f=festivo(date||new Date()),o=[],anc=d==="A"?390:780,step=f?12:(d==="A"?7:8);
@@ -302,7 +365,7 @@ function depsStima(d,date){const f=festivo(date||new Date()),o=[],anc=d==="A"?39
 const nowF=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()+n.getSeconds()/60};
 // ---------- Passaggi REALI dal sito GTT per palina e linea (ripiego: GPA di MadBob, stessi dati GTT) ----------
 const RTS={};
-const hm=x=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(x||""));return m?(+m[1])*60+(+m[2]):null};
+const hm=x=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(x||""));return m&&+m[1]<30&&+m[2]<60?(+m[1])*60+(+m[2]):null};
 const inGiornata=m=>{const fn=Math.floor(nowF());return m<fn-180?m+1440:m};
 function daGTT(j,lin){if(!Array.isArray(j))throw new Error("formato");const o=[];
  j.filter(x=>x&&String(x.Linea)===lin).forEach(x=>{const rt=new Set((Array.isArray(x.PassaggiRT)?x.PassaggiRT:[]).map(String));
@@ -310,11 +373,11 @@ function daGTT(j,lin){if(!Array.isArray(j))throw new Error("formato");const o=[]
   rt.forEach(t=>{const m=hm(t);if(m!=null&&!o.some(e=>e.m===inGiornata(m)))o.push({m:inGiornata(m),rt:true})})});return o}
 function daGPA(j,lin){if(!Array.isArray(j))throw new Error("formato");return j.filter(x=>x&&String(x.line)===lin).map(x=>({m:inGiornata(hm(x.hour)),rt:!!x.realtime})).filter(x=>Number.isFinite(x.m))}
 const pulisciT=o=>{const v=new Map();o.forEach(e=>{if(Number.isFinite(e.m)&&!v.has(e.m))v.set(e.m,e)});return [...v.values()].sort((a,b)=>a.m-b.m)};
-async function loadRT(k){const [pal,lin]=k.split("|"),r=RTS[k]||(RTS[k]={t:[],ts:0,err:""});
+async function loadRT(k){const [pal,lin]=k.split("|"),r=RTS[k]||(RTS[k]={t:[],ts:0,err:""});const h=new Date().getHours();if(h>=2&&h<5)return;if(r.next&&Date.now()<r.next)return;
  const prova=[["GTT",`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${pal}&bacino=U&realtime=true&get_param=value`,daGTT],["GPA",`https://gpa.madbob.org/query.php?stop=${pal}`,daGPA]];
  for(const [src,url,fn] of prova){try{const j=await conLimite(fetch(url,{cache:"no-store"}).then(x=>{if(!x.ok)throw new Error("HTTP "+x.status);return x.json()}),5000);
-  r.t=pulisciT(fn(j,lin));r.ts=Date.now();r.src=src;r.err="";ls.set("rt-"+k,JSON.stringify(r));return}catch(e){r.err=String(e.message||e)}}}
-const rtOk=k=>{let r=RTS[k];if(!r){const c=jget("rt-"+k,null,v=>v&&Array.isArray(v.t)&&typeof v.ts==="number");if(c)r=RTS[k]=c}return !!(r&&r.ts&&Date.now()-r.ts<15*60000)};
+  r.t=pulisciT(fn(j,lin));r.ts=Date.now();r.src=src;r.err="";r.next=0;ls.set("rt-"+k,JSON.stringify(r));return}catch(e){r.err=String(e.message||e)}}r.next=Date.now()+120000}
+const rtOk=k=>{let r=RTS[k];if(!r){const c=jget("rt-"+k,null,v=>v&&Array.isArray(v.t)&&typeof v.ts==="number");if(c)r=RTS[k]=c}if(r&&Array.isArray(r.t))r.t=r.t.filter(e=>e&&Number.isFinite(e.m));return !!(r&&r.ts&&r.t&&r.t.length&&Date.now()-r.ts<5*60000)};
 const rtT=k=>rtOk(k)?RTS[k].t:[];
 const isOggi=date=>!date||new Date(date).toDateString()===new Date().toDateString();
 // i passaggi reali sostituiscono le stime nell'intervallo che coprono (oggi)
@@ -357,9 +420,9 @@ function renderCards(){
 }
 // ---------- Anello e piano ----------
 const FC='font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif"',FB='font-family="-apple-system,system-ui,sans-serif"';
-function ring(min,lbl,aria,id="ring"){const r=46,C=2*Math.PI*r,f=Math.max(0,Math.min(1,min/15)),isN=/^\d+$/.test(lbl);
+function ring(min,lbl,aria,id="ring",sub){const r=46,C=2*Math.PI*r,f=Math.max(0,Math.min(1,min/15)),isN=/^\d+$/.test(lbl);
  $(id).setAttribute("aria-label",aria);
- $(id).innerHTML=`<circle cx="56" cy="56" r="${r}" fill="none" stroke="#3a3a3c" stroke-width="9"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="#ff7a33" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 56 56)"/><text x="56" y="${isN?60:62}" text-anchor="middle" ${FC} font-weight="700" font-size="${isN?40:22}" fill="#ff7a33">${lbl}</text><text x="56" y="84" text-anchor="middle" ${FB} font-size="16" fill="#c7c7cc">${isN?"min":""}</text>`}
+ $(id).innerHTML=`<circle cx="56" cy="56" r="${r}" fill="none" stroke="#3a3a3c" stroke-width="9"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="#ff7a33" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 56 56)"/><text x="56" y="${isN?60:62}" text-anchor="middle" ${FC} font-weight="700" font-size="${isN?40:22}" fill="#ff7a33">${lbl}</text><text x="56" y="84" text-anchor="middle" ${FB} font-size="16" fill="#c7c7cc">${isN?(sub||"min"):""}</text>`}
 // ---------- Bus 60 (pagina 2): tempi stimati ----------
 const B60={toFerm:2,corsaR:6,aPiediSt:2};
 // passaggi stimati del 60 alla palina 3463 (Piazza Statuto) verso Umbria: ogni 19 min, ricavato dall'orario GTT della palina 3463 (14:40, 14:59, 15:18, 15:37); mattina, sera e festivi da verificare
@@ -370,8 +433,10 @@ function prossime60(from,anc=880){const o=[];for(let k=Math.max(0,Math.floor(fro
 const ANC60A=894,VE=9,BUS_VE=9;
 const L60A=[["Don Bosco","2719",0],["Carena","2613",2],["Duchessa Jolanda","3562",4],["Porta Susa Sud","3275",6],["Vittorio Emanuele II","31",BUS_VE]];
 const L60R=[["Statuto","3463",0],["Regina Margherita","3567",2],["Don Bosco","2680",4],["Umbria","1947",B60.corsaR]];
-const coincA=bus=>{const ve=bus+BUS_VE,tv=prossime("A",ve-VE).map(m=>m+VE).find(m=>m>=ve),arr=tv+RIDE-VE;return{bus,ve,tv,arr,att:tv-ve}};
-const coinc=down=>{const at=down+B60.aPiediSt,bus=prossime60(at).find(m=>m>=at),um=bus+B60.corsaR;return{down,at,bus,um,casa:um+B60.toFerm,att:bus-at}};
+// coincidenza utile: almeno 2′ di margine, al massimo 30′ di attesa, stesso giorno (altrimenti nessuna)
+const MARG=2,MAXATT=30;
+const coincA=bus=>{const ve=bus+BUS_VE,tv=prossime("A",ve-VE+MARG).map(m=>m+VE).find(m=>m>=ve+MARG);const ok=tv!=null&&tv-ve<=MAXATT;return{bus,ve,tv:ok?tv:null,arr:ok?tv+RIDE-VE:null,att:ok?tv-ve:null}};
+const coinc=down=>{const at=down+B60.aPiediSt,b=prossime60(at+1).find(m=>m>=at+1),ok=b!=null&&b-at<=40;return{down,at,bus:ok?b:null,um:ok?b+B60.corsaR:null,casa:ok?b+B60.corsaR+B60.toFerm:null,att:ok?b-at:null}};
 const startDef=d=>d==="A"?s2m($("sCasa").value,420):s2m($("sOut").value,840);
 // piano da un'ora di uscita (default: quella impostata); usa la prima corsa utile, anche di domani
 function plan(d,from){const w=W(),h=H(),start=from??startDef(d);
@@ -416,11 +481,11 @@ function statUI(){const c=corse(),el=$("stat");if(!el)return;
  $("stDel").onclick=()=>{if(!cancOk){cancOk=1;statUI();return}cancOk=0;ls.del("corse");ls.del("corsa");render()};
  $("stCsv").onclick=()=>{const t="data;giorno;direzione;salita;minuti\n"+corse().map(x=>[x.g,GGc[x.w],x.d==="A"?"andata":"ritorno",m2s(x.s),x.r??""].join(";")).join("\n");try{navigator.clipboard.writeText(t).then(()=>{$("stCsv").textContent="Copiati ✓"},()=>{})}catch(e){}}}
 // confronto con il primo arrivo calcolato per lo stesso viaggio (salvato una volta per viaggio)
-function scarto(P){if(P.end==null||P.dep==null)return"";const k=isoDi(dataTra(Math.floor(P.start/1440)))+"-"+dir+"-"+P.start%1440+(P.b?"b":"");
+function scarto(P){if(P.end==null||P.dep==null||qualeT(K10(dir),P.dep)==="stima")return"";const k=isoDi(dataTra(Math.floor(P.start/1440)))+"-"+dir+"-"+P.start%1440+(P.b?"b":"");
  let o=jget("arr-"+dir,null,v=>v&&typeof v.k==="string"&&Number.isFinite(v.e));if(!o||o.k!==k){o={k,e:P.end};ls.set("arr-"+dir,JSON.stringify(o))}
  const x=Math.round(P.end-o.e);return x>=2?`arrivo +${x}′ (prima ${m2s(o.e)})`:x<=-2?`arrivo ${x}′ (prima ${m2s(o.e)})`:""}
 function render(){
- const trip0=attiva();if(trip0)dir=trip0.d;
+ const trip0=attiva();if(trip0&&!dirScelta)dir=trip0.d;
  const n=nowF(),fn=Math.floor(n),st=stops(),oggi=new Date(),fest=festivo(oggi);
  const pv=palV();let P=plan(dir),kk=0;const S=sel[1];const passato=fn>P.end;if(passato){kk=prossimoLavoro(1);P=plan(dir,startDef(dir)+1440*kk)}else if(!giorni().includes(oggi.getDay())||fest||inVac()){kk=prossimoLavoro(0);if(kk)P=plan(dir,startDef(dir)+1440*kk)}
  if(S!=null)P=plan(dir,S-(dir==="A"?H():W()));
@@ -433,7 +498,7 @@ function render(){
  const vicino=rtOk(K10(dir))||(fn>=FASCE[dir][0]-60&&fn<=FASCE[dir][1]);
  if(!vicino){ring(0,"live",`Fuori dalla fascia ${fasciaTxt(dir)}: per i passaggi usa il live GTT`);
   $("nexts").innerHTML=`<a class="nx" href="${live(pv)}"><span class="nt"><b>Live GTT</b><span>fuori fascia ${fasciaTxt(dir)}</span></span><span class="gtt">palina ${pv} ↗</span></a><a class="nx" href="${live(pv)}"><span class="nt"><b>${m2s(up[0])}</b><span>primo stimato ${nomeGiorno(Math.floor(up[0]/1440))}</span></span><span class="gtt">GTT ↗</span></a>`}
- else{ring(dom||d0>=60?0:d0,dom?nomeGiorno(Math.floor(up[0]/1440)):d0>=60?m2s(up[0]):d0<=0?"ora":String(d0),dom?`Prossimo tram domani alle ${m2s(up[0])}`:`Prossimo tram (${qualeT(K10(dir),up[0])}) tra ${d0} minuti, alle ${m2s(up[0])}`);
+ else{ring(dom||d0>=60?0:d0,dom?nomeGiorno(Math.floor(up[0]/1440)):d0>=60?m2s(up[0]):d0<=0?"ora":String(d0),dom?`Prossimo tram domani alle ${m2s(up[0])}`:`Prossimo tram (${qualeT(K10(dir),up[0])}) tra ${d0} minuti, alle ${m2s(up[0])}`,"ring",qualeT(K10(dir),up[0])==="stima"?"stima":"min");
  $("nexts").innerHTML=up.slice(1,4).map(m=>`<a class="nx${m===P.dep?" mine":""}" href="${pv?live(pv):AVV}" aria-label="Verifica sul sito GTT il passaggio delle ${m2s(m)}"><span class="nt"><b>${m2s(m)}${tagRT(K10(dir),m)}</b><span>${lab(m)}</span></span><span class="gtt">GTT ↗</span></a>`).join("")}
  $("palVer").href=pv?live(pv):AVV;$("palVer").textContent=pv?"Verifica su GTT ↗":"Verifica su GTT";
  const wait=Math.round(P.tr-P.at),quando=nomeGiorno(Math.floor(P.start/1440));
@@ -444,13 +509,13 @@ function render(){
  const p=pv;
  $("live").innerHTML=`<a class="p" href="${live(p)}">Live GTT · palina ${p}</a><a href="${AVV}">Avvisi GTT</a>`;
  const trip=trip0?{...trip0,t0:(()=>{const b=new Date(trip0.ms);return b.getHours()*60+b.getMinutes()+b.getSeconds()/60})(),k:rideMedia(trip0.d)/RIDE}:null;
- const moving=deps(dir).filter(m=>m<=n&&n-m<RIDE).pop();
+ const moving=null;
  if(trip){const el=(Date.now()-trip.ms)/60000;draw(st,P,Math.min(RIDE,el/trip.k),trip)}else draw(st,P,moving!=null?n-moving:null);
  corsaUI(trip,st);statUI();
- {const k=K10(dir),r=RTS[k];$("rtSt").className="rtst"+(rtOk(k)?"":" ko");$("rtSt").textContent=rtOk(k)?`Passaggi reali GTT · aggiornati alle ${new Date(r.ts).toTimeString().slice(0,5)}`:"Tempo reale non disponibile: orari stimati, verifica su GTT"}
- const R10=ril(dir);
+ {const k=K10(dir),r=RTS[k];$("rtSt").className="rtst"+(rtOk(k)?"":" ko");$("rtSt").textContent=rtOk(k)?`Passaggi reali ${r.src==="GPA"?"GTT (via GPA)":"GTT"} · aggiornati alle ${new Date(r.ts).toTimeString().slice(0,5)}`:"Tempo reale non disponibile: orari stimati, verifica su GTT"}
+ const R10=(r=>r&&r.g===isoDi(new Date())?r:null)(ril(dir));
  $("tt10").innerHTML=deps(dir).map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===P.dep}" class="${m===P.dep?"nx1":m===up[0]?"mine":m<fn?"past":""}${R10&&!fest&&R10.t.includes(m)?" ril":""}">${m2s(m)}</button>`).join("");
- $("ttT").textContent=(dir==="A"?"Andata · Statuto Cap ":"Ritorno · Caprera ")+fasciaTxt(dir)+" (stime)";
+ $("ttT").textContent=(dir==="A"?"Andata · Statuto Cap ":"Ritorno · Caprera ")+fasciaTxt(dir);
  $("ttNote").textContent=(R10?`Sottolineati in verde: passaggi reali letti il ${it(R10.g)} sul live (usati nei feriali). `:"")+(dir==="A"?"Gli altri sono stime (circa ogni 7 min).":"Gli altri sono stime (circa ogni 8 min).")+` Solo la fascia ${fasciaTxt(dir)}: per altri orari usa «Live GTT».`;
  $("ttN").textContent=fest?"Oggi festivo: stime con frequenza ridotta.":"";
  try{render2(n,fn)}catch(e){}
@@ -465,7 +530,7 @@ function draw(st,P,prog,trip){
  const fe=trip?t0+RIDE*kk+P.wb:P.end;
  if(dir==="A")pts.push({...uff,t:fe,wm:P.wb});else pts.push({...casa,t:fe,wm:P.wb});
  const G=34,top=22,X=90,HH=top+(pts.length-1)*G+34,VW=380;
- let s=`<svg viewBox="0 0 ${VW} ${HH}" role="img" aria-label="Schema del percorso con orari stimati">`;
+ let s=`<svg viewBox="0 0 ${VW} ${HH}" role="img" aria-label="Schema del percorso con orari">`;
  const zs=[];pts.forEach((p,i)=>{if(p.z&&(!zs.length||zs[zs.length-1].z!==p.z))zs.push({z:p.z,a:i,b:i});else if(p.z)zs[zs.length-1].b=i});
  zs.forEach((z,k)=>{const y1=top+z.a*G-G/2+2,y2=top+z.b*G+G/2-2;s+=`<rect x="${X-22}" y="${y1}" width="${VW-X+20}" height="${y2-y1}" rx="12" fill="var(--zone)" ${k%2?'fill-opacity=".6"':''}/><text x="${VW-10}" y="${y1+16}" text-anchor="end" ${FB} font-size="11" font-weight="600" fill="var(--mut)">${z.z.toUpperCase()}</text>`});
  for(let i=0;i<pts.length-1;i++){const y=top+i*G,hp=pts[i].home?pts[i]:pts[i+1].home?pts[i+1]:null;
@@ -487,12 +552,12 @@ function draw(st,P,prog,trip){
 // ---------- Pagina 2: bus 60 + tram 10 ----------
 function plan2(d,from){const w=W(),start=from??startDef(d);
  if(d==="A"){const bus=prossime60(start+B60.toFerm,ANC60A)[0],c=coincA(bus);
-  return{start,bus,c,end:c.arr+w,rows:[["Esci","da casa",start,0],["Bus 60","Don Bosco · palina 2719",bus,1],["Scendi","Vittorio Emanuele II · palina 31 · "+BUS_VE+"′",c.ve,0],["Tram 10","stessa palina 31 · attesa "+c.att+"′",c.tv,0],["Scendi","Caprera · 386",c.arr,0],["Ufficio","a piedi "+w+"′",c.arr+w,0]]}}
+  return{start,bus,c,end:c.arr==null?null:c.arr+w,rows:[["Esci","da casa",start,0],["Bus 60","Don Bosco · palina 2719",bus,1],["Scendi","Vittorio Emanuele II · palina 31 · "+BUS_VE+"′",c.ve,0],["Tram 10",c.tv==null?"nessuna coincidenza entro 30′":"stessa palina 31 · attesa "+c.att+"′ · orario da Statuto +9′",c.tv,0],["Scendi","Caprera · 386",c.arr,0],["Ufficio","a piedi "+w+"′",c.arr+w,0]]}}
  const at=start+w,dep=prossime("R",at)[0],down=dep+RIDE,c=coinc(down);
- return{start,bus:c.bus,c,dep,end:c.casa,rows:[["Esci","dall'ufficio",start,0],["Tram 10","Caprera · 387",dep,0],["Scendi","Statuto Nord · poi 2′ a piedi",down,0],["Bus 60","Statuto · palina 3463 · attesa "+c.att+"′",c.bus,1],["Scendi","Umbria · 3 fermate",c.um,0],["Casa","sotto casa",c.casa,0]]}}
+ return{start,bus:c.bus,c,dep,end:c.casa,rows:[["Esci","dall'ufficio",start,0],["Tram 10","Caprera · 387",dep,0],["Scendi","Statuto Nord · poi 2′ a piedi",down,0],["Bus 60",c.bus==null?"nessuna coincidenza entro 40′":"Statuto · palina 3463 · attesa "+c.att+"′",c.bus,1],["Scendi","Umbria · 3 fermate",c.um,0],["Casa","sotto casa",c.casa,0]]}}
 function draw2(pts,el){const G=34,top=22,X=90,VW=380,HH=top+(pts.length-1)*G+34;
  const col={bus:"#8e8e93",tram:"#f2661f",t3:"#2e9e4f"};
- let s=`<svg viewBox="0 0 ${VW} ${HH}" role="img" aria-label="Schema del percorso con bus 60 e tram 10, orari stimati">`;
+ let s=`<svg viewBox="0 0 ${VW} ${HH}" role="img" aria-label="Schema del percorso con bus 60 e tram 10">`;
  for(let i=0;i<pts.length-1;i++){const y=top+i*G,k=pts[i].k;
   s+=k==="walk"?`<line x1="${X}" y1="${y}" x2="${X}" y2="${y+G}" stroke="var(--mut)" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"/>${pts[i].lab?`<text x="${X+16}" y="${y+G/2+4}" ${FB} font-size="12" fill="var(--mut)">${pts[i].lab}</text>`:""}`
    :`<line x1="${X}" y1="${y}" x2="${X}" y2="${y+G}" stroke="${col[k]}" stroke-width="10"/><line x1="${X}" y1="${y}" x2="${X}" y2="${y+G}" stroke="#000" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 6"/>`}
@@ -512,7 +577,7 @@ function render2(n,fn){const d=dir,w=W(),oggi=new Date(),S=sel[2];let P=plan2(d)
  $("stopNm2").textContent=stop[0];$("palVer2").href=live(stop[1]);
  const up=prossime60(fn,stop[2]).slice(0,4),d0=up[0]-fn,dom=up[0]>=1440;
  const lab=m=>m>=1440?nomeGiorno(Math.floor(m/1440)):"tra "+dur(m-fn);
- ring(dom||d0>=60?0:d0,dom?nomeGiorno(Math.floor(up[0]/1440)):d0>=60?m2s(up[0]):d0<=0?"ora":String(d0),`Prossimo bus 60 ${stop[3]} (${qualeT(stop[1]+"|60",up[0])}) alle ${m2s(up[0])}`,"ring2");
+ ring(dom||d0>=60?0:d0,dom?nomeGiorno(Math.floor(up[0]/1440)):d0>=60?m2s(up[0]):d0<=0?"ora":String(d0),`Prossimo bus 60 ${stop[3]} (${qualeT(stop[1]+"|60",up[0])}) alle ${m2s(up[0])}`,"ring2",qualeT(stop[1]+"|60",up[0])==="stima"?"stima":"min");
  $("nexts2").innerHTML=up.slice(1,4).map(m=>`<a class="nx${m===P.bus?" mine":""}" href="${live(stop[1])}"><span class="nt"><b>${m2s(m)}${tagRT(stop[1]+"|60",m)}</b><span>${lab(m)}</span></span><span class="gtt">GTT ↗</span></a>`).join("");
  $("sum2").innerHTML=`<div class="ph"><b>Il tuo piano col 60 · ${nomeGiorno(Math.floor(P.start/1440))}</b><span>${d==="A"?"andata":"ritorno"} · 60 ${qualeT(stop[1]+"|60",P.bus)}</span></div>`+P.rows.map(r=>`<div class="pr${r[3]?" key":""}${r[2]<fn?" done":""}"><b>${m2s(r[2])}</b><span><strong>${r[0]}</strong>${r[1]}${r[3]?`<a class="verk" href="${live(stop[1])}">Verifica su GTT ↗</a>`:""}</span></div>`).join("");
  $("live2").innerHTML=d==="A"?`<a class="p" href="${live("2719")}">Live 60 · palina 2719</a><a href="${live("31")}">Live 10 · palina 31</a>`:`<a class="p" href="${live("3463")}">Live 60 · palina 3463</a><a href="${live("387")}">Live 10 · palina 387</a>`;
@@ -528,9 +593,9 @@ function render2(n,fn){const d=dir,w=W(),oggi=new Date(),S=sel[2];let P=plan2(d)
  draw2(pts,$("map2"));$("mapT2").textContent=d==="A"?"Andata col 60: casa → ufficio":"Ritorno col 60: ufficio → casa";
  // coincidenze
  if(d==="A"){const l=prossime60(Math.max(0,P.bus-40),ANC60A).slice(0,6);$("coT2").textContent="Coincidenze 60 → 10 a Vittorio Emanuele II";
-  $("co2").innerHTML=l.map(m=>{const c=coincA(m);return `<div data-m="${m}" class="pr${m===P.bus?" key":""}${m<fn?" done":""}"><b>${m2s(m)}</b><span><strong>VE II ${m2s(c.ve)}</strong>tram 10 alle ${m2s(c.tv)} · attesa ${c.att}′ · Caprera ${m2s(c.arr)}</span></div>`}).join("")}
+  $("co2").innerHTML=l.map(m=>{const c=coincA(m);return `<div data-m="${m}" class="pr${m===P.bus?" key":""}${m<fn?" done":""}"><b>${m2s(m)}</b><span><strong>VE II ${m2s(c.ve)}</strong>${c.tv==null?"nessun tram entro 30′":`tram 10 alle ${m2s(c.tv)} (da Statuto +9′) · attesa ${c.att}′ · Caprera ${m2s(c.arr)}`}</span></div>`}).join("")}
  else{const l=prossime("R",Math.max(0,P.dep-16)).slice(0,6);$("coT2").textContent="Coincidenze 10 → 60 a Statuto";
-  $("co2").innerHTML=l.map(m=>{const c=coinc(m+RIDE);return `<div data-m="${m}" class="pr${m===P.dep?" key":""}${m<fn?" done":""}"><b>${m2s(m)}</b><span><strong>Statuto ${m2s(c.down)}</strong>bus 60 alle ${m2s(c.bus)} · attesa ${c.att}′ · casa ${m2s(c.casa)}</span></div>`}).join("")}
+  $("co2").innerHTML=l.map(m=>{const c=coinc(m+RIDE);return `<div data-m="${m}" class="pr${m===P.dep?" key":""}${m<fn?" done":""}"><b>${m2s(m)}</b><span><strong>Statuto ${m2s(c.down)}</strong>${c.bus==null?"nessun 60 entro 40′":`bus 60 alle ${m2s(c.bus)} · attesa ${c.att}′ · casa ${m2s(c.casa)}`}</span></div>`}).join("")}
  $("ttN60").textContent=d==="A"?"Alla palina 2719 Don Bosco, verso Porta Susa":"Alla palina 3463 Statuto, verso via Paris";
  $("tt60").innerHTML=deps60(null,stop[2]).map(m=>`<button type="button" data-m="${d==="A"?m:(tramPer60(m)??"")}" aria-pressed="${m===P.bus}" class="${m===P.bus?"nx1":m<fn?"past":""}">${m2s(m)}</button>`).join("")}
 // ritorno: l'ultimo tram 10 da Caprera che arriva in tempo per il 60 delle «m»
@@ -543,19 +608,19 @@ const deps3Base=()=>{const o=[];for(let m=939;m<=T3B;m+=T3S)if(m>=T3A)o.push(m);
 function render3(fn){const L=deps3(),day=new Date().getDay();
  let k=0,nx=L.find(m=>m>=fn);if(nx==null){k=1;nx=L[0]+1440}
  const d0=nx-fn,lab=m=>m>=1440?"domani":"tra "+dur(Math.round(m-fn));
- ring(d0>=60||k?0:d0,k?"domani":d0>=60?m2s(nx):d0<=0?"ora":String(Math.round(d0)),`Prossimo tram 3 per Hermada (${qualeT("193|3",nx)}) alle ${m2s(nx)}`,"ring3");
+ ring(d0>=60||k?0:d0,k?"domani":d0>=60?m2s(nx):d0<=0?"ora":String(Math.round(d0)),`Prossimo tram 3 per Hermada (${qualeT("193|3",nx)}) alle ${m2s(nx)}`,"ring3",qualeT("193|3",nx)==="stima"?"stima":"min");
  const nn=(k?L.map(m=>m+1440):L.filter(m=>m>=fn)).slice(1,4);
  $("nexts3").innerHTML=nn.map(m=>`<a class="nx" href="${live("193")}"><span class="nt"><b>${m2s(m)}${tagRT("193|3",m)}</b><span>${lab(m)}</span></span><span class="gtt">GTT ↗</span></a>`).join("");
  const ns=sel[3]!=null?sel[3]:nx,ks=sel[3]!=null?0:k;
  const arr=ns+(L3.length-1)*T3F;
- $("sum3").innerHTML=`<div class="ph"><b>Il tuo viaggio col 3</b><span>${ks?"domani · ":""}fascia 15:45–16:45 · ${qualeT("193|3",ns)}</span></div>`+[["Fermata","Industria · palina 193",ns,0],["Tram 3","verso Val San Martino",ns,1],["Scendi","Hermada Cap. · "+((L3.length-1)*T3F)+"′",arr,0]].map(r=>`<div class="pr${r[3]?" key":""}"><b>${m2s(r[2])}</b><span><strong>${r[0]}</strong>${r[1]}${r[3]?`<a class="verk" href="${live("193")}">Verifica su GTT ↗</a>`:""}</span></div>`).join("");
+ $("sum3").innerHTML=`<div class="ph"><b>Il tuo viaggio col 3</b><span>${ks?"domani · ":""}fascia 15:45–16:45 · ${qualeT("193|3",ns)}</span></div>`+[["Fermata","Industria · palina 193",ns,0],["Tram 3","verso Piazza Hermada",ns,1],["Scendi","Hermada Cap. · "+((L3.length-1)*T3F)+"′",arr,0]].map(r=>`<div class="pr${r[3]?" key":""}"><b>${m2s(r[2])}</b><span><strong>${r[0]}</strong>${r[1]}${r[3]?`<a class="verk" href="${live("193")}">Verifica su GTT ↗</a>`:""}</span></div>`).join("");
  draw2(L3.map((x,i)=>({n:x[0],pal:x[1],t:ns+i*T3F,k:"t3",key:i===0,big:i===0||i===L3.length-1})),$("map3"));
- $("tt3").innerHTML=L.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===ns&&!ks}" class="${m===ns&&!ks?"nx1":m<fn&&!ks?"past":""}">${m2s(m)}</button>`).join("")+(day===0?`<p class="note">Oggi festivo: frequenza diversa.</p>`:"")}
+ $("tt3").innerHTML=L.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===ns&&!ks}" class="${m===ns&&!ks?"nx1":m<fn&&!ks?"past":""}">${m2s(m)}</button>`).join("")+(festivo(new Date())||day===6?`<p class="note">Oggi ${day===6?"sabato":"festivo"}: frequenza diversa, verifica il live.</p>`:"")}
 // pagine: scorri da destra a sinistra o tocca le linguette
 (function(){const pg=$("pager"),tabs=[...document.querySelectorAll(".pgt button")];
  const pages=[$("pg1"),$("pg2"),$("pg3")];let cur=0;
  const fit=()=>{pg.style.height=pages[cur].offsetHeight+"px"};
- const set=i=>{const cambio=cur!==i;cur=i;tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));ls.set("pagina",String(i));fit();if(cambio)caricaRT().finally(()=>render())};
+ const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));ls.set("pagina",String(i));fit();if(cambio)caricaRT().finally(()=>render())};
  try{const ro=new ResizeObserver(fit);pages.forEach(x=>ro.observe(x))}catch(e){}
  tabs.forEach((t,i)=>t.onclick=()=>{pg.scrollTo({left:i*pg.clientWidth,behavior:"smooth"});set(i);window.scrollTo({top:0,behavior:"smooth"})});
  let tm;pg.addEventListener("scroll",()=>{clearTimeout(tm);tm=setTimeout(()=>set(Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth))),80)},{passive:true});
@@ -582,7 +647,7 @@ const tipo=()=>(document.querySelector('#addP input[name=tipo]:checked')||{value
 document.querySelectorAll('#addP input[name=tipo]').forEach(r=>r.onchange=()=>{const h=HINT[tipo()];$("pNum").placeholder=h[0];$("pHint").textContent=h[1];$("pNum").inputMode=h[2]});
 $("addP").addEventListener("submit",e=>{e.preventDefault();const t=tipo();let p=$("pNum").value.trim().slice(0,80);if(t==="pal")p=p.replace(/\D/g,"");if(!p){$("pHint").textContent="Scrivi un valore valido.";return}
  const m=getMine();m.push({t,p,n:$("pName").value.trim().slice(0,40)});ls.set("mine",JSON.stringify(m));$("pNum").value="";$("pName").value="";render()});
-$("bA").onclick=()=>{dir="A";sel={};render()};$("bR").onclick=()=>{dir="R";sel={};render()};
+$("bA").onclick=()=>{dir="A";dirScelta=true;sel={};render();caricaRT().finally(render)};$("bR").onclick=()=>{dir="R";dirScelta=true;sel={};render();caricaRT().finally(render)};
 // tocca un orario: percorso e piano si ricalcolano con quell'orario; ritoccalo per tornare al prossimo
 [["tt10",1],["tt60",2],["co2",2],["tt3",3]].forEach(([id,k])=>$(id).addEventListener("click",e=>{const t=e.target.closest("[data-m]");if(!t||t.dataset.m==="")return;const m=+t.dataset.m;sel[k]=sel[k]===m?null:m;render();const f=$(k===1?"map":k===2?"map2":"map3");if(f)f.scrollIntoView({behavior:"smooth",block:"start"})}));
 render();setInterval(()=>{if($("go").hidden)render()},20000);const pagina=()=>Math.min(2,Math.max(0,parseInt(ls.get("pagina","0"),10)||0));
@@ -590,6 +655,11 @@ const chiavi=()=>{const p=pagina();return p===0?[K10(dir)]:p===1?[K10(dir),(dir=
 const caricaRT=(l=chiavi())=>Promise.allSettled(l.map(loadRT));
 setInterval(()=>{if(document.hidden)return;caricaRT().finally(()=>{if($("go").hidden)render()})},30000);
 setInterval(()=>{if($("go").hidden&&localStorage.getItem("mv-corsa"))render()},4000);
+// ---------- Impostazioni del blocco con Face ID ----------
+{const L=window.__mvLock,st=()=>{const c=L&&L.cfg();$("lkSt").textContent=c&&c.on?"Attivo: Muoviti si apre con Face ID e si riblocca dopo 5 minuti fuori dall'app.":"Non attivo.";$("lkOn").classList.toggle("on",!!(c&&c.on))};
+ if(L){$("lkOn").onclick=async()=>{if(!(await L.available())){$("lkSt").textContent="Face ID non disponibile qui: apri Muoviti dall'icona sulla Home dell'iPhone.";return}
+   try{await L.enable($("lkNew").value.trim());$("lkNew").value="";st()}catch(e){$("lkSt").textContent=e&&e.name==="NotAllowedError"?"Attivazione annullata.":(e&&e.message)||"Attivazione non riuscita."}};
+  $("lkOff").onclick=()=>{L.disable();st()};st()}}
 // ---------- Rete con limite d'attesa (3 s) ----------
 const conLimite=(pr,ms=3000)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),ms))]);
 // ---------- Meteo (Open-Meteo, senza chiavi) ----------
@@ -603,7 +673,7 @@ function meteoAt(min){if(!meteo)return"";const d=new Date();d.setDate(d.getDate(
  return `<b>${t}°</b><span>alle ${m2s(Math.floor(mm/60)*60)}: ${WC(c)}, prob. pioggia ${Number.isFinite(pp)?pp:"—"}%${tip?" · <strong>"+tip+"</strong>":""}</span>`}
 // ---------- Esci adesso: conto alla rovescia che segue il piano ----------
 let goTimer=null,goStart=0,wake=null;
-function esci(){render();const n=nowF();let P=plan(dir),leave;
+function esci(){render();const n=nowF();let P=sel[1]!=null?plan(dir,sel[1]-(dir==="A"?H():W())):plan(dir),leave;
  if(P.start>n){leave=P.start}else{P=plan(dir,Math.ceil(n));leave=Math.ceil(n)+Math.max(0,Math.floor(P.tr-P.at))}
  goStart=n;$("go").hidden=false;$("goX").focus();
  try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>{wake=l}).catch(()=>{})}catch(e){}
@@ -612,14 +682,14 @@ function esci(){render();const n=nowF();let P=plan(dir),leave;
   const a=Math.max(0,Math.round(left)),mm=Math.floor(a/60),ss=a%60;
   $("goT").textContent=mm>=60?`${Math.floor(mm/60)}h ${String(mm%60).padStart(2,"0")}`:`${mm}:${String(ss).padStart(2,"0")}`;
   $("goK").textContent=left>0?"Esci tra":"Esci ora!";
-  $("goS").textContent=`Esci ${dir==="A"?"di casa":"dall'ufficio"} alle ${m2s(leave)}${leave>=1440?" (domani)":""} · tram 10 delle ${m2s(P.tr)} da ${da} · orari stimati, controlla il live`;
+  $("goS").textContent=`Esci ${dir==="A"?"di casa":"dall'ufficio"} alle ${m2s(leave)}${leave>=1440?" (domani)":""} · tram 10 delle ${m2s(P.tr)} da ${da} · tram ${qualeT(K10(dir),P.tr)}, controlla il live`;
   $("goB").style.width=Math.min(100,Math.max(0,100*(1-left/tot)))+"%";
   $("go").className="go"+(left<=0?" late":left<=120?" soon":"");
   if(now>leave+5)clearInterval(goTimer)};
  tick();clearInterval(goTimer);goTimer=setInterval(tick,1000)}
 function chiudiGo(){$("go").hidden=true;clearInterval(goTimer);try{wake&&wake.release()}catch(e){}wake=null;$("esciBtn").focus();forseAggiorna()}
 $("goX").onclick=chiudiGo;
-$("esciBtn").onclick=esci;$("popEsci").onclick=()=>{chiudiPop();esci()};
+$("esciBtn").onclick=esci;$("popEsci").onclick=()=>{$("pop").hidden=true;try{history.replaceState(null,"",location.pathname)}catch(e){}esci()};
 document.querySelectorAll("#days input").forEach(c=>{c.checked=giorni().includes(+c.value);c.onchange=()=>{ls.set("giorni",JSON.stringify([...document.querySelectorAll("#days input:checked")].map(x=>+x.value)));stato()}});
 $("vOn").onclick=()=>{const da=$("vDa").value||oggiISO(),a=$("vA").value||da;if(a<da){$("vSt").textContent="La data di fine è prima dell'inizio.";return}ls.set("vac",JSON.stringify({da,a}));vacUI();stato()};
 $("vOff").onclick=()=>{ls.del("vac");$("vDa").value="";$("vA").value="";vacUI();stato()};
@@ -641,7 +711,7 @@ function pulisci(v){if(!v||typeof v!=="object")return null;const L=Array.isArray
 {const c=pulisci(jget("avv",null,v=>!!v));if(c)avvisi=c}
 function loadOss(){return conLimite(fetch("osservati.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json())).then(v=>{const c=pulisciOss(v);if(c.length){oss=c;ls.set("oss",JSON.stringify(v));render()}}).catch(()=>{})}
 function loadAvv(){return conLimite(fetch("avvisi.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json())).then(v=>{const c=pulisci(v);if(c){avvisi=c;ls.set("avv",JSON.stringify(c))}}).catch(()=>{}).finally(()=>{try{stato()}catch(e){}})}
-const mieLinee=()=>["10","60"];
+const mieLinee=()=>["10","60","3"];
 const tutti=()=>avvisi.linee.filter(a=>!scad(a)&&a.linee.some(l=>mieLinee().includes(l)));
 const miei=()=>tutti().filter(tocca);
 // età del controllo: «iso» se presente, altrimenti «GG/MM HH:MM» dell'anno corrente (o precedente)
@@ -657,7 +727,7 @@ function stato(){const m=miei(),alt=tutti().length-m.length,b=$("stato"),eta=eta
 function popup(d){if(d)dir=d;render();const n=nowF(),fut=prossime(dir,Math.floor(n)).slice(0,3);
  let P=plan(dir);if(Math.floor(n)>P.end)P=plan(dir,startDef(dir)+1440*prossimoLavoro(1));
  $("popT").textContent=dir==="A"?"Andata: tram 10 da Statuto":"Ritorno: tram 10 da Caprera";
- $("popS").textContent=`Il tuo piano${P.start>=1440?" di "+nomeGiorno(Math.floor(P.start/1440)):""}: esci alle ${m2s(P.start)}, tram 10 delle ${m2s(P.tr)}, arrivo ${m2s(P.end)} · orari stimati`;
+ $("popS").textContent=`Il tuo piano${P.start>=1440?" di "+nomeGiorno(Math.floor(P.start/1440)):""}: esci alle ${m2s(P.start)}, tram 10 delle ${m2s(P.tr)}, arrivo ${m2s(P.end)} · tram ${qualeT(K10(dir),P.tr)}`;
  {const pv=palV();$("popL").innerHTML=fut.map(m=>`<a href="${pv?live(pv):AVV}"><b>${m2s(m)}</b><span>${m>=1440?nomeGiorno(Math.floor(m/1440)):"tra ~"+dur(m-Math.floor(n))}</span><i>verifica GTT ↗</i></a>`).join("")}
  $("popM").innerHTML=meteoAt(P.start);
  const m=tutti();$("popA").innerHTML=m.length?m.map(a=>{const t=`<b>Linea ${esc(a.linee.join(", "))}</b> · ${esc(a.titolo)}`;return `<p${tocca(a)?' class="w"':""}>${a.url?`<a href="${esc(a.url)}">${t} ↗</a>`:t}<span class="qd">${esc(qLab(a)||"")}${tocca(a)?"":" · non tocca i tuoi viaggi"}</span></p>`}).join(""):`<p>Nessuna deviazione o comunicazione GTT per ${esc(mieLinee().join(", "))}${avvisi.agg?" (controllo "+esc(avvisi.agg)+")":""}. Per sicurezza guarda il live.</p>`;
@@ -674,7 +744,7 @@ function autoPop(){const d=new Date(),k=d.toDateString(),m=d.getHours()*60+d.get
  if(!giorni().includes(d.getDay())||inVac()||festivo(d))return;
  const a=startDef("A"),r=startDef("R"),slot=Math.abs(m-a)<=15?"A":Math.abs(m-r)<=15?"R":null;if(!slot)return;
  if(ls.get("pop-"+slot,"")===k)return;popup(slot);ls.set("pop-"+slot,k)}
-const carica=()=>Promise.allSettled([loadAvv(),loadMeteo(),loadOss(),caricaRT([K10("A"),K10("R"),...chiavi()])]).then(()=>{try{render()}catch(e){}}).then(()=>{try{autoPop()}catch(e){}});
+const carica=()=>{try{autoPop()}catch(e){}return Promise.allSettled([loadAvv(),loadMeteo(),loadOss(),caricaRT([...new Set([K10("A"),K10("R"),...chiavi()])])]).then(()=>{try{render()}catch(e){}try{if(!$("pop").hidden)popup()}catch(e){}})};
 carica();
 // ---------- Web app: copia senza internet e aggiornamento automatico (senza ricariche a ripetizione) ----------
 const VER="__VER__";
