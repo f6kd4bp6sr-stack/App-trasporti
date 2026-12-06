@@ -26,9 +26,9 @@ h1{margin:0;color:var(--or);font:700 30px/1 var(--cn)}
 .sw{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-radius:14px;padding:3px;margin-top:8px}
 .sw button{min-height:44px;border:0;border-radius:11px;background:none;color:#d1d1d6;font:600 16px var(--ui);cursor:pointer}
 .sw button[aria-pressed=true]{background:var(--or);color:#000}
-.pgt{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px}
-body[data-pag="3"] .top .sw,body[data-pag="4"] .top .sw{display:none}
-.pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:4px 2px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--mut);font:600 12.5px var(--ui);cursor:pointer;white-space:nowrap;overflow:hidden}
+.pgt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+body.nodir .top .sw{display:none}
+.pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:4px 2px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--mut);font:600 12.5px/1.1 var(--ui);cursor:pointer;text-align:center;overflow:hidden}
 .pgt button span{font-size:19px;line-height:1}
 .pgt button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pager{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -170,7 +170,7 @@ html.con-tab main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 #fmRegia .tile>*{display:block}#fmRegia .tile h3{margin:0;font:600 15px var(--ui);color:var(--ink)}#fmRegia .tile b{font:700 16px/1.25 var(--ui)}#fmRegia .tile .gr{font:700 40px/1 var(--cn);color:var(--or)}#fmRegia .tile small{color:var(--mut);font-size:13px;line-height:1.3}
 #fmRegia .tile.regia{border-color:rgba(245,183,0,.55)}#fmRegia .tile.nuovo{border-color:var(--or)}
 #fmRegia .oggi-ck{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}#fmRegia .oggi-ck button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px var(--ui);cursor:pointer}
-#metroBox,#vicBox{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33;color:#f5f5f7}
+#metroBox,#vic-fermate,#vic-linee,#vic-agenzie,#vic-gestione{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33;color:#f5f5f7}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-80px);z-index:11;background:var(--ink);color:var(--bg);font:600 14px var(--ui);padding:8px 16px;border-radius:20px;transition:transform .15s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}#ptr.on{transform:translate(-50%,0)}
 /* Family di Marco: stessa veste delle app di famiglia (sfondo bianco, ☰ da destra), con le pagine in più di Regia */
 #fmRegia{background:#fff;color:#1c1c1e;color-scheme:light;--fm-bg:#fff;--fm-card:#f4f4f6;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;--fm-acc:#ff7a33;--card:#f4f4f6;--ink:#1c1c1e;--mut:#6e6e73;--line:#e3e3e8}
@@ -245,7 +245,7 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 <header class="top"><div class="in">
  <div class="hd"><h1>Muoviti</h1><div class="hdr"><div class="clock" id="clk">--:--</div></div></div>
  <div class="sw" role="group" aria-label="Direzione"><button id="bA" aria-pressed="true">Andata · mattina</button><button id="bR" aria-pressed="false">Ritorno · pomeriggio</button></div>
- <div class="pgt" role="tablist" aria-label="Pagine"><button role="tab" data-p="0" aria-selected="true"><span aria-hidden="true">🚋</span>Tram 10</button><button role="tab" data-p="1" aria-selected="false"><span aria-hidden="true">🚌</span>60 + 10</button><button role="tab" data-p="2" aria-selected="false"><span aria-hidden="true">🚋</span>Tram 3</button><button role="tab" data-p="3" aria-selected="false"><span aria-hidden="true">Ⓜ️</span>Metro</button><button role="tab" data-p="4" aria-selected="false"><span aria-hidden="true">📍</span>Vicine</button></div>
+ <div class="pgt" role="tablist" aria-label="Pagine"><button role="tab" data-p="0" aria-selected="true"><span aria-hidden="true">🚋</span>Tram 10</button><button role="tab" data-p="1" aria-selected="false"><span aria-hidden="true">🚌</span>60 + 10</button><button role="tab" data-p="2" aria-selected="false"><span aria-hidden="true">🚋</span>Tram 3</button><button role="tab" data-p="3" aria-selected="false"><span aria-hidden="true">Ⓜ️</span>Metro</button><button role="tab" data-p="4" aria-selected="false"><span aria-hidden="true">📍</span>Fermate vicine</button><button role="tab" data-p="5" aria-selected="false"><span aria-hidden="true">🚌</span>Linee</button><button role="tab" data-p="6" aria-selected="false"><span aria-hidden="true">🏢</span>Agenzie</button><button role="tab" data-p="7" aria-selected="false"><span aria-hidden="true">⚙️</span>Gestione</button></div>
 </div></header>
 <div class="pager" id="pager"><div class="pg" id="pg1"><main>
 <button class="stato" id="stato" type="button" aria-live="polite"></button>
@@ -359,7 +359,10 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 </div>
 </main></div>
 <div class="pg" id="pg4"><main><h2>Metro 1</h2><div id="metroBox"><p class="note">La metro si carica con Family…</p></div><p class="note">Orari GTT chiesti solo quando tocchi «Aggiorna orario» o cambi stazione. Per la metro GTT dà sempre i passaggi programmati.</p></main></div>
-<div class="pg" id="pg5"><main style="padding-top:12px"><div id="vicBox"><p class="note">Le fermate si caricano con Family…</p></div><p class="note">Trascina in basso per aggiornare posizione e orari. Fermate e linee: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></main></div></div>
+<div class="pg" id="pg5"><main style="padding-top:12px"><div id="vic-fermate"><p class="note">Le fermate si caricano con Family…</p></div><p class="note">Trascina in basso per aggiornare posizione e orari. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></main></div>
+<div class="pg" id="pg6"><main style="padding-top:12px"><div id="vic-linee"></div></main></div>
+<div class="pg" id="pg7"><main style="padding-top:12px"><div id="vic-agenzie"></div></main></div>
+<div class="pg" id="pg8"><main style="padding-top:12px"><div id="vic-gestione"></div></main></div></div>
 <div id="ptr" aria-hidden="true">↓ Trascina per aggiornare</div>
 <div class="go" id="go" role="dialog" aria-modal="true" aria-label="Conto alla rovescia" hidden><div class="goin">
  <div class="gk" id="goK">Esci tra</div><div class="gt" id="goT">--:--</div>
@@ -383,7 +386,7 @@ const ls={get(k,d){try{const v=localStorage.getItem("mv-"+k);return v??d}catch(e
 const jget=(k,d,ok)=>{try{const v=JSON.parse(ls.get(k,"null"));return ok(v)?v:d}catch(e){return d}};
 let dir=(h=>h<12||h>=17?"A":"R")(new Date().getHours()),sel={},dirScelta=false;// sera: già la mattina dopo
 const m2s=m=>{if(m==null||!Number.isFinite(m))return"—";m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
-const pagina=()=>Math.min(4,Math.max(0,parseInt(ls.get("pagina","0"),10)||0));
+const pagina=()=>Math.min(7,Math.max(0,parseInt(ls.get("pagina","0"),10)||0));
 const s2m=(s,def)=>{const t=/^(\d{1,2}):(\d{2})/.exec(s||"");return t?(+t[1])*60+(+t[2]):def};
 const dur=x=>x>=60?Math.floor(x/60)+" h "+String(x%60).padStart(2,"0"):x+" min";
 const num=(id,def,max)=>{const v=parseInt($(id).value,10);return Number.isFinite(v)&&v>=0?Math.min(v,max):def};
@@ -660,14 +663,14 @@ function render3(fn){const L=deps3(),day=new Date().getDay();
  draw2(L3.map((x,i)=>({n:x[0],pal:x[1],t:ns+i*T3F,k:"t3",key:i===0,big:i===0||i===L3.length-1})),$("map3"));
  $("tt3").innerHTML=L.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===ns&&!ks}" class="${m===ns&&!ks?"nx1":m<fn&&!ks?"past":""}">${m2s(m)}</button>`).join("")+(festivo(new Date())||day===6?`<p class="note">Oggi ${day===6?"sabato":"festivo"}: frequenza diversa, verifica il live.</p>`:"")}
 // ---------- 📍 Vicine (vicino.js): si disegna la prima volta che apri la pagina ----------
-let vicFatto=false;
-function vicine(){if(vicFatto||!window.VICINO||!$("vicBox"))return;vicFatto=true;VICINO.ui($("vicBox"),{avvisi:()=>avvisi.linee.filter(a=>!scad(a))})}
-window.mvVicine=()=>{if(pagina()===4)vicine()};// chiamata quando vicino.js è caricato
+// pagine 4–7: Fermate vicine, Linee, Agenzie, Gestione (vicino.js, lo stesso delle app di Family); si disegnano quando le apri
+function vicine(i){if(!window.VICINO||i<4||i>7)return;const s=VICINO.SEZ[i-4][0],el=$("vic-"+s);if(el)VICINO.pagina(s,el,{dati:"fermate.json",strade:"strade.json",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),vai:x=>{const k=VICINO.SEZ.findIndex(z=>z[0]===x);const b=document.querySelector('.pgt [data-p="'+(4+k)+'"]');if(b)b.click()}})}
+window.mvVicine=()=>vicine(pagina());// chiamata quando vicino.js è caricato
 // pagine: scorri da destra a sinistra o tocca le linguette
 (function(){const pg=$("pager"),tabs=[...document.querySelectorAll(".pgt button")];
- const pages=[$("pg1"),$("pg2"),$("pg3"),$("pg4"),$("pg5")];let cur=0;
+ const pages=[$("pg1"),$("pg2"),$("pg3"),$("pg4"),$("pg5"),$("pg6"),$("pg7"),$("pg8")];let cur=0;
  const fit=()=>{pg.style.height=pages[cur].offsetHeight+"px"};
- const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.dataset.pag=i;ls.set("pagina",String(i));fit();if(i===4)vicine();if(cambio)caricaRT().finally(()=>render())};
+ const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.classList.toggle("nodir",i>=3);ls.set("pagina",String(i));fit();vicine(i);if(cambio)caricaRT().finally(()=>render())};
  try{const ro=new ResizeObserver(fit);pages.forEach(x=>ro.observe(x))}catch(e){}
  tabs.forEach((t,i)=>t.onclick=()=>{pg.scrollTo({left:i*pg.clientWidth,behavior:"smooth"});set(i);window.scrollTo({top:0,behavior:"smooth"})});
  let tm;pg.addEventListener("scroll",()=>{clearTimeout(tm);tm=setTimeout(()=>set(Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth))),80)},{passive:true});
@@ -685,7 +688,7 @@ window.mvVicine=()=>{if(pagina()===4)vicine()};// chiamata quando vicino.js è c
   if(verso!=="giu"||Math.abs(dx)>40||(window.scrollY||0)>0)return via();
   d=dy;P.classList.toggle("on",d>30);P.textContent=d>90?"↻ Rilascia per aggiornare":"↓ Trascina per aggiornare"},{passive:true});
  addEventListener("touchend",async()=>{if(y0==null||verso!=="giu"){via();return}y0=null;verso="";if(d<=90){P.classList.remove("on");return}busy=true;P.textContent="Aggiorno…";
-  try{const p=pagina();if(p===4){vicine();if(window.VICINO)await VICINO.aggiorna()}else if(p===3){const b=$("metroBox").querySelector('[data-a="aggiorna"]');if(b)b.click()}else{await caricaRT();render()}}catch(x){}
+  try{const p=pagina();if(p>=4){vicine(p);if(window.VICINO)await VICINO.aggiorna(VICINO.SEZ[p-4][0])}else if(p===3){const b=$("metroBox").querySelector('[data-a="aggiorna"]');if(b)b.click()}else{await caricaRT();render()}}catch(x){}
   P.textContent="Aggiornato ✓";setTimeout(()=>{P.classList.remove("on");busy=false},800)},{passive:true});
  addEventListener("touchcancel",via,{passive:true})})();
 // ---------- Giorni di lavoro e vacanze ----------

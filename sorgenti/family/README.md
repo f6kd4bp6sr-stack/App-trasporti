@@ -92,9 +92,16 @@ Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta c
 - **Aggiorna orario**: dopo il tocco (o una fermata nuova) l'orario si richiede da solo ogni minuto per 10 minuti, poi si ferma fino al tocco successivo. Vale per le linee e per la metro.
 - **Simulazione del viaggio** (`FM.viaggioHtml`, animata da `FM.animaViaggi`): partenza e arrivo indicativi, fermate e mezzo (🚇/🚋/🚌) che scorre lungo il percorso. Metro: tutte le stazioni tra salita e discesa. Tram e bus: per ogni direzione si scrive dove si scende e i minuti di viaggio (solo sul telefono); toccando un passaggio si simula quello.
 
-## 📍 Vicine (in Muoviti di ogni app)
-Pagina dopo Metro, da `vicino.js` (copiato in ogni `family/<lettera>/`): fermate vicine e preferite, mappa, ricerca, orari a richiesta,
-avvisi GTT, linee con il percorso, agenzie, gestione. Fermate da `../../muoviti/fermate.json` (GTFS GTT, aggiornato ogni lunedì),
-avvisi da `../../muoviti/avvisi.json`. La posizione resta in memoria sul telefono. Trascina in basso dalla cima per aggiornare
-la pagina dei Trasporti che stai guardando (linea, metro, vicine). Preferiti in `fm-<lettera>-preferite`.
+## 📍 Fermate vicine, Linee, Agenzie, Gestione (in Muoviti di ogni app)
+Pagine dopo Metro, uguali a quelle di Muoviti di Regia, da `vicino.js` (copiato in ogni `family/<lettera>/`): fermate vicine e preferite,
+mappa con le vie di bus e tram, ricerca, orari a richiesta, avvisi GTT, linee con il percorso, agenzie, gestione. Dati da
+`../../muoviti/fermate.json` e `../../muoviti/strade.json` (GTFS GTT, aggiornati ogni lunedì), avvisi da `../../muoviti/avvisi.json`.
+La posizione resta in memoria sul telefono. Trascina in basso dalla cima per aggiornare la pagina dei Trasporti che stai guardando.
+Preferiti in `fm-<lettera>-preferite`. Linguette in griglia da 4: linee, Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea.
 La pagina «＋ Posti» è diventata «＋ Linea» (solo «Aggiungi una linea»): «I miei posti» con i percorsi in Mappe è stato tolto.
+
+## Riservatezza tra i membri (scelta di progetto)
+Tutti i file usano la stessa chiave di famiglia: chi è fuori dalla famiglia non legge niente, ma ogni telefono di famiglia scarica e potrebbe
+decifrare i file di tutti; chi vede cosa lo decide l'interfaccia. Le frasi dell'app lo dicono così («In Family lo vede solo…»,
+«è una regola di famiglia, non un lucchetto»), senza promettere di più.
+

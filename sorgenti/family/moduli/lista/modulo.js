@@ -19,7 +19,7 @@
     pagina(el) {
       const disegna = () => {
         const l = unisci(), nasc = !!mie().nascondi, vis = nasc ? l.filter(v => !v.fatto) : l;
-        el.innerHTML = `<div class="card"><h3>🛒 Lista condivisa</h3><p>Spesa, regali, cose da fare: la vedete solo voi che avete la lista.</p>
+        el.innerHTML = `<div class="card"><h3>🛒 Lista condivisa</h3><p>Spesa, regali, cose da fare: in Family la vede solo chi ha la lista.</p>
           <div class="compose" style="position:static;background:none"><input id="lsX" maxlength="120" placeholder="Aggiungi (es. latte, panettone)"><button data-a="add">＋</button></div></div>
           <div class="card">${vis.length ? vis.map(v => `<div class="row"><label style="display:flex;gap:10px;align-items:center;flex:1"><input type="checkbox" data-v="${FM.esc(v.id)}" ${v.fatto ? "checked" : ""} style="width:22px;height:22px"><span class="t" style="${v.fatto ? "text-decoration:line-through;opacity:.6" : ""}">${FM.esc(v.x)}<small>${FM.esc(FM.nome(v.chi))} · ${FM.ora(v.t)}${v.fatto ? " · spuntato da " + FM.esc(FM.nome(v.da)) : ""}</small></span></label>${v.chi === FM.io() ? `<button class="mini alt" data-del="${FM.esc(v.id)}">✕</button>` : ""}</div>`).join("") : `<p class="mut">La lista è vuota.</p>`}</div>
           <button class="w alt" data-a="nascondi">${nasc ? "Mostra anche gli spuntati" : "Nascondi gli spuntati"}</button>`;

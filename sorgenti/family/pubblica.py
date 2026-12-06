@@ -52,7 +52,7 @@ self.addEventListener('fetch', e => {{
     const chiave = u.pathname.endsWith('.json') ? u.origin + u.pathname : e.request; // il catalogo una copia sola
     e.respondWith(fetch(e.request).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put(chiave, cp)); }} return r; }}).catch(() => caches.open(CACHE).then(c => c.match(chiave, {{ ignoreSearch: true }})).then(h => h || Response.error())));
     return; }}
-  if (u.origin === self.location.origin && u.pathname.endsWith('/muoviti/fermate.json')) {{ // fermate GTT di «📍 Vicine» (cambiano ogni settimana): dalla rete, senza rete l'ultima copia
+  if (u.origin === self.location.origin && /\\/muoviti\\/(fermate|strade)\\.json$/.test(u.pathname)) {{ // fermate e vie GTT di «Fermate vicine» (cambiano ogni settimana): dalla rete, senza rete l'ultima copia
     const chiave = u.origin + u.pathname;
     e.respondWith(fetch(e.request).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put(chiave, cp)); }} return r; }}).catch(() => caches.open(CACHE).then(c => c.match(chiave)).then(h => h || Response.error())));
     return; }}

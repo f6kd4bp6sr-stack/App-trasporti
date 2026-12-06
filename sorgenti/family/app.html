@@ -36,8 +36,8 @@ nav[hidden]{display:none}
 .pass{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--fm-line)}.pass:first-child{border-top:0}
 .pass b{font:700 22px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}.rt{color:#2fb350;font-size:12px;vertical-align:super}
 /* trasporti a pagine, come Muoviti */
-.pgt{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin:4px 0 10px}
-.fm .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:4px 2px;border-radius:14px;border:1px solid var(--fm-line);background:none;color:var(--fm-mut);font:600 12.5px -apple-system,system-ui,sans-serif;white-space:nowrap;overflow:hidden}
+.pgt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0 10px}
+.fm .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:4px 2px;border-radius:14px;border:1px solid var(--fm-line);background:none;color:var(--fm-mut);font:600 12.5px/1.1 -apple-system,system-ui,sans-serif;text-align:center;overflow:hidden}
 .fm .pgt button span{font-size:19px;line-height:1}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-90px);z-index:9;background:var(--fm-ink);color:var(--fm-bg);font:600 14px -apple-system,system-ui,sans-serif;padding:8px 16px;border-radius:20px;transition:transform .15s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3)}#ptr.on{transform:translate(-50%,0)}
 .fm .pgt button[aria-selected=true]{background:var(--c);border-color:var(--c);color:#fff}
@@ -239,10 +239,11 @@ function anello(min) { const m = Math.max(0, Math.round(min)), r = 42, c = 2 * M
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${m <= 0 ? "Passa ora" : "Tra " + m + " minuti"}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--fm-line)" stroke-width="9"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--c)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${m >= 60 ? 58 : 60}" text-anchor="middle" font-size="${m >= 60 ? 22 : 32}" font-weight="700" fill="var(--fm-ink)" font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif">${m <= 0 ? "ora" : m >= 60 ? "60′+" : m + "′"}</text></svg>`; }
 let pgT = 0;
 function uiTrasporti(el) {
-  const L0 = linee(), pagine = L0.length + 3, iM = L0.length, iV = L0.length + 1, iP = L0.length + 2;
+  const L0 = linee(), iM = L0.length, iV = L0.length + 1, iP = L0.length + 5, pagine = L0.length + 6; // linee, Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea
+  const SEZ = window.VICINO ? VICINO.SEZ : [["fermate", "📍", "Fermate vicine"], ["linee", "🚌", "Linee"], ["agenzie", "🏢", "Agenzie"], ["gestione", "⚙️", "Gestione"]];
   pgT = Math.min(pgT, pagine - 1);
   const tab = (i, ico, t) => `<button role="tab" data-p="${i}" aria-selected="${i === pgT}"><span aria-hidden="true">${ico}</span>${t}</button>`;
-  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, "🚋", "Linea " + ESC(l.lin))).join("")}${tab(iM, "Ⓜ️", "Metro")}${tab(iV, "📍", "Vicine")}${tab(iP, "＋", "Linea")}</div>
+  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, "🚋", "Linea " + ESC(l.lin))).join("")}${tab(iM, "Ⓜ️", "Metro")}${SEZ.map((x, k) => tab(iV + k, x[1], x[2])).join("")}${tab(iP, "＋", "Linea")}</div>
   <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button></div>` +
     [0, 1].map(j => { const pal = (l.pal || [])[j] || "";
       return `<div class="card">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
@@ -253,11 +254,13 @@ function uiTrasporti(el) {
           : `<div style="display:grid;grid-template-columns:1fr 96px;gap:8px"><input data-discn="${ESC(l.lin)}-${j}" maxlength="40" placeholder="Scendo a (es. Porta Nuova)" value="${ESC(discesa(l.lin, j).n)}"><input data-discm="${ESC(l.lin)}-${j}" inputmode="numeric" maxlength="3" placeholder="minuti" value="${ESC(discesa(l.lin, j).min || "")}" aria-label="Minuti di viaggio"></div>`}`
         : `<b>${ETI[j]}</b><p>Scrivi il numero della palina dove prendi il ${ESC(l.lin)} (è sulla fermata).</p><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951"><button class="w" data-salva="${i}-${j}">Salva la fermata</button>`}</div>`; }).join("") +
     `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`).join("") +
-  `<div class="pg"><div id="metroBox"></div></div><div class="pg"><div id="vicBox"><p class="mut">Tocca qui per le fermate vicine…</p></div><p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate e linee: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></div><div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div></div></div>`;
+  `<div class="pg"><div id="metroBox"></div></div>${SEZ.map((x, k) => `<div class="pg"><div data-vic="${x[0]}"></div>${k ? "" : `<p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p>`}</div>`).join("")}<div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div></div></div>`;
   const pg = el.querySelector("#pager"), tabs = [...el.querySelectorAll(".pgt button")];
-  const vic = () => { if (window.VICINO && el.querySelector("#vicBox")) VICINO.ui(el.querySelector("#vicBox"), { dati: "../../muoviti/fermate.json", avvisiUrl: "../../muoviti/avvisi.json" }); }; // solo quando apri la pagina
-  const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); if (i === iV) vic(); };
-  if (pgT === iV) vic();
+  /* Fermate vicine, Linee, Agenzie, Gestione: vicino.js (lo stesso di Muoviti), disegnate quando apri la pagina */
+  const vic = i => { const s = SEZ[i - iV]; if (!window.VICINO || !s) return; const box = el.querySelector(`[data-vic="${s[0]}"]`); if (box) VICINO.pagina(s[0], box, { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisiUrl: "../../muoviti/avvisi.json",
+    vai: x => { const k = SEZ.findIndex(z => z[0] === x), b = el.querySelector(`.pgt button[data-p="${iV + k}"]`); if (b) b.click(); } }); };
+  const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); vic(i); };
+  vic(pgT);
   requestAnimationFrame(() => { pg.scrollLeft = pgT * pg.clientWidth; });
   let tm; pg.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => set(Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth))), 80); }, { passive: true });
   el.onclick = async e => {
@@ -297,7 +300,7 @@ function wizard(el) {
   if (passo === "benvenuto") {
     el.innerHTML = barra + `<p class="big">${TESTO_BENVENUTO().titolo}</p>
       <div class="card"><p style="color:inherit">${TESTO_BENVENUTO().testo}</p></div>
-      <div class="card"><h3>Cosa vede Regia</h3><p>${P.semplice ? "Papà, dalla sua app, può leggere tutti i messaggi di Family (anche quelli mandati solo ad alcuni) e vedere il calendario, i check-in, le tue idee e quanto usi l'app." : "Marco, dalla sua app di Regia, può leggere tutti i messaggi di Family, comprese le conversazioni tra voi e quelle solo per alcuni, e vede tutto il calendario, check-in, linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Nessun altro: i dati viaggiano cifrati e su internet restano illeggibili."}</p></div>
+      <div class="card"><h3>Cosa vede Regia</h3><p>${P.semplice ? "Papà, dalla sua app, può leggere tutti i messaggi di Family (anche quelli mandati solo ad alcuni) e vedere il calendario, i check-in, le tue idee e quanto usi l'app." : "Marco, dalla sua app di Regia, può leggere tutti i messaggi di Family, comprese le conversazioni tra voi e quelle solo per alcuni, e vede tutto il calendario, check-in, linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili. Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto."}</p></div>
       <button class="w" data-a="ok">${P.semplice ? "Ho capito, entro!" : "Ho letto e accetto, entro"}</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
   } else if (passo === "collega") {
@@ -494,7 +497,7 @@ $("menu").addEventListener("click", e => { const b = e.target.closest("[data-k]"
     try { const n = linee().length, m = $("main");
       if (pgT < n) { const b = m.querySelector(`[data-gtt="${pgT}"]`); if (b) b.click(); }
       else if (pgT === n) { const b = m.querySelector('#metroBox [data-a="aggiorna"]'); if (b) b.click(); }
-      else if (pgT === n + 1 && window.VICINO) await VICINO.aggiorna(); } catch (x) {}
+      else if (pgT > n && pgT <= n + 4 && window.VICINO) await VICINO.aggiorna(VICINO.SEZ[pgT - n - 1][0]); } catch (x) {}
     P.textContent = "Aggiornato ✓"; setTimeout(() => { P.classList.remove("on"); busy = false; }, 800); }, { passive: true });
   addEventListener("touchcancel", via, { passive: true }); })();
 

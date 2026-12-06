@@ -42,7 +42,7 @@ self.addEventListener('fetch', e => {{
     return; }}
   if (u.origin !== self.location.origin || !u.pathname.includes('/muoviti/')) return; // altri siti e altre app: sempre dalla rete
   if (/(version|avvisi)\\.json$/.test(u.pathname)) return; // dati che cambiano: sempre dalla rete, mai in cache
-  if (u.pathname.endsWith('/fermate.json')) {{ // fermate GTT (cambiano ogni settimana): dalla rete, senza rete l'ultima copia
+  if (/\\/(fermate|strade)\\.json$/.test(u.pathname)) {{ // fermate e vie GTT (cambiano ogni settimana): dalla rete, senza rete l'ultima copia
     e.respondWith(fetch(e.request).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put(u.origin + u.pathname, cp)); }} return r; }}).catch(() => caches.open(CACHE).then(c => c.match(u.origin + u.pathname)).then(h => h || Response.error())));
     return; }}
   if (e.request.mode === 'navigate') {{ // rete con limite di 3 s, poi copia salvata

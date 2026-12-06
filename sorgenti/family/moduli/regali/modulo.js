@@ -21,7 +21,7 @@
       const disegna = () => {
         const tv = tutte(), occ = [...new Set(tv.map(x => x.o).concat([filtro]))].sort(), vis = tv.filter(x => x.o === filtro);
         const per = {}; vis.forEach(x => (per[x.per] = per[x.per] || []).push(x));
-        el.innerHTML = `<div class="card"><h3>🎁 Regali</h3><p>Lo vede solo chi lo condivide con te.</p>
+        el.innerHTML = `<div class="card"><h3>🎁 Regali</h3><p>In Family lo vede solo chi lo condivide con te.</p>
           <select id="rgO" style="margin-top:8px">${occ.map(o => `<option ${o === filtro ? "selected" : ""}>${FM.esc(o)}</option>`).join("")}<option value="__nuova">＋ Nuova occasione…</option></select></div>` +
           (Object.keys(per).length ? Object.keys(per).sort().map(p => `<h2>${FM.esc(p)}</h2><div class="card">${per[p].map(x => `<div class="row"><div class="t"><b>${FM.esc(x.x)}</b><small>lo compra ${FM.esc(FM.nome(x.da || x.chi))}${x.n ? " · " + FM.esc(x.n) : ""}</small></div>
             <button class="mini ${x.s === "idea" ? "alt" : ""}" data-s="${FM.esc(x.id)}">${STATI[x.s]}</button>${x.chi === FM.io() ? `<button class="mini alt" data-del="${FM.esc(x.id)}">✕</button>` : ""}</div>`).join("")}</div>`).join("")
