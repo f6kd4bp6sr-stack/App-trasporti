@@ -69,6 +69,7 @@
     for (const [k, d] of Object.entries(Object.assign({}, tutti, io() ? { [io()]: mio } : {}))) { const n = d && d.prof && typeof d.prof.nome === "string" ? d.prof.nome.trim().slice(0, 30) : "";
       if (n && k !== "r" && !Object.entries(o).some(([j, v]) => j !== k && String(v).toLowerCase() === n.toLowerCase())) o[k] = n; } // nessuno può prendere il nome di un altro
     return o; };
+  const impostaNome = (k, n) => { if (io() !== "r" || !CODICI.includes(k)) return; n = String(n || "").trim().slice(0, 30); if (n) mio.nomi[k] = n; else delete mio.nomi[k]; salvaMio(); avvisa(); presto(); };
   const nomeRegia = c => (io() === "r" ? mio.nomi : ((tutti.r && tutti.r.nomi) || {}))[c] || "";
   const nome = c => c === "tutti" ? "Famiglia" : (nomi()[c] || "Ingresso " + String(c).toUpperCase());
 
@@ -794,7 +795,7 @@
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    uso, osservaPieghe, id, iso, giornoLabel, GIORNI_DOM: GIORNI.slice(), MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), risposteCena, ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
+    uso, osservaPieghe, impostaNome, id, iso, giornoLabel, GIORNI_DOM: GIORNI.slice(), MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), risposteCena, ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, perTxt, chiaveGruppo, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, calendario: uiCalendario, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };

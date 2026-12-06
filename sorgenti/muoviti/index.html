@@ -170,14 +170,15 @@ html.con-tab main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 #fmRegia .oggi-ck{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}#fmRegia .oggi-ck button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px var(--ui);cursor:pointer}
 /* Family di Marco: stessa veste delle app di famiglia (sfondo bianco, ☰ da destra), con le pagine in più di Regia */
 #fmRegia{background:#fff;color:#1c1c1e;color-scheme:light;--fm-bg:#fff;--fm-card:#f4f4f6;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;--fm-acc:#ff7a33;--card:#f4f4f6;--ink:#1c1c1e;--mut:#6e6e73;--line:#e3e3e8}
-#fmRegia.regia{--fm-acc:#d99a00}
+#fmRegia:not(.regia){--fm-acc:var(--fm-acc-m,#ff7a33)}#fmRegia.regia{--fm-acc:#d99a00}
+#fmRegia.con-sfondo{background-size:cover;background-position:center;background-attachment:fixed}#fmRegia.con-sfondo .fh{background:rgba(255,255,255,.8)}
 #fmRegia .fh{background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid #e3e3e8}
 #fmRegia .fh .in{justify-content:flex-start}#fmRegia .fh h1,#fmRegia.regia .fh h1{flex:1;color:#1c1c1e;font:700 24px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 #fmRegia .dot{flex:none;width:32px;height:32px;border-radius:10px;background:var(--fm-acc);color:#fff;display:grid;place-items:center;font:700 16px -apple-system,system-ui,sans-serif}
 #fmMenuBtn{border:0;background:none;font-size:24px;padding:4px 6px;color:#1c1c1e;cursor:pointer}
 #fmChips button{color:#6e6e73;border-color:#e3e3e8}#fmChips button.on,#fmRegia.regia #fmChips button.on{background:var(--fm-acc);border-color:var(--fm-acc);color:#fff}
-#fmRegia .oggi-tram .l{color:#fff}#fmRegia .oggi-tram .num,#fmRegia .tile .gr{color:#ff7a33}#fmRegia .tile.regia{border-color:#e8c25a}
-html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}html.fm-aperta #fmTab button{color:#6e6e73}html.fm-aperta #fmTab button.on{color:#ff7a33}html.fm-aperta #fmTab button.on.regia{color:#d99a00}
+#fmRegia .oggi-tram .l{color:#fff}#fmRegia .oggi-tram .num,#fmRegia .tile .gr{color:var(--fm-acc)}#fmRegia .oggi-tram .l{background:var(--fm-acc)}#fmRegia .tile.nuovo{border-color:var(--fm-acc)}#fmRegia .tile.regia{border-color:#e8c25a}
+html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}html.fm-aperta #fmTab button{color:#6e6e73}html.fm-aperta #fmTab button.on{color:var(--fm-acc-m,#ff7a33)}html.fm-aperta #fmTab button.on.regia{color:#d99a00}
 #fmMenu{position:fixed;inset:0;z-index:16;display:none}#fmMenu.aperto{display:block}#fmMenu .velo{position:absolute;inset:0;background:rgba(0,0,0,.35)}
 #fmMenu .pann{position:absolute;top:0;right:0;bottom:0;width:min(320px,84vw);background:#fff;color:#1c1c1e;border-left:1px solid #e3e3e8;padding:calc(env(safe-area-inset-top) + 14px) 10px calc(env(safe-area-inset-bottom) + 14px);overflow-y:auto;animation:fmDaDestra .25s ease-out}
 @keyframes fmDaDestra{from{transform:translateX(100%)}to{transform:none}}
@@ -824,6 +825,31 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   return`<button type="button" class="oggi-tram" data-t="muoviti" aria-label="Prossimo tram 10 ${E(t.ferm)} alle ${E(t.ora)}"><span class="l">10</span><span class="t"><b>${E(t.ferm)}</b><small>alle ${E(t.ora)} · ${E(t.q)}${t.dopo?" · poi "+E(t.dopo):""}</small></span><span class="num">${E(num)}</span></button>`}
  const tile=(go,tit,big,small,cls)=>`<button type="button" class="tile ${cls||""}" data-go="${go}"><h3>${tit}</h3>${big}${small?`<small>${small}</small>`:""}</button>`;
  const riass=ids=>ids.map(id=>{const m=FM.moduli[id];try{return m&&typeof m.riassunto==="function"?E(m.riassunto()):""}catch(e){return""}}).filter(Boolean);
+ /* ⚙️ Impostazioni di Marco: nome e foto, aspetto, Face ID, pallino, collegamento */
+ const COL8=["#ff7a33","#d9534f","#f5b700","#1e9e5a","#2e86de","#8e44ad","#ff5fa2","#555555"];
+ const aspetto=()=>{let c=localStorage.getItem("fm-r-colore")||"#ff7a33";if(!COL8.includes(c))c="#ff7a33";document.documentElement.style.setProperty("--fm-acc-m",c);
+  let f="";try{f=localStorage.getItem("fm-r-sfondo")||""}catch(e){}const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f);
+  R.style.backgroundImage=ok?`linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.82)),url(${f})`:"";R.classList.toggle("con-sfondo",ok)};
+ function sfondoDa(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL("image/jpeg",.6))};img.onerror=no;img.src=u})}
+ function impostazioni(el){FM.ui.stile();el.classList.add("fm");const L=window.__mvLock,lk=L&&L.cfg(),c=FM.cfg(),col=localStorage.getItem("fm-r-colore")||"#ff7a33",sf=!!localStorage.getItem("fm-r-sfondo");
+  const fo=FM.fotoDi("r");
+  el.innerHTML=`<div class="card"><h3>Il mio nome e la mia foto</h3><p>Come ti vedono gli altri nei messaggi, nel calendario e nella cena.</p><div class="row" style="border:0">${fo?`<img src="${E(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">`:""}<input id="impNome" maxlength="30" value="${E(FM.nome("r"))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="impFoto"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
+   <div class="card"><h3>Aspetto</h3><p>Colore delle pagine di famiglia e foto di sfondo (resta solo su questo telefono).</p><div class="rsvp">${COL8.map(x=>`<button type="button" data-col="${x}" aria-label="Colore ${x}" style="width:40px;height:40px;border-radius:50%;padding:0;background:${x};${x===col?"outline:3px solid #1c1c1e;outline-offset:2px":""}"></button>`).join("")}</div>
+    <div style="display:flex;gap:8px;margin-top:10px"><label class="btn mini file">🖼️ ${sf?"Cambia la foto di sfondo":"Foto di sfondo"}<input type="file" accept="image/*" id="impSf"></label>${sf?`<button class="mini alt" data-a="sfvia">Togli</button>`:""}</div></div>
+   <div class="card"><h3>Apertura con Face ID</h3><p>${lk&&lk.on?"Attiva: Muoviti si apre con Face ID e si riblocca dopo 5 minuti fuori dall'app.":"Protegge l'apertura dell'app, Family compresa. Serve anche un codice di riserva."}</p>${lk&&lk.on?`<button class="w alt" data-a="lkoff">Disattiva</button>`:`<input id="impPin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="lkon">Attiva Face ID</button>`}<p class="mut" id="impErr"></p></div>
+   ${FM.puoPallino()?`<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk()?"Attivo: sull'icona di Muoviti compare il numero delle novità di Family (messaggi da leggere e richieste nuove).":"Mostra sull'icona di Muoviti il numero delle novità di Family. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk()?"":`<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>`:""}
+   <div class="card"><h3>Collegamento</h3><p>${c?"Spazio di famiglia attivo.":"Spazio di famiglia non ancora creato."} Versione ${E(String(window.FM_VER||"").slice(0,6))}.</p><button class="w alt" data-a="collega">Apri Collegamenti</button></div>`;
+  el.onchange=async e=>{if(e.target.id==="impFoto"&&e.target.files[0]){try{FM.profilo({foto:await FM.quadrata(e.target.files[0])})}catch(x){}impostazioni(el)}
+   if(e.target.id==="impSf"&&e.target.files[0]){try{localStorage.setItem("fm-r-sfondo",await sfondoDa(e.target.files[0]))}catch(x){alert("Foto troppo grande o non leggibile")}aspetto();impostazioni(el)}};
+  el.onclick=async e=>{const b=e.target.closest("[data-col]");if(b){localStorage.setItem("fm-r-colore",b.dataset.col);aspetto();impostazioni(el);return}
+   const a=e.target.closest("[data-a]");if(!a)return;const er=el.querySelector("#impErr");
+   if(a.dataset.a==="nome"){FM.impostaNome("r",el.querySelector("#impNome").value);a.textContent="Salvato ✓"}
+   if(a.dataset.a==="sfvia"){localStorage.removeItem("fm-r-sfondo");aspetto();impostazioni(el)}
+   if(a.dataset.a==="lkon"){if(!L||!(await L.available())){er.textContent="Face ID non disponibile qui: apri Muoviti dall'icona sulla Home dell'iPhone.";return}try{await L.enable(el.querySelector("#impPin").value.trim());impostazioni(el)}catch(x){er.textContent=x&&x.name==="NotAllowedError"?"Attivazione annullata.":(x&&x.message)||"Attivazione non riuscita."}}
+   if(a.dataset.a==="lkoff"){L&&L.disable();impostazioni(el)}
+   if(a.dataset.a==="pallino"){try{await FM.attivaPallino();badge();impostazioni(el)}catch(x){er?er.textContent=x.message:alert(x.message)}}
+   if(a.dataset.a==="collega"){vaiTab("regia");vaiSub("collega")}}}
+ aspetto();
  const provati=new Set();
  function oggi(el){FM.ui.stile();el.classList.add("fm");el.onchange=null;
   FM.setVista("marco");const n=FM.nonLetti(),c=FM.prossimaCena(),ev=FM.prossimoEvento(),noi=FM.idsSezione("noi"),ang=FM.idsSezione("angolo");
@@ -848,7 +874,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    if(k==="regia"){vaiTab("regia");return}if(k==="calendario"){vaiTab("calendario");return}if(k==="messaggi"){vaiTab("messaggi");return}
    if(k==="spesa"){sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();FM.apriModulo("lista");disegna();R.scrollTop=0;return}if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
  const PAG={
-  oggi:{oggi:["🏠 Oggi",oggi],checkin:["📍 Check-in",el=>FM.ui.checkin(el)]},
+  oggi:{oggi:["🏠 Oggi",oggi],checkin:["📍 Check-in",el=>FM.ui.checkin(el)],imp:["⚙️ Impostazioni",impostazioni]},
   messaggi:{messaggi:["💬 Messaggi",el=>FM.ui.messaggi(el)]},
   calendario:{calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)]},
   regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{if(!FM.sezioneAperta())FM.apriModulo("turni");FM.ui.sezione(el,"mio",()=>{})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]}};
@@ -878,7 +904,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  const M=$f("fmMenu");
  function apriMenu(){const voce=(t,k,lab,cls)=>`<button type="button" data-t="${t}" data-k="${k}" class="${cls||""} ${tab===t&&(sub===k||!k)?"on":""}">${lab.replace(/^(\S+)\s/,"<span>$1</span>")}</button>`;
   FM.setVista("marco");const sez=["noi","angolo","altro"].filter(s=>FM.idsSezione(s).length).map(s=>voce("oggi",s,FM.SEZIONI[s].i+" "+E(FM.nomeSezione(s)))).join("");FM.setVista(tab==="regia"?"regia":"marco");
-  $f("fmMenuV").innerHTML=voce("oggi","oggi","🏠 Oggi")+voce("muoviti","","🚋 Muoviti")+voce("messaggi","messaggi","💬 Messaggi")+voce("calendario","calendario","🗓️ Calendario")+voce("oggi","checkin","📍 Check-in")+sez+
+  $f("fmMenuV").innerHTML=voce("oggi","oggi","🏠 Oggi")+voce("muoviti","","🚋 Muoviti")+voce("messaggi","messaggi","💬 Messaggi")+voce("calendario","calendario","🗓️ Calendario")+voce("oggi","checkin","📍 Check-in")+sez+voce("oggi","imp","⚙️ Impostazioni")+
    `<p>🧭 Regia</p>`+Object.keys(PAG.regia).map(k=>voce("regia",k,PAG.regia[k][0],"regia")).join("");
   M.classList.add("aperto");M.setAttribute("aria-hidden","false");$f("fmMenuBtn").setAttribute("aria-expanded","true")}
  function chiudiMenu(){M.classList.remove("aperto");M.setAttribute("aria-hidden","true");$f("fmMenuBtn").setAttribute("aria-expanded","false")}
