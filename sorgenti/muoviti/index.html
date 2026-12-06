@@ -168,6 +168,22 @@ html.con-tab main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 #fmRegia .tile>*{display:block}#fmRegia .tile h3{margin:0;font:600 15px var(--ui);color:var(--ink)}#fmRegia .tile b{font:700 16px/1.25 var(--ui)}#fmRegia .tile .gr{font:700 40px/1 var(--cn);color:var(--or)}#fmRegia .tile small{color:var(--mut);font-size:13px;line-height:1.3}
 #fmRegia .tile.regia{border-color:rgba(245,183,0,.55)}#fmRegia .tile.nuovo{border-color:var(--or)}
 #fmRegia .oggi-ck{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}#fmRegia .oggi-ck button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px var(--ui);cursor:pointer}
+/* Family di Marco: stessa veste delle app di famiglia (sfondo bianco, ☰ da destra), con le pagine in più di Regia */
+#fmRegia{background:#fff;color:#1c1c1e;color-scheme:light;--fm-bg:#fff;--fm-card:#f4f4f6;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;--fm-acc:#ff7a33;--card:#f4f4f6;--ink:#1c1c1e;--mut:#6e6e73;--line:#e3e3e8}
+#fmRegia.regia{--fm-acc:#d99a00}
+#fmRegia .fh{background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid #e3e3e8}
+#fmRegia .fh .in{justify-content:flex-start}#fmRegia .fh h1,#fmRegia.regia .fh h1{flex:1;color:#1c1c1e;font:700 24px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#fmRegia .dot{flex:none;width:32px;height:32px;border-radius:10px;background:var(--fm-acc);color:#fff;display:grid;place-items:center;font:700 16px -apple-system,system-ui,sans-serif}
+#fmMenuBtn{border:0;background:none;font-size:24px;padding:4px 6px;color:#1c1c1e;cursor:pointer}
+#fmChips button{color:#6e6e73;border-color:#e3e3e8}#fmChips button.on,#fmRegia.regia #fmChips button.on{background:var(--fm-acc);border-color:var(--fm-acc);color:#fff}
+#fmRegia .oggi-tram .l{color:#fff}#fmRegia .oggi-tram .num,#fmRegia .tile .gr{color:#ff7a33}#fmRegia .tile.regia{border-color:#e8c25a}
+html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}html.fm-aperta #fmTab button{color:#6e6e73}html.fm-aperta #fmTab button.on{color:#ff7a33}html.fm-aperta #fmTab button.on.regia{color:#d99a00}
+#fmMenu{position:fixed;inset:0;z-index:16;display:none}#fmMenu.aperto{display:block}#fmMenu .velo{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+#fmMenu .pann{position:absolute;top:0;right:0;bottom:0;width:min(320px,84vw);background:#fff;color:#1c1c1e;border-left:1px solid #e3e3e8;padding:calc(env(safe-area-inset-top) + 14px) 10px calc(env(safe-area-inset-bottom) + 14px);overflow-y:auto;animation:fmDaDestra .25s ease-out}
+@keyframes fmDaDestra{from{transform:translateX(100%)}to{transform:none}}
+#fmMenu h2{margin:4px 10px 10px;font:700 22px -apple-system,system-ui,sans-serif}#fmMenu p{margin:14px 10px 4px;font:700 12px -apple-system,system-ui,sans-serif;color:#6e6e73;text-transform:uppercase;letter-spacing:.4px}
+#fmMenu .pann button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:#1c1c1e;font:500 17px -apple-system,system-ui,sans-serif;padding:11px 10px;border-radius:12px;text-align:left;cursor:pointer}
+#fmMenu .pann button.on{background:#fff0e6;color:#ff7a33;font-weight:700}#fmMenu .pann button.regia.on{background:#fff6d9;color:#b07f00}#fmMenu .pann button span{font-size:22px;width:28px;text-align:center}
 </style></head><body>
 <div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">
  <h1>Muoviti</h1><p id="lkMsg">Sblocca con Face ID per continuare.</p>
@@ -783,8 +799,9 @@ setInterval(checkVer,30*60000);
 /* per la pagina «Oggi» di Family: il prossimo tram 10, dagli stessi dati di questa pagina (sola lettura) */
 window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,n);if(!up.length)return null;return{min:up[0]-n,ora:m2s(up[0]),dopo:up[1]!=null?m2s(up[1]):"",ferm:d==="A"?"Statuto → Caprera":"Caprera → Statuto",q:qualeT(K10(d),up[0]),dom:up[0]>=1440}}catch(e){return null}};
 }</script>
-<div id="fmRegia" hidden aria-label="Family"><div class="fh"><div class="in"><h1 id="fmTit">Oggi</h1></div><div id="fmChips" role="tablist"></div></div><div class="fb" id="fmCorpo"></div></div>
-<nav id="fmTab" hidden aria-label="Sezioni dell'app"><button type="button" data-t="oggi"><span>🏠</span>Oggi</button><button type="button" data-t="muoviti"><span>🚋</span>Muoviti</button><button type="button" data-t="messaggi"><span>💬</span>Messaggi<em id="fmN" hidden></em></button><button type="button" data-t="regia" class="regia"><span>🧭</span>Regia<em id="fmNr" hidden></em></button></nav>
+<div id="fmRegia" hidden aria-label="Family"><div class="fh"><div class="in"><div class="dot" aria-hidden="true">M</div><h1 id="fmTit">Oggi</h1><button type="button" id="fmMenuBtn" aria-label="Menu" aria-expanded="false">☰</button></div><div id="fmChips" role="tablist"></div></div><div class="fb" id="fmCorpo"></div></div>
+<nav id="fmTab" hidden aria-label="Sezioni dell'app"><button type="button" data-t="oggi"><span>🏠</span>Oggi</button><button type="button" data-t="muoviti"><span>🚋</span>Muoviti</button><button type="button" data-t="messaggi"><span>💬</span>Messaggi<em id="fmN" hidden></em></button><button type="button" data-t="calendario"><span>🗓️</span>Calendario</button><button type="button" data-t="regia" class="regia"><span>🧭</span>Regia<em id="fmNr" hidden></em></button></nav>
+<div id="fmMenu" aria-hidden="true"><div class="velo"></div><div class="pann" role="dialog" aria-label="Menu"><h2>Family</h2><div id="fmMenuV"></div></div></div>
 <script src="family-qr.js"></script>
 <script>window.FM_NS="r"</script>
 <script src="family-motore.js?v=__VER__"></script>
@@ -827,13 +844,14 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   /* i riassunti dei moduli arrivano appena caricati */
   const manca=noi.concat(ang).filter(id=>!FM.moduli[id]);if(manca.length)FM.caricaModuli(manca).then(()=>{if(tab==="oggi"&&sub==="oggi")disegna()});
   el.onclick=async e=>{const t=e.target.closest("[data-t]");if(t){vaiTab(t.dataset.t);return}const g=e.target.closest("[data-go]");if(!g)return;const k=g.dataset.go;
-   if(k==="regia"){vaiTab("regia");return}if(k==="messaggi"){vaiTab("messaggi");return}
+   if(k==="regia"){vaiTab("regia");return}if(k==="calendario"){vaiTab("calendario");return}if(k==="messaggi"){vaiTab("messaggi");return}
    if(k==="spesa"){sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();FM.apriModulo("lista");disegna();R.scrollTop=0;return}if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
  const PAG={
-  oggi:{oggi:["🏠 Oggi",oggi],calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)],checkin:["📍 Check-in",el=>FM.ui.checkin(el)]},
+  oggi:{oggi:["🏠 Oggi",oggi],checkin:["📍 Check-in",el=>FM.ui.checkin(el)]},
   messaggi:{messaggi:["💬 Messaggi",el=>FM.ui.messaggi(el)]},
+  calendario:{calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)]},
   regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]}};
- const TIT={oggi:"Oggi",messaggi:"Messaggi",regia:"Regia"};
+ const TIT={oggi:"Oggi",messaggi:"Messaggi",calendario:"Calendario",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});return o};
  /* l'app parte sempre da Oggi (e ci torna dopo 5 minuti in background) */
  let tab="oggi",sub="oggi";
@@ -845,14 +863,29 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   if(tab==="muoviti"){R.hidden=true;root.classList.remove("fm-aperta");FM.chiudiChat();return badge()}
   R.hidden=false;root.classList.add("fm-aperta");R.classList.toggle("regia",tab==="regia");FM.setVista(tab==="regia"?"regia":"marco");
   const P=pagine();if(!P[sub])sub=Object.keys(P)[0];
-  const ks=Object.keys(P);$f("fmChips").innerHTML=ks.length>1?ks.map(k=>`<button type="button" role="tab" data-k="${k}" class="${k===sub?"on":""}" aria-selected="${k===sub}">${E(P[k][0])}${tab==="regia"&&k==="richieste"&&!$f("fmNr").hidden?`<em>${E($f("fmNr").textContent)}</em>`:""}</button>`).join(""):"";
-  $f("fmTit").textContent=sub===Object.keys(P)[0]||ks.length<2?TIT[tab]:P[sub][0].replace(/^\S+\s/,"");
+  const ks=Object.keys(P);$f("fmChips").innerHTML=tab==="regia"?ks.map(k=>`<button type="button" role="tab" data-k="${k}" class="${k===sub?"on":""}" aria-selected="${k===sub}">${E(P[k][0])}${tab==="regia"&&k==="richieste"&&!$f("fmNr").hidden?`<em>${E($f("fmNr").textContent)}</em>`:""}</button>`).join(""):"";
+  $f("fmTit").textContent=tab==="regia"?"Regia · "+P[sub][0].replace(/^\S+\s/,""):sub===Object.keys(P)[0]?TIT[tab]:P[sub][0].replace(/^\S+\s/,"");$f("fmRegia").querySelector(".dot").textContent=tab==="regia"?"R":"M";
   const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});const c=$f("fmCorpo");c.onclick=null;c.onchange=null;c.oninput=null;P[sub][1](c);badge()}
  function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione()}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
   if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
  T.onclick=e=>{const b=e.target.closest("button");if(b){if(b.dataset.t===tab&&tab!=="muoviti"&&sub!==Object.keys(pagine())[0]){vaiSub(Object.keys(pagine())[0]);return}vaiTab(b.dataset.t)}};
  $f("fmChips").onclick=e=>{const b=e.target.closest("button");if(b)vaiSub(b.dataset.k)};
+ /* menu ☰ da destra (anche scorrendo verso sinistra): tutte le pagine, poi quelle di Regia */
+ const M=$f("fmMenu");
+ function apriMenu(){const voce=(t,k,lab,cls)=>`<button type="button" data-t="${t}" data-k="${k}" class="${cls||""} ${tab===t&&(sub===k||!k)?"on":""}">${lab.replace(/^(\S+)\s/,"<span>$1</span>")}</button>`;
+  FM.setVista("marco");const sez=["noi","angolo","altro"].filter(s=>FM.idsSezione(s).length).map(s=>voce("oggi",s,FM.SEZIONI[s].i+" "+E(FM.nomeSezione(s)))).join("");FM.setVista(tab==="regia"?"regia":"marco");
+  $f("fmMenuV").innerHTML=voce("oggi","oggi","🏠 Oggi")+voce("muoviti","","🚋 Muoviti")+voce("messaggi","messaggi","💬 Messaggi")+voce("calendario","calendario","🗓️ Calendario")+voce("oggi","checkin","📍 Check-in")+sez+
+   `<p>🧭 Regia</p>`+Object.keys(PAG.regia).map(k=>voce("regia",k,PAG.regia[k][0],"regia")).join("");
+  M.classList.add("aperto");M.setAttribute("aria-hidden","false");$f("fmMenuBtn").setAttribute("aria-expanded","true")}
+ function chiudiMenu(){M.classList.remove("aperto");M.setAttribute("aria-hidden","true");$f("fmMenuBtn").setAttribute("aria-expanded","false")}
+ $f("fmMenuBtn").onclick=()=>M.classList.contains("aperto")?chiudiMenu():apriMenu();
+ M.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){chiudiMenu();const t=b.dataset.t,k=b.dataset.k;if(t!==tab)vaiTab(t);if(k&&k!==sub)vaiSub(k);return}if(e.target.classList.contains("velo"))chiudiMenu()});
+ (function(){let x0=0,y0=0,ok=false;const C=$f("fmCorpo");
+  C.addEventListener("touchstart",e=>{ok=!e.target.closest("input,textarea,select,.vista,.thread,.pager,.cal-g");x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  C.addEventListener("touchend",e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(dx<-70&&Math.abs(dy)<50)apriMenu()},{passive:true});
+  M.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  M.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(dx>60&&Math.abs(dy)<60)chiudiMenu()},{passive:true})})();
  /* da Muoviti: scorrendo oltre l'ultima pagina (Tram 3) si arriva a Oggi */
  (function(){const pgr=document.getElementById("pager");if(!pgr)return;let x0=0,y0=0,inFondo=false;
   pgr.addEventListener("touchstart",e=>{inFondo=pgr.scrollLeft>=pgr.scrollWidth-pgr.clientWidth-4;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
