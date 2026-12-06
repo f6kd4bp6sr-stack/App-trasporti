@@ -56,6 +56,25 @@ html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transpare
 .benv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--fm-bg) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:appare .3s ease-out}
 .benv.via{opacity:0;transition:opacity .4s}.benv>div{max-width:420px;width:100%}
 @keyframes appare{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+/* variante B per tutti: Oggi a riquadri, barra in basso, menu che entra da destra */
+.ciao{display:flex;align-items:center;gap:12px;margin:8px 2px 12px}.ciao img{width:48px;height:48px;border-radius:50%;object-fit:cover}.ciao .big{margin:0}
+.fm .oggi-tram{display:flex;align-items:center;gap:14px;width:100%;background:var(--fm-card);color:var(--fm-ink);border:1px solid var(--fm-line);border-radius:18px;padding:14px 16px;margin:0 0 12px;text-align:left;font-weight:400}
+.oggi-tram .t{flex:1;min-width:0;display:block}.oggi-tram .t b{display:block;font-size:16px}.oggi-tram .t small{display:block;color:var(--fm-mut);font-size:13px}
+.oggi-tram .num{font:700 52px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c);white-space:nowrap}
+.griglia-oggi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fm .tile{background:var(--fm-card);color:var(--fm-ink);border:1px solid var(--fm-line);border-radius:18px;padding:12px 14px;min-height:104px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;text-align:left;font-weight:400}
+.fm .tile>*{display:block}.tile h3{margin:0;font-size:15px}.tile b{font-size:16px;line-height:1.25}.tile .gr{font:700 38px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c)}.tile small{color:var(--fm-mut);font-size:13px;line-height:1.3}
+.fm .tile.nuovo{border-color:var(--c)}
+html.con-sfondo .fm .tile,html.con-sfondo .fm .oggi-tram,html.con-sfondo .fm .card{background:color-mix(in srgb,var(--fm-card) 86%,transparent)}
+.ckveloce{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.fm .ckveloce button{min-height:50px}
+.anello{display:flex;align-items:center;gap:16px}.anello svg{flex:none;width:96px;height:96px}
+#menu{position:fixed;inset:0;z-index:40;display:none}#menu.aperto{display:block}
+#menu .velo{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+#menu .pann{position:absolute;top:0;right:0;bottom:0;width:min(320px,84vw);background:var(--fm-bg);border-left:1px solid var(--fm-line);padding:calc(env(safe-area-inset-top) + 14px) 10px calc(env(safe-area-inset-bottom) + 14px);overflow-y:auto;animation:daDx .25s ease-out}
+@keyframes daDx{from{transform:translateX(100%)}to{transform:none}}
+#menu h2{margin:4px 10px 10px;font-size:22px}#menu .pann button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--fm-ink);font:500 17px -apple-system,system-ui,sans-serif;padding:12px 10px;border-radius:12px;text-align:left}
+#menu .pann button.on{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-weight:700}#menu .pann button span{font-size:22px;width:28px;text-align:center}
+#menu hr{border:0;border-top:1px solid var(--fm-line);margin:8px 10px}
 html.locked body>*:not(#lockScr){visibility:hidden!important}
 #lockScr{position:fixed;inset:0;z-index:99;display:none;place-items:center;background:var(--fm-bg);padding:24px}
 html.locked #lockScr{display:grid}
@@ -70,9 +89,10 @@ html.locked #lockScr{display:grid}
 <div id="sfondo" aria-hidden="true"></div>
 <div id="lockScr"><div class="lk"><h1>Family</h1><p id="lkMsg">Sblocca con Face ID.</p><button id="lkGo">Sblocca con Face ID</button>
 <div id="lkPinBox" hidden><input id="lkPin" type="password" inputmode="numeric" maxlength="8" placeholder="codice"><p id="lkErr"></p><button id="lkPinGo">Entra</button></div><button class="alt" id="lkAlt">Usa il codice</button></div></div>
-<header><div class="dot" id="dot">F</div><h1 id="titolo">Family</h1><button id="imp" aria-label="Impostazioni">⚙️</button></header>
+<header><div class="dot" id="dot">F</div><h1 id="titolo">Family</h1><button id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button></header>
 <main id="main" class="fm"></main>
 <nav id="nav" hidden></nav>
+<div id="menu" aria-hidden="true"><div class="velo"></div><div class="pann" role="dialog" aria-label="Menu"><h2>Family</h2><div id="menuV"></div></div></div>
 <script>
 "use strict";
 /* Family — ingresso di un membro. Profilo della cartella da pubblica.py; nessun dato personale nel codice. */
@@ -184,10 +204,13 @@ function liveHtml(pal, lin, j) {
   const da = j == null ? nowF() : daMin(lin, j), lista = r.t.filter(e => e.m >= da - 1).slice(0, 5);
   if (!lista.length) return `<p class="mut">${j != null && oraScelta(lin, j) ? "GTT non ha ancora orari dalle " + ESC(oraScelta(lin, j)) + ": riprova più tardi o verifica su GTT." : "Nessun passaggio nelle prossime ore."}</p>`;
   const [p1, ...altri] = lista;
-  return `<div class="row"><div class="t"><span class="prossimo">${m2s(p1.m)}</span>${p1.rt ? '<i class="rt">● reale</i>' : '<i class="mut" style="font-style:normal;font-size:12px"> programmato</i>'}<small>${tra(p1.m)}</small></div></div>` +
+  return `<div class="anello">${anello(p1.m - nowF())}<div class="t"><span class="prossimo">${m2s(p1.m)}</span>${p1.rt ? '<i class="rt">● reale</i>' : '<i class="mut" style="font-style:normal;font-size:12px"> programmato</i>'}<small>${tra(p1.m)}</small></div></div>` +
     altri.map(e => `<div class="pass"><span>${tra(e.m)}</span><b>${m2s(e.m)}${e.rt ? '<i class="rt">●</i>' : ""}</b></div>`).join("") +
     `<p class="mut" style="font-size:12px">aggiornato ${FM.ora(r.ts)} · ${ESC(r.src)}</p>`;
 }
+/* anello dei minuti al prossimo passaggio (pieno = 30 minuti o più) */
+function anello(min) { const m = Math.max(0, Math.round(min)), r = 42, c = 2 * Math.PI * r, f = Math.min(1, m / 30);
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="${m <= 0 ? "Passa ora" : "Tra " + m + " minuti"}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--fm-line)" stroke-width="9"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--c)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${m >= 60 ? 58 : 60}" text-anchor="middle" font-size="${m >= 60 ? 22 : 32}" font-weight="700" fill="var(--fm-ink)" font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif">${m <= 0 ? "ora" : m >= 60 ? "60′+" : m + "′"}</text></svg>`; }
 let pgT = 0;
 function uiTrasporti(el) {
   const L0 = linee(), pagine = L0.length + 1;
@@ -229,11 +252,11 @@ function caricaLive(el, forza) { const ks = [...new Set([...el.querySelectorAll(
 const INTERESSI = P.semplice ? ["Pattinaggio", "Ginnastica", "Nuoto", "Disegno", "Musica", "Cartoni e serie", "Giochi", "Animali", "Storie", "Cucinare"]
   : ["Sport", "Musica", "Film e serie", "Viaggi", "Cucina", "Studio", "Lavoro", "Soldi e risparmio", "Giochi", "Salute e allenamento", "Tecnologia", "Libri", "Foto"];
 const TESTO_BENVENUTO = () => ({ titolo: P.semplice ? "Ciao! Questa è la tua Family 🎁" : "Benvenuto in Family 🎁",
-  testo: P.semplice ? "Qui puoi scrivere a papà e a tutta la famiglia, vedere le foto, rispondere per la cena, sapere quando passa il tuo tram e chiedere cose nuove per la tua app." : "Un regalo di Natale di Marco: messaggi di famiglia, foto condivise, la cena di famiglia, i tuoi mezzi GTT in tempo reale e un'app che cresce con le tue idee." });
+  testo: P.semplice ? "Qui puoi scrivere a papà e a tutta la famiglia, vedere gli appuntamenti nel calendario, rispondere per la cena, sapere quando passa il tuo tram e chiedere cose nuove per la tua app." : "Un regalo di Natale di Marco: messaggi a tutti o solo ad alcuni, il calendario di famiglia con le cene, i tuoi mezzi GTT in tempo reale e un'app che cresce con le tue idee." });
 const PASSI = ["benvenuto", "collega", "foto", "aspetto", "interessi", "linee", "idea"];
 const opz = (nome, valori, scelto, multi, etichette) => `<div class="opz" data-opz="${nome}" data-multi="${multi ? 1 : ""}">${valori.map(v => `<button type="button" data-v="${ESC(v)}" aria-pressed="${multi ? (scelto || []).includes(v) : scelto === v}">${ESC((etichette || {})[v] || v)}</button>`).join("")}</div>`;
-const PAGNOMI = { casa: "Family", messaggi: "Messaggi", trasporti: "Trasporti", foto: "Foto", cena: "Cena" };
-const EVID = { mezzi: "Prossimo mezzo", messaggi: "Messaggi", cena: "Prossima cena", checkin: "Check-in", idee: "Le mie idee" };
+const PAGNOMI = { casa: "Oggi", messaggi: "Messaggi", trasporti: "Muoviti", calendario: "Calendario" };
+const EVID = { mezzi: "Prossimo mezzo", messaggi: "Messaggi", cena: "Calendario e cene", checkin: "Check-in", idee: "Le mie idee" };
 function wizard(el) {
   const p = L.get("passo", 0), passo = PASSI[p];
   const barra = `<div class="passi">${PASSI.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>`;
@@ -242,7 +265,7 @@ function wizard(el) {
   if (passo === "benvenuto") {
     el.innerHTML = barra + `<p class="big">${TESTO_BENVENUTO().titolo}</p>
       <div class="card"><p style="color:inherit">${TESTO_BENVENUTO().testo}</p></div>
-      <div class="card"><h3>Cosa vede Regia</h3><p>${P.semplice ? "Papà, dalla sua app, può leggere tutti i messaggi di Family e vedere le foto, i check-in, le tue idee e quanto usi l'app." : "Marco, dalla sua app di Regia, può leggere tutti i messaggi di Family, comprese le conversazioni tra voi, e vede foto, check-in, linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Nessun altro: i dati viaggiano cifrati e su internet restano illeggibili."}</p></div>
+      <div class="card"><h3>Cosa vede Regia</h3><p>${P.semplice ? "Papà, dalla sua app, può leggere tutti i messaggi di Family (anche quelli mandati solo ad alcuni) e vedere il calendario, i check-in, le tue idee e quanto usi l'app." : "Marco, dalla sua app di Regia, può leggere tutti i messaggi di Family, comprese le conversazioni tra voi e quelle solo per alcuni, e vede tutto il calendario, check-in, linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Nessun altro: i dati viaggiano cifrati e su internet restano illeggibili."}</p></div>
       <button class="w" data-a="ok">${P.semplice ? "Ho capito, entro!" : "Ho letto e accetto, entro"}</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
   } else if (passo === "collega") {
@@ -321,20 +344,36 @@ function scan(box, usa) {
 /* ---------- pagine ---------- */
 function uiCasa(el) {
   const ev = pref().evidenza || [], f = FM.fotoDi(P.code), nm = FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code);
-  const ck = FM.mio().ck.slice(-1)[0], cena = FM.prossimaCena(), l0 = linee().find(l => (l.pal || []).some(Boolean));
-  const card = {
-    checkin: `<div class="card"><h3>Come stai?</h3><div class="ck" style="margin-top:8px"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div><p>${ck ? "Ultimo check-in: " + FM.ora(ck.t) + " · " : ""}<a href="#" data-go="checkin" style="color:var(--c)">tutti i check-in</a></p></div>`,
-    messaggi: `<div class="card" data-go="messaggi" style="cursor:pointer"><h3>💬 Messaggi</h3><p>${FM.nonLetti() ? FM.nonLetti() + " da leggere" : "Nessun messaggio nuovo"}</p></div>`,
-    cena: `<div class="card cena" data-go="cena" style="cursor:pointer"><h3>🍝 ${cena ? FM.quandoTxt(cena.q) : "Cena di famiglia"}</h3><p>${cena ? (cena.d ? ESC(cena.d) + " · " : "") + "tocca per rispondere" : "Nessuna cena in programma: proponila tu"}</p></div>`,
-    mezzi: l0 ? `<div class="card" data-go="trasporti" style="cursor:pointer"><div class="row"><span class="linea">${ESC(l0.lin)}</span><div class="t">${ETI[l0.pal[0] ? 0 : 1]} · palina ${ESC(l0.pal[0] || l0.pal[1])}</div></div><div data-live="${ESC(l0.pal[0] || l0.pal[1])}|${ESC(l0.lin)}">${liveHtml(l0.pal[0] || l0.pal[1], l0.lin)}</div></div>`
-      : posti()[0] ? `<div class="card"><h3>🚋 ${ESC(posti()[0].n)}</h3><p>Percorso con i mezzi in tempo reale, in Mappe.</p><div style="display:flex;gap:8px;margin-top:6px">${bottoniPosto(posti()[0])}</div></div>`
-      : `<div class="card" data-go="trasporti" style="cursor:pointer"><h3>🚋 Trasporti</h3><p>Aggiungi la tua fermata per vedere i passaggi in tempo reale.</p></div>`,
-    idee: `<div class="card" data-go="idee" style="cursor:pointer"><h3>💡 Le mie idee</h3><p>Chiedi una funzione nuova per Family</p></div>`
+  const ck = FM.ultimiCheckin(1)[0], cena = FM.prossimaCena(), pe = FM.prossimoEvento(), l0 = linee().find(l => (l.pal || []).some(Boolean)), n = FM.nonLetti();
+  const tile = (go, tit, big, small, cls) => `<button type="button" class="tile ${cls || ""}" data-go="${go}"><h3>${tit}</h3>${big}${small ? `<small>${small}</small>` : ""}</button>`;
+  const riass = ids => ids.map(id => { const m = FM.moduli[id]; try { return m && typeof m.riassunto === "function" ? ESC(m.riassunto()) : ""; } catch (e) { return ""; } }).filter(Boolean);
+  /* il prossimo mezzo in alto, con i minuti come in Muoviti */
+  let tram = "";
+  if (ev.includes("mezzi") || !ev.length) {
+    if (l0) { const pal = l0.pal[0] || l0.pal[1], j = l0.pal[0] ? 0 : 1, r = RTS[pal + "|" + l0.lin], p1 = r && r.t ? r.t.find(e => e.m >= nowF() - 1) : null, min = p1 ? Math.round(p1.m - nowF()) : null;
+      tram = `<button type="button" class="oggi-tram" data-go="trasporti"><span class="linea">${ESC(l0.lin)}</span><span class="t"><b>${ETI[j]} · palina ${ESC(pal)}</b><small>${p1 ? "alle " + m2s(p1.m) + (p1.rt ? " · tempo reale" : " · programmato") : r && r.err ? ESC(r.err) : "chiedo i passaggi a GTT…"}</small></span><span class="num">${p1 ? (min <= 0 ? "ora" : min < 60 ? min + "′" : m2s(p1.m)) : ""}</span></button>`; }
+    else if (posti()[0]) tram = `<div class="card"><h3>🚋 ${ESC(posti()[0].n)}</h3><p>Percorso con i mezzi in tempo reale, in Mappe.</p><div style="display:flex;gap:8px;margin-top:6px">${bottoniPosto(posti()[0])}</div></div>`;
+    else tram = `<button type="button" class="oggi-tram" data-go="trasporti"><span class="t"><b>🚋 Muoviti</b><small>aggiungi la tua fermata per i passaggi in tempo reale</small></span></button>`;
+  }
+  let pres = 0; if (cena) pres = Object.values(FM.risposteCena(cena.id)).filter(x => x && x.s === "si").length;
+  const daRispondere = cena && cena.da !== P.code && !(FM.mio().rsvp || {})[cena.id];
+  const T = {
+    messaggi: tile("messaggi", "💬 Messaggi", `<span class="gr">${n}</span>`, n ? "da leggere" : "nessuno nuovo", n ? "nuovo" : ""),
+    cena: tile("calendario", "🗓️ Calendario", pe ? `<b>${ESC(FM.titoloEv(pe))}</b>` : "<b>Niente in programma</b>", pe ? ESC(FM.quandoTxt(pe.q)) : "aggiungi un appuntamento") +
+      (cena && (!pe || cena.id !== pe.id || daRispondere) ? tile("calendario", "🍝 Cena", `<b>${ESC(FM.quandoTxt(cena.q))}</b>`, daRispondere ? "rispondi: ci sei?" : pres ? pres + (pres === 1 ? " presente" : " presenti") : "nessuna risposta", daRispondere ? "nuovo" : "") : ""),
+    checkin: tile("checkin", "📍 Check-in", ck ? `<b>${ESC(FM.nome(ck.da))}</b>` : "<b>Nessuno</b>", ck ? FM.ora(ck.t) : "fai sapere come stai"),
+    idee: tile("idee", "💡 Le mie idee", "", "chiedi una funzione nuova")
   };
-  const ordine = ev.concat(Object.keys(card).filter(k => !ev.includes(k)));
-  el.innerHTML = `<div class="row" style="border:0;margin:10px 0">${f ? `<img src="${ESC(f)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<p class="big" style="margin:0">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + ordine.map(k => card[k]).join("");
-  el.onclick = e => { const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); apri(g.dataset.go); } };
-  caricaLive(el);
+  const conLista = sezioniAttive().some(k => FM.idsSezione(k).includes("lista"));
+  const spesa = conLista ? tile("spesa", "🛒 Lista della spesa", "", riass(["lista"]).join("") || "apri la lista") : "";
+  const sez = sezioniAttive().map(k => tile(k, ESC(FM.SEZIONI[k].i + " " + (k === "angolo" && FM.proprietario(k) === P.code ? "Il mio angolo" : FM.nomeSezione(k))), "", riass(FM.idsSezione(k).filter(x => x !== "lista")).join("<br>") || "apri")).join("");
+  const ordine = ev.filter(k => T[k]).concat(Object.keys(T).filter(k => !ev.includes(k)));
+  el.innerHTML = `<div class="ciao">${f ? `<img src="${ESC(f)}" alt="">` : ""}<p class="big">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + tram +
+    `<div class="griglia-oggi">${spesa}${ordine.map(k => T[k]).join("")}${sez}</div>` +
+    `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`;
+  el.onclick = e => { const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
+  const manca = sezioniAttive().flatMap(k => FM.idsSezione(k)).filter(id => !FM.moduli[id]); if (manca.length) FM.caricaModuli(manca).then(() => { if (pagina === "casa" && !scrive()) render(); });
+  if (l0) { const pal = l0.pal[0] || l0.pal[1], r = RTS[pal + "|" + l0.lin]; if (!r || !r.ts || Date.now() > (r.next || 0)) loadRT(pal, l0.lin).then(() => { if (pagina === "casa" && !scrive()) render(); }); }
 }
 document.addEventListener("change", async e => { if (e.target && e.target.id === "sfF" && e.target.files[0]) { try { await scegliSfondo(e.target.files[0]); } catch (x) {} if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } });
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-a="sfvia"]')) { L.set("sfondo", ""); applicaSfondo(); if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } }, true);
@@ -359,19 +398,19 @@ function uiImpostazioni(el) {
     if (a.dataset.a === "profilo") { L.set("passo", 2); render(); } };
 }
 const PAGINE = {
-  casa: { i: "🏠", n: "Family", f: uiCasa },
+  casa: { i: "🏠", n: "Oggi", f: uiCasa },
+  trasporti: { i: "🚋", n: "Muoviti", f: uiTrasporti },
   messaggi: { i: "💬", n: "Messaggi", f: el => FM.ui.messaggi(el) },
-  trasporti: { i: "🚋", n: "Trasporti", f: uiTrasporti },
-  foto: { i: "📷", n: "Foto", f: el => FM.ui.foto(el) },
-  cena: { i: "🍝", n: "Cena", f: el => FM.ui.cena(el) }
+  calendario: { i: "🗓️", n: "Calendario", f: el => FM.ui.calendario(el) }
 };
+const VECCHIE = { cena: "calendario", foto: "casa" }; // pagine di prima, ricordate da chi aveva già installato
 /* ---------- ampliamenti accesi da Regia: sezioni 💞 Noi due e 🧩 Altro (motore comune) ---------- */
 const sezioniAttive = () => Object.keys(FM.SEZIONI).filter(k => FM.idsSezione(k).length);
 const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: k === "angolo" && FM.proprietario(k) === P.code ? "Angolo" : FM.nomeSezione(k).slice(0, 30), f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
-const NASCOSTE = { checkin: { n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { n: "Idee", f: el => FM.ui.richieste(el) }, imp: { n: "Family", f: uiImpostazioni } };
-let pagina = L.get("pagina", null) || pref().inizio || "casa";
+const NASCOSTE = { checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } };
+let pagina = L.get("pagina", null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
 pgT = L.get("pgT", 0);
-function apri(k) { if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
+function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
 function render() {
   const el = $("main"), fine = L.get("passo", 0) >= PASSI.length && FM.cfg();
   if (!standalone && !L.get("browserOk", false)) {
@@ -387,18 +426,28 @@ function render() {
   const pg = VOCI[pagina] || NASCOSTE[pagina] || PAGINE.casa;
   $("titolo").textContent = pg.n;
   const n = FM.nonLetti();
-  $("nav").innerHTML = Object.keys(VOCI).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(VOCI[k].i)}</span>${ESC(VOCI[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
+  $("nav").innerHTML = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(VOCI[k].i)}</span>${ESC(VOCI[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
   pg.f(el);
 }
 FM.osservaPieghe($("main"));
 $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) apri(b.dataset.k); });
-$("imp").onclick = () => apri("imp");
+/* menu laterale: entra da destra (☰ o scorrendo verso sinistra), con tutte le sezioni */
+function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { idee: NASCOSTE.idee, imp: NASCOSTE.imp }); }
+function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
+  $("menuV").innerHTML = ks.map((k, i) => (k === "checkin" || k === "idee" ? "<hr>" : "") + `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>`).join("");
+  $("menu").classList.add("aperto"); $("menu").setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); }
+function chiudiMenu() { $("menu").classList.remove("aperto"); $("menu").setAttribute("aria-hidden", "true"); $("menuBtn").setAttribute("aria-expanded", "false"); }
+$("menuBtn").onclick = () => $("menu").classList.contains("aperto") ? chiudiMenu() : apriMenu();
+$("menu").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) { apri(b.dataset.k); return; } if (e.target.classList.contains("velo")) chiudiMenu(); });
+(function () { let x0 = 0, y0 = 0; const m = $("menu");
+  m.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  m.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (dx > 60 && Math.abs(dy) < 60) chiudiMenu(); }, { passive: true }); })();
 
-/* scorrimento laterale tra le sezioni, come le pagine di Muoviti (non dentro i Trasporti, che scorrono già da soli) */
+/* scorrendo verso sinistra entra il menu da destra (non dentro i Trasporti, che scorrono già da soli) */
 (function () { let x0 = 0, y0 = 0, ok = false;
   $("main").addEventListener("touchstart", e => { const t = e.target; ok = !(t.closest(".pager,.pgt,input,textarea,.vista,video,.thread")) && L.get("passo", 0) >= PASSI.length; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   $("main").addEventListener("touchend", e => { if (!ok) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) < 70 || Math.abs(dy) > 50) return;
-    const ks = Object.keys(PAGINE).concat(sezioniAttive()), i = ks.indexOf(pagina); if (i < 0) return; const j = i + (dx < 0 ? 1 : -1); if (j >= 0 && j < ks.length) apri(ks[j]); }, { passive: true });
+    if (dx < 0) apriMenu(); }, { passive: true });
 })();
 
 const scrive = () => { const a = document.activeElement; return a && /TEXTAREA|INPUT/.test(a.tagName); };
@@ -407,7 +456,7 @@ function novita() { const io = P.code, c = FM.cene().filter(x => new Date(x.q).g
 function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
 window.addEventListener("fm-sync", aggiornaPallino);
 document.addEventListener("visibilitychange", aggiornaPallino);
-window.addEventListener("fm-sync", () => { if (scrive() || document.querySelector(".vista")) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && pagina !== "foto" && !(FM.SEZIONI[pagina] && FM.sezioneAperta())) render(); applica(); });
+window.addEventListener("fm-sync", () => { if (scrive() || document.querySelector(".vista")) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && !(FM.SEZIONI[pagina] && FM.sezioneAperta())) render(); applica(); });
 setInterval(() => { if (document.hidden) return; if (pagina === "trasporti" || pagina === "casa") caricaLive($("main")); }, 30000);
 /* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */
 FM.setCatalogo(L.get("catalogo", []));

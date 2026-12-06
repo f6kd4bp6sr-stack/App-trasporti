@@ -74,3 +74,12 @@ Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta c
 | 2b — Rifinitura | 15–20 dic | prove su iPhone reali, ritocchi dalle prove | da fare |
 | 3 — Collaudo | 21–24 dic | prove su ogni iPhone, rinnovo spazio, biglietti con QR | da fare |
 | 4 — Natale e oltre | dal 25 dic | installazione insieme, moduli scelti dalle richieste | da fare |
+
+
+## Variante B per tutti (dicembre)
+- Barra in basso: 🏠 Oggi · 🚋 Muoviti · 💬 Messaggi · 🗓️ Calendario; ☰ (o scorrendo verso sinistra) apre il menu da destra con tutte le sezioni, il check-in, le idee e le impostazioni. Colori e sfondo restano personali.
+- **Oggi**: prossimo mezzo con i minuti, riquadri per messaggi, calendario, cena, check-in, lista della spesa (se accesa), sezioni e idee; sotto, Parto / Arrivato.
+- **Muoviti** (trasporti): anello dei minuti al prossimo passaggio, come in Muoviti.
+- **Calendario di famiglia** (`FM.ui.calendario`): appuntamenti con tipo (cena, festa, impegno, visita, sport, viaggio), condivisi con tutti o solo con alcuni; cena e festa hanno «ci sono / forse / non posso». Gli appuntamenti stanno in `cene` (stesso formato di prima, più `k`, `n`, `per`). Chi crea vede sempre, Regia vede tutto.
+- **Messaggi a tutti o solo ad alcuni**: chat di gruppo con chiave `g:` + lettere dei partecipanti; Regia legge tutto.
+- La sezione Foto (album) non è più nelle app; restano foto profilo e sfondo.

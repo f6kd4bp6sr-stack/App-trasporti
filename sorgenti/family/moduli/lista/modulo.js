@@ -15,6 +15,7 @@
   const mie = () => Object.assign({ voci: [], spunte: {} }, FM.datiModulo(ID));
   FM.registra({
     id: ID, nome: "Lista condivisa", icona: "🛒",
+    riassunto() { const n = unisci().filter(v => !v.fatto).length; return n ? "spesa: " + n + (n === 1 ? " cosa da prendere" : " cose da prendere") : "spesa: tutto preso"; },
     pagina(el) {
       const disegna = () => {
         const l = unisci(), nasc = !!mie().nascondi, vis = nasc ? l.filter(v => !v.fatto) : l;

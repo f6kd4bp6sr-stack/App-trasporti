@@ -22,10 +22,10 @@ Impostazioni → «Apertura con Face ID»: passkey del telefono (WebAuthn, nessu
 ## Family dentro Muoviti
 Una barra in basso unica per tutta l'app: 🏠 **Oggi** · 🚋 **Muoviti** · 💬 **Messaggi** · 🧭 **Regia**.
 
-- **Oggi**: in alto il prossimo tram 10 dai dati di Muoviti (`window.MUOVITI_PROSSIMO`, sola lettura), sotto i riquadri toccabili: messaggi non letti, prossima cena e presenti, Noi due e l'angolo (riassunti dei moduli), ultimo check-in, foto, Regia (richieste nuove, attivi oggi). Le chip in alto portano a Foto, Cena, Check-in e alle sezioni.
+- **Oggi**: in alto il prossimo tram 10 dai dati di Muoviti (`window.MUOVITI_PROSSIMO`, sola lettura), sotto i riquadri toccabili: messaggi non letti, calendario e prossima cena con i presenti, lista della spesa, Noi due e l'angolo (riassunti dei moduli), ultimo check-in, foto, Regia (richieste nuove, attivi oggi). Le chip in alto portano a Calendario, Check-in e alle sezioni. Al primo avvio la Regia mette nel calendario la cena di Natale del 24 dicembre alle 19 (se non c'è già).
 - **Muoviti**: le pagine di sempre, intatte.
 - **Messaggi**: le chat di Marco (vista «solo ciò che lo riguarda»).
-- **Regia**: vede tutto; pagine come chip in alto (Bacheca, Messaggi di tutti, Richieste, Statistiche, Moduli, Collegamenti).
+- **Regia**: vede tutto; pagine come chip in alto (Bacheca, Messaggi di tutti, Calendario di tutti, Richieste, Statistiche, Moduli, Collegamenti).
 
 L'indirizzo `#family` apre Oggi; scorrendo oltre l'ultima pagina di Muoviti si arriva a Oggi. Su iPad la stessa app in versione larga (riquadri su più colonne). Memoria della Regia: spazio «r». Motore comune: `sorgenti/family/motore.js`, copiato qui come `family-motore.js`.
 

@@ -806,18 +806,19 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  const tile=(go,tit,big,small,cls)=>`<button type="button" class="tile ${cls||""}" data-go="${go}"><h3>${tit}</h3>${big}${small?`<small>${small}</small>`:""}</button>`;
  const riass=ids=>ids.map(id=>{const m=FM.moduli[id];try{return m&&typeof m.riassunto==="function"?E(m.riassunto()):""}catch(e){return""}}).filter(Boolean);
  function oggi(el){FM.ui.stile();el.classList.add("fm");el.onchange=null;
-  FM.setVista("marco");const n=FM.nonLetti(),c=FM.prossimaCena(),noi=FM.idsSezione("noi"),ang=FM.idsSezione("angolo");
+  FM.setVista("marco");const n=FM.nonLetti(),c=FM.prossimaCena(),ev=FM.prossimoEvento(),noi=FM.idsSezione("noi"),ang=FM.idsSezione("angolo");
   FM.setVista("regia");const rq=FM.richieste().filter(x=>!x.ris).length,ck=FM.ultimiCheckin(1)[0],ok=oggiK(),
    attivi=FM.CODICI.filter(k=>{if(k==="r")return false;const d=FM.tutti()[k];if(!d||!d.at)return false;const t=new Date(d.at);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")===ok}).length;
   FM.setVista("marco");
   let pres=0;if(c){const r=FM.risposteCena(c.id);pres=Object.values(r).filter(x=>x&&x.s==="si").length}
   let h=tramHtml()+`<div class="oggi-griglia">`+
    tile("messaggi","💬 Messaggi",`<span class="gr">${n}</span>`,n?(n===1?"da leggere":"da leggere"):"nessuno nuovo",n?"nuovo":"")+
-   tile("cena","🍝 Cena",c?`<b>${E(FM.quandoTxt(c.q))}</b>`:"<b>Nessuna in programma</b>",c?(pres?pres+(pres===1?" presente":" presenti"):"nessuna risposta"):"proponila tu")+
-   (noi.length?tile("noi","💞 Noi due","",riass(noi).join("<br>")||"regali, agenda, note"):"")+
+   tile("calendario","🗓️ Calendario",ev?`<b>${E(FM.titoloEv(ev))}</b>`:"<b>Niente in programma</b>",ev?E(FM.quandoTxt(ev.q)):"aggiungi un appuntamento")+
+   (c&&(!ev||c.id!==ev.id)?tile("calendario","🍝 Cena",`<b>${E(FM.quandoTxt(c.q))}</b>`,pres?pres+(pres===1?" presente":" presenti"):"nessuna risposta"):"")+
+   (noi.includes("lista")?tile("spesa","🛒 Lista della spesa","",riass(["lista"]).join("")||"apri la lista"):"")+
+   (noi.length?tile("noi","💞 Noi due","",riass(noi.filter(x=>x!=="lista")).join("<br>")||"regali, agenda, note"):"")+
    (ang.length?tile("angolo",E(FM.SEZIONI.angolo.i+" "+FM.nomeSezione("angolo")),"",riass(ang).join("<br>")||"zaino e settimana"):"")+
    tile("checkin","📍 Check-in",ck?`<b>${E(FM.nome(ck.da))}</b>`:"<b>Nessuno</b>",ck?E(FM.ora(ck.t)):"fai sapere come stai")+
-   tile("foto","📷 Foto","","l'album di famiglia")+
    tile("regia","🧭 Regia",`<span class="gr">${rq}</span>`,(rq?(rq===1?"richiesta nuova":"richieste nuove"):"nessuna richiesta")+" · "+attivi+" attivi oggi","regia")+
    (FM.puoPallino()&&!FM.badgeOk()?tile("pallino","🔴 Pallino","","attiva il numero delle novità sull'icona"):"")+`</div>`;
   el.innerHTML=h;
@@ -825,11 +826,11 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   const manca=noi.concat(ang).filter(id=>!FM.moduli[id]);if(manca.length)FM.caricaModuli(manca).then(()=>{if(tab==="oggi"&&sub==="oggi")disegna()});
   el.onclick=async e=>{const t=e.target.closest("[data-t]");if(t){vaiTab(t.dataset.t);return}const g=e.target.closest("[data-go]");if(!g)return;const k=g.dataset.go;
    if(k==="regia"){vaiTab("regia");return}if(k==="messaggi"){vaiTab("messaggi");return}
-   if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
+   if(k==="spesa"){sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();FM.apriModulo("lista");disegna();R.scrollTop=0;return}if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
  const PAG={
-  oggi:{oggi:["🏠 Oggi",oggi],foto:["📷 Foto",el=>FM.ui.foto(el)],cena:["🍝 Cena",el=>FM.ui.cena(el)],checkin:["📍 Check-in",el=>FM.ui.checkin(el)]},
+  oggi:{oggi:["🏠 Oggi",oggi],calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)],checkin:["📍 Check-in",el=>FM.ui.checkin(el)]},
   messaggi:{messaggi:["💬 Messaggi",el=>FM.ui.messaggi(el)]},
-  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]}};
+  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]}};
  const TIT={oggi:"Oggi",messaggi:"Messaggi",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});return o};
  let tab=localStorage.getItem("fm-tab")||(FM.cfg()?"oggi":"muoviti");if(!["oggi","muoviti","messaggi","regia"].includes(tab))tab="oggi";
@@ -854,11 +855,15 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  (function(){const pgr=document.getElementById("pager");if(!pgr)return;let x0=0,y0=0,inFondo=false;
   pgr.addEventListener("touchstart",e=>{inFondo=pgr.scrollLeft>=pgr.scrollWidth-pgr.clientWidth-4;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pgr.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(inFondo&&dx<-70&&Math.abs(dy)<50)vaiTab("oggi")},{passive:true})})();
- addEventListener("fm-sync",()=>{if(tab!=="muoviti"&&!scrive()&&!R.querySelector(".vista")&&sub!=="foto"&&!(FM.SEZIONI[sub]&&FM.sezioneAperta()))disegna();else badge()});
+ addEventListener("fm-sync",()=>{if(tab!=="muoviti"&&!scrive()&&!R.querySelector(".vista")&&!(FM.SEZIONI[sub]&&FM.sezioneAperta()))disegna();else badge()});
  try{FM.setCatalogo(JSON.parse(localStorage.getItem("fm-catalogo")||"[]"))}catch(e){}
  catalogo().then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(tab!=="muoviti"&&!scrive())disegna()}).catch(()=>{});
  addEventListener("hashchange",()=>{if(location.hash==="#family")vaiTab("oggi")});
  if(location.hash==="#family")tab="oggi";
+ /* prima voce del calendario di famiglia: la cena di Natale (una sola volta, se nessuno l'ha già messa) */
+ function natale(){try{if(localStorage.getItem("fm-r-natale26")||!FM.cfg()||FM.stato.fase!=="ok")return;const v=FM.vista();FM.setVista("regia");const c=FM.eventiDelGiorno("2026-12-24").some(x=>x.k==="cena"||!x.k);FM.setVista(v);
+  if(!c)FM.nuovoEvento({k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
+ addEventListener("fm-sync",natale);
  disegna();if(tab!=="muoviti")FM.sync();
  /* il tram di Oggi resta aggiornato */
  setInterval(()=>{if(tab==="oggi"&&sub==="oggi"&&!document.hidden){const b=R.querySelector(".oggi-tram");if(b)b.outerHTML=tramHtml()}},20000);

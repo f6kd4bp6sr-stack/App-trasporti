@@ -181,11 +181,22 @@
   function profilo(p) { mio.prof = Object.assign({}, mio.prof, p, { t: Date.now() }); salvaMio(); avvisa(); presto(); }
   function rispondi(rid, stato, testo) { mio.ris[rid] = { s: stato, r: String(testo || "").slice(0, 1000), t: Date.now() }; salvaMio(); avvisa(); presto(); }
 
-  /* cene di famiglia: la proposta sta nel file di chi la fa, le risposte nel file di ciascuno */
-  function nuovaCena(quando, dove, nota) { if (!quando) return; mio.cene.push({ id: id(), t: Date.now(), q: String(quando), d: String(dove || "").slice(0, 80), x: String(nota || "").slice(0, 300) }); mio.cene = mio.cene.slice(-40); salvaMio(); avvisa(); presto(); }
+  /* calendario di famiglia (cene comprese): l'appuntamento sta nel file di chi lo crea, le risposte nel file di ciascuno.
+     k = tipo, n = titolo, per = "tutti" oppure le lettere di chi lo vede (chi lo crea lo vede sempre, Regia vede tutto) */
+  const TIPI_CAL = { cena: "🍝 Cena", festa: "🎉 Festa", impegno: "📌 Impegno", visita: "🩺 Visita", sport: "⚽ Sport", viaggio: "🧳 Viaggio" };
+  const CON_RISPOSTA = ["cena", "festa"];
+  const tipoDi = x => TIPI_CAL[x.k] ? x.k : "cena";
+  const perDi = x => Array.isArray(x.per) ? x.per.filter(c => CODICI.includes(c)) : "tutti";
+  const titoloEv = x => x.n || (tipoDi(x) === "cena" ? "Cena di famiglia" : TIPI_CAL[tipoDi(x)].slice(3));
+  function nuovoEvento(o) { o = o || {}; if (!o.q || isNaN(new Date(o.q))) return null; const per = Array.isArray(o.per) ? o.per.filter(c => CODICI.includes(c) && c !== io()) : "tutti";
+    const ev = { id: id(), t: Date.now(), q: String(o.q).slice(0, 16), k: TIPI_CAL[o.k] ? o.k : "cena", n: String(o.n || "").trim().slice(0, 80), d: String(o.d || "").slice(0, 80), x: String(o.x || "").slice(0, 300), per };
+    mio.cene.push(ev); mio.cene = mio.cene.slice(-200); salvaMio(); avvisa(); presto(); return ev; }
+  const nuovaCena = (quando, dove, nota) => nuovoEvento({ q: quando, d: dove, x: nota, k: "cena" });
   function annullaCena(cid) { mio.cene = mio.cene.filter(x => x.id !== cid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([cid]).slice(-500); salvaMio(); avvisa(); presto(); }
   function rispondiCena(cid, stato, porto) { mio.rsvp[cid] = { s: stato, p: String(porto || "").slice(0, 80), t: Date.now() }; salvaMio(); avvisa(); presto(); }
-  function cene() { const out = []; for (const [da, d] of Object.entries(tutto())) (d.cene || []).forEach(x => out.push(Object.assign({ da }, x))); return out.sort((a, b) => a.q < b.q ? -1 : 1); }
+  const vedeEvento = x => { if (tuttoVisibile() || x.da === io()) return true; const p = perDi(x); return p === "tutti" || p.includes(io()); };
+  function eventi() { const out = []; for (const [da, d] of Object.entries(tutto())) (d.cene || []).forEach(x => { if (x && x.id && typeof x.q === "string") { const e = Object.assign({ da }, x); if (vedeEvento(e)) out.push(e); } }); return out.sort((a, b) => a.q < b.q ? -1 : 1); }
+  const cene = () => eventi().filter(x => CON_RISPOSTA.includes(tipoDi(x)));
   const risposteCena = cid => { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.rsvp && d.rsvp[cid]) o[k] = d.rsvp[cid]; return o; };
 
   /* foto: ridotte e compresse sul telefono prima di tutto */
@@ -230,14 +241,20 @@
 
   /* tutti i dati, propri compresi */
   const tutto = () => Object.assign({}, tutti, io() ? { [io()]: mio } : {});
-  const chatDi = (da, m) => m.a === "tutti" ? "tutti" : [da, m.a].sort().join("-");
+  /* chat: «tutti», a due («a-r») o di gruppo («g:» + lettere di chi c'è, mittente compreso) */
+  const gruppo = k => typeof k === "string" && /^g:[a-z]{3,6}$/.test(k) && [...k.slice(2)].every(c => CODICI.includes(c)) ? [...k.slice(2)] : null;
+  const chiaveGruppo = sel => { const me = io(), altri = [...new Set(sel)].filter(c => CODICI.includes(c) && c !== me);
+    if (!altri.length) return ""; if (altri.length === CODICI.length - 1) return "tutti"; if (altri.length === 1) return [me, altri[0]].sort().join("-");
+    return "g:" + altri.concat([me]).sort().join(""); };
+  const chatDi = (da, m) => m.a === "tutti" ? "tutti" : gruppo(m.a) ? m.a : [da, m.a].sort().join("-");
   /* vista di Marco dentro Muoviti: «regia» vede tutto, «marco» solo ciò che riguarda Marco */
   let VISTA = "regia";
   const tuttoVisibile = () => io() === "r" && VISTA === "regia";
   function messaggi() {
     const me = io(), out = [], tv = tuttoVisibile();
     for (const [da, d] of Object.entries(tutto())) (d.msgs || []).forEach(m => {
-      if (tv || m.a === "tutti" || m.a === me || da === me) out.push(Object.assign({ da, chat: chatDi(da, m) }, m));
+      const g = gruppo(m.a); if (typeof m.a === "string" && m.a.startsWith("g:") && !g) return;
+      if (tv || m.a === "tutti" || m.a === me || da === me || (g && g.includes(me))) out.push(Object.assign({ da, chat: chatDi(da, m) }, m));
     });
     return out.sort((x, y) => x.t - y.t);
   }
@@ -251,9 +268,9 @@
   }
   const nonLetti = () => conversazioni().reduce((s, c) => s + c.nonLetti, 0);
   const segnaLetto = k => { const l = jget(LETTI, {}); l[k] = Date.now(); jset(LETTI, l); };
-  const titoloChat = k => k === "tutti" ? "Famiglia" : k.split("-").filter(c => c !== io()).map(nome).join(" e ") || nome(k);
-  const destinatario = k => k === "tutti" ? "tutti" : (k.split("-").find(c => c !== io()) || "");
-  const puoScrivere = k => k === "tutti" || k.split("-").includes(io());
+  const titoloChat = k => k === "tutti" ? "Famiglia" : gruppo(k) ? gruppo(k).filter(c => c !== io()).map(nome).join(", ") : k.split("-").filter(c => c !== io()).map(nome).join(" e ") || nome(k);
+  const destinatario = k => k === "tutti" ? "tutti" : gruppo(k) ? k : (k.split("-").find(c => c !== io()) || "");
+  const puoScrivere = k => k === "tutti" || (gruppo(k) ? gruppo(k).includes(io()) : k.split("-").includes(io()));
 
   /* ---------- collegamento ---------- */
   function codiceCollegamento(c) {
@@ -322,13 +339,19 @@
 .fm .griglia{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.fm .griglia button{padding:0;border-radius:8px;overflow:hidden;aspect-ratio:1;background:var(--fm-line,#e3e0da)}.fm .griglia img{width:100%;height:100%;object-fit:cover;display:block}
 .fm .vista{position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.94);display:flex;flex-direction:column;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);color:#fff}
 .fm .vista img{max-width:100%;max-height:72vh;object-fit:contain;border-radius:8px;align-self:center}.fm .vista p{color:#ddd;text-align:center}
-.fm .cena{border-left:4px solid var(--a)}.fm .rsvp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fm .cena{border-left:4px solid var(--a)}.fm .ev-impegno,.fm .ev-visita,.fm .ev-sport,.fm .ev-viaggio{border-left-color:var(--fm-mut,#888)}
+.fm .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.fm .cal-g b{font-size:12px;color:var(--fm-mut,#888);padding:2px 0}
+.fm .cal-g button{background:none;color:var(--fm-ink,#1c1c1e);border-radius:10px;padding:6px 0 4px;min-height:44px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.fm .cal-g button i{font-style:normal;font-size:10px;line-height:1}.fm .cal-g button.oggi{outline:2px solid var(--a);outline-offset:-2px}.fm .cal-g button.sel{background:var(--a);color:#fff}
+.fm .giorno-ev{margin:14px 4px 6px;font-weight:700;color:var(--fm-mut,#888);font-size:13px;text-transform:uppercase;letter-spacing:.3px}
+.fm .persone{display:flex;flex-wrap:wrap;gap:6px}.fm .persone button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px;border-radius:18px}.fm .persone button[aria-pressed=true]{background:var(--a);color:#fff}
+.fm .opz.tipi{display:flex;flex-wrap:wrap;gap:6px}.fm .opz.tipi button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px}.fm .opz.tipi button[aria-pressed=true]{background:var(--a);color:#fff}.fm .rsvp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .fm .scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fm .scelte button{padding:10px 4px;font-size:15px}
 .fm h2[data-pieg]{cursor:pointer;display:flex;align-items:center;gap:6px;-webkit-user-select:none;user-select:none}.fm h2[data-pieg]::after{content:"▾";font-size:14px;transition:transform .2s}.fm h2[data-pieg].chiuso::after{transform:rotate(-90deg)}
 .fm .file{position:relative;overflow:hidden}.fm .file input{position:absolute;inset:0;opacity:0;font-size:0}`;
   /* sezioni che si aprono e si chiudono toccando il titolo (h2); lo stato resta ricordato su questo telefono.
      I moduli per inserire (proponi, aggiungi, nuovo) e le parti di archivio partono chiusi. */
-  const CHIUSE_DI_PARTENZA = /^(proponi|aggiungi|nuov|cene passate|fatte di recente|le attività|tutte le liste|interessi e tratte|sicurezza|versioni|ultimi check-in|check-in)/i;
+  const CHIUSE_DI_PARTENZA = /^(proponi|aggiungi|nuov|cene passate|passati|fatte di recente|le attività|tutte le liste|interessi e tratte|sicurezza|versioni|ultimi check-in|check-in)/i;
   function pieghe(root) {
     const stato = jget(K("pieghe"), {});
     root.querySelectorAll("h2").forEach(h => {
@@ -350,7 +373,7 @@
   const fotoRegia = c => okFoto(((io() === "r" ? mio : tutti.r) || {}).fotoIniz ? ((io() === "r" ? mio : tutti.r).fotoIniz || {})[c] : "");
   const fotoDi = c => { const d = tutto()[c]; return okFoto(d && d.prof && d.prof.foto) || fotoRegia(c); };
   const av = c => fotoDi(c) ? `<img class="fm-av" alt="" src="${esc(fotoDi(c))}">` : `<div class="fm-av" style="background:${COLORI[c] || "#888"}">${esc(c === "tutti" ? "F" : (nome(c).startsWith("Ingresso ") ? String(c).toUpperCase() : nome(c)[0] || "?"))}</div>`;
-  const avChat = k => k === "tutti" ? `<div class="fm-av" style="background:var(--a)">👪</div>` : av(destinatario(k) || k.split("-")[0]);
+  const avChat = k => k === "tutti" ? `<div class="fm-av" style="background:var(--a)">👪</div>` : gruppo(k) ? `<div class="fm-av" style="background:var(--a)">👥</div>` : av(destinatario(k) || k.split("-")[0]);
   function statoHtml() {
     const s = STATO.fase === "ok" ? `<span class="tag ok">sincronizzato ${ora(STATO.ts)}</span>` : STATO.fase === "errore" ? `<span class="tag ko">${esc(STATO.err)}</span>` : STATO.fase === "scollegato" ? `<span class="tag">non collegato</span>` : `<span class="tag">…</span>`;
     return `<div style="margin:4px 4px 10px">${s}</div>`;
@@ -362,7 +385,7 @@
     if (chatAperta) {
       const k = chatAperta, lista = messaggi().filter(m => m.chat === k), me = io(); segnaLetto(k);
       el.innerHTML = `<button class="back" data-a="indietro">‹ Conversazioni</button><h2>${esc(titoloChat(k))}</h2>` +
-        `<div class="thread">${lista.length ? lista.map(m => `<div class="msg ${m.da === me ? "me" : ""}">${m.da !== me && (k === "tutti" || me === "r" && !k.split("-").includes("r")) ? `<b>${esc(nome(m.da))}</b>` : ""}${esc(m.x)}<i>${ora(m.t)}</i></div>`).join("") : `<p class="mut">Ancora nessun messaggio.</p>`}</div>` +
+        `<div class="thread">${lista.length ? lista.map(m => `<div class="msg ${m.da === me ? "me" : ""}">${m.da !== me && (k === "tutti" || gruppo(k) || me === "r" && !k.split("-").includes("r")) ? `<b>${esc(nome(m.da))}</b>` : ""}${esc(m.x)}<i>${ora(m.t)}</i></div>`).join("") : `<p class="mut">Ancora nessun messaggio.</p>`}</div>` +
         (puoScrivere(k) ? `<div class="compose"><textarea id="fmTxt" placeholder="Scrivi…" rows="1"></textarea><button data-a="invia">Invia</button></div>` : `<p class="mut">Conversazione tra ${esc(titoloChat(k))}: in Regia la leggi soltanto.</p>`);
       el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return;
         if (a.dataset.a === "indietro") { chatAperta = null; uiMessaggi(el); }
@@ -371,10 +394,25 @@
       setTimeout(() => { const last = el.querySelector(".thread .msg:last-child"); if (last) last.scrollIntoView({ block: "end" }); }, 30);
       return;
     }
-    const cv = conversazioni();
-    el.innerHTML = statoHtml() + `<div class="card">` + cv.map(c => `<div class="row" data-k="${esc(c.k)}" style="cursor:pointer">${avChat(c.k)}<div class="t">${esc(titoloChat(c.k))}<small>${c.ultimo ? esc((c.ultimo.da === io() ? "Tu: " : (c.k === "tutti" ? nome(c.ultimo.da) + ": " : "")) + c.ultimo.x) : "nessun messaggio"}</small></div>${c.nonLetti ? `<span class="bdg">${c.nonLetti}</span>` : c.ultimo ? `<span class="mut">${ora(c.ultimo.t)}</span>` : ""}</div>`).join("") + `</div>`;
-    el.onclick = e => { const r = e.target.closest("[data-k]"); if (r) { chatAperta = r.dataset.k; uiMessaggi(el); window.scrollTo(0, 0); } };
+    const cv = conversazioni(), scr = !(io() === "r" && VISTA === "regia");
+    el.innerHTML = statoHtml() + (scr ? `<div class="card"><h3>✏️ Nuovo messaggio</h3><p>A tutta la famiglia o solo ad alcuni: scegli chi lo legge${io() === "r" ? "" : " (Regia vede comunque tutto)"}.</p>${scegliPersone("msg", [])}<button class="w" data-a="nuova">Scrivi</button></div>` : "") + `<div class="card">` + cv.map(c => `<div class="row" data-k="${esc(c.k)}" style="cursor:pointer">${avChat(c.k)}<div class="t">${esc(titoloChat(c.k))}<small>${c.ultimo ? esc((c.ultimo.da === io() ? "Tu: " : (c.k === "tutti" || gruppo(c.k) ? nome(c.ultimo.da) + ": " : "")) + c.ultimo.x) : "nessun messaggio"}</small></div>${c.nonLetti ? `<span class="bdg">${c.nonLetti}</span>` : c.ultimo ? `<span class="mut">${ora(c.ultimo.t)}</span>` : ""}</div>`).join("") + `</div>`;
+    el.onclick = e => { if (premiPersona(e)) return;
+      if (e.target.closest('[data-a="nuova"]')) { const k = chiaveGruppo(personeScelte(el, "msg")); if (!k) return alert("Scegli almeno una persona"); chatAperta = k; uiMessaggi(el); window.scrollTo(0, 0); return; }
+      const r = e.target.closest("[data-k]"); if (r) { chatAperta = r.dataset.k; uiMessaggi(el); window.scrollTo(0, 0); } };
   }
+  /* scelta delle persone (messaggi e calendario): «Tutti» o solo alcuni */
+  function scegliPersone(g, sel, conTutti) {
+    const altri = CODICI.filter(c => c !== io()), tuttiSel = sel === "tutti";
+    return `<div class="persone" data-gruppo="${g}"><button type="button" class="pers" data-tutti="1" aria-pressed="${tuttiSel}">👪 Tutti</button>` +
+      altri.map(c => `<button type="button" class="pers" data-pers="${c}" aria-pressed="${tuttiSel || (Array.isArray(sel) && sel.includes(c))}">${esc(nome(c))}</button>`).join("") + `</div>`;
+  }
+  function premiPersona(e) {
+    const b = e.target.closest(".persone button"); if (!b) return false; const box = b.closest(".persone"), on = b.getAttribute("aria-pressed") !== "true";
+    if (b.dataset.tutti) box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", on));
+    else { b.setAttribute("aria-pressed", on); const ps = [...box.querySelectorAll("[data-pers]")]; box.querySelector("[data-tutti]").setAttribute("aria-pressed", ps.every(x => x.getAttribute("aria-pressed") === "true")); }
+    return true;
+  }
+  const personeScelte = (el, g) => [...el.querySelectorAll(`.persone[data-gruppo="${g}"] [data-pers][aria-pressed="true"]`)].map(x => x.dataset.pers);
 
   const CK = { parto: "🚶 Parto", arrivato: "📍 Sono arrivato", ok: "👍 Tutto ok", aiuto: "🆘 Chiamami" };
   function ultimiCheckin(n) {
@@ -417,25 +455,57 @@
   const giornoLabel = s => { const d = new Date(s + "T00:00"), o = new Date(); o.setHours(0, 0, 0, 0); const n = Math.round((d - o) / 864e5); return (n === 0 ? "Oggi, " : n === 1 ? "Domani, " : "") + GIORNI[d.getDay()] + " " + d.getDate() + " " + MESI3[d.getMonth()]; };
   const quandoTxt = q => { const d = new Date(q); return isNaN(d) ? esc(q) : `${GIORNI[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   const RS = { si: "✅ Ci sono", forse: "❔ Forse", no: "❌ Non posso" };
-  function uiCena(el) {
+  const oraTxt = q => { const d = new Date(q); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  const perTxt = x => { const p = perDi(x); return p === "tutti" ? "👪 tutti" : "👥 " + [x.da].concat(p).filter((c, i, a) => a.indexOf(c) === i).map(nome).join(", "); };
+  let calMese = null, calGiorno = null;
+  function schedaEvento(x, vecchio) {
+    const t = tipoDi(x), r = risposteCena(x.id), mia = r[io()] || {}, risp = CON_RISPOSTA.includes(t), presenti = CODICI.filter(k => r[k] && r[k].s === "si").length;
+    const chi = (perDi(x) === "tutti" ? CODICI : [x.da].concat(perDi(x))).filter((c, i, a) => a.indexOf(c) === i && (c === "r" || tutto()[c]));
+    return `<div class="card cena ev-${t}"><h3>${esc(TIPI_CAL[t].slice(0, 2))} ${esc(titoloEv(x))}</h3><p>${esc(quandoTxt(x.q))}${x.d ? " · 📍 " + esc(x.d) : ""}</p>
+      <p>${esc(perTxt(x))} · ${x.da === io() ? "creato da te" : "da " + esc(nome(x.da))}${risp && presenti ? " · " + presenti + " presenti" : ""}</p>${x.x ? `<p style="color:inherit">${esc(x.x)}</p>` : ""}
+      ${risp ? `<div class="rsvp">${chi.map(k => `<span class="tag ${r[k] ? (r[k].s === "si" ? "ok" : r[k].s === "no" ? "ko" : "acc") : ""}">${esc(nome(k))}${r[k] ? " " + (r[k].s === "si" ? "✓" : r[k].s === "no" ? "✗" : "?") + (r[k].p ? " · porta " + esc(r[k].p) : "") : ""}</span>`).join("")}</div>
+        ${vecchio || (io() === "r" && VISTA === "regia" && !(perDi(x) === "tutti" || x.da === "r" || perDi(x).includes("r"))) ? "" : `<div class="scelte">${Object.keys(RS).map(s => `<button class="${mia.s === s ? "" : "alt"}" data-rs="${s}" data-c="${esc(x.id)}">${RS[s]}</button>`).join("")}</div>${t === "cena" ? `<input data-porto="${esc(x.id)}" placeholder="Porto io… (dolce, vino, pane)" value="${esc(mia.p || "")}" maxlength="80" style="margin-top:8px">` : ""}`}` : ""}
+      ${x.da === io() && !vecchio ? `<button class="mini alt" data-ann="${esc(x.id)}" style="margin-top:8px">Annulla</button>` : ""}</div>`;
+  }
+  function uiCalendario(el) {
     stile(); el.classList.add("fm");
-    const limite = Date.now() - 6 * 3600000, tutte = cene(), prossime = tutte.filter(x => new Date(x.q).getTime() >= limite), passate = tutte.filter(x => new Date(x.q).getTime() < limite).slice(-3).reverse();
-    const locale = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString();
-    const scheda = (x, vecchia) => { const r = risposteCena(x.id), mia = r[io()] || {}, presenti = CODICI.filter(k => r[k] && r[k].s === "si").length;
-      return `<div class="card cena"><h3>🍝 ${quandoTxt(x.q)}</h3><p>${x.d ? "📍 " + esc(x.d) + " · " : ""}proposta da ${esc(nome(x.da))}${presenti ? " · " + presenti + " presenti" : ""}</p>${x.x ? `<p style="color:inherit">${esc(x.x)}</p>` : ""}
-        <div class="rsvp">${CODICI.filter(k => k === "r" || tutto()[k]).map(k => `<span class="tag ${r[k] ? (r[k].s === "si" ? "ok" : r[k].s === "no" ? "ko" : "acc") : ""}">${esc(nome(k))}${r[k] ? " " + (r[k].s === "si" ? "✓" : r[k].s === "no" ? "✗" : "?") + (r[k].p ? " · porta " + esc(r[k].p) : "") : ""}</span>`).join("")}</div>
-        ${vecchia ? "" : `<div class="scelte">${Object.keys(RS).map(s => `<button class="${mia.s === s ? "" : "alt"}" data-rs="${s}" data-c="${esc(x.id)}">${RS[s]}</button>`).join("")}</div><input data-porto="${esc(x.id)}" placeholder="Porto io… (dolce, vino, pane)" value="${esc(mia.p || "")}" maxlength="80" style="margin-top:8px">`}
-        ${x.da === io() && !vecchia ? `<button class="mini alt" data-ann="${esc(x.id)}" style="margin-top:8px">Annulla la cena</button>` : ""}</div>`; };
-    el.innerHTML = (prossime.length ? prossime.map(x => scheda(x, false)).join("") : `<div class="card"><h3>Nessuna cena in programma</h3><p>Proponi tu la prossima: tutti vedono la data e rispondono.</p></div>`) +
-      `<h2>Proponi una cena</h2><div class="card"><input type="datetime-local" id="fmCq" value="${locale(new Date(Date.now() + 3 * 864e5)).slice(0, 11)}20:00"><input id="fmCd" placeholder="Dove (es. a casa, in pizzeria)" maxlength="80" style="margin-top:8px"><input id="fmCx" placeholder="Nota (es. festeggiamo un compleanno!)" maxlength="300" style="margin-top:8px"><button class="w" data-a="cena">Proponi</button></div>` +
-      (passate.length ? `<h2>Cene passate</h2>` + passate.map(x => scheda(x, true)).join("") : "");
+    const tutte = eventi(), oggi = new Date(), ok = iso(oggi), limite = Date.now() - 6 * 3600000;
+    if (!calMese) calMese = new Date(oggi.getFullYear(), oggi.getMonth(), 1);
+    const m0 = calMese, primo = (m0.getDay() + 6) % 7, nGiorni = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
+    const perGiorno = {}; tutte.forEach(x => { const g = x.q.slice(0, 10); (perGiorno[g] = perGiorno[g] || []).push(x); });
+    let celle = ""; for (let i = 0; i < primo; i++) celle += `<span></span>`;
+    for (let g = 1; g <= nGiorni; g++) { const k = iso(new Date(m0.getFullYear(), m0.getMonth(), g)), ev = perGiorno[k] || [];
+      celle += `<button type="button" data-g="${k}" class="${k === ok ? "oggi " : ""}${k === calGiorno ? "sel" : ""}">${g}${ev.length ? `<i>${ev.slice(0, 3).map(x => esc(TIPI_CAL[tipoDi(x)].slice(0, 2))).join("")}</i>` : ""}</button>`; }
+    const lista = calGiorno ? (perGiorno[calGiorno] || []) : tutte.filter(x => new Date(x.q).getTime() >= limite).slice(0, 30);
+    const passati = calGiorno ? [] : tutte.filter(x => new Date(x.q).getTime() < limite).slice(-3).reverse();
+    const giorniLista = {}; lista.forEach(x => { const g = x.q.slice(0, 10); (giorniLista[g] = giorniLista[g] || []).push(x); });
+    const dataNuovo = (calGiorno || iso(new Date(Date.now() + 864e5))) + "T" + (calGiorno ? "19:00" : "20:00");
+    el.innerHTML = statoHtml() + `<div class="card cal"><div class="row" style="border:0;padding:0 0 6px"><button class="mini alt" data-mese="-1" aria-label="Mese prima">‹</button><div class="t" style="text-align:center;font-weight:700">${MESI[m0.getMonth()]} ${m0.getFullYear()}</div><button class="mini alt" data-mese="1" aria-label="Mese dopo">›</button></div>
+      <div class="cal-g">${["L", "M", "M", "G", "V", "S", "D"].map(d => `<b>${d}</b>`).join("")}${celle}</div></div>` +
+      (calGiorno ? `<h2>${esc(giornoLabel(calGiorno))}</h2><button class="mini alt" data-a="tutti-ev" style="margin:0 0 8px">Tutti i prossimi appuntamenti</button>` : `<h2>Prossimi appuntamenti</h2>`) +
+      (Object.keys(giorniLista).length ? Object.keys(giorniLista).map(g => (calGiorno ? "" : `<p class="giorno-ev">${esc(giornoLabel(g))} · ${esc(giorniLista[g].map(x => oraTxt(x.q)).join(", "))}</p>`) + giorniLista[g].map(x => schedaEvento(x, new Date(x.q).getTime() < limite)).join("")).join("") : `<div class="card"><p class="mut">${calGiorno ? "Niente in questo giorno." : "Nessun appuntamento in programma."}</p></div>`) +
+      `<h2>Nuovo appuntamento</h2><div class="card"><div class="opz tipi">${Object.keys(TIPI_CAL).map((k, i) => `<button type="button" data-tipo="${k}" aria-pressed="${i === 0}">${esc(TIPI_CAL[k])}</button>`).join("")}</div>
+        <input id="fmEn" placeholder="Titolo (es. Cena di Natale)" maxlength="80" style="margin-top:8px"><input type="datetime-local" id="fmCq" value="${dataNuovo}" style="margin-top:8px">
+        <input id="fmCd" placeholder="Dove (facoltativo)" maxlength="80" style="margin-top:8px"><p class="q" style="margin:12px 0 6px">Lo vedono</p>${scegliPersone("cal", "tutti")}
+        <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:8px"><button class="w" data-a="nuovo">Aggiungi al calendario</button><p class="mut" style="font-size:13px">Se non scegli nessuno resta solo tuo${io() === "r" ? "" : " (Regia vede comunque tutto)"}.</p></div>` +
+      (passati.length ? `<h2>Passati</h2>` + passati.map(x => schedaEvento(x, true)).join("") : "");
     el.onclick = e => {
-      const b = e.target.closest("[data-rs]"); if (b) { const inp = el.querySelector(`[data-porto="${CSS.escape(b.dataset.c)}"]`); rispondiCena(b.dataset.c, b.dataset.rs, inp ? inp.value : ""); uiCena(el); return; }
-      const a = e.target.closest("[data-ann]"); if (a) { if (confirm("Annullare questa cena per tutti?")) { annullaCena(a.dataset.ann); uiCena(el); } return; }
-      if (e.target.closest('[data-a="cena"]')) { nuovaCena(el.querySelector("#fmCq").value, el.querySelector("#fmCd").value, el.querySelector("#fmCx").value); uiCena(el); }
+      if (premiPersona(e)) return;
+      const tp = e.target.closest("[data-tipo]"); if (tp) { el.querySelectorAll("[data-tipo]").forEach(b => b.setAttribute("aria-pressed", b === tp)); return; }
+      const mm = e.target.closest("[data-mese]"); if (mm) { calMese = new Date(calMese.getFullYear(), calMese.getMonth() + +mm.dataset.mese, 1); calGiorno = null; uiCalendario(el); return; }
+      const g = e.target.closest("[data-g]"); if (g) { calGiorno = calGiorno === g.dataset.g ? null : g.dataset.g; uiCalendario(el); return; }
+      if (e.target.closest('[data-a="tutti-ev"]')) { calGiorno = null; uiCalendario(el); return; }
+      const b = e.target.closest("[data-rs]"); if (b) { const inp = el.querySelector(`[data-porto="${CSS.escape(b.dataset.c)}"]`); rispondiCena(b.dataset.c, b.dataset.rs, inp ? inp.value : ""); uiCalendario(el); return; }
+      const a = e.target.closest("[data-ann]"); if (a) { if (confirm("Annullare questo appuntamento per tutti?")) { annullaCena(a.dataset.ann); uiCalendario(el); } return; }
+      if (e.target.closest('[data-a="nuovo"]')) { const tipo = (el.querySelector("[data-tipo][aria-pressed=true]") || {}).dataset, box = el.querySelector('.persone[data-gruppo="cal"]'), tuttiSel = box.querySelector("[data-tutti]").getAttribute("aria-pressed") === "true";
+        const ev = nuovoEvento({ k: tipo ? tipo.tipo : "cena", n: el.querySelector("#fmEn").value, q: el.querySelector("#fmCq").value, d: el.querySelector("#fmCd").value, x: el.querySelector("#fmCx").value, per: tuttiSel ? "tutti" : personeScelte(el, "cal") });
+        if (!ev) return alert("Manca la data"); calGiorno = ev.q.slice(0, 10); const d = new Date(ev.q); calMese = new Date(d.getFullYear(), d.getMonth(), 1); uiCalendario(el); window.scrollTo(0, 0); }
     };
     el.onchange = e => { const i = e.target.closest("[data-porto]"); if (i) { const v = (mio.rsvp[i.dataset.porto] || {}).s; if (v) rispondiCena(i.dataset.porto, v, i.value); } };
   }
+  const uiCena = uiCalendario;
+  const prossimoEvento = () => eventi().find(x => new Date(x.q).getTime() >= Date.now() - 3 * 3600000) || null;
+  const eventiDelGiorno = g => eventi().filter(x => x.q.slice(0, 10) === g);
   const prossimaCena = () => cene().find(x => new Date(x.q).getTime() >= Date.now() - 6 * 3600000) || null;
 
   /* ---------- foto ---------- */
@@ -639,8 +709,8 @@
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    uso, osservaPieghe, id, iso, giornoLabel, GIORNI_DOM: GIORNI.slice(), MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), risposteCena, ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
-    invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
-    ui: { statistiche: uiStatistiche, sezione: uiSezione, ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
+    uso, osservaPieghe, id, iso, giornoLabel, GIORNI_DOM: GIORNI.slice(), MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), risposteCena, ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
+    invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, perTxt, chiaveGruppo, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
+    ui: { statistiche: uiStatistiche, sezione: uiSezione, ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, calendario: uiCalendario, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();
