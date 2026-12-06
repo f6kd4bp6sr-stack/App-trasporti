@@ -7,6 +7,10 @@ sorgenti/family/moduli/
   catalogo.json        elenco degli ampliamenti (id, nome, icona, descrizione, stato, per = lettere accese di partenza)
   _modello/            punto di partenza da copiare (non pubblicato)
   lista/               Lista condivisa (spesa, regali, cose da fare)
+  regali/              Regali per i ragazzi (Noi due)
+  spese/               Spese di casa, scadenze, saldo (Noi due)
+  agenda/              Agenda di coppia (Noi due)
+  note/                Note e promemoria (Noi due)
   <nuovo>/modulo.js    un ampliamento nuovo
 ```
 

@@ -4,7 +4,7 @@ Web app per iPhone (GitHub Pages) che mette in comunicazione la famiglia. **Regi
 
 | App | Indirizzo | Note |
 |---|---|---|
-| 🧭 Regia (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/#family | Bacheca (con check-in e prossima cena), Messaggi, Foto, Cena, Richieste, Ampliamenti, Collegamenti (con link di installazione e versioni); Muoviti resta com'è |
+| 🧭 Regia / 🙂 Marco (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/#family | due viste con un selettore: **Regia** vede tutto (Bacheca, Messaggi di tutti, Richieste, Moduli, Collegamenti); **Marco** vede solo ciò che lo riguarda (Messaggi a tutti e a lui, Foto, Cena, 💞 Noi due, check-in). Muoviti resta com'è |
 | Ingressi A–E | https://f6kd4bp6sr-stack.github.io/mie-app/family/a/ … `/e/` | icona e colore propri; `e` in versione semplificata |
 | `family/` | rimando a Regia | il service worker della Fase 0 si toglie da solo |
 

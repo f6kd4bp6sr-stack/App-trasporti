@@ -144,7 +144,8 @@ html.locked #lockScr{display:grid}
 #fmRegia{position:fixed;inset:0;z-index:2147482000;background:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33}
 #fmRegia[hidden]{display:none}html.fm-aperta body{overflow:hidden}
 #fmRegia .fh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:#000;border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
-#fmRegia .fh h2{margin:0;flex:1;color:var(--or);font:700 28px/1 var(--cn)}#fmRegia .fh button{min-width:44px;min-height:44px;border:0;border-radius:22px;background:var(--card);color:var(--ink);font:600 18px var(--ui)}
+#fmRegia .fh h2{margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--or);font:700 24px/1 var(--cn)}#fmRegia .fh button{min-width:44px;min-height:44px;border:0;border-radius:22px;background:var(--card);color:var(--ink);font:600 18px var(--ui)}
+#fmRegia .fv{display:flex;background:var(--card);border-radius:20px;padding:3px;gap:2px}#fmRegia .fh .fv button{min-width:0;min-height:36px;padding:0 10px;border-radius:17px;background:none;color:var(--mut);font:600 14px var(--ui);position:relative}#fmRegia .fh .fv button[aria-pressed=true]{background:var(--or);color:#000}#fmRegia .fv button[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-6px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:#ff3b30;color:#fff;font:700 10px/16px var(--ui);padding:0 4px}
 #fmRegia .fb{max-width:760px;margin:0 auto;padding:10px 14px calc(96px + env(safe-area-inset-bottom))}
 #fmRegia nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(28,28,30,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
 #fmRegia nav button{position:relative;flex:1;min-width:0;white-space:nowrap;border:0;background:none;color:var(--mut);font:500 10.5px var(--ui);display:flex;flex-direction:column;align-items:center;gap:2px}#fmRegia nav button span{font-size:22px}#fmRegia nav button.on{color:var(--or)}
@@ -762,30 +763,46 @@ checkVer();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();checkVer();carica()}});
 setInterval(checkVer,30*60000);
 }</script>
-<div id="fmRegia" hidden role="dialog" aria-label="Family, Regia"><div class="fh"><h2 id="fmTit">Family</h2><button type="button" id="fmChiudi" aria-label="Torna a Muoviti">✕</button></div><div class="fb" id="fmCorpo"></div><nav id="fmNav"></nav></div>
+<div id="fmRegia" hidden role="dialog" aria-label="Family, Regia"><div class="fh"><h2 id="fmTit">Family</h2><div class="fv" role="group" aria-label="Vista"><button type="button" id="fmVr" aria-pressed="true">🧭 Regia</button><button type="button" id="fmVm" aria-pressed="false">🙂 Marco</button></div><button type="button" id="fmChiudi" aria-label="Torna a Muoviti">✕</button></div><div class="fb" id="fmCorpo"></div><nav id="fmNav"></nav></div>
 <script src="family-qr.js"></script>
 <script src="family-motore.js"></script>
 <script>
-/* Family · Regia. Muoviti resta com'è; Family si apre con 👪 (o con l'indirizzo #family). Il motore comune è sorgenti/family/motore.js. */
+/* Family dentro Muoviti, due viste: 🧭 Regia vede tutto (supervisione, richieste, ampliamenti, collegamenti),
+   🙂 Marco vede solo ciò che lo riguarda (messaggi a tutti e a lui, foto, cena, Noi due). Motore comune: sorgenti/family/motore.js. */
 (function(){if(!window.FM)return;
  const $f=id=>document.getElementById(id),R=$f("fmRegia"),root=document.documentElement;
- const P={bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],foto:["📷","Foto",el=>FM.ui.foto(el)],cena:["🍝","Cena",el=>FM.ui.cena(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],ampliamenti:["🧩","Ampliamenti",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗","Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]};const BREVE={ampliamenti:"Moduli",collega:"Collega"};
  FM.setBaseModuli("../family/moduli/");
- const voci=()=>{const o={};Object.keys(P).forEach(k=>{o[k]=P[k];if(k==="cena")Object.keys(FM.SEZIONI).forEach(s=>{if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i,FM.SEZIONI[s].n,el=>FM.ui.sezione(el,s,t=>{$f("fmTit").textContent=t})]})});return o};
- let pg=localStorage.getItem("fm-regia-pg")||"bacheca";
- const scrive=()=>{const a=document.activeElement;return a&&R.contains(a)&&/TEXTAREA|INPUT/.test(a.tagName)};
- function badge(){const n=FM.nonLetti()+FM.richieste().filter(r=>!r.ris).length,e=$f("fmN");e.hidden=!n;e.textContent=n>99?"99+":String(n);return n}
- function disegna(){if(R.hidden)return badge();const nm=FM.nonLetti(),nr=FM.richieste().filter(r=>!r.ris).length;
-  const V=voci();if(!V[pg])pg="bacheca";
-  $f("fmNav").innerHTML=Object.keys(V).map(k=>`<button type="button" data-k="${k}" class="${k===pg?"on":""}"><span>${V[k][0]}</span>${BREVE[k]||V[k][1]}${k==="messaggi"&&nm?`<em>${nm}</em>`:k==="richieste"&&nr?`<em>${nr}</em>`:""}</button>`).join("");
-  $f("fmTit").textContent=pg==="bacheca"?"Family":V[pg][1];V[pg][2]($f("fmCorpo"));badge()}
+ const catalogo=()=>fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json());
+ function casaMarco(el){FM.ui.stile();el.classList.add("fm");const c=FM.prossimaCena(),n=FM.nonLetti(),noi=FM.idsSezione("noi").length;
+  el.innerHTML=`<div class="card" data-go="messaggi" style="cursor:pointer"><h3>💬 Messaggi</h3><p>${n?n+" da leggere":"Nessun messaggio nuovo"}</p></div>`+
+   `<div class="card cena" data-go="cena" style="cursor:pointer"><h3>🍝 ${c?FM.quandoTxt(c.q):"Cena di famiglia"}</h3><p>${c?"tocca per rispondere":"Nessuna cena in programma: proponila tu"}</p></div>`+
+   (noi?`<div class="card" data-go="noi" style="cursor:pointer"><h3>💞 Noi due</h3><p>Regali, spese, agenda, note e lista</p></div>`:"")+`<h2>Check-in</h2><div id="fmCkM"></div>`;
+  FM.ui.checkin(el.querySelector("#fmCkM"));
+  el.onclick=e=>{const g=e.target.closest("[data-go]");if(g){vai(g.dataset.go)}}}
+ const VISTE={
+  regia:{bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],ampliamenti:["🧩","Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗","Collega",el=>FM.ui.collegamenti(el,window.qrcode)]},
+  marco:{casa:["🙂","Marco",casaMarco],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],foto:["📷","Foto",el=>FM.ui.foto(el)],cena:["🍝","Cena",el=>FM.ui.cena(el)]}};
+ const TITOLI={bacheca:"Regia",ampliamenti:"Ampliamenti",collega:"Collegamenti",casa:"Marco"};
+ let vista=localStorage.getItem("fm-vista")==="marco"?"marco":"regia";FM.setVista(vista);
+ let pg=localStorage.getItem("fm-pg-"+vista)||Object.keys(VISTE[vista])[0];
+ const voci=()=>{const o=Object.assign({},VISTE[vista]);if(vista==="marco")Object.keys(FM.SEZIONI).forEach(s=>{if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i,FM.SEZIONI[s].n,el=>FM.ui.sezione(el,s,t=>{$f("fmTit").textContent=t})]});return o};
+ const scrive=()=>{const a=document.activeElement;return a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)};
+ function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length,e=$f("fmN");e.hidden=!(n+r);e.textContent=n+r>99?"99+":String(n+r);
+  const bm=$f("fmVm"),br=$f("fmVr");if(bm)bm.dataset.n=n||"";if(br)br.dataset.n=r||"";return n}
+ function disegna(){if(R.hidden)return badge();const V=voci();if(!V[pg])pg=Object.keys(V)[0];
+  $f("fmVr").setAttribute("aria-pressed",vista==="regia");$f("fmVm").setAttribute("aria-pressed",vista==="marco");
+  const nm=FM.nonLetti(),nr=FM.richieste().filter(r=>!r.ris).length;
+  $f("fmNav").innerHTML=Object.keys(V).map(k=>`<button type="button" data-k="${k}" class="${k===pg?"on":""}"><span>${V[k][0]}</span>${V[k][1]}${k==="messaggi"&&nm?`<em>${nm}</em>`:k==="richieste"&&nr?`<em>${nr}</em>`:""}</button>`).join("");
+  $f("fmTit").textContent=TITOLI[pg]||V[pg][1];V[pg][2]($f("fmCorpo"));badge()}
+ function vai(k){pg=k;localStorage.setItem("fm-pg-"+vista,pg);if(pg!=="messaggi")FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
+ function cambiaVista(v){vista=v;FM.setVista(v);localStorage.setItem("fm-vista",v);FM.chiudiChat();FM.chiudiSezione();pg=localStorage.getItem("fm-pg-"+v)||Object.keys(VISTE[v])[0];disegna();R.scrollTop=0}
  function apri(){R.hidden=false;root.classList.add("fm-aperta");disegna();FM.sync()}
  function chiudi(){R.hidden=true;root.classList.remove("fm-aperta");FM.chiudiChat();badge();if(location.hash==="#family")history.replaceState(null,"",location.pathname+location.search)}
- $f("fmBtn").onclick=apri;$f("fmChiudi").onclick=chiudi;
- $f("fmNav").onclick=e=>{const b=e.target.closest("button");if(!b)return;pg=b.dataset.k;localStorage.setItem("fm-regia-pg",pg);if(pg!=="messaggi")FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0};
+ $f("fmBtn").onclick=apri;$f("fmChiudi").onclick=chiudi;$f("fmVr").onclick=()=>cambiaVista("regia");$f("fmVm").onclick=()=>cambiaVista("marco");
+ $f("fmNav").onclick=e=>{const b=e.target.closest("button");if(b)vai(b.dataset.k)};
  addEventListener("fm-sync",()=>{if(!scrive()&&!R.querySelector(".vista")&&pg!=="foto"&&!(FM.SEZIONI[pg]&&FM.sezioneAperta()))disegna();else badge()});
- fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(!scrive())disegna()}).catch(()=>{});
  try{FM.setCatalogo(JSON.parse(localStorage.getItem("fm-catalogo")||"[]"))}catch(e){}
+ catalogo().then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(!scrive())disegna()}).catch(()=>{});
  addEventListener("hashchange",()=>{if(location.hash==="#family")apri()});
  if(location.hash==="#family")apri();badge();
 })();

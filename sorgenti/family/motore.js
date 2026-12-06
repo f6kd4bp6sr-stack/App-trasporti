@@ -185,16 +185,19 @@
   /* tutti i dati, propri compresi */
   const tutto = () => Object.assign({}, tutti, io() ? { [io()]: mio } : {});
   const chatDi = (da, m) => m.a === "tutti" ? "tutti" : [da, m.a].sort().join("-");
+  /* vista di Marco dentro Muoviti: «regia» vede tutto, «marco» solo ciò che riguarda Marco */
+  let VISTA = "regia";
+  const tuttoVisibile = () => io() === "r" && VISTA === "regia";
   function messaggi() {
-    const me = io(), out = [];
+    const me = io(), out = [], tv = tuttoVisibile();
     for (const [da, d] of Object.entries(tutto())) (d.msgs || []).forEach(m => {
-      if (me === "r" || m.a === "tutti" || m.a === me || da === me) out.push(Object.assign({ da, chat: chatDi(da, m) }, m));
+      if (tv || m.a === "tutti" || m.a === me || da === me) out.push(Object.assign({ da, chat: chatDi(da, m) }, m));
     });
     return out.sort((x, y) => x.t - y.t);
   }
   function conversazioni() {
     const me = io(), map = {};
-    const base = me === "r" ? ["tutti"].concat(CODICI.filter(c => c !== "r").map(c => ["r", c].sort().join("-"))) : ["tutti", ["r", me].sort().join("-")].concat(CODICI.filter(c => c !== me && c !== "r" && tutti[c]).map(c => [me, c].sort().join("-")));
+    const base = me === "r" ? ["tutti"].concat(CODICI.filter(c => c !== "r" && (VISTA === "regia" || tutti[c])).map(c => ["r", c].sort().join("-"))) : ["tutti", ["r", me].sort().join("-")].concat(CODICI.filter(c => c !== me && c !== "r" && tutti[c]).map(c => [me, c].sort().join("-")));
     base.forEach(k => map[k] = { k, ultimo: null, nonLetti: 0 });
     const letti = jget(LETTI, {});
     messaggi().forEach(m => { const v = map[m.chat] || (map[m.chat] = { k: m.chat, ultimo: null, nonLetti: 0 }); v.ultimo = m; if (m.da !== me && m.t > (letti[m.chat] || 0)) v.nonLetti++; });
@@ -521,6 +524,7 @@
   }
 
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
+    setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
     ui: { sezione: uiSezione, ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },

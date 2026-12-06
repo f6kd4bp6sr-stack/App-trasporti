@@ -9,5 +9,49 @@
    "a"
   ],
   "sezione": "noi"
+ },
+ {
+  "id": "regali",
+  "nome": "Regali",
+  "icona": "🎁",
+  "descrizione": "Chi regala cosa ai ragazzi, budget e stato: i figli non lo vedono",
+  "sezione": "noi",
+  "per": [
+   "a"
+  ],
+  "stato": "in prova"
+ },
+ {
+  "id": "spese",
+  "nome": "Spese di casa",
+  "icona": "💶",
+  "descrizione": "Chi ha pagato cosa, bollette e scadenze, saldo tra voi due",
+  "sezione": "noi",
+  "per": [
+   "a"
+  ],
+  "stato": "in prova"
+ },
+ {
+  "id": "agenda",
+  "nome": "Agenda di coppia",
+  "icona": "📅",
+  "descrizione": "Appuntamenti e accompagnamenti, con chi se ne occupa",
+  "sezione": "noi",
+  "per": [
+   "a"
+  ],
+  "stato": "in prova"
+ },
+ {
+  "id": "note",
+  "nome": "Note e promemoria",
+  "icona": "📝",
+  "descrizione": "Bigliettini veloci, anche con una scadenza",
+  "sezione": "noi",
+  "per": [
+   "a"
+  ],
+  "stato": "in prova"
  }
 ]
