@@ -915,7 +915,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  $f("fmMenuBtn").onclick=()=>M.classList.contains("aperto")?chiudiMenu():apriMenu();
  M.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){chiudiMenu();const t=b.dataset.t,k=b.dataset.k;if(t!==tab)vaiTab(t);if(k&&k!==sub)vaiSub(k);return}if(e.target.classList.contains("velo"))chiudiMenu()});
  (function(){let x0=0,y0=0,ok=false;const C=$f("fmCorpo");
-  C.addEventListener("touchstart",e=>{ok=!e.target.closest("input,textarea,select,.vista,.thread,.pager,.cal-g");x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  C.addEventListener("touchstart",e=>{ok=!e.target.closest("input,textarea,select,.vista,.thread,.pager,.cal-g,.calp");x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   C.addEventListener("touchend",e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(dx<-70&&Math.abs(dy)<50)apriMenu()},{passive:true});
   M.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   M.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(dx>60&&Math.abs(dy)<60)chiudiMenu()},{passive:true})})();

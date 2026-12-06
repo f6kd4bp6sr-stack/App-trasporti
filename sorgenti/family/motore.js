@@ -376,8 +376,17 @@
 .fm .vista img{max-width:100%;max-height:72vh;object-fit:contain;border-radius:8px;align-self:center}.fm .vista p{color:#ddd;text-align:center}
 .fm .cena{border-left:4px solid var(--a)}.fm .ev-impegno,.fm .ev-visita,.fm .ev-sport,.fm .ev-viaggio{border-left-color:var(--fm-mut,#888)}
 .fm .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.fm .cal-g b{font-size:12px;color:var(--fm-mut,#888);padding:2px 0}
-.fm .cal-g button{background:none;color:var(--fm-ink,#1c1c1e);border-radius:10px;padding:6px 0 4px;min-height:44px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.fm .cal-g button{background:none;color:var(--fm-ink,#1c1c1e);border-radius:10px;padding:3px 0 2px;min-height:38px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:1px}
 .fm .cal-g button i{font-style:normal;font-size:10px;line-height:1}.fm .cal-g button.oggi{outline:2px solid var(--a);outline-offset:-2px}.fm .cal-g button.sel{background:var(--a);color:#fff}
+.fm .cal-tab{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--fm-line,#e3e0da);border-radius:12px;padding:3px;margin:4px 0 10px}
+.fm .cal-tab button{background:none;color:var(--fm-mut,#6e6e73);padding:8px 6px;border-radius:9px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fm .cal-tab button.on{background:var(--fm-card,#fff);color:var(--fm-ink,#1c1c1e);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.fm .calp{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;transition:height .2s}.fm .calp::-webkit-scrollbar{display:none}.fm .calpg{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.fm .ev{background:var(--fm-card,#fff);border:1px solid var(--fm-line,#e3e0da);border-left:4px solid var(--a);border-radius:12px;padding:9px 11px;margin:0 0 8px}.fm .ev-impegno,.fm .ev-visita,.fm .ev-sport,.fm .ev-viaggio{border-left-color:var(--fm-mut,#888)}
+.fm .ev-t{display:flex;align-items:center;gap:8px}.fm .ev-t b{flex:1;font-size:16px}.fm .ev-x{background:none;color:var(--fm-mut,#888);padding:2px 6px;font-size:14px}
+.fm .ev-m{margin:2px 0 0;font-size:13px;color:var(--fm-mut,#6e6e73)}.fm .ev-n{margin:3px 0 0;font-size:14px}
+.fm .ev-r{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.fm .ev-p{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--fm-line,#e3e0da);color:var(--fm-mut,#6e6e73)}.fm .ev-p.ok{background:#d9f5df;color:#1e7d34}.fm .ev-p.ko{background:#fde2e0;color:#c0392b}.fm .ev-p.fs{background:#fff2cc;color:#9a6b00}
+.fm .ev-s{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}.fm .ev-s button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:7px 4px;font-size:14px;border-radius:9px}.fm .ev-s button.on{background:var(--a);color:#fff}
+.fm .ev-porto{margin-top:6px;padding:8px 10px;font-size:15px}
 .fm .giorno-ev{margin:14px 4px 6px;font-weight:700;color:var(--fm-mut,#888);font-size:13px;text-transform:uppercase;letter-spacing:.3px}
 .fm .viaggio{margin-top:6px}.fm .vg-testa{margin:0 0 2px;color:inherit}.fm .vg-stato{margin:0 0 10px;font-weight:600}
 .fm .vg-linea{position:relative;margin:22px 0 22px 0}.fm .vg-binario,.fm .vg-fatto{position:absolute;left:62px;top:0;width:4px;border-radius:2px;background:var(--fm-line,#e3e0da)}.fm .vg-binario{bottom:0}.fm .vg-fatto{height:0;background:var(--a)}
@@ -496,15 +505,15 @@
   const RS = { si: "✅ Ci sono", forse: "❔ Forse", no: "❌ Non posso" };
   const oraTxt = q => { const d = new Date(q); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
   const perTxt = x => { const p = perDi(x); return p === "tutti" ? "👪 tutti" : "👥 " + [x.da].concat(p).filter((c, i, a) => a.indexOf(c) === i).map(nome).join(", "); };
-  let calMese = null, calGiorno = null;
+  let calMese = null, calGiorno = null, calPag = 0;
   function schedaEvento(x, vecchio) {
     const t = tipoDi(x), r = risposteCena(x.id), mia = r[io()] || {}, risp = CON_RISPOSTA.includes(t), npres = presenti(x);
     const chi = invitati(x).filter(c => c === "r" || tutto()[c]);
-    return `<div class="card cena ev-${t}"><h3>${esc(TIPI_CAL[t].slice(0, 2))} ${esc(titoloEv(x))}</h3><p>${esc(quandoTxt(x.q))}${x.d ? " · 📍 " + esc(x.d) : ""}</p>
-      <p>${esc(perTxt(x))} · ${x.da === io() ? "creato da te" : "da " + esc(nome(x.da))}${risp && npres ? " · " + npres + (npres === 1 ? " presente" : " presenti") : ""}</p>${x.x ? `<p style="color:inherit">${esc(x.x)}</p>` : ""}
-      ${risp ? `<div class="rsvp">${chi.map(k => `<span class="tag ${r[k] ? (r[k].s === "si" ? "ok" : r[k].s === "no" ? "ko" : "acc") : ""}">${esc(nome(k))}${r[k] ? " " + (r[k].s === "si" ? "✓" : r[k].s === "no" ? "✗" : "?") + (r[k].p ? " · porta " + esc(r[k].p) : "") : ""}</span>`).join("")}</div>
-        ${vecchio || (io() === "r" && VISTA === "regia" && !(perDi(x) === "tutti" || x.da === "r" || perDi(x).includes("r"))) ? "" : `<div class="scelte">${Object.keys(RS).map(s => `<button class="${mia.s === s ? "" : "alt"}" data-rs="${s}" data-c="${esc(x.id)}">${RS[s]}</button>`).join("")}</div>${t === "cena" ? `<input data-porto="${esc(x.id)}" placeholder="Porto io… (dolce, vino, pane)" value="${esc(mia.p || "")}" maxlength="80" style="margin-top:8px">` : ""}`}` : ""}
-      ${x.da === io() && !vecchio ? `<button class="mini alt" data-ann="${esc(x.id)}" style="margin-top:8px">Annulla</button>` : ""}</div>`;
+    const puoRisp = risp && !vecchio && !(io() === "r" && VISTA === "regia" && !(perDi(x) === "tutti" || x.da === "r" || perDi(x).includes("r")));
+    return `<div class="ev ev-${t}"><div class="ev-t"><b>${esc(TIPI_CAL[t].slice(0, 2))} ${esc(titoloEv(x))}</b>${x.da === io() && !vecchio ? `<button class="ev-x" data-ann="${esc(x.id)}" aria-label="Annulla">✕</button>` : ""}</div>
+      <p class="ev-m">ore ${esc(oraTxt(x.q))}${x.d ? " · 📍 " + esc(x.d) : ""} · ${esc(perTxt(x))}${x.da === io() ? "" : " · da " + esc(nome(x.da))}</p>${x.x ? `<p class="ev-n">${esc(x.x)}</p>` : ""}
+      ${risp ? `<div class="ev-r">${chi.map(k => `<span class="ev-p ${r[k] ? (r[k].s === "si" ? "ok" : r[k].s === "no" ? "ko" : "fs") : ""}" title="${r[k] && r[k].p ? "porta " + esc(r[k].p) : ""}">${esc(nome(k))}${r[k] ? (r[k].s === "si" ? " ✓" : r[k].s === "no" ? " ✗" : " ?") : ""}${r[k] && r[k].p ? " · " + esc(r[k].p) : ""}</span>`).join("")}</div>
+        ${puoRisp ? `<div class="ev-s">${Object.keys(RS).map(st => `<button class="${mia.s === st ? "on" : ""}" data-rs="${st}" data-c="${esc(x.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</div>${t === "cena" && mia.s === "si" ? `<input class="ev-porto" data-porto="${esc(x.id)}" placeholder="Porto io… (dolce, vino, pane)" value="${esc(mia.p || "")}" maxlength="80">` : ""}` : ""}` : ""}</div>`;
   }
   function uiCalendario(el) {
     stile(); el.classList.add("fm");
@@ -521,24 +530,32 @@
     const dataNuovo = (calGiorno || iso(new Date(Date.now() + 864e5))) + "T" + (calGiorno ? "19:00" : "20:00");
     el.innerHTML = statoHtml() + `<div class="card cal"><div class="row" style="border:0;padding:0 0 6px"><button class="mini alt" data-mese="-1" aria-label="Mese prima">‹</button><div class="t" style="text-align:center;font-weight:700">${MESI[m0.getMonth()]} ${m0.getFullYear()}</div><button class="mini alt" data-mese="1" aria-label="Mese dopo">›</button></div>
       <div class="cal-g">${["L", "M", "M", "G", "V", "S", "D"].map(d => `<b>${d}</b>`).join("")}${celle}</div></div>` +
-      (calGiorno ? `<h2>${esc(giornoLabel(calGiorno))}</h2><button class="mini alt" data-a="tutti-ev" style="margin:0 0 8px">Tutti i prossimi appuntamenti</button>` : `<h2>Prossimi appuntamenti</h2>`) +
-      (Object.keys(giorniLista).length ? Object.keys(giorniLista).map(g => (calGiorno ? "" : `<p class="giorno-ev">${esc(giornoLabel(g))} · ${esc(giorniLista[g].map(x => oraTxt(x.q)).join(", "))}</p>`) + giorniLista[g].map(x => schedaEvento(x, new Date(x.q).getTime() < limite)).join("")).join("") : `<div class="card"><p class="mut">${calGiorno ? "Niente in questo giorno." : "Nessun appuntamento in programma."}</p></div>`) +
-      `<h2>Nuovo appuntamento</h2><div class="card"><div class="opz tipi">${Object.keys(TIPI_CAL).map((k, i) => `<button type="button" data-tipo="${k}" aria-pressed="${i === 0}">${esc(TIPI_CAL[k])}</button>`).join("")}</div>
+      `<div class="cal-tab" role="tablist"><button type="button" data-pag="0" class="${calPag ? "" : "on"}">📅 ${calGiorno ? esc(giornoLabel(calGiorno)) : "Appuntamenti"}</button><button type="button" data-pag="1" class="${calPag ? "on" : ""}">＋ Nuovo</button></div>
+      <div class="calp" id="fmCalp"><div class="calpg">` +
+      (calGiorno ? `<button class="mini alt" data-a="tutti-ev" style="margin:0 0 8px">Tutti i prossimi</button>` : "") +
+      (Object.keys(giorniLista).length ? Object.keys(giorniLista).map(g => (calGiorno ? "" : `<p class="giorno-ev">${esc(giornoLabel(g))}</p>`) + giorniLista[g].map(x => schedaEvento(x, new Date(x.q).getTime() < limite)).join("")).join("") : `<p class="mut" style="margin:6px 4px">${calGiorno ? "Niente in questo giorno." : "Nessun appuntamento in programma."}</p>`) +
+      (passati.length ? `<p class="giorno-ev">Passati</p>` + passati.map(x => schedaEvento(x, true)).join("") : "") +
+      `</div><div class="calpg"><div class="card"><div class="opz tipi">${Object.keys(TIPI_CAL).map((k, i) => `<button type="button" data-tipo="${k}" aria-pressed="${i === 0}">${esc(TIPI_CAL[k])}</button>`).join("")}</div>
         <input id="fmEn" placeholder="Titolo (es. Cena di Natale)" maxlength="80" style="margin-top:8px"><input type="datetime-local" id="fmCq" value="${dataNuovo}" style="margin-top:8px">
         <input id="fmCd" placeholder="Dove (facoltativo)" maxlength="80" style="margin-top:8px"><p class="q" style="margin:12px 0 6px">Lo vedono</p>${scegliPersone("cal", "tutti")}
-        <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:8px"><button class="w" data-a="nuovo">Aggiungi al calendario</button><p class="mut" style="font-size:13px">Se non scegli nessuno resta solo tuo.</p></div>` +
-      (passati.length ? `<h2>Passati</h2>` + passati.map(x => schedaEvento(x, true)).join("") : "");
+        <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:8px"><button class="w" data-a="nuovo">Aggiungi al calendario</button><p class="mut" style="font-size:13px">Se non scegli nessuno resta solo tuo.</p></div></div></div>`;
+    const cp = el.querySelector("#fmCalp"), pagine = [...cp.children], tabs = [...el.querySelectorAll("[data-pag]")];
+    const adatta = () => { cp.style.height = pagine[calPag].offsetHeight + "px"; };
+    const vai = (i, liscio) => { calPag = i; tabs.forEach((b, k) => b.classList.toggle("on", k === i)); cp.scrollTo({ left: i * cp.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); };
+    requestAnimationFrame(() => vai(calPag, false)); try { new ResizeObserver(adatta).observe(pagine[0]); new ResizeObserver(adatta).observe(pagine[1]); } catch (e) {}
+    let tm; cp.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { const i = Math.round(cp.scrollLeft / Math.max(1, cp.clientWidth)); if (i !== calPag) vai(i, false); }, 90); }, { passive: true });
     el.onclick = e => {
       if (premiPersona(e)) return;
+      const pg = e.target.closest("[data-pag]"); if (pg) { vai(+pg.dataset.pag, true); return; }
       const tp = e.target.closest("[data-tipo]"); if (tp) { el.querySelectorAll("[data-tipo]").forEach(b => b.setAttribute("aria-pressed", b === tp)); return; }
       const mm = e.target.closest("[data-mese]"); if (mm) { calMese = new Date(calMese.getFullYear(), calMese.getMonth() + +mm.dataset.mese, 1); calGiorno = null; uiCalendario(el); return; }
-      const g = e.target.closest("[data-g]"); if (g) { calGiorno = calGiorno === g.dataset.g ? null : g.dataset.g; uiCalendario(el); return; }
+      const g = e.target.closest("[data-g]"); if (g) { calGiorno = calGiorno === g.dataset.g ? null : g.dataset.g; calPag = 0; uiCalendario(el); return; }
       if (e.target.closest('[data-a="tutti-ev"]')) { calGiorno = null; uiCalendario(el); return; }
       const b = e.target.closest("[data-rs]"); if (b) { const inp = el.querySelector(`[data-porto="${CSS.escape(b.dataset.c)}"]`); rispondiCena(b.dataset.c, b.dataset.rs, inp ? inp.value : ""); uiCalendario(el); return; }
       const a = e.target.closest("[data-ann]"); if (a) { if (confirm("Annullare questo appuntamento per tutti?")) { annullaCena(a.dataset.ann); uiCalendario(el); } return; }
       if (e.target.closest('[data-a="nuovo"]')) { const tipo = (el.querySelector("[data-tipo][aria-pressed=true]") || {}).dataset, box = el.querySelector('.persone[data-gruppo="cal"]'), tuttiSel = box.querySelector("[data-tutti]").getAttribute("aria-pressed") === "true";
         const ev = nuovoEvento({ k: tipo ? tipo.tipo : "cena", n: el.querySelector("#fmEn").value, q: el.querySelector("#fmCq").value, d: el.querySelector("#fmCd").value, x: el.querySelector("#fmCx").value, per: tuttiSel ? "tutti" : personeScelte(el, "cal") });
-        if (!ev) return alert("Manca la data"); calGiorno = ev.q.slice(0, 10); const d = new Date(ev.q); calMese = new Date(d.getFullYear(), d.getMonth(), 1); uiCalendario(el); window.scrollTo(0, 0); }
+        if (!ev) return alert("Manca la data"); calGiorno = ev.q.slice(0, 10); calPag = 0; const d = new Date(ev.q); calMese = new Date(d.getFullYear(), d.getMonth(), 1); uiCalendario(el); window.scrollTo(0, 0); }
     };
     el.onchange = e => { const i = e.target.closest("[data-porto]"); if (i) { const v = (mio.rsvp[i.dataset.porto] || {}).s; if (v) rispondiCena(i.dataset.porto, v, i.value); } };
   }

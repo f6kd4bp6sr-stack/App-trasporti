@@ -464,7 +464,7 @@ $("menu").addEventListener("click", e => { const b = e.target.closest("[data-k]"
 
 /* scorrendo verso sinistra entra il menu da destra (non dentro i Trasporti, che scorrono già da soli) */
 (function () { let x0 = 0, y0 = 0, ok = false;
-  $("main").addEventListener("touchstart", e => { const t = e.target; ok = !(t.closest(".pager,.pgt,input,textarea,.vista,video,.thread")) && L.get("passo", 0) >= PASSI.length; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $("main").addEventListener("touchstart", e => { const t = e.target; ok = !(t.closest(".pager,.pgt,.calp,input,textarea,.vista,video,.thread")) && L.get("passo", 0) >= PASSI.length; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   $("main").addEventListener("touchend", e => { if (!ok) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) < 70 || Math.abs(dy) > 50) return;
     if (dx < 0) apriMenu(); }, { passive: true });
 })();
