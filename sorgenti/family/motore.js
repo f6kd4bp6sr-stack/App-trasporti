@@ -394,14 +394,20 @@
   let CATALOGO = [];
   const setCatalogo = c => { if (Array.isArray(c)) CATALOGO = c; };
   /* scelta di Regia se c'è; altrimenti gli ampliamenti che il catalogo accende di partenza («per») */
-  const moduliAttivi = c => { const m = (io() === "r" ? mio.moduli : (tutti.r || {}).moduli) || {};
-    if (Object.prototype.hasOwnProperty.call(m, c) && Array.isArray(m[c])) return m[c];
-    return CATALOGO.filter(x => Array.isArray(x.per) && x.per.includes(c)).map(x => x.id); };
+  /* scelte di Regia per singolo ampliamento ({id: true/false}); quello che Regia non ha toccato segue il catalogo («per») */
+  const scelteRegia = c => { const m = ((io() === "r" ? mio.moduli : (tutti.r || {}).moduli) || {})[c];
+    if (Array.isArray(m)) return Object.fromEntries(m.map(id => [id, true])); return m && typeof m === "object" ? m : {}; };
+  const moduliAttivi = c => { const sc = scelteRegia(c);
+    if (!CATALOGO.length) return Object.keys(sc).filter(id => sc[id]);
+    return CATALOGO.filter(x => Object.prototype.hasOwnProperty.call(sc, x.id) ? !!sc[x.id] : Array.isArray(x.per) && x.per.includes(c)).map(x => x.id); };
   function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
   function salvaModulo(mid, v) { mio.mod[mid] = v; salvaMio(); avvisa(); presto(); }
   function datiModuloTutti(mid) { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.mod && d.mod[mid]) o[k] = d.mod[mid]; return o; }
   /* sezioni degli ampliamenti: «noi» (💞 Noi due, solo tra Marco e chi ha il modulo acceso) e «altro» */
-  const SEZIONI = { noi: { i: "💞", n: "Noi due" }, altro: { i: "🧩", n: "Altro" } };
+  const SEZIONI = { angolo: { i: "⭐", n: "Il mio angolo" }, noi: { i: "💞", n: "Noi due" }, altro: { i: "🧩", n: "Altro" } };
+  /* «angolo»: la sezione di un membro (proprietario nel catalogo), vista anche da Marco e da chi ce l'ha accesa */
+  const proprietario = sez => (CATALOGO.find(x => x.sezione === sez && x.proprietario) || {}).proprietario || "";
+  const nomeSezione = sez => { if (sez === "angolo") { const p = proprietario(sez); return io() === p ? "Il mio angolo" : (p ? nome(p) : "Angolo"); } return (SEZIONI[sez] || SEZIONI.altro).n; };
   const sezioneDi = mid => ((CATALOGO.find(x => x.id === mid) || {}).sezione) || "altro";
   const compagni = mid => CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid));
   const partecipanti = mid => ["r"].concat(compagni(mid));
@@ -418,13 +424,14 @@
     stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
     Promise.all(ids.map(caricaModulo)).then(() => {
       if (sezAperta && MODULI[sezAperta] && ids.includes(sezAperta)) {
-        el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(S.n)}</button><div id="fmMod"></div>`;
+        el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(nomeSezione(sez))}</button><div id="fmMod"></div>`;
         el.querySelector('[data-a="indietro"]').onclick = () => { sezAperta = null; uiSezione(el, sez, titolo); };
         tit(MODULI[sezAperta].nome); MODULI[sezAperta].pagina(el.querySelector("#fmMod")); return;
       }
-      sezAperta = null; tit(S.n);
+      sezAperta = null; tit(nomeSezione(sez));
+      const prop = proprietario(sez), chiVede = sez === "angolo" ? [...new Set(ids.flatMap(partecipanti))] : [];
       const altri = sez === "noi" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== io()) : [];
-      el.innerHTML = (sez === "noi" ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Solo tu e ${esc(altri.map(nome).join(", "))}</b><small>gli altri non la vedono</small></div></div></div>` : "") +
+      el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop ? "Qui ci sono le tue cose: le vedono solo " + chiVede.filter(c => c !== prop).map(c => c === "r" ? "papà" : esc(nome(c))).join(" e ") + "." : "Lo vedete solo " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + " e tu."}</p></div>` : "") + (sez === "noi" ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Solo tu e ${esc(altri.map(nome).join(", "))}</b><small>gli altri non la vedono</small></div></div></div>` : "") +
         (ids.length ? ids.map(mid => { const m = MODULI[mid]; return m ? `<div class="card" data-mod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
       el.onclick = e => { const c = e.target.closest("[data-mod]"); if (c) { sezAperta = c.dataset.mod; uiSezione(el, sez, titolo); } };
     });
@@ -440,7 +447,7 @@
       `<p class="mut" style="margin:8px 4px">Per un ampliamento nuovo: approva la richiesta, poi «Copia per Claude». Il modello di partenza è sorgenti/family/moduli/_modello.</p>`;
     el.onclick = e => { const b = e.target.closest("[data-mod]"); if (!b) return; const mid = b.dataset.mod, per = b.dataset.per;
       const chi = per === "*" ? membri : [per], acceso = per === "*" ? !membri.every(k => moduliAttivi(k).includes(mid)) : !moduliAttivi(per).includes(mid);
-      chi.forEach(k => { const l = new Set(moduliAttivi(k)); if (acceso) l.add(mid); else l.delete(mid); mio.moduli[k] = [...l]; });
+      chi.forEach(k => { mio.moduli[k] = Object.assign({}, scelteRegia(k), { [mid]: acceso }); });
       salvaMio(); presto(); uiAmpliamenti(el, catalogo); };
   }
 
@@ -525,7 +532,7 @@
 
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
+    registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
     ui: { sezione: uiSezione, ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };

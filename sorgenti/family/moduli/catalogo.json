@@ -53,5 +53,31 @@
    "a"
   ],
   "stato": "in prova"
+ },
+ {
+  "id": "zaino",
+  "nome": "Zaino pronto",
+  "icona": "🎒",
+  "descrizione": "Cosa portare oggi e domani, da spuntare: pattinaggio, aerea, nuoto, scuola",
+  "stato": "nuovo",
+  "sezione": "angolo",
+  "proprietario": "e",
+  "per": [
+   "e",
+   "a"
+  ]
+ },
+ {
+  "id": "settimana",
+  "nome": "La mia settimana",
+  "icona": "🗓️",
+  "descrizione": "Oggi c'è… a icone grandi, con chi accompagna (dall'Agenda di coppia)",
+  "stato": "nuovo",
+  "sezione": "angolo",
+  "proprietario": "e",
+  "per": [
+   "e",
+   "a"
+  ]
  }
 ]

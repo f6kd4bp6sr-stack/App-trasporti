@@ -344,7 +344,7 @@ const PAGINE = {
 };
 /* ---------- ampliamenti accesi da Regia: sezioni 💞 Noi due e 🧩 Altro (motore comune) ---------- */
 const sezioniAttive = () => Object.keys(FM.SEZIONI).filter(k => FM.idsSezione(k).length);
-const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: FM.SEZIONI[k].n, f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
+const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: k === "angolo" && FM.proprietario(k) === P.code ? "Angolo" : FM.nomeSezione(k), f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
 const NASCOSTE = { checkin: { n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { n: "Idee", f: el => FM.ui.richieste(el) }, imp: { n: "Family", f: uiImpostazioni } };
 let pagina = L.get("pagina", null) || pref().inizio || "casa";
 pgT = L.get("pgT", 0);

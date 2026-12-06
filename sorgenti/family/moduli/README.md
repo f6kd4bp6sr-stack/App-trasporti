@@ -11,6 +11,8 @@ sorgenti/family/moduli/
   spese/               Spese di casa, scadenze, saldo (Noi due)
   agenda/              Agenda di coppia (Noi due)
   note/                Note e promemoria (Noi due)
+  zaino/               Zaino pronto (angolo di E)
+  settimana/           La mia settimana (angolo di E)
   <nuovo>/modulo.js    un ampliamento nuovo
 ```
 
@@ -19,8 +21,10 @@ sorgenti/family/moduli/
 ## Sezioni
 `"sezione": "noi"` mette l'ampliamento nella sezione 💞 **Noi due**: la vedono solo Marco (in Regia) e i membri che ce l'hanno accesa; i dati si leggono solo tra loro (`FM.partecipanti(id)`). Senza sezione va in 🧩 **Altro**.
 
+`"sezione": "angolo"` con `"proprietario": "e"` è la sezione ⭐ di un membro: per lui «Il mio angolo», per Marco e per chi ce l'ha accesa il suo nome.
+
 ## Accensione
-Il campo `per` del catalogo accende l'ampliamento di partenza per quelle lettere (es. `"per": ["a"]`). Appena Regia tocca un membro in «Moduli», vale la scelta di Regia per quel membro.
+Il campo `per` del catalogo accende l'ampliamento di partenza per quelle lettere (es. `"per": ["a"]`). Quando Regia accende o spegne un ampliamento per un membro in «Moduli», vale la sua scelta per quell'ampliamento; gli altri continuano a seguire il catalogo.
 
 ## Regole
 - Nessun nome o dato personale nel codice: i dati stanno in `FM.datiModulo(id)` (il proprio file cifrato) e si leggono di tutti con `FM.datiModuloTutti(id)`.

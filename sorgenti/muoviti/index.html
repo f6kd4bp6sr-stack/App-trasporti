@@ -785,7 +785,7 @@ setInterval(checkVer,30*60000);
  const TITOLI={bacheca:"Regia",ampliamenti:"Ampliamenti",collega:"Collegamenti",casa:"Marco"};
  let vista=localStorage.getItem("fm-vista")==="marco"?"marco":"regia";FM.setVista(vista);
  let pg=localStorage.getItem("fm-pg-"+vista)||Object.keys(VISTE[vista])[0];
- const voci=()=>{const o=Object.assign({},VISTE[vista]);if(vista==="marco")Object.keys(FM.SEZIONI).forEach(s=>{if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i,FM.SEZIONI[s].n,el=>FM.ui.sezione(el,s,t=>{$f("fmTit").textContent=t})]});return o};
+ const voci=()=>{const o=Object.assign({},VISTE[vista]);if(vista==="marco")Object.keys(FM.SEZIONI).forEach(s=>{if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i,FM.nomeSezione(s),el=>FM.ui.sezione(el,s,t=>{$f("fmTit").textContent=t})]});return o};
  const scrive=()=>{const a=document.activeElement;return a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)};
  function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length,e=$f("fmN");e.hidden=!(n+r);e.textContent=n+r>99?"99+":String(n+r);
   const bm=$f("fmVm"),br=$f("fmVr");if(bm)bm.dataset.n=n||"";if(br)br.dataset.n=r||"";return n}
