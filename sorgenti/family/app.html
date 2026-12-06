@@ -407,7 +407,7 @@ const VECCHIE = { cena: "calendario", foto: "casa" }; // pagine di prima, ricord
 /* ---------- ampliamenti accesi da Regia: sezioni 💞 Noi due e 🧩 Altro (motore comune) ---------- */
 const sezioniAttive = () => Object.keys(FM.SEZIONI).filter(k => FM.idsSezione(k).length);
 const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: k === "angolo" && FM.proprietario(k) === P.code ? "Angolo" : FM.nomeSezione(k).slice(0, 30), f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
-const NASCOSTE = { checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } };
+const NASCOSTE = { checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, moduli: { i: "🧩", n: "Moduli", f: el => FM.ui.mieiModuli(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } };
 let pagina = L.get("pagina", null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
 pgT = L.get("pgT", 0);
 function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
@@ -432,9 +432,9 @@ function render() {
 FM.osservaPieghe($("main"));
 $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) apri(b.dataset.k); });
 /* menu laterale: entra da destra (☰ o scorrendo verso sinistra), con tutte le sezioni */
-function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { idee: NASCOSTE.idee, imp: NASCOSTE.imp }); }
+function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { moduli: NASCOSTE.moduli, idee: NASCOSTE.idee, imp: NASCOSTE.imp }); }
 function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
-  $("menuV").innerHTML = ks.map((k, i) => (k === "checkin" || k === "idee" ? "<hr>" : "") + `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>`).join("");
+  $("menuV").innerHTML = ks.map((k, i) => (k === "checkin" || k === "moduli" ? "<hr>" : "") + `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>`).join("");
   $("menu").classList.add("aperto"); $("menu").setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); }
 function chiudiMenu() { $("menu").classList.remove("aperto"); $("menu").setAttribute("aria-hidden", "true"); $("menuBtn").setAttribute("aria-expanded", "false"); }
 $("menuBtn").onclick = () => $("menu").classList.contains("aperto") ? chiudiMenu() : apriMenu();

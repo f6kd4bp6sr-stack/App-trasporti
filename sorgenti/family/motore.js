@@ -49,9 +49,9 @@
   }
   async function ripristina() { try { if (!localStorage.getItem(CFG)) { let v = await idb(); if (!v && NS) { const w = await idb(undefined, "family"); try { if (w && JSON.parse(w).me === NS) v = w; } catch (e) {} } if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {}, fotoIniz: {}, via: [], chiavi: {}, uso: { g: {}, s: {} } });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {}, moduliT: {}, scelte: {}, fotoIniz: {}, via: [], chiavi: {}, uso: { g: {}, s: {} } });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
-  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
+  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.moduliT || typeof mio.moduliT !== "object") mio.moduliT = {}; if (!mio.scelte || typeof mio.scelte !== "object") mio.scelte = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
   let tutti = jget(TUTTI, {});
   const salvaMio = () => jset(MIO, mio);
 
@@ -146,7 +146,7 @@
         if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) > jget(K("visto"), 0)))) { mio = unisci(rem, mio); salvaMio(); unito = true; } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || ""; if (c.me === "r" && !mio.album) { try { const a = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "leggimi.txt": { content: "-" } } }) }, c.token); mio.album = a.id; salvaMio(); } catch (e) {} }
-        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso]);
+        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte]);
         if (unito || h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
           mio.at = Date.now(); mio.w = DEV; salvaMio();
           const testo = await cifra(mio, c.key), fz = await firma(testo);
@@ -163,7 +163,7 @@
     const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
     out.via = [...via].slice(-500);
     ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id)) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
-    ["prof", "ris", "nomi", "rsvp", "mod", "moduli", "fotoIniz", "chiavi"].forEach(k => { out[k] = Object.assign({}, remoto[k] || {}, locale[k] || {}); });
+    ["prof", "ris", "nomi", "rsvp", "mod", "moduli", "moduliT", "scelte", "fotoIniz", "chiavi"].forEach(k => { out[k] = Object.assign({}, remoto[k] || {}, locale[k] || {}); });
     if (!out.album) out.album = locale.album || ""; return out;
   }
   const presto = () => { clearTimeout(timer); timer = setTimeout(sync, 600); };
@@ -419,17 +419,16 @@
     const out = []; for (const [da, d] of Object.entries(tutto())) (d.ck || []).forEach(x => out.push(Object.assign({ da }, x)));
     return out.sort((x, y) => y.t - x.t).slice(0, n || 20);
   }
-  const ckRiga = x => `<div class="row">${av(x.da)}<div class="t">${esc(nome(x.da))} · ${esc(CK[x.k] || x.k)}<small>${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</small></div>${Array.isArray(x.pos) && Number.isFinite(+x.pos[0]) && Number.isFinite(+x.pos[1]) ? `<a class="tag acc" href="https://maps.apple.com/?q=${+x.pos[0]},${+x.pos[1]}">mappa</a>` : ""}</div>`;
+  const ckRiga = x => `<div class="row">${av(x.da)}<div class="t">${esc(nome(x.da))} · ${esc(CK[x.k] || x.k)}<small>${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</small></div></div>`;
   function uiCheckin(el) {
     stile(); el.classList.add("fm");
     const ul = ultimiCheckin(15);
-    el.innerHTML = (`<div class="card"><h3>Fai sapere come stai</h3><input id="fmCkx" placeholder="Nota facoltativa (es. a casa di un amico)" maxlength="200"><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="fmPos" style="width:auto"> aggiungi la mia posizione di adesso</label><div class="ck" style="margin-top:10px">${Object.keys(CK).map(k => `<button data-ck="${k}">${CK[k]}</button>`).join("")}</div></div>`) +
+    el.innerHTML = (`<div class="card"><h3>Fai sapere come stai</h3><input id="fmCkx" placeholder="Nota facoltativa (es. a casa di un amico)" maxlength="200"><div class="ck" style="margin-top:10px">${Object.keys(CK).map(k => `<button data-ck="${k}">${CK[k]}</button>`).join("")}</div></div>`) +
       `<h2>Ultimi check-in</h2><div class="card">${ul.length ? ul.map(ckRiga).join("") : `<p class="mut">Nessun check-in.</p>`}</div>`;
     el.onclick = e => { const b = e.target.closest("[data-ck]"); if (!b) return;
-      const x = el.querySelector("#fmCkx").value, k = b.dataset.ck, conPos = el.querySelector("#fmPos").checked;
+      const x = el.querySelector("#fmCkx").value, k = b.dataset.ck;
       const fatto = pos => { checkin(k, x, pos); uiCheckin(el); };
-      if (conPos && navigator.geolocation) { b.textContent = "…"; navigator.geolocation.getCurrentPosition(p => fatto([+p.coords.latitude.toFixed(4), +p.coords.longitude.toFixed(4)]), () => fatto(null), { timeout: 10000, maximumAge: 60000 }); }
-      else fatto(null); };
+      fatto(null); };
   }
 
   const STATI = { nuova: "nuova", approvata: "approvata", costruzione: "in costruzione", pubblicata: "pubblicata", rifiutata: "rifiutata" };
@@ -540,9 +539,24 @@
   /* scelte di Regia per singolo ampliamento ({id: true/false}); quello che Regia non ha toccato segue il catalogo («per») */
   const scelteRegia = c => { const m = ((io() === "r" ? mio.moduli : (tutti.r || {}).moduli) || {})[c];
     if (Array.isArray(m)) return Object.fromEntries(m.map(id => [id, true])); return m && typeof m === "object" ? m : {}; };
+  /* ognuno può accendere gli ampliamenti e scegliere con chi condividerli (scelte nel proprio file).
+     Vince la scelta più recente tra quella della persona e quella di Regia; chi viene scelto da qualcuno se lo trova acceso.
+     Due persone condividono un ampliamento quando l'hanno acceso tutti e due e si sono scelte a vicenda; Regia c'è sempre. */
+  const regiaT = (c, mid) => ((((io() === "r" ? mio.moduliT : (tutti.r || {}).moduliT) || {})[c] || {})[mid]) || 0;
+  const sceltaDi = (c, mid) => { const d = c === io() ? mio : tutti[c]; const v = d && d.scelte && d.scelte[mid]; return v && typeof v === "object" ? v : null; };
+  /* senza una scelta: i moduli «noi» restano solo con Marco (regali, agenda… non si vedono tra fratelli), gli altri con chi li ha accesi */
+  const conDi = (c, mid) => { if (c === "r") return null; const s = sceltaDi(c, mid); if (s && Array.isArray(s.con)) return s.con.filter(x => CODICI.includes(x) && x !== "r"); if (sezioneDi(mid) !== "noi") return null; return baseAttivo(c, mid, CATALOGO.find(x => x.id === mid)).v ? [] : chiMiSceglie(c, mid); }; // chi è stato invitato condivide con chi l'ha invitato
+  /* chi mi ha scelto esplicitamente per questo modulo (vale come risposta finché non scelgo io) */
+  const chiMiSceglie = (c, mid) => CODICI.filter(o => { if (o === c || o === "r") return false; const s = sceltaDi(o, mid); return s && s.on !== false && Array.isArray(s.con) && s.con.includes(c); });
+  function baseAttivo(c, mid, x) { const sc = scelteRegia(c), s = c === "r" ? null : sceltaDi(c, mid), haR = Object.prototype.hasOwnProperty.call(sc, mid);
+    if (s && typeof s.on === "boolean" && (!haR || (s.t || 0) > regiaT(c, mid))) return { v: s.on, def: true };
+    if (haR) return { v: !!sc[mid], def: true };
+    return { v: !!(x && Array.isArray(x.per) && x.per.includes(c)), def: false }; }
+  const invitato = (c, mid, x) => CODICI.some(o => o !== c && o !== "r" && baseAttivo(o, mid, x).v && (conDi(o, mid) || []).includes(c));
   const moduliAttivi = c => { const sc = scelteRegia(c);
     if (!CATALOGO.length) return Object.keys(sc).filter(id => sc[id]);
-    return CATALOGO.filter(x => Object.prototype.hasOwnProperty.call(sc, x.id) ? !!sc[x.id] : Array.isArray(x.per) && x.per.includes(c)).map(x => x.id); };
+    return CATALOGO.filter(x => { const b = baseAttivo(c, x.id, x); return b.def ? b.v : b.v || (c !== "r" && invitato(c, x.id, x)); }).map(x => x.id); };
+  const insieme = (x, y, mid) => { const cx = conDi(x, mid), cy = conDi(y, mid); return (!cx || cx.includes(y)) && (!cy || cy.includes(x)); };
   function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
   function salvaModulo(mid, v) { mio.mod[mid] = v; salvaMio(); avvisa(); presto(); }
   function datiModuloTutti(mid) { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.mod && d.mod[mid]) o[k] = d.mod[mid]; return o; }
@@ -550,10 +564,11 @@
   const SEZIONI = { mio: { i: "🗓️", n: "Per me" }, angolo: { i: "⭐", n: "Il mio angolo" }, noi: { i: "💞", n: "Noi due" }, altro: { i: "🧩", n: "Altro" } };
   /* «angolo»: la sezione di un membro (proprietario nel catalogo), vista anche da Marco e da chi ce l'ha accesa */
   const proprietario = sez => (CATALOGO.find(x => x.sezione === sez && x.proprietario) || {}).proprietario || "";
-  const nomeSezione = sez => { if (sez === "angolo") { const p = proprietario(sez); return io() === p ? "Il mio angolo" : (p ? nome(p) : "Angolo"); } return (SEZIONI[sez] || SEZIONI.altro).n; };
+  const nomeSezione = sez => { if (sez === "angolo") { const p = proprietario(sez); return io() === p ? "Il mio angolo" : (p ? nome(p) : "Angolo"); } if (sez === "noi" && !["r", "a"].includes(io())) return "Condivisi"; return (SEZIONI[sez] || SEZIONI.altro).n; };
   const sezioneDi = mid => ((CATALOGO.find(x => x.id === mid) || {}).sezione) || "altro";
   const compagni = mid => CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid));
-  const partecipanti = mid => ["r"].concat(compagni(mid));
+  const partecipanti = mid => { const me = io(); if (!me || me === "r") return ["r"].concat(compagni(mid));
+    return ["r"].concat(compagni(mid).filter(c => c === me || insieme(me, c, mid))); };
   function idsSezione(sez) {
     if (io() === "r") return sez === "mio" ? [] : CATALOGO.filter(x => sezioneDi(x.id) === sez && compagni(x.id).length).map(x => x.id);
     return moduliAttivi(io()).filter(mid => sezioneDi(mid) === sez);
@@ -584,15 +599,41 @@
   function uiAmpliamenti(el, catalogo) {
     stile(); el.classList.add("fm");
     const cat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(cat);
-    el.innerHTML = `<div class="card"><h3>Ampliamenti</h3><p>Ogni ampliamento è una cartella in <b>sorgenti/family/moduli/</b>. Qui decidi chi lo vede: si accende sul telefono alla prossima sincronizzazione.</p></div>` +
-      (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div><span class="tag">${esc((m.sezione === "noi" ? "💞 noi due · " : "") + (m.stato || "pronto"))}</span></div>
-        <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}${m.sezione === "noi" || m.sezione === "angolo" ? "" : `<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button>`}</div></div>`).join("")
-        : `<div class="card"><p>Nessun ampliamento nel catalogo.</p></div>`) +
-      `<p class="mut" style="margin:8px 4px">Per un ampliamento nuovo: approva la richiesta, poi «Copia per Claude». Il modello di partenza è sorgenti/family/moduli/_modello.</p>`;
+    el.innerHTML = `<div class="card"><h3>Moduli</h3><p>Tocca un nome per accendere o spegnere il modulo a quella persona. Anche ognuno di loro, dalla propria app (☰ → Moduli), può accenderli e scegliere con chi condividerli: vale l'ultima scelta fatta, tua o loro. Tu vedi sempre tutto.</p></div>` +
+      (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div></div>
+        <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button></div>
+        ${condivisioni(m.id)}</div>`).join("")
+        : `<div class="card"><p>Nessun modulo per ora.</p></div>`) +
+      `<p class="mut" style="margin:8px 4px">Per un modulo nuovo: approva la richiesta, poi «Copia per Claude».</p>`;
     el.onclick = e => { const b = e.target.closest("[data-mod]"); if (!b) return; const mid = b.dataset.mod, per = b.dataset.per;
       const chi = per === "*" ? membri : [per], acceso = per === "*" ? !membri.every(k => moduliAttivi(k).includes(mid)) : !moduliAttivi(per).includes(mid);
-      chi.forEach(k => { mio.moduli[k] = Object.assign({}, scelteRegia(k), { [mid]: acceso }); });
+      chi.forEach(k => { mio.moduli[k] = Object.assign({}, scelteRegia(k), { [mid]: acceso }); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, { [mid]: Date.now() }); });
       salvaMio(); presto(); uiAmpliamenti(el, catalogo); };
+  }
+  /* chi condivide con chi, per un modulo (riga sotto ai nomi) */
+  function condivisioni(mid) {
+    const on = CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid)); if (on.length < 2) return "";
+    const coppie = []; on.forEach((x, i) => on.slice(i + 1).forEach(y => { if (insieme(x, y, mid)) coppie.push(nome(x) + " e " + nome(y)); }));
+    return `<p class="mut" style="font-size:13px;margin-top:6px">${coppie.length ? "Condiviso tra " + esc(coppie.join(" · ")) : "Ognuno per conto suo (con te)"}</p>`;
+  }
+  /* ---------- i miei moduli: ciascuno accende e abbina in autonomia ---------- */
+  function uiMieiModuli(el) {
+    stile(); el.classList.add("fm"); const me = io(), altri = CODICI.filter(c => c !== "r" && c !== me);
+    const cat = CATALOGO.filter(m => !String(m.id).startsWith("_"));
+    el.innerHTML = `<div class="card"><h3>🧩 I miei moduli</h3><p>Accendi quelli che ti servono e scegli con chi condividerli: con una persona li condividi quando l'avete acceso tutti e due e vi siete scelti. Se scegli qualcuno, a lui si accende da solo. Marco li vede sempre.</p></div>` +
+      (cat.length ? cat.map(m => { const on = moduliAttivi(me).includes(m.id), con = conDi(me, m.id), personale = m.sezione === "mio", ora = partecipanti(m.id).filter(c => c !== me && c !== "r");
+        return `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div><button class="mini ${on ? "" : "alt"}" data-on="${esc(m.id)}">${on ? "Acceso" : "Accendi"}</button></div>
+          ${on && !personale && altri.length ? `<p class="q" style="margin:10px 0 6px">Lo condivido con</p><div class="rsvp">${altri.map(c => `<button class="mini ${!con || con.includes(c) ? "" : "alt"}" data-con="${esc(m.id)}" data-per="${c}">${esc(nome(c))}</button>`).join("")}</div>
+          <p class="mut" style="font-size:13px;margin-top:6px">${ora.length ? "Ora lo condividi con " + esc(ora.map(nome).join(", ")) + " (e Marco)" : "Per ora solo tu (e Marco)"}</p>` : ""}</div>`; }).join("")
+        : `<div class="card"><p class="mut">Carico i moduli…</p></div>`);
+    el.onclick = e => {
+      const b = e.target.closest("[data-on]"); if (b) { const mid = b.dataset.on, on = !moduliAttivi(me).includes(mid), s = sceltaDi(me, mid);
+        mio.scelte[mid] = { on, con: s && Array.isArray(s.con) ? s.con : (on && !moduliAttivi(me).includes(mid) && !invitato(me, mid, CATALOGO.find(x => x.id === mid)) ? [] : null), t: Date.now() };
+        salvaMio(); avvisa(); presto(); uiMieiModuli(el); return; }
+      const c = e.target.closest("[data-con]"); if (c) { const mid = c.dataset.con, chi = c.dataset.per, prima = conDi(me, mid) || altri.slice(), s = sceltaDi(me, mid) || {};
+        const con = prima.includes(chi) ? prima.filter(x => x !== chi) : prima.concat([chi]);
+        mio.scelte[mid] = { on: typeof s.on === "boolean" ? s.on : true, con, t: Math.max(Date.now(), (s.t || 0) + 1) };
+        salvaMio(); avvisa(); presto(); uiMieiModuli(el); } };
   }
 
   /* ---------- solo Regia ---------- */
@@ -711,6 +752,6 @@
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, id, iso, giornoLabel, GIORNI_DOM: GIORNI.slice(), MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), risposteCena, ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, perTxt, chiaveGruppo, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
-    ui: { statistiche: uiStatistiche, sezione: uiSezione, ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, calendario: uiCalendario, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
+    ui: { statistiche: uiStatistiche, sezione: uiSezione, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, calendario: uiCalendario, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();

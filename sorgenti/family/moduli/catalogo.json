@@ -3,7 +3,7 @@
   "id": "lista",
   "nome": "Lista condivisa",
   "icona": "🛒",
-  "descrizione": "Spesa, regali e cose da fare, solo tra Marco e chi ce l'ha",
+  "descrizione": "Spesa e cose da fare, con chi scegli",
   "stato": "in prova",
   "per": [
    "a"
@@ -14,7 +14,7 @@
   "id": "regali",
   "nome": "Regali",
   "icona": "🎁",
-  "descrizione": "Chi regala cosa ai ragazzi, budget e stato: i figli non lo vedono",
+  "descrizione": "Chi regala cosa e a che punto è",
   "sezione": "noi",
   "per": [
    "a"
@@ -60,7 +60,7 @@
   "id": "settimana",
   "nome": "La mia settimana",
   "icona": "🗓️",
-  "descrizione": "Oggi c'è… a icone grandi, con chi accompagna (dall'Agenda di coppia)",
+  "descrizione": "Oggi c'è… a icone grandi, con chi accompagna",
   "stato": "nuovo",
   "sezione": "angolo",
   "proprietario": "b",
@@ -73,7 +73,7 @@
   "id": "turni",
   "nome": "Calendario e turni",
   "icona": "🗓️",
-  "descrizione": "Calendario del mese, turni di lavoro, ore effettuate e giorni di riposo; dopo qualche giorno chiede cosa cambiare",
+  "descrizione": "Calendario del mese, turni di lavoro, ore e giorni di riposo",
   "stato": "nuovo",
   "sezione": "mio",
   "per": [
