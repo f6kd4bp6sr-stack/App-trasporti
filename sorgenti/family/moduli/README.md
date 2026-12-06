@@ -4,13 +4,16 @@ Ogni ampliamento è **una cartella** qui dentro, con un file `modulo.js` e un `L
 
 ```
 sorgenti/family/moduli/
-  catalogo.json        elenco degli ampliamenti (id, nome, icona, descrizione, stato)
+  catalogo.json        elenco degli ampliamenti (id, nome, icona, descrizione, stato, per = lettere accese di partenza)
   _modello/            punto di partenza da copiare (non pubblicato)
   lista/               Lista condivisa (spesa, regali, cose da fare)
   <nuovo>/modulo.js    un ampliamento nuovo
 ```
 
 `pubblica.py` copia ogni `<id>/modulo.js` in `family/moduli/<id>.js` e il catalogo in `family/moduli/catalogo.json`, controlla la sintassi e che ogni voce del catalogo abbia la sua cartella.
+
+## Accensione
+Il campo `per` del catalogo accende l'ampliamento di partenza per quelle lettere (es. `"per": ["a"]`). Appena Regia tocca un membro in «Moduli», vale la scelta di Regia per quel membro.
 
 ## Regole
 - Nessun nome o dato personale nel codice: i dati stanno in `FM.datiModulo(id)` (il proprio file cifrato) e si leggono di tutti con `FM.datiModuloTutti(id)`.

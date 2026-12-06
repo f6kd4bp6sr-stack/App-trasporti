@@ -1,3 +1,12 @@
 [
- {"id": "lista", "nome": "Lista condivisa", "icona": "🛒", "descrizione": "Spesa, regali e cose da fare in comune", "stato": "pronto"}
+ {
+  "id": "lista",
+  "nome": "Lista condivisa",
+  "icona": "🛒",
+  "descrizione": "Spesa, regali e cose da fare in comune",
+  "stato": "in prova",
+  "per": [
+   "a"
+  ]
+ }
 ]

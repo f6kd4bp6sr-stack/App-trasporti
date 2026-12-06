@@ -398,7 +398,10 @@ $("imp").onclick = () => apri("imp");
 const scrive = () => { const a = document.activeElement; return a && /TEXTAREA|INPUT/.test(a.tagName); };
 window.addEventListener("fm-sync", () => { if (scrive() || document.querySelector(".vista")) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && pagina !== "foto" && !(pagina === "altro" && modAperto)) render(); applica(); });
 setInterval(() => { if (document.hidden) return; if (pagina === "trasporti" || pagina === "casa") caricaLive($("main")); }, 30000);
+/* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */
+FM.setCatalogo(L.get("catalogo", []));
 render();
+fetch("../moduli/catalogo.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(c => { if (!Array.isArray(c)) return; L.set("catalogo", c); FM.setCatalogo(c); if (!scrive() && pagina !== "trasporti") render(); }).catch(() => {});
 
 /* ---------- aggiornamento automatico: una ricarica per versione e per sessione ---------- */
 async function controlla() {

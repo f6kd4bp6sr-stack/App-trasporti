@@ -388,13 +388,18 @@
   /* ---------- ampliamenti: moduli in sorgenti/family/moduli, attivati da Regia per ciascuno ---------- */
   const MODULI = {};
   function registra(def) { if (def && def.id && typeof def.pagina === "function") { MODULI[def.id] = def; avvisa(); } }
-  const moduliAttivi = c => { const m = (io() === "r" ? mio.moduli : (tutti.r || {}).moduli) || {}; return Array.isArray(m[c]) ? m[c] : []; };
+  let CATALOGO = [];
+  const setCatalogo = c => { if (Array.isArray(c)) CATALOGO = c; };
+  /* scelta di Regia se c'è; altrimenti gli ampliamenti che il catalogo accende di partenza («per») */
+  const moduliAttivi = c => { const m = (io() === "r" ? mio.moduli : (tutti.r || {}).moduli) || {};
+    if (Object.prototype.hasOwnProperty.call(m, c) && Array.isArray(m[c])) return m[c];
+    return CATALOGO.filter(x => Array.isArray(x.per) && x.per.includes(c)).map(x => x.id); };
   function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
   function salvaModulo(mid, v) { mio.mod[mid] = v; salvaMio(); avvisa(); presto(); }
   function datiModuloTutti(mid) { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.mod && d.mod[mid]) o[k] = d.mod[mid]; return o; }
   function uiAmpliamenti(el, catalogo) {
     stile(); el.classList.add("fm");
-    const cat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r");
+    const cat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(cat);
     el.innerHTML = `<div class="card"><h3>Ampliamenti</h3><p>Ogni ampliamento è una cartella in <b>sorgenti/family/moduli/</b>. Qui decidi chi lo vede: si accende sul telefono alla prossima sincronizzazione.</p></div>` +
       (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div><span class="tag">${esc(m.stato || "pronto")}</span></div>
         <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button></div></div>`).join("")
@@ -486,7 +491,7 @@
   }
 
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
-    registra, moduli: MODULI, moduliAttivi, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
+    registra, moduli: MODULI, moduliAttivi, setCatalogo, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
     ui: { ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };
