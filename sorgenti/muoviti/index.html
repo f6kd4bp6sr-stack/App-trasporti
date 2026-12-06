@@ -147,7 +147,7 @@ html.locked #lockScr{display:grid}
 #fmRegia .fh h2{margin:0;flex:1;color:var(--or);font:700 28px/1 var(--cn)}#fmRegia .fh button{min-width:44px;min-height:44px;border:0;border-radius:22px;background:var(--card);color:var(--ink);font:600 18px var(--ui)}
 #fmRegia .fb{max-width:760px;margin:0 auto;padding:10px 14px calc(96px + env(safe-area-inset-bottom))}
 #fmRegia nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(28,28,30,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
-#fmRegia nav button{position:relative;flex:1;border:0;background:none;color:var(--mut);font:500 10.5px var(--ui);display:flex;flex-direction:column;align-items:center;gap:2px}#fmRegia nav button span{font-size:22px}#fmRegia nav button.on{color:var(--or)}
+#fmRegia nav button{position:relative;flex:1;min-width:0;white-space:nowrap;border:0;background:none;color:var(--mut);font:500 10.5px var(--ui);display:flex;flex-direction:column;align-items:center;gap:2px}#fmRegia nav button span{font-size:22px}#fmRegia nav button.on{color:var(--or)}
 #fmRegia nav em{position:absolute;top:-2px;left:55%;min-width:18px;height:18px;border-radius:9px;background:var(--or);color:#000;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
 </style></head><body>
 <div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">
@@ -769,12 +769,12 @@ setInterval(checkVer,30*60000);
 /* Family · Regia. Muoviti resta com'è; Family si apre con 👪 (o con l'indirizzo #family). Il motore comune è sorgenti/family/motore.js. */
 (function(){if(!window.FM)return;
  const $f=id=>document.getElementById(id),R=$f("fmRegia"),root=document.documentElement;
- const P={bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],foto:["📷","Foto",el=>FM.ui.foto(el)],cena:["🍝","Cena",el=>FM.ui.cena(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],collega:["🔗","Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]};
+ const P={bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],foto:["📷","Foto",el=>FM.ui.foto(el)],cena:["🍝","Cena",el=>FM.ui.cena(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],ampliamenti:["🧩","Ampliamenti",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗","Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]};const BREVE={ampliamenti:"Moduli",collega:"Collega"};
  let pg=localStorage.getItem("fm-regia-pg")||"bacheca";if(!P[pg])pg="bacheca";
  const scrive=()=>{const a=document.activeElement;return a&&R.contains(a)&&/TEXTAREA|INPUT/.test(a.tagName)};
  function badge(){const n=FM.nonLetti()+FM.richieste().filter(r=>!r.ris).length,e=$f("fmN");e.hidden=!n;e.textContent=n>99?"99+":String(n);return n}
  function disegna(){if(R.hidden)return badge();const nm=FM.nonLetti(),nr=FM.richieste().filter(r=>!r.ris).length;
-  $f("fmNav").innerHTML=Object.keys(P).map(k=>`<button type="button" data-k="${k}" class="${k===pg?"on":""}"><span>${P[k][0]}</span>${P[k][1]}${k==="messaggi"&&nm?`<em>${nm}</em>`:k==="richieste"&&nr?`<em>${nr}</em>`:""}</button>`).join("");
+  $f("fmNav").innerHTML=Object.keys(P).map(k=>`<button type="button" data-k="${k}" class="${k===pg?"on":""}"><span>${P[k][0]}</span>${BREVE[k]||P[k][1]}${k==="messaggi"&&nm?`<em>${nm}</em>`:k==="richieste"&&nr?`<em>${nr}</em>`:""}</button>`).join("");
   $f("fmTit").textContent=pg==="bacheca"?"Family":P[pg][1];P[pg][2]($f("fmCorpo"));badge()}
  function apri(){R.hidden=false;root.classList.add("fm-aperta");disegna();FM.sync()}
  function chiudi(){R.hidden=true;root.classList.remove("fm-aperta");FM.chiudiChat();badge();if(location.hash==="#family")history.replaceState(null,"",location.pathname+location.search)}

@@ -1,0 +1,25 @@
+# 🧩 Ampliamenti di Family
+
+Ogni ampliamento è **una cartella** qui dentro, con un file `modulo.js` e un `LEGGIMI.md`. Regia decide per chi è acceso (Muoviti → 👪 → Ampliamenti); sul telefono compare nella sezione 🧩 «Altro».
+
+```
+sorgenti/family/moduli/
+  catalogo.json        elenco degli ampliamenti (id, nome, icona, descrizione, stato)
+  _modello/            punto di partenza da copiare (non pubblicato)
+  lista/               Lista condivisa (spesa, regali, cose da fare)
+  <nuovo>/modulo.js    un ampliamento nuovo
+```
+
+`pubblica.py` copia ogni `<id>/modulo.js` in `family/moduli/<id>.js` e il catalogo in `family/moduli/catalogo.json`, controlla la sintassi e che ogni voce del catalogo abbia la sua cartella.
+
+## Regole
+- Nessun nome o dato personale nel codice: i dati stanno in `FM.datiModulo(id)` (il proprio file cifrato) e si leggono di tutti con `FM.datiModuloTutti(id)`.
+- Ogni telefono scrive solo i propri dati: per le cose condivise si uniscono i dati di tutti (vince il più recente).
+- Testo breve e in italiano; per l'ingresso semplificato (`P.semplice`) pulsanti grandi e poche parole.
+
+## Un ampliamento nuovo
+1. Copia `_modello/` in una cartella con l'id nuovo (lettere minuscole, es. `compleanni/`).
+2. Scrivi `modulo.js` (vedi il modello) e `LEGGIMI.md`.
+3. Aggiungi la voce in `catalogo.json`.
+4. `python3 sorgenti/family/pubblica.py`, poi `python3 sorgenti/muoviti/pubblica.py`, commit e push.
+5. In Regia → Ampliamenti accendilo per chi lo deve vedere.

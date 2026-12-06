@@ -78,7 +78,8 @@ def main():
     html = (SRC / "app.html").read_text(encoding="utf-8")
     motore = (SRC / "motore.js").read_text(encoding="utf-8")
     controlla_js(motore, "motore.js")
-    ver = hashlib.sha1(html.encode() + motore.encode() + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
+    mods = b"".join(f.read_bytes() for f in sorted((SRC / "moduli").rglob("*")) if f.is_file())
+    ver = hashlib.sha1(html.encode() + motore.encode() + mods + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
     # Regia: rimando a Muoviti, si tolgono i file della Fase 0
     for f in ("manifest.webmanifest", "version.json", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"):
         (OUT / f).unlink(missing_ok=True)
@@ -104,6 +105,15 @@ def main():
             controlla_js(js, f"family/{m['code']}/index.html (script {i + 1})")
         controlla_js((d / "sw.js").read_text(), f"family/{m['code']}/sw.js")
         print(f"ok  family/{m['code']}/  ({p['colore']}{', semplificata' if m.get('semplice') else ''})")
+    # ampliamenti: sorgenti/family/moduli/<id>/modulo.js → family/moduli/<id>.js (le cartelle «_…» sono modelli)
+    MOD = OUT / "moduli"; shutil.rmtree(MOD, ignore_errors=True); MOD.mkdir()
+    cat = json.loads((SRC / "moduli/catalogo.json").read_text(encoding="utf-8"))
+    for voce in cat:
+        f = SRC / "moduli" / voce["id"] / "modulo.js"
+        if voce["id"].startswith("_") or not f.exists(): sys.exit(f"ampliamento «{voce['id']}» nel catalogo senza cartella")
+        js = f.read_text(encoding="utf-8"); controlla_js(js, str(f)); (MOD / (voce["id"] + ".js")).write_text(js, encoding="utf-8")
+    (MOD / "catalogo.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("ampliamenti:", ", ".join(v["id"] for v in cat) or "nessuno")
     print("versione ingressi", ver, "— ora esegui python3 sorgenti/muoviti/pubblica.py per aggiornare Regia")
 
 if __name__ == "__main__":

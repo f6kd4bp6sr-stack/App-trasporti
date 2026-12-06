@@ -41,9 +41,9 @@
   }
   async function ripristina() { try { if (!localStorage.getItem(CFG)) { const v = await idb(); if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "" });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {} });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
-  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {};
+  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {};
   let tutti = jget(TUTTI, {});
   const salvaMio = () => jset(MIO, mio);
 
@@ -105,7 +105,7 @@
         if (nuovi[c.me] && !mio.at) { mio = Object.assign(vuoto(c.me), nuovi[c.me]); salvaMio(); } // telefono nuovo: riprende i propri dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || ""; if (c.me === "r" && !mio.album) { try { const a = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "leggimi.txt": { content: "-" } } }) }, c.token); mio.album = a.id; salvaMio(); } catch (e) {} }
-        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album]);
+        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli]);
         if (h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
           mio.at = Date.now(); salvaMio();
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: await cifra(mio, c.key) } } }) }, c.token);
@@ -208,6 +208,7 @@
     const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia");
     return "FM1:" + b64u(new TextEncoder().encode(JSON.stringify({ t: k.token, g: k.gist, k: k.key, c })));
   }
+  const linkInstallazione = c => new URL("../family/" + c + "/#" + codiceCollegamento(c), location.href).href;
   function leggiCodice(s) {
     const m = /FM1:([A-Za-z0-9_-]+)/.exec(String(s || "")); if (!m) throw new Error("codice non riconosciuto");
     const o = JSON.parse(new TextDecoder().decode(unb64u(m[1])));
@@ -379,6 +380,27 @@
     };
   }
 
+  /* ---------- ampliamenti: moduli in sorgenti/family/moduli, attivati da Regia per ciascuno ---------- */
+  const MODULI = {};
+  function registra(def) { if (def && def.id && typeof def.pagina === "function") { MODULI[def.id] = def; avvisa(); } }
+  const moduliAttivi = c => { const m = (io() === "r" ? mio.moduli : (tutti.r || {}).moduli) || {}; return Array.isArray(m[c]) ? m[c] : []; };
+  function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
+  function salvaModulo(mid, v) { mio.mod[mid] = v; salvaMio(); avvisa(); presto(); }
+  function datiModuloTutti(mid) { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.mod && d.mod[mid]) o[k] = d.mod[mid]; return o; }
+  function uiAmpliamenti(el, catalogo) {
+    stile(); el.classList.add("fm");
+    const cat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r");
+    el.innerHTML = `<div class="card"><h3>Ampliamenti</h3><p>Ogni ampliamento è una cartella in <b>sorgenti/family/moduli/</b>. Qui decidi chi lo vede: si accende sul telefono alla prossima sincronizzazione.</p></div>` +
+      (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div><span class="tag">${esc(m.stato || "pronto")}</span></div>
+        <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button></div></div>`).join("")
+        : `<div class="card"><p>Nessun ampliamento nel catalogo.</p></div>`) +
+      `<p class="mut" style="margin:8px 4px">Per un ampliamento nuovo: approva la richiesta, poi «Copia per Claude». Il modello di partenza è sorgenti/family/moduli/_modello.</p>`;
+    el.onclick = e => { const b = e.target.closest("[data-mod]"); if (!b) return; const mid = b.dataset.mod, per = b.dataset.per;
+      const chi = per === "*" ? membri : [per], acceso = per === "*" ? !membri.every(k => moduliAttivi(k).includes(mid)) : !moduliAttivi(per).includes(mid);
+      chi.forEach(k => { const l = new Set(moduliAttivi(k)); if (acceso) l.add(mid); else l.delete(mid); mio.moduli[k] = [...l]; });
+      salvaMio(); presto(); uiAmpliamenti(el, catalogo); };
+  }
+
   /* ---------- solo Regia ---------- */
   function uiBacheca(el) {
     stile(); el.classList.add("fm");
@@ -429,16 +451,21 @@
       <div class="card"><div class="row">${av("r")}<div class="t">La mia foto<small>accanto al nome di Marco</small></div><label class="btn mini file">Cambia<input type="file" accept="image/*" id="fmPf"></label></div></div><h2>Membri</h2>` +
       CODICI.filter(k => k !== "r").map(k => `<div class="card"><div class="row">${av(k)}<div class="t">Ingresso ${k.toUpperCase()}<small>${tutti[k] ? "collegato · versione " + esc((tutti[k].ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
         <input data-nome="${k}" placeholder="Nome visualizzato" value="${esc(mio.nomi[k] || "")}" maxlength="30">
-        <button class="w alt" data-qr="${k}">Mostra codice di collegamento</button><div data-out="${k}"></div></div>`).join("") +
+        <button class="w alt" data-qr="${k}">Mostra il link di installazione</button><div data-out="${k}"></div></div>`).join("") +
       `<h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div><h2>Versioni</h2><div id="fmVer"></div>`;
     uiVersioni(el.querySelector("#fmVer"), "Regia " + String(window.FM_VER || "").slice(0, 6)); el.querySelector("#fmVer").classList.remove("fm");
     el.onchange = async e => { if (e.target.id === "fmPf" && e.target.files[0]) { await impostaFotoProfilo(e.target.files[0]); uiCollegamenti(el, qrcode); } };
     el.oninput = e => { const n = e.target.closest("[data-nome]"); if (n) { mio.nomi[n.dataset.nome] = n.value.trim(); salvaMio(); presto(); } };
     el.onclick = async e => {
       const q = e.target.closest("[data-qr]");
-      if (q) { const k = q.dataset.qr, out = el.querySelector(`[data-out="${k}"]`), cod = codiceCollegamento(k);
-        let svg = ""; try { const g = qrcode(0, "M"); g.addData(cod); g.make(); svg = g.createSvgTag(4, 2); } catch (x) {}
-        out.innerHTML = `<p class="mut">Nell'app di ${esc(nome(k))}: «Collegati» → inquadra il QR, oppure incolla il codice. Mostralo solo a lui o lei: chi lo ha entra in Family.</p><div class="qr">${svg}</div><p class="code">${esc(cod)}</p>`; return; }
+      if (q) { const k = q.dataset.qr, out = el.querySelector(`[data-out="${k}"]`), cod = codiceCollegamento(k), link = linkInstallazione(k);
+        let svg = ""; try { const g = qrcode(0, "L"); g.addData(link); g.make(); svg = g.createSvgTag(3, 2); } catch (x) {}
+        out.innerHTML = `<p class="mut"><b>Link personale di ${esc(nome(k))}</b>: inquadralo con la Fotocamera dell'iPhone (oppure apri il link in Safari), poi Condividi → «Aggiungi alla schermata Home». L'app si installa e si collega da sola.</p><div class="qr">${svg}</div>
+          <div style="display:flex;gap:6px;margin-top:8px"><button class="mini" data-copia="${k}">Copia il link</button>${navigator.share ? `<button class="mini alt" data-invia="${k}">Invia…</button>` : ""}</div>
+          <p class="mut">Il link contiene la chiave di famiglia: mostralo di persona o mandalo solo a lui o lei. Non inviare screenshot del QR in giro.</p>
+          <details><summary class="mut">Codice da incollare a mano</summary><p class="code">${esc(cod)}</p></details>`; return; }
+      const cp = e.target.closest("[data-copia]"); if (cp) { try { await navigator.clipboard.writeText(linkInstallazione(cp.dataset.copia)); cp.textContent = "Copiato ✓"; } catch (x) { cp.textContent = "Copia non riuscita"; } return; }
+      const iv = e.target.closest("[data-invia]"); if (iv) { try { await navigator.share({ title: "Family", text: "La tua Family: apri in Safari e aggiungi alla schermata Home 🎁", url: linkInstallazione(iv.dataset.invia) }); } catch (x) {} return; }
       if (e.target.closest('[data-a="rinnova"]')) { const tok = prompt("Chiave GitHub (anche nuova) dell'account dedicato a Family:"); if (!tok) return;
         const er = el.querySelector("#fmErr"); er.textContent = "Rinnovo…"; try { await creaSpazio(tok); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } }
     };
@@ -451,7 +478,8 @@
   }
 
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
+    registra, moduli: MODULI, moduliAttivi, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione,
     invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
-    ui: { messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
+    ui: { ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();

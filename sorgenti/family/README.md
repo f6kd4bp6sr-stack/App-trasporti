@@ -4,7 +4,7 @@ Web app per iPhone (GitHub Pages) che mette in comunicazione la famiglia. **Regi
 
 | App | Indirizzo | Note |
 |---|---|---|
-| 🧭 Regia (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/#family | Bacheca (con check-in e prossima cena), Messaggi, Foto, Cena, Richieste, Collegamenti (con versioni); Muoviti resta com'è |
+| 🧭 Regia (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/#family | Bacheca (con check-in e prossima cena), Messaggi, Foto, Cena, Richieste, Ampliamenti, Collegamenti (con link di installazione e versioni); Muoviti resta com'è |
 | Ingressi A–E | https://f6kd4bp6sr-stack.github.io/mie-app/family/a/ … `/e/` | icona e colore propri; `e` in versione semplificata |
 | `family/` | rimando a Regia | il service worker della Fase 0 si toglie da solo |
 
@@ -19,6 +19,12 @@ Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si
 - **Nomi**: li scrive Regia in «Collegamenti» e viaggiano cifrati nel suo file; nel codice ci sono solo le lettere.
 - **Regia vede tutto** (anche le conversazioni tra membri, in sola lettura) e il benvenuto di ogni ingresso lo dichiara; il primo avvio chiede il consenso.
 - **Telefono nuovo**: dopo il collegamento l'ingresso riprende i propri dati dal suo file.
+
+## Installazione con il link personale
+In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `…/family/<lettera>/#FM1:…`. Si inquadra con la Fotocamera (o si apre il link in Safari), poi Condividi → «Aggiungi alla schermata Home». Con il codice nell'indirizzo la pagina toglie il manifest, così l'icona sulla Home conserva l'indirizzo completo e l'app si collega da sola alla prima apertura (poi lo ripulisce). Se il codice non arrivasse, l'app chiede di inquadrare il QR o incollare il codice. Il codice dopo `#` non arriva mai al server, ma contiene la chiave di famiglia: va dato solo alla persona.
+
+## Ampliamenti
+Cartelle in [`moduli/`](moduli/README.md): ogni ampliamento ha `modulo.js` e `LEGGIMI.md`, il catalogo è `moduli/catalogo.json`, il modello `_modello/`. Pubblicati in `family/moduli/`. Regia → Ampliamenti li accende per ciascuno; sul telefono compaiono nella sezione 🧩 Altro. Primo ampliamento: 🛒 Lista condivisa.
 
 ## Ingressi
 Primo avvio: benvenuto e consenso → collegamento (QR o codice) → foto profilo → questionario su aspetto e uso (colore, sfondo, testo, pagina iniziale, cosa in primo piano, frequenza d'uso, stile, avvisi: si applica subito e arriva a Regia) → interessi → linee GTT (già pronte per ingresso, si aggiungono le paline) → «Cosa vorresti?» (diventa una richiesta).

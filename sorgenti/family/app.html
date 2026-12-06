@@ -110,6 +110,16 @@ const Lock = (function () {
 FM.ui.stile();
 const ESC = FM.esc;
 
+/* ---------- link personale di installazione: …/family/<lettera>/#FM1:… ----------
+   In Safari si toglie il manifest, così «Aggiungi alla schermata Home» salva l'indirizzo con il codice
+   e l'app sulla Home si collega da sola alla prima apertura. Il codice dopo # non arriva mai al server. */
+(function () {
+  const m = /FM1:[A-Za-z0-9_-]+/.exec(decodeURIComponent(location.hash || "")); if (!m) return;
+  if (!FM.cfg()) L.set("codice", m[0]);
+  if (standalone) history.replaceState(null, "", location.pathname);
+  else { const mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.remove(); }
+})();
+
 /* ---------- preferenze di aspetto (dal questionario del primo avvio) ---------- */
 const COLORI8 = [P.colore, "#d9534f", "#ff7a33", "#f5b700", "#1e9e5a", "#2e86de", "#8e44ad", "#ff5fa2", "#555555"];
 const pref = () => Object.assign({ tema: "auto", testo: "normale", colore: P.colore, inizio: "casa", evidenza: ["mezzi", "messaggi", "cena", "checkin", "idee"] }, (FM.mio().prof || {}).pref || {}, L.get("pref-prova", null) || {});
@@ -210,8 +220,9 @@ function wizard(el) {
   } else if (passo === "collega") {
     el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra ${papa} dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
       <textarea id="cod" placeholder="FM1:…" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p></div>`;
-    const usa = async s => { const er = el.querySelector("#err"); er.textContent = "Mi collego…"; try { await FM.collega(s, P.code); if (FM.stato.fase !== "ok") throw new Error(FM.stato.err || "collegamento non riuscito"); avanti(); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
+    const usa = async s => { const er = el.querySelector("#err"); er.textContent = "Mi collego…"; try { await FM.collega(s, P.code); if (FM.stato.fase !== "ok") throw new Error(FM.stato.err || "collegamento non riuscito"); L.set("codice", null); avanti(); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
     el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
+    if (L.get("codice", null)) { el.querySelector("#cod").value = L.get("codice"); usa(L.get("codice")); }
   } else if (passo === "foto") {
     const f = FM.fotoDi(P.code);
     el.innerHTML = barra + `<p class="big">La tua foto</p><div class="card" style="text-align:center">${f ? `<img src="${f}" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">` : `<div style="width:120px;height:120px;border-radius:50%;background:var(--c);margin:0 auto;display:grid;place-items:center;color:#fff;font-size:48px">🙂</div>`}
@@ -318,24 +329,47 @@ const PAGINE = {
   foto: { i: "📷", n: "Foto", f: el => FM.ui.foto(el) },
   cena: { i: "🍝", n: "Cena", f: el => FM.ui.cena(el) }
 };
+/* ---------- ampliamenti accesi da Regia (cartelle sorgenti/family/moduli) ---------- */
+let modAperto = null;
+const caricati = {};
+function caricaModulo(id) {
+  if (FM.moduli[id] || caricati[id]) return caricati[id] || Promise.resolve();
+  return caricati[id] = new Promise(ok => { const s = document.createElement("script"); s.src = "../moduli/" + encodeURIComponent(id) + ".js?v=" + VER; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+}
+function uiAltro(el) {
+  const ids = FM.moduliAttivi(P.code);
+  Promise.all(ids.map(caricaModulo)).then(() => {
+    if (pagina !== "altro") return;
+    if (modAperto && FM.moduli[modAperto] && ids.includes(modAperto)) {
+      el.innerHTML = `<button class="back" data-a="indietro">‹ Altro</button><div id="mod"></div>`;
+      el.querySelector('[data-a="indietro"]').onclick = () => { modAperto = null; uiAltro(el); };
+      $("titolo").textContent = FM.moduli[modAperto].nome; FM.moduli[modAperto].pagina(el.querySelector("#mod")); return;
+    }
+    modAperto = null; $("titolo").textContent = "Altro";
+    el.innerHTML = ids.length ? ids.map(id => { const m = FM.moduli[id]; return m ? `<div class="card" data-mod="${ESC(id)}" style="cursor:pointer"><h3>${ESC(m.icona || "🧩")} ${ESC(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`;
+    el.onclick = e => { const c = e.target.closest("[data-mod]"); if (c) { modAperto = c.dataset.mod; uiAltro(el); } };
+  });
+}
 const NASCOSTE = { checkin: { n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { n: "Idee", f: el => FM.ui.richieste(el) }, imp: { n: "Family", f: uiImpostazioni } };
 let pagina = L.get("pagina", null) || pref().inizio || "casa";
 pgT = L.get("pgT", 0);
-function apri(k) { if (k !== "messaggi") FM.chiudiChat(); pagina = PAGINE[k] || NASCOSTE[k] ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
+function apri(k) { if (k !== "messaggi") FM.chiudiChat(); if (k !== "altro") modAperto = null; pagina = PAGINE[k] || NASCOSTE[k] || (k === "altro" && FM.moduliAttivi(P.code).length) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
 function render() {
   const el = $("main"), fine = L.get("passo", 0) >= PASSI.length && FM.cfg();
   if (!standalone && !L.get("browserOk", false)) {
     $("nav").hidden = true;
-    el.innerHTML = `<p class="big">Installa Family</p><div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari.<br>2. Scegli <b>«Aggiungi alla schermata Home»</b>.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
+    el.innerHTML = `<p class="big">Installa Family</p>${L.get("codice", null) ? `<div class="card"><h3>🎁 Questo è il tuo link personale</h3><p>Installala da questa pagina: l'app si collegherà alla famiglia da sola.</p></div>` : ""}<div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari.<br>2. Scegli <b>«Aggiungi alla schermata Home»</b>.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="b"]')) { L.set("browserOk", true); render(); } }; return;
   }
   el.onchange = null;
   if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; return wizard(el); }
   $("nav").hidden = false;
-  const pg = PAGINE[pagina] || NASCOSTE[pagina] || PAGINE.casa;
+  const conAltro = FM.moduliAttivi(P.code).length > 0, VOCI = Object.assign({}, PAGINE, conAltro ? { altro: { i: "🧩", n: "Altro", f: uiAltro } } : {});
+  if (pagina === "altro" && !conAltro) pagina = "casa";
+  const pg = VOCI[pagina] || NASCOSTE[pagina] || PAGINE.casa;
   $("titolo").textContent = pg.n;
   const n = FM.nonLetti();
-  $("nav").innerHTML = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${PAGINE[k].i}</span>${PAGINE[k].n}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
+  $("nav").innerHTML = Object.keys(VOCI).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${VOCI[k].i}</span>${VOCI[k].n}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
   pg.f(el);
 }
 $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) apri(b.dataset.k); });
@@ -345,11 +379,11 @@ $("imp").onclick = () => apri("imp");
 (function () { let x0 = 0, y0 = 0, ok = false;
   $("main").addEventListener("touchstart", e => { const t = e.target; ok = !(t.closest(".pager,.pgt,input,textarea,.vista,video,.thread")) && L.get("passo", 0) >= PASSI.length; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   $("main").addEventListener("touchend", e => { if (!ok) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) < 70 || Math.abs(dy) > 50) return;
-    const ks = Object.keys(PAGINE), i = ks.indexOf(pagina); if (i < 0) return; const j = i + (dx < 0 ? 1 : -1); if (j >= 0 && j < ks.length) apri(ks[j]); }, { passive: true });
+    const ks = Object.keys(PAGINE).concat(FM.moduliAttivi(P.code).length ? ["altro"] : []), i = ks.indexOf(pagina); if (i < 0) return; const j = i + (dx < 0 ? 1 : -1); if (j >= 0 && j < ks.length) apri(ks[j]); }, { passive: true });
 })();
 
 const scrive = () => { const a = document.activeElement; return a && /TEXTAREA|INPUT/.test(a.tagName); };
-window.addEventListener("fm-sync", () => { if (scrive() || document.querySelector(".vista")) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && pagina !== "foto") render(); applica(); });
+window.addEventListener("fm-sync", () => { if (scrive() || document.querySelector(".vista")) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && pagina !== "foto" && !(pagina === "altro" && modAperto)) render(); applica(); });
 setInterval(() => { if (document.hidden) return; if (pagina === "trasporti" || pagina === "casa") caricaLive($("main")); }, 30000);
 render();
 
