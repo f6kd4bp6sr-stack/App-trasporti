@@ -395,7 +395,7 @@
       return;
     }
     const cv = conversazioni(), scr = !(io() === "r" && VISTA === "regia");
-    el.innerHTML = statoHtml() + (scr ? `<div class="card"><h3>✏️ Nuovo messaggio</h3><p>A tutta la famiglia o solo ad alcuni: scegli chi lo legge${io() === "r" ? "" : " (Regia vede comunque tutto)"}.</p>${scegliPersone("msg", [])}<button class="w" data-a="nuova">Scrivi</button></div>` : "") + `<div class="card">` + cv.map(c => `<div class="row" data-k="${esc(c.k)}" style="cursor:pointer">${avChat(c.k)}<div class="t">${esc(titoloChat(c.k))}<small>${c.ultimo ? esc((c.ultimo.da === io() ? "Tu: " : (c.k === "tutti" || gruppo(c.k) ? nome(c.ultimo.da) + ": " : "")) + c.ultimo.x) : "nessun messaggio"}</small></div>${c.nonLetti ? `<span class="bdg">${c.nonLetti}</span>` : c.ultimo ? `<span class="mut">${ora(c.ultimo.t)}</span>` : ""}</div>`).join("") + `</div>`;
+    el.innerHTML = statoHtml() + (scr ? `<div class="card"><h3>✏️ Nuovo messaggio</h3><p>A tutta la famiglia o solo ad alcuni: scegli chi lo legge.</p>${scegliPersone("msg", [])}<button class="w" data-a="nuova">Scrivi</button></div>` : "") + `<div class="card">` + cv.map(c => `<div class="row" data-k="${esc(c.k)}" style="cursor:pointer">${avChat(c.k)}<div class="t">${esc(titoloChat(c.k))}<small>${c.ultimo ? esc((c.ultimo.da === io() ? "Tu: " : (c.k === "tutti" || gruppo(c.k) ? nome(c.ultimo.da) + ": " : "")) + c.ultimo.x) : "nessun messaggio"}</small></div>${c.nonLetti ? `<span class="bdg">${c.nonLetti}</span>` : c.ultimo ? `<span class="mut">${ora(c.ultimo.t)}</span>` : ""}</div>`).join("") + `</div>`;
     el.onclick = e => { if (premiPersona(e)) return;
       if (e.target.closest('[data-a="nuova"]')) { const k = chiaveGruppo(personeScelte(el, "msg")); if (!k) return alert("Scegli almeno una persona"); chatAperta = k; uiMessaggi(el); window.scrollTo(0, 0); return; }
       const r = e.target.closest("[data-k]"); if (r) { chatAperta = r.dataset.k; uiMessaggi(el); window.scrollTo(0, 0); } };
@@ -486,7 +486,7 @@
       `<h2>Nuovo appuntamento</h2><div class="card"><div class="opz tipi">${Object.keys(TIPI_CAL).map((k, i) => `<button type="button" data-tipo="${k}" aria-pressed="${i === 0}">${esc(TIPI_CAL[k])}</button>`).join("")}</div>
         <input id="fmEn" placeholder="Titolo (es. Cena di Natale)" maxlength="80" style="margin-top:8px"><input type="datetime-local" id="fmCq" value="${dataNuovo}" style="margin-top:8px">
         <input id="fmCd" placeholder="Dove (facoltativo)" maxlength="80" style="margin-top:8px"><p class="q" style="margin:12px 0 6px">Lo vedono</p>${scegliPersone("cal", "tutti")}
-        <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:8px"><button class="w" data-a="nuovo">Aggiungi al calendario</button><p class="mut" style="font-size:13px">Se non scegli nessuno resta solo tuo${io() === "r" ? "" : " (Regia vede comunque tutto)"}.</p></div>` +
+        <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:8px"><button class="w" data-a="nuovo">Aggiungi al calendario</button><p class="mut" style="font-size:13px">Se non scegli nessuno resta solo tuo.</p></div>` +
       (passati.length ? `<h2>Passati</h2>` + passati.map(x => schedaEvento(x, true)).join("") : "");
     el.onclick = e => {
       if (premiPersona(e)) return;
@@ -588,9 +588,9 @@
         tit(MODULI[sezAperta].nome); MODULI[sezAperta].pagina(el.querySelector("#fmMod")); return;
       }
       sezAperta = null; tit(nomeSezione(sez));
-      const prop = proprietario(sez), chiVede = sez === "angolo" ? [...new Set(ids.flatMap(partecipanti))] : [];
-      const altri = sez === "noi" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== io()) : [];
-      el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop ? "Qui ci sono le tue cose: le vedono solo " + chiVede.filter(c => c !== prop).map(c => c === "r" ? "papà" : esc(nome(c))).join(" e ") + "." : "Lo vedete solo " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + " e tu."}</p></div>` : "") + (sez === "noi" ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Solo tu e ${esc(altri.map(nome).join(", "))}</b><small>non compare nelle app degli altri</small></div></div></div>` : "") +
+      const prop = proprietario(sez), chiVede = sez === "angolo" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== "r") : [];
+      const altri = sez === "noi" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== io() && c !== "r") : [];
+      el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop ? (chiVede.filter(c => c !== prop).length ? "Qui ci sono le tue cose: le condividi con " + chiVede.filter(c => c !== prop).map(c => esc(nome(c))).join(" e ") + "." : "Qui ci sono le tue cose.") : (chiVede.filter(c => c !== io()).length ? "Lo condividi con " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + "." : "")}</p></div>` : "") + (sez === "noi" && altri.length ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Solo tu e ${esc(altri.map(nome).join(", "))}</b><small>lo condividete solo voi</small></div></div></div>` : "") +
         (ids.length ? ids.map(mid => { const m = MODULI[mid]; return m ? `<div class="card" data-sezmod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
       el.onclick = e => { const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uiSezione(el, sez, titolo); } };
     });
@@ -599,7 +599,7 @@
   function uiAmpliamenti(el, catalogo) {
     stile(); el.classList.add("fm");
     const cat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(cat);
-    el.innerHTML = `<div class="card"><h3>Moduli</h3><p>Tocca un nome per accendere o spegnere il modulo a quella persona. Anche ognuno di loro, dalla propria app (☰ → Moduli), può accenderli e scegliere con chi condividerli: vale l'ultima scelta fatta, tua o loro. Tu vedi sempre tutto.</p></div>` +
+    el.innerHTML = `<div class="card"><h3>Moduli</h3><p>Tocca un nome per accendere o spegnere il modulo a quella persona. Anche ognuno di loro, dalla propria app (☰ → Moduli), può accenderli e scegliere con chi condividerli: vale l'ultima scelta fatta, tua o loro.</p></div>` +
       (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div></div>
         <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button></div>
         ${condivisioni(m.id)}</div>`).join("")
@@ -620,11 +620,11 @@
   function uiMieiModuli(el) {
     stile(); el.classList.add("fm"); const me = io(), altri = CODICI.filter(c => c !== "r" && c !== me);
     const cat = CATALOGO.filter(m => !String(m.id).startsWith("_"));
-    el.innerHTML = `<div class="card"><h3>🧩 I miei moduli</h3><p>Accendi quelli che ti servono e scegli con chi condividerli: con una persona li condividi quando l'avete acceso tutti e due e vi siete scelti. Se scegli qualcuno, a lui si accende da solo. Marco li vede sempre.</p></div>` +
+    el.innerHTML = `<div class="card"><h3>🧩 I miei moduli</h3><p>Accendi quelli che ti servono e scegli con chi condividerli: con una persona li condividi quando l'avete acceso tutti e due e vi siete scelti. Se scegli qualcuno, a lui si accende da solo.</p></div>` +
       (cat.length ? cat.map(m => { const on = moduliAttivi(me).includes(m.id), con = conDi(me, m.id), personale = m.sezione === "mio", ora = partecipanti(m.id).filter(c => c !== me && c !== "r");
         return `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div><button class="mini ${on ? "" : "alt"}" data-on="${esc(m.id)}">${on ? "Acceso" : "Accendi"}</button></div>
           ${on && !personale && altri.length ? `<p class="q" style="margin:10px 0 6px">Lo condivido con</p><div class="rsvp">${altri.map(c => `<button class="mini ${!con || con.includes(c) ? "" : "alt"}" data-con="${esc(m.id)}" data-per="${c}">${esc(nome(c))}</button>`).join("")}</div>
-          <p class="mut" style="font-size:13px;margin-top:6px">${ora.length ? "Ora lo condividi con " + esc(ora.map(nome).join(", ")) + " (e Marco)" : "Per ora solo tu (e Marco)"}</p>` : ""}</div>`; }).join("")
+          <p class="mut" style="font-size:13px;margin-top:6px">${ora.length ? "Ora lo condividi con " + esc(ora.map(nome).join(", ")) : "Per ora solo tu"}</p>` : ""}</div>`; }).join("")
         : `<div class="card"><p class="mut">Carico i moduli…</p></div>`);
     el.onclick = e => {
       const b = e.target.closest("[data-on]"); if (b) { const mid = b.dataset.on, on = !moduliAttivi(me).includes(mid), s = sceltaDi(me, mid);
