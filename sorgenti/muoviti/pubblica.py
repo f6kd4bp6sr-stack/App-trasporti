@@ -9,6 +9,11 @@ R = pathlib.Path(__file__).resolve().parents[2]
 SRC, OUT = R/"sorgenti/muoviti", R/"muoviti"
 html = (SRC/"index.html").read_text(encoding="utf-8")
 icons = b"".join((OUT/f"icon-{n}.png").read_bytes() for n in (180, 192, 512))
+# Family · Regia vive dentro Muoviti: il motore comune e il generatore di QR arrivano qui accanto a index.html
+import shutil
+(OUT/"family-motore.js").write_text((R/"sorgenti/family/motore.js").read_text(encoding="utf-8"), encoding="utf-8")
+shutil.copyfile(R/"licenze/qrcode.js", OUT/"family-qr.js"); shutil.copyfile(R/"licenze/LICENSE-qrcode.txt", OUT/"LICENSE-qrcode.txt")
+icons += (OUT/"family-motore.js").read_bytes() + (OUT/"family-qr.js").read_bytes()
 ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
 (OUT/"index.html").write_text(html.replace("__VER__", ver), encoding="utf-8")
 (OUT/"version.json").write_text(json.dumps({"v": ver}), encoding="utf-8")
@@ -22,7 +27,7 @@ ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes()).
 }, ensure_ascii=False, indent=1), encoding="utf-8")
 (OUT/"sw.js").write_text(f"""// Muoviti: funziona anche senza internet. Versione {ver}
 const CACHE = 'muoviti-{ver}';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './family-motore.js', './family-qr.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {{ cache: 'reload' }})))).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('muoviti-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 self.addEventListener('fetch', e => {{

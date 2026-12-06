@@ -1,32 +1,25 @@
 #!/usr/bin/env python3
-"""Family — pubblicazione (nessuna dipendenza; rsvg-convert facoltativo per rifare le icone).
-Uso: python3 sorgenti/family/pubblica.py
-Legge sorgenti/family/app.html e scrive, con la stessa versione per tutti:
-  family/            Regia (app di Marco)
-  family/a/ … e/     un ingresso per ogni membro della famiglia
-Ogni cartella riceve index.html, sw.js, version.json, manifest.webmanifest e le icone.
-Nessun nome nel codice pubblico: l'abbinamento ingresso ↔ persona esiste solo sul telefono di Regia.
-Dopo il push su main, GitHub Pages pubblica e le app si aggiornano da sole."""
+"""Family — pubblicazione degli ingressi (nessuna dipendenza; rsvg-convert facoltativo per rifare le icone).
+Uso: python3 sorgenti/family/pubblica.py   (poi python3 sorgenti/muoviti/pubblica.py: Regia vive dentro Muoviti)
+Scrive, con la stessa versione per tutti:
+  family/a/ … family/e/   un ingresso per ogni membro: index.html, motore.js, jsqr.js, sw.js, version.json, manifest, icone
+  family/                 rimando a Regia, che da questa fase è dentro Muoviti (muoviti/#family)
+Nessun nome nel codice pubblico: l'abbinamento lettera ↔ persona esiste solo nel file cifrato di Regia."""
 import hashlib, json, pathlib, re, shutil, subprocess, sys, tempfile
 
 R = pathlib.Path(__file__).resolve().parents[2]
 SRC, OUT = R / "sorgenti/family", R / "family"
+JSQR = R / "licenze/jsqr.js"
 
-MEMBRI = [  # codice cartella, colore, versione semplificata
+MEMBRI = [  # lettera dell'ingresso, colore, versione semplificata
     {"code": "a", "colore": "#d9534f"},
     {"code": "b", "colore": "#2e86de"},
     {"code": "c", "colore": "#1e9e5a"},
     {"code": "d", "colore": "#8e44ad"},
-    {"code": "e", "colore": "#ff7a59", "semplice": True},
+    {"code": "e", "colore": "#ff5fa2", "semplice": True},
 ]
-REGIA = {"code": "r", "colore": "#1f3a5f"}
 
-def profili():
-    yield "", dict(REGIA, ruolo="regia", titolo="Regia", membri=MEMBRI)
-    for m in MEMBRI:
-        yield m["code"], dict(m, ruolo="membro", titolo="Family")
-
-def icona_svg(colore, lettera):
+def icona_svg(colore, lettera=""):
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <rect width="512" height="512" rx="112" fill="{colore}"/>
 <g fill="#fff" fill-opacity=".85"><circle cx="166" cy="196" r="50"/><path d="M88 410v-60a78 78 0 0 1 156 0v60z"/>
@@ -35,30 +28,28 @@ def icona_svg(colore, lettera):
 {f'<text x="256" y="104" font-family="Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#fff" text-anchor="middle">{lettera}</text>' if lettera else ''}
 </svg>"""
 
-def icone(cartella, colore, lettera):
+def icone(cartella, colore):
     svg = cartella / "icon.svg"
-    svg.write_text(icona_svg(colore, lettera), encoding="utf-8")
+    svg.write_text(icona_svg(colore), encoding="utf-8")
     if shutil.which("rsvg-convert"):
         for n in (180, 192, 512):
             subprocess.run(["rsvg-convert", "-w", str(n), "-h", str(n), str(svg), "-o", str(cartella / f"icon-{n}.png")], check=True)
     elif not (cartella / "icon-512.png").exists():
         sys.exit("manca rsvg-convert e le icone PNG non esistono ancora")
 
-def sw(cache, salta_sottocartelle):
-    filtro = "if (rel.includes('/')) return; // ingressi dei membri nelle sottocartelle: non toccarli\n  " if salta_sottocartelle else ""
+def sw(cache):
     return f"""// Family: funziona anche senza internet. Cache {cache}
 const CACHE = '{cache}';
 const PREF = CACHE.replace(/-[0-9a-f]+$/, '-');
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './motore.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {{ cache: 'reload' }})))).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREF) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 const SCOPE = new URL(self.registration.scope).pathname;
 self.addEventListener('fetch', e => {{
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
-  if (u.origin !== self.location.origin || !u.pathname.startsWith(SCOPE)) return; // altri siti e altre app: sempre dalla rete
-  const rel = u.pathname.slice(SCOPE.length);
-  {filtro}if (rel.endsWith('version.json')) return; // sempre dalla rete, mai in cache
+  if (u.origin !== self.location.origin || !u.pathname.startsWith(SCOPE)) return; // GitHub, GTT e altre app: sempre dalla rete
+  if (u.pathname.endsWith('version.json')) return; // sempre dalla rete, mai in cache
   if (e.request.mode === 'navigate') {{ // rete con limite di 3 s, poi copia salvata
     const rete = fetch(e.request, {{ cache: 'no-store' }}).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); }} return r; }});
     const limite = new Promise(ok => setTimeout(ok, 3000)).then(() => caches.open(CACHE).then(c => c.match('./index.html')));
@@ -68,33 +59,52 @@ self.addEventListener('fetch', e => {{
 }});
 """
 
+RIMANDO = """<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Regia</title>
+<meta http-equiv="refresh" content="0; url=../muoviti/#family"></head>
+<body style="font:17px -apple-system,system-ui,sans-serif;padding:24px">Regia è dentro Muoviti: <a href="../muoviti/#family">apri Muoviti</a>.
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(new URL(r.scope).pathname.endsWith("/family/"))r.unregister()}));location.replace("../muoviti/#family");</script></body></html>
+"""
+SW_VIA = "// Regia è passata dentro Muoviti: questo service worker si toglie da solo.\nself.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('family-r-')).map(k => caches.delete(k)))).then(() => self.registration.unregister())));\n"
+
+def controlla_js(testo, dove):
+    if not shutil.which("node"): return
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as t:
+        t.write(testo)
+    if subprocess.run(["node", "--check", t.name]).returncode:
+        sys.exit(f"errore di sintassi in {dove}")
+
 def main():
     html = (SRC / "app.html").read_text(encoding="utf-8")
-    ver = hashlib.sha1(html.encode() + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
-    for sub, p in profili():
-        d = OUT / sub if sub else OUT
-        d.mkdir(parents=True, exist_ok=True)
-        pagina = (html.replace("__VER__", ver).replace("__TITOLO__", p["titolo"]).replace("__COLORE__", p["colore"])
-                      .replace("__PROFILO__", json.dumps(p, ensure_ascii=False)))
+    motore = (SRC / "motore.js").read_text(encoding="utf-8")
+    controlla_js(motore, "motore.js")
+    ver = hashlib.sha1(html.encode() + motore.encode() + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
+    # Regia: rimando a Muoviti, si tolgono i file della Fase 0
+    for f in ("manifest.webmanifest", "version.json", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"):
+        (OUT / f).unlink(missing_ok=True)
+    (OUT / "index.html").write_text(RIMANDO, encoding="utf-8")
+    (OUT / "sw.js").write_text(SW_VIA, encoding="utf-8")
+    for m in MEMBRI:
+        p = dict(m, ruolo="membro", titolo="Family")
+        d = OUT / m["code"]; d.mkdir(parents=True, exist_ok=True)
+        pagina = html.replace("__VER__", ver).replace("__COLORE__", p["colore"]).replace("__PROFILO__", json.dumps(p, ensure_ascii=False))
         (d / "index.html").write_text(pagina, encoding="utf-8")
+        (d / "motore.js").write_text(motore, encoding="utf-8")
+        shutil.copyfile(JSQR, d / "jsqr.js"); shutil.copyfile(R / "licenze/LICENSE-jsQR.txt", d / "LICENSE-jsQR.txt")
         (d / "version.json").write_text(json.dumps({"v": ver}), encoding="utf-8")
         (d / "manifest.webmanifest").write_text(json.dumps({
-            "name": p["titolo"], "short_name": p["titolo"], "start_url": "./", "scope": "./", "display": "standalone",
+            "name": "Family", "short_name": "Family", "start_url": "./", "scope": "./", "display": "standalone",
             "background_color": "#f6f4f0", "theme_color": p["colore"], "lang": "it",
             "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
                       {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]
         }, ensure_ascii=False, indent=1), encoding="utf-8")
-        (d / "sw.js").write_text(sw(f"family-{p['code']}-{ver}", salta_sottocartelle=not sub), encoding="utf-8")
-        icone(d, p["colore"], "R" if not sub else "")
-        # controllo della sintassi JavaScript
-        js = re.search(r"<script>(.*?)</script>", pagina, re.S).group(1)
-        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as t:
-            t.write(js)
-        for f in (t.name, str(d / "sw.js")):
-            if shutil.which("node") and subprocess.run(["node", "--check", f]).returncode:
-                sys.exit(f"errore di sintassi in {d}")
-        print(f"ok  family/{sub + '/' if sub else ''}  ({p['titolo']}, {p['colore']})")
-    print("versione", ver)
+        (d / "sw.js").write_text(sw(f"family-{m['code']}-{ver}"), encoding="utf-8")
+        icone(d, p["colore"])
+        for i, js in enumerate(re.findall(r"<script>(.*?)</script>", pagina, re.S)):
+            controlla_js(js, f"family/{m['code']}/index.html (script {i + 1})")
+        controlla_js((d / "sw.js").read_text(), f"family/{m['code']}/sw.js")
+        print(f"ok  family/{m['code']}/  ({p['colore']}{', semplificata' if m.get('semplice') else ''})")
+    print("versione ingressi", ver, "— ora esegui python3 sorgenti/muoviti/pubblica.py per aggiornare Regia")
 
 if __name__ == "__main__":
     main()

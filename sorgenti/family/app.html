@@ -7,126 +7,249 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="__TITOLO__">
+<meta name="apple-mobile-web-app-title" content="Family">
 <meta name="theme-color" content="__COLORE__">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://www.gtt.to.it https://gpa.madbob.org; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>__TITOLO__</title>
+<title>Family</title>
 <style>
-:root{--c:__COLORE__;--bg:#f6f4f0;--card:#fff;--ink:#1c1c1e;--quiet:#6e6e73;--line:#e3e0da;--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom)}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--quiet:#98989f;--line:#2c2c2e}}
+:root{--c:__COLORE__;--fm-acc:__COLORE__;--fm-bg:#f6f4f0;--fm-card:#fff;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e0da}
+@media (prefers-color-scheme:dark){:root{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-header{position:sticky;top:0;z-index:2;padding:calc(var(--safe-t) + 10px) 18px 10px;background:var(--bg);display:flex;align-items:center;gap:10px}
-header .dot{width:30px;height:30px;border-radius:9px;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px}
-header h1{font-size:22px;margin:0;flex:1}
-header .ver{font-size:12px;color:var(--quiet)}
-main{padding:4px 16px calc(var(--safe-b) + 96px)}
-.page{display:none}.page.on{display:block}
-h2{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--quiet);margin:22px 4px 8px}
-.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 12px;border:1px solid var(--line)}
-.card h3{margin:0 0 4px;font-size:17px}
-.card p{margin:4px 0;color:var(--quiet);font-size:15px}
-.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.row:first-of-type{border-top:0}
-.row .sw{width:14px;height:14px;border-radius:50%;flex:none}
-.row .t{flex:1}.row .t small{display:block;color:var(--quiet);font-size:13px}
-.tag{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--line);color:var(--quiet);white-space:nowrap}
-.tag.ok{background:color-mix(in srgb,#34c759 22%,transparent);color:#1f8f3a}
-.tag.go{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
-.btn{display:block;width:100%;text-align:center;padding:13px;border-radius:12px;border:0;background:var(--c);color:#fff;font:600 17px -apple-system,system-ui,sans-serif;text-decoration:none;margin-top:10px}
-.btn.alt{background:var(--line);color:var(--ink)}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;padding:6px 4px calc(var(--safe-b) + 6px);background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
-nav button{flex:1;border:0;background:none;color:var(--quiet);font:500 10.5px -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
-nav button span{font-size:22px;line-height:1}
-nav button.on{color:var(--c)}
-.semplice{font-size:19px}.semplice nav button{font-size:12px}.semplice nav button span{font-size:28px}
-.install{display:none}.browser .install{display:block}
+html,body{margin:0;background:var(--fm-bg);color:var(--fm-ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;padding:calc(env(safe-area-inset-top) + 10px) 18px 8px;background:var(--fm-bg);display:flex;align-items:center;gap:10px}
+header .dot{width:32px;height:32px;border-radius:10px;background:var(--c);color:#fff;display:grid;place-items:center;font:700 16px -apple-system,system-ui,sans-serif}
+header h1{font-size:24px;margin:0;flex:1}
+header button{border:0;background:none;font-size:22px;padding:4px}
+main{padding:4px 16px calc(env(safe-area-inset-bottom) + 96px);max-width:640px;margin:0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;padding:6px 4px calc(env(safe-area-inset-bottom) + 6px);background:color-mix(in srgb,var(--fm-card) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--fm-line)}
+nav button{position:relative;flex:1;border:0;background:none;color:var(--fm-mut);font:500 10.5px -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
+nav button span{font-size:22px;line-height:1}nav button.on{color:var(--c)}
+nav button em{position:absolute;top:0;left:55%;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px -apple-system,system-ui,sans-serif;font-style:normal;padding:0 5px}
+nav[hidden]{display:none}
+.semplice{font-size:19px}.semplice nav button{font-size:12.5px}.semplice nav button span{font-size:28px}.semplice .fm .ck button{padding:22px 8px;font-size:20px}
+.big{font:700 28px/1.15 -apple-system,system-ui,sans-serif;margin:18px 4px 8px}
+.passi{display:flex;gap:6px;margin:10px 4px}.passi i{flex:1;height:4px;border-radius:2px;background:var(--fm-line)}.passi i.on{background:var(--c)}
+.pass{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--fm-line)}.pass:first-child{border-top:0}
+.pass b{font:700 22px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}.rt{color:#2fb350;font-size:12px;vertical-align:super}
+html.locked body>*:not(#lockScr){visibility:hidden!important}
+#lockScr{position:fixed;inset:0;z-index:99;display:none;place-items:center;background:var(--fm-bg);padding:24px}
+html.locked #lockScr{display:grid}
+#lockScr .lk{max-width:340px;width:100%;text-align:center;display:grid;gap:12px}
+#lockScr h1{margin:0;color:var(--c)}#lockScr p{margin:0;color:var(--fm-mut)}
+#lockScr button{min-height:50px;border:0;border-radius:14px;font:700 17px -apple-system,system-ui,sans-serif;background:var(--c);color:#fff}
+#lockScr button.alt{background:var(--fm-line);color:var(--fm-ink)}
+#lockScr input{font:22px -apple-system,system-ui,sans-serif;text-align:center;letter-spacing:6px;border:1px solid var(--fm-line);border-radius:12px;padding:10px;width:100%;background:var(--fm-card);color:var(--fm-ink)}
 </style>
 </head>
 <body>
-<header><div class="dot" id="dot">F</div><h1 id="titolo">__TITOLO__</h1><div class="ver" id="ver"></div></header>
-<main id="main"></main>
-<nav id="nav"></nav>
+<div id="lockScr"><div class="lk"><h1>Family</h1><p id="lkMsg">Sblocca con Face ID.</p><button id="lkGo">Sblocca con Face ID</button>
+<div id="lkPinBox" hidden><input id="lkPin" type="password" inputmode="numeric" maxlength="8" placeholder="codice"><p id="lkErr"></p><button id="lkPinGo">Entra</button></div><button class="alt" id="lkAlt">Usa il codice</button></div></div>
+<header><div class="dot" id="dot">F</div><h1 id="titolo">Family</h1><button id="imp" aria-label="Impostazioni">⚙️</button></header>
+<main id="main" class="fm"></main>
+<nav id="nav" hidden></nav>
 <script>
 "use strict";
-/* Family — guscio comune. Il profilo di questa cartella arriva da pubblica.py; nessun dato personale nel codice:
-   nomi, chiavi e messaggi arrivano solo con il collegamento (QR) e restano sul telefono o viaggiano cifrati. */
-const VER = "__VER__";
+/* Family — ingresso di un membro. Profilo della cartella da pubblica.py; nessun dato personale nel codice. */
+const VER = "__VER__"; window.FM_VER = VER;
 const P = __PROFILO__;
 const $ = id => document.getElementById(id);
-const store = {
-  get(k, d) { try { const v = localStorage.getItem("fm-" + P.code + "-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("fm-" + P.code + "-" + k, JSON.stringify(v)); } catch (e) {} }
-};
-const standalone = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-if (!standalone) document.body.classList.add("browser");
+const L = { get(k, d) { try { const v = localStorage.getItem("fm-" + P.code + "-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+            set(k, v) { try { localStorage.setItem("fm-" + P.code + "-" + k, JSON.stringify(v)); } catch (e) {} } };
+const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 if (P.semplice) document.body.classList.add("semplice");
-$("dot").textContent = P.ruolo === "regia" ? "R" : "F";
-$("ver").textContent = "v " + VER.slice(0, 6);
 
-const card = (titolo, testo, extra) => `<div class="card"><h3>${titolo}</h3><p>${testo}</p>${extra || ""}</div>`;
-const INSTALL = card("Installa sull'iPhone", "Safari → Condividi → «Aggiungi alla schermata Home». Poi apri Family dall'icona.").replace('class="card"', 'class="card install"');
+/* ---------- Face ID (dallo stesso schema di Muoviti: passkey del telefono, nessun server) ---------- */
+const Lock = (function () {
+  const KEY = "fm-lock-" + P.code, SES = "fm-unl-" + P.code, IDLE = 5 * 60000, root = document.documentElement;
+  const cfg = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
+  const unl = () => { try { const t = +sessionStorage.getItem(SES) || 0; return t && Date.now() - t < IDLE; } catch (e) { return false; } };
+  const mark = () => { try { sessionStorage.setItem(SES, String(Date.now())); } catch (e) {} };
+  const b64 = b => { let s = ""; const a = new Uint8Array(b); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const un = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const r = atob(s), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const sha = async t => b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+  const done = () => { mark(); root.classList.remove("locked"); };
+  let busy = false;
+  async function face() { const C = cfg(); if (!C || !C.id) return pin(); if (busy) return; busy = true;
+    try { const ch = rnd(32); const a = await navigator.credentials.get({ publicKey: { challenge: ch, rpId: location.hostname, allowCredentials: [{ type: "public-key", id: un(C.id) }], userVerification: "required", timeout: 60000 } });
+      const cj = JSON.parse(new TextDecoder().decode(a.response.clientDataJSON));
+      if (cj.type !== "webauthn.get" || cj.challenge !== b64(ch) || !(new Uint8Array(a.response.authenticatorData)[32] & 4)) throw 0; done();
+    } catch (e) { $("lkMsg").textContent = "Non riuscito: riprova o usa il codice."; } busy = false; }
+  const pin = () => { $("lkPinBox").hidden = false; $("lkPin").focus(); };
+  async function pinGo() { const C = cfg(); if (C && C.pin && await sha("fm-pin:" + $("lkPin").value.trim()) === C.pin) { $("lkPin").value = ""; done(); } else $("lkErr").textContent = "Codice sbagliato"; }
+  $("lkGo").onclick = face; $("lkAlt").onclick = pin; $("lkPinGo").onclick = pinGo;
+  const C0 = cfg(); if (C0 && C0.on && !unl()) { root.classList.add("locked"); face(); }
+  document.addEventListener("visibilitychange", () => { const C = cfg(); if (!C || !C.on) return; if (document.hidden) { if (!root.classList.contains("locked")) mark(); } else if (!unl()) { root.classList.add("locked"); face(); } });
+  setInterval(() => { if (!root.classList.contains("locked") && !document.hidden) mark(); }, 30000);
+  return { cfg,
+    async on(code) { if (!/^\d{4,8}$/.test(code || "")) throw new Error("Il codice deve avere da 4 a 8 cifre");
+      const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: "Family", id: location.hostname }, user: { id: rnd(16), name: "family-" + P.code, displayName: "Family" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" }, timeout: 60000, attestation: "none" } });
+      localStorage.setItem(KEY, JSON.stringify({ on: true, id: b64(c.rawId), pin: await sha("fm-pin:" + code) })); mark(); },
+    off() { localStorage.removeItem(KEY); } };
+})();
+</script>
+<script src="motore.js"></script>
+<script>
+"use strict";
+$("dot").textContent = "F"; FM.ui.stile();
 
-/* ---------- pagine di Regia ---------- */
-const MEMBRI = P.membri || [];
-const REGIA = {
-  bacheca: { icona: "🏠", nome: "Bacheca", html: () => INSTALL + `<h2>La famiglia</h2><div class="card">` +
-    MEMBRI.map(m => `<div class="row"><div class="sw" style="background:${m.colore}"></div><div class="t">Ingresso ${m.code.toUpperCase()}<small>${store.get("nome-" + m.code, "nome da impostare al collegamento")}</small></div><span class="tag">non collegato</span></div>`).join("") +
-    `</div>` + card("Fase 0 completata", "Struttura, pubblicazione e aggiornamento automatico pronti. Messaggi e collegamenti arrivano nella Fase 1.") },
-  messaggi: { icona: "💬", nome: "Messaggi", html: () => card("Messaggi di famiglia", "Chat di famiglia e chat con ciascuno, cifrate. In costruzione nella Fase 1.") },
-  profili: { icona: "👥", nome: "Profili", html: () => `<h2>Ingressi</h2><div class="card">` +
-    MEMBRI.map(m => `<div class="row"><div class="sw" style="background:${m.colore}"></div><div class="t">Ingresso ${m.code.toUpperCase()}<small>${m.semplice ? "versione semplificata · " : ""}cartella family/${m.code}/</small></div><span class="tag">moduli base</span></div>`).join("") +
-    `</div><p style="color:var(--quiet);font-size:14px;margin:0 4px">I nomi si associano agli ingressi solo su questo telefono, al momento del collegamento.</p>` },
-  richieste: { icona: "📥", nome: "Richieste", html: () => card("Nessuna richiesta", "Qui arriveranno interessi, tratte e idee di ciascuno, con lo stato: nuova, approvata, in costruzione, pubblicata, rifiutata.") },
-  marco: { icona: "🧭", nome: "Marco", html: () =>
-    `<h2>I miei spostamenti</h2>` + card("Muoviti", "Tram 10, 60 + 10 e tram 3 con passaggi in tempo reale. Per ora resta l'app di sempre; nella Fase 1 entra qui con le impostazioni importate.", `<a class="btn" href="../muoviti/">Apri Muoviti</a>`) +
-    `<h2>Migrazione</h2><div class="card">` +
-    [["Muoviti → sezione Marco", "Fase 1", ""], ["Esporta impostazioni da Muoviti (casa, giorni, corse)", "Fase 1", ""], ["Regia come app di Marco", "fatto", "ok"]]
-      .map(r => `<div class="row"><div class="t">${r[0]}</div><span class="tag ${r[2]}">${r[1]}</span></div>`).join("") + `</div>` +
-    `<h2>Sviluppo</h2><div class="card">` +
-    [["Fase 0 — Fondamenta", "fatto", "ok"], ["Fase 1 — Motore e Regia", "9–14 dic", "go"], ["Fase 2 — Le cinque app", "15–20 dic", ""], ["Fase 3 — Collaudo e QR", "21–24 dic", ""], ["Fase 4 — Natale e moduli", "dal 25 dic", ""]]
-      .map(r => `<div class="row"><div class="t">${r[0]}</div><span class="tag ${r[2]}">${r[1]}</span></div>`).join("") + `</div>` },
-  versioni: { icona: "🔄", nome: "Versioni", html: () => card("Versione pubblicata", "Questa Regia: " + VER + ". Le versioni installate sui telefoni compariranno qui dopo il collegamento.", `<button class="btn alt" onclick="controlla(true)">Controlla aggiornamenti</button>`) }
-};
-
-/* ---------- pagine dei membri ---------- */
-const MEMBRO = {
-  casa: { icona: "🏠", nome: "Family", html: () => INSTALL + card("Family è in preparazione", "Il regalo si apre a Natale: qui arriveranno i messaggi della famiglia.") },
-  messaggi: { icona: "💬", nome: "Messaggi", html: () => card("Messaggi", "Presto qui.") },
-  checkin: { icona: "📍", nome: "Check-in", html: () => card("Check-in", "«Parto», «Sono arrivato», «Tutto ok» con un tocco. Presto qui.") },
-  trasporti: { icona: "🚋", nome: "Trasporti", html: () => card("Trasporti", "Le tue tratte, con i passaggi in tempo reale. Le sceglierai tu al primo avvio.") },
-  richieste: { icona: "💡", nome: "Idee", html: () => card("Le mie richieste", "Scrivi cosa vorresti trovare in Family. Presto qui.") }
-};
-
-const PAGINE = P.ruolo === "regia" ? REGIA : MEMBRO;
-function apri(k) {
-  if (!PAGINE[k]) k = Object.keys(PAGINE)[0];
-  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
-  $("main").innerHTML = `<section class="page on">${PAGINE[k].html()}</section>`;
-  $("titolo").textContent = k === Object.keys(PAGINE)[0] ? P.titolo : PAGINE[k].nome;
-  store.set("pagina", k); scrollTo(0, 0);
+/* ---------- Trasporti: lo stesso motore di Muoviti (tempo reale GTT, ripiego GPA) ---------- */
+const RTS = {};
+const conLimite = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms || 5000))]);
+const hm = x => { const m = /^(\d{1,2}):(\d{2})/.exec(String(x || "")); return m && +m[1] < 30 && +m[2] < 60 ? (+m[1]) * 60 + (+m[2]) : null; };
+const nowF = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+const inGiornata = m => m < nowF() - 180 ? m + 1440 : m;
+const m2s = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+function daGTT(j, lin) { if (!Array.isArray(j)) throw 0; const o = [];
+  j.filter(x => x && (!lin || String(x.Linea) === lin)).forEach(x => { const rt = new Set((Array.isArray(x.PassaggiRT) ? x.PassaggiRT : []).map(String));
+    String(x.Passaggi || "").split(";").map(t => t.trim()).filter(Boolean).forEach(t => { const m = hm(t); if (m != null) o.push({ m: inGiornata(m), rt: rt.has(t), l: String(x.Linea) }); });
+    rt.forEach(t => { const m = hm(t); if (m != null && !o.some(e => e.m === inGiornata(m) && e.l === String(x.Linea))) o.push({ m: inGiornata(m), rt: true, l: String(x.Linea) }); }); }); return o; }
+function daGPA(j, lin) { if (!Array.isArray(j)) throw 0; return j.filter(x => x && (!lin || String(x.line) === lin)).map(x => ({ m: inGiornata(hm(x.hour)), rt: !!x.realtime, l: String(x.line) })).filter(x => Number.isFinite(x.m)); }
+async function loadRT(pal, lin) { const k = pal + "|" + (lin || ""), r = RTS[k] || (RTS[k] = { t: [], ts: 0 });
+  if (r.next && Date.now() < r.next) return r;
+  const prova = [[`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`, daGTT], [`https://gpa.madbob.org/query.php?stop=${encodeURIComponent(pal)}`, daGPA]];
+  for (const [url, fn] of prova) { try { const j = await conLimite(fetch(url, { cache: "no-store" }).then(x => { if (!x.ok) throw 0; return x.json(); }));
+    r.t = fn(j, lin).filter(e => e.m >= nowF() - 1).sort((a, b) => a.m - b.m).slice(0, 6); r.ts = Date.now(); r.next = Date.now() + 25000; return r; } catch (e) {} }
+  r.next = Date.now() + 120000; return r; }
+const tratte = () => (FM.mio().prof && FM.mio().prof.tratte) || [];
+function salvaTratte(t) { FM.profilo({ tratte: t }); }
+function formTratta(id) {
+  return `<div class="card"><h3>Aggiungi una tratta</h3><input id="${id}n" placeholder="Nome (es. Casa → Università)" maxlength="40">
+  <div class="chips" style="margin:8px 0"><label><input type="radio" name="${id}t" value="pal" checked> Fermata GTT</label><label><input type="radio" name="${id}t" value="ind"> Indirizzo</label></div>
+  <input id="${id}p" placeholder="Numero palina (scritto sulla fermata) o indirizzo" maxlength="80"><input id="${id}l" placeholder="Linea (facoltativa, es. 4)" maxlength="6" style="margin-top:8px">
+  <button class="w" data-add="${id}">Aggiungi</button></div>`;
 }
-$("nav").innerHTML = Object.keys(PAGINE).map(k => `<button data-k="${k}"><span>${PAGINE[k].icona}</span>${PAGINE[k].nome}</button>`).join("");
+function leggiTratta(root, id) {
+  const tipo = (root.querySelector(`input[name="${id}t"]:checked`) || {}).value, p = root.querySelector("#" + id + "p").value.trim(), n = root.querySelector("#" + id + "n").value.trim(), l = root.querySelector("#" + id + "l").value.trim().replace(/[^0-9A-Za-z]/g, "");
+  if (!p) return null;
+  return tipo === "pal" ? { n: n || "Fermata " + p.replace(/\D/g, ""), pal: p.replace(/\D/g, ""), lin: l } : { n: n || p, ind: p };
+}
+function uiTrasporti(el) {
+  const t = tratte();
+  el.innerHTML = (t.length ? t.map((x, i) => `<div class="card"><div class="row"><div class="t"><b>${FM.esc(x.n)}</b><small>${x.pal ? "palina " + FM.esc(x.pal) + (x.lin ? " · linea " + FM.esc(x.lin) : " · tutte le linee") : FM.esc(x.ind)}</small></div><button class="mini alt" data-del="${i}">Togli</button></div>` +
+      (x.pal ? `<div data-rt="${i}"><p class="mut">Carico i passaggi…</p></div><a class="tag acc" href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(x.pal)}">Verifica su GTT ↗</a>`
+             : `<a class="btn" style="display:block;margin-top:6px" href="https://maps.apple.com/?daddr=${encodeURIComponent(x.ind)}&dirflg=r">Percorso con i mezzi</a>`) + `</div>`).join("")
+    : `<div class="card"><h3>Nessuna tratta</h3><p>Aggiungi le fermate che usi: vedrai i passaggi in tempo reale, come in Muoviti.</p></div>`) + formTratta("tr");
+  el.onclick = e => {
+    const d = e.target.closest("[data-del]"); if (d) { const n = tratte().slice(); n.splice(+d.dataset.del, 1); salvaTratte(n); uiTrasporti(el); return; }
+    if (e.target.closest('[data-add="tr"]')) { const x = leggiTratta(el, "tr"); if (x) { salvaTratte(tratte().concat([x])); uiTrasporti(el); } }
+  };
+  t.forEach((x, i) => { if (!x.pal) return; loadRT(x.pal, x.lin).then(r => { const box = el.querySelector(`[data-rt="${i}"]`); if (!box) return;
+    box.innerHTML = r.t.length ? r.t.map(e => { const tra = Math.round(e.m - nowF()); return `<div class="pass"><span>${x.lin ? "" : "linea " + FM.esc(e.l) + " · "}${tra <= 0 ? "ora" : tra <= 90 ? "tra " + tra + "′" : ""}</span><b>${m2s(e.m)}${e.rt ? '<i class="rt">●</i>' : ""}</b></div>`; }).join("") : `<p class="mut">Nessun passaggio disponibile ora.</p>`; }); });
+}
+
+/* ---------- primo avvio ---------- */
+const INTERESSI = P.semplice ? ["Pattinaggio", "Ginnastica", "Nuoto", "Disegno", "Musica", "Cartoni e serie", "Giochi", "Animali", "Storie", "Cucinare"]
+  : ["Sport", "Musica", "Film e serie", "Viaggi", "Cucina", "Studio", "Lavoro", "Soldi e risparmio", "Giochi", "Salute e allenamento", "Tecnologia", "Libri"];
+const PASSI = ["benvenuto", "collega", "interessi", "tratte", "idea"];
+function wizard(el) {
+  const p = L.get("passo", 0), passo = PASSI[p];
+  const barra = `<div class="passi">${PASSI.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>`;
+  const avanti = () => { L.set("passo", p + 1); render(); };
+  if (passo === "benvenuto") {
+    el.innerHTML = barra + `<p class="big">${P.semplice ? "Ciao! Questa è la tua Family 🎁" : "Benvenuto in Family 🎁"}</p>
+      <div class="card"><p style="color:inherit">${P.semplice ? "Qui puoi scrivere a papà e a tutta la famiglia, dire quando parti e quando arrivi, e chiedere cose nuove per la tua app." : "Un regalo di Natale di Marco: messaggi di famiglia, check-in, trasporti e un'app che cresce con le tue idee."}</p></div>
+      <div class="card"><h3>Cosa vede Regia</h3><p>${P.semplice ? "Papà, dalla sua app, può leggere tutti i messaggi di Family e vedere i check-in e le tue idee." : "Marco, dalla sua app di Regia, può leggere tutti i messaggi di Family, comprese le conversazioni tra voi, e vede check-in, tratte e idee. Nessun altro: i dati viaggiano cifrati e su internet restano illeggibili."}</p></div>
+      <button class="w" data-a="ok">${P.semplice ? "Ho capito, entro!" : "Ho letto e accetto, entro"}</button>`;
+    el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
+  } else if (passo === "collega") {
+    el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra ${P.semplice ? "papà" : "Marco"} dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
+      <textarea id="cod" placeholder="FM1:…" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p></div>`;
+    const usa = async s => { const er = el.querySelector("#err"); er.textContent = "Mi collego…"; try { await FM.collega(s, P.code); if (FM.stato.fase !== "ok") throw new Error(FM.stato.err || "collegamento non riuscito"); avanti(); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
+    el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
+  } else if (passo === "interessi") {
+    const scelti = (FM.mio().prof.interessi || []);
+    el.innerHTML = barra + `<p class="big">${P.semplice ? "Cosa ti piace?" : "I tuoi interessi"}</p><div class="card"><p>Tocca quelli che ti somigliano: Family crescerà da qui.</p><div class="chips" style="margin-top:8px">${INTERESSI.map(x => `<label><input type="checkbox" value="${FM.esc(x)}" ${scelti.includes(x) ? "checked" : ""}> ${FM.esc(x)}</label>`).join("")}</div>
+      <input id="altro" placeholder="Altro (facoltativo)" maxlength="60" style="margin-top:10px"></div><button class="w" data-a="ok">Avanti</button>`;
+    el.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const v = [...el.querySelectorAll(".chips input:checked")].map(x => x.value); const a = el.querySelector("#altro").value.trim(); if (a) v.push(a); FM.profilo({ interessi: v }); avanti(); };
+  } else if (passo === "tratte") {
+    el.innerHTML = barra + `<p class="big">${P.semplice ? "Dove vai di solito?" : "Le tue tratte"}</p><div class="card"><p>Le fermate o i posti che usi più spesso: casa, ${P.semplice ? "scuola, allenamenti" : "studio, lavoro, palestra"}. Puoi cambiarle quando vuoi in Trasporti.</p>
+      ${tratte().map(x => `<div class="row"><div class="t">${FM.esc(x.n)}<small>${x.pal ? "palina " + FM.esc(x.pal) : FM.esc(x.ind)}</small></div></div>`).join("")}</div>${formTratta("wz")}<button class="w" data-a="ok">Avanti</button>`;
+    el.onclick = e => { if (e.target.closest('[data-add="wz"]')) { const x = leggiTratta(el, "wz"); if (x) { salvaTratte(tratte().concat([x])); wizard(el); } return; } if (e.target.closest('[data-a="ok"]')) avanti(); };
+  } else {
+    el.innerHTML = barra + `<p class="big">${P.semplice ? "Cosa vorresti nella tua app?" : "Cosa vorresti trovare in Family?"}</p><div class="card"><p>Scrivilo liberamente: arriva a ${P.semplice ? "papà" : "Marco"}, che lo costruisce.</p><textarea id="idea" maxlength="1500"></textarea></div><button class="w" data-a="ok">Fatto!</button>`;
+    el.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const idea = el.querySelector("#idea").value.trim(); FM.profilo({ idea, pronto: Date.now() }); if (idea) FM.richiesta(idea); L.set("passo", PASSI.length); render(); };
+  }
+}
+
+/* lettura del QR con la fotocamera (jsQR caricato solo quando serve) */
+function scan(box, usa) {
+  const go = async () => {
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); } catch (e) { box.innerHTML = `<p class="mut">Fotocamera non disponibile: incolla il codice.</p>`; return; }
+    box.innerHTML = `<video playsinline muted></video><button class="w alt" id="stopCam">Chiudi la fotocamera</button>`;
+    const v = box.querySelector("video"); v.srcObject = stream; await v.play().catch(() => {});
+    let fine = false; const stop = () => { fine = true; stream.getTracks().forEach(t => t.stop()); box.innerHTML = ""; };
+    box.querySelector("#stopCam").onclick = stop;
+    const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true });
+    const tick = () => { if (fine) return; if (v.videoWidth) { const w = Math.min(900, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth); c.width = w; c.height = h; x.drawImage(v, 0, 0, w, h);
+      const r = jsQR(x.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "attemptBoth" }); if (r && /FM1:/.test(r.data)) { stop(); usa(r.data); return; } } requestAnimationFrame(tick); };
+    tick();
+  };
+  if (window.jsQR) return go();
+  const s = document.createElement("script"); s.src = "jsqr.js"; s.onload = go; s.onerror = () => box.innerHTML = `<p class="mut">Lettore QR non disponibile: incolla il codice.</p>`; document.head.appendChild(s);
+}
+
+/* ---------- pagine ---------- */
+function uiCasa(el) {
+  const ck = FM.mio().ck.slice(-1)[0];
+  el.innerHTML = `<p class="big">Ciao${FM.nome(P.code).startsWith("Ingresso") ? "" : " " + FM.esc(FM.nome(P.code))}!</p>` +
+    `<div class="card"><h3>Come stai?</h3><div class="ck" style="margin-top:8px"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>${ck ? `<p>Ultimo check-in: ${FM.ora(ck.t)}</p>` : ""}</div>` +
+    `<div class="card" data-go="messaggi" style="cursor:pointer"><h3>💬 Messaggi</h3><p>${FM.nonLetti() ? FM.nonLetti() + " da leggere" : "Nessun messaggio nuovo"}</p></div>` +
+    (tratte().length ? `<div class="card" data-go="trasporti" style="cursor:pointer"><h3>🚋 ${FM.esc(tratte()[0].n)}</h3><p>Tocca per i passaggi in tempo reale</p></div>` : "") +
+    `<div class="card" data-go="idee" style="cursor:pointer"><h3>💡 Le mie idee</h3><p>Chiedi una funzione nuova per Family</p></div>`;
+  el.onclick = e => { const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) apri(g.dataset.go); };
+}
+function uiImpostazioni(el) {
+  const c = FM.cfg(), lk = Lock.cfg();
+  el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
+    <div class="card"><h3>Collegamento</h3><p>${c ? "Collegato all'ingresso " + P.code.toUpperCase() + "." : "Non collegato."} Versione ${VER.slice(0, 6)}.</p><button class="w alt" data-a="ricollega">Ricollega con un nuovo codice</button></div>
+    <div class="card"><h3>Profilo</h3><button class="w alt" data-a="profilo">Rifai interessi e tratte</button></div>`;
+  el.onclick = async e => { const a = e.target.closest("[data-a]"); if (!a) return;
+    if (a.dataset.a === "on") { try { await Lock.on(el.querySelector("#pin").value.trim()); uiImpostazioni(el); } catch (x) { el.querySelector("#err").textContent = x.message || "Face ID non disponibile"; } }
+    if (a.dataset.a === "off") { Lock.off(); uiImpostazioni(el); }
+    if (a.dataset.a === "ricollega") { L.set("passo", 1); render(); }
+    if (a.dataset.a === "profilo") { L.set("passo", 2); render(); } };
+}
+const PAGINE = {
+  casa: { i: "🏠", n: "Family", f: uiCasa },
+  messaggi: { i: "💬", n: "Messaggi", f: el => FM.ui.messaggi(el) },
+  checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) },
+  trasporti: { i: "🚋", n: "Trasporti", f: uiTrasporti },
+  idee: { i: "💡", n: "Idee", f: el => FM.ui.richieste(el) }
+};
+let pagina = L.get("pagina", "casa");
+function apri(k) { if (k !== "messaggi") FM.chiudiChat(); pagina = PAGINE[k] || k === "imp" ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
+function render() {
+  const el = $("main"), fine = L.get("passo", 0) >= PASSI.length && FM.cfg();
+  if (!standalone && !L.get("browserOk", false)) {
+    $("nav").hidden = true;
+    el.innerHTML = `<p class="big">Installa Family</p><div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari.<br>2. Scegli <b>«Aggiungi alla schermata Home»</b>.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
+    el.onclick = e => { if (e.target.closest('[data-a="b"]')) { L.set("browserOk", true); render(); } }; return;
+  }
+  if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; return wizard(el); }
+  $("nav").hidden = false;
+  $("titolo").textContent = pagina === "imp" ? "Family" : PAGINE[pagina].n;
+  const n = FM.nonLetti();
+  $("nav").innerHTML = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${PAGINE[k].i}</span>${PAGINE[k].n}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
+  (pagina === "imp" ? uiImpostazioni : PAGINE[pagina].f)(el);
+}
 $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) apri(b.dataset.k); });
-apri(store.get("pagina", Object.keys(PAGINE)[0]));
+$("imp").onclick = () => apri("imp");
+window.addEventListener("fm-sync", () => { const a = document.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName)) return; if (L.get("passo", 0) >= PASSI.length) render(); });
+setInterval(() => { if (!document.hidden && pagina === "trasporti" && !(document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName))) render(); }, 30000);
+render();
 
 /* ---------- aggiornamento automatico: una ricarica per versione e per sessione ---------- */
-async function controlla(manuale) {
-  try {
-    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
-    if (!r.ok) return;
-    const v = (await r.json()).v;
-    if (v && v !== VER) {
-      const k = "fm-rl-" + P.code + "-" + v; let n = 0;
-      try { n = +sessionStorage.getItem(k) || 0; } catch (e) {}
-      if (n < 1 || manuale) { try { sessionStorage.setItem(k, String(n + 1)); } catch (e) {} location.reload(); }
-    } else if (manuale) alert("Family è aggiornata.");
-  } catch (e) {}
+async function controlla() {
+  try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()).v;
+    if (v && v !== VER) { const k = "fm-rl-" + P.code + "-" + v; let n = 0; try { n = +sessionStorage.getItem(k) || 0; } catch (e) {}
+      const scrive = document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName);
+      if (n < 1 && !scrive) { try { sessionStorage.setItem(k, "1"); } catch (e) {} location.reload(); } } } catch (e) {}
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-controlla(false);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) controlla(false); });
+controlla(); document.addEventListener("visibilitychange", () => { if (!document.hidden) controlla(); });
 </script>
 </body>
 </html>

@@ -19,9 +19,12 @@ Web app per iPhone (GitHub Pages): https://f6kd4bp6sr-stack.github.io/mie-app/mu
 ## Apertura con Face ID
 Impostazioni → «Apertura con Face ID»: passkey del telefono (WebAuthn, nessun server) + codice di riserva 4–8 cifre. Si riblocca dopo 5 minuti fuori dall'app. Protegge l'apertura, non cifra i dati (la pagina resta pubblica su GitHub Pages).
 
+## Family · Regia
+Il pulsante 👪 nell'intestazione (o l'indirizzo `#family`) apre la Regia di Family a schermo intero; le pagine di Muoviti non cambiano. Motore comune: `sorgenti/family/motore.js`, copiato da `pubblica.py` in `muoviti/family-motore.js` insieme al generatore di QR (`family-qr.js`). Dettagli in [`sorgenti/family/README.md`](../family/README.md).
+
 ## Aggiornare
 1. Modificare `sorgenti/muoviti/index.html` (partendo sempre dall'ultima versione su `main`).
-2. `python3 sorgenti/muoviti/pubblica.py` → scrive `muoviti/` (index, sw.js, version.json, manifest) e controlla la sintassi JS.
+2. `python3 sorgenti/muoviti/pubblica.py` (se è cambiato il motore di Family, prima `python3 sorgenti/family/pubblica.py`) → scrive `muoviti/` (index, sw.js, version.json, manifest) e controlla la sintassi JS.
 3. Commit e push su `main`. L'app ricarica la nuova versione una volta per sessione, mai con popup o conto alla rovescia aperti. `version.json` e `avvisi.json` non vanno mai in cache.
 
 ## Memoria sul telefono (localStorage, chiavi `mv-…`)

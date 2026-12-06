@@ -1,0 +1,338 @@
+/* Family — motore comune. Usato da Regia (dentro Muoviti) e dagli ingressi family/a … family/e.
+   - Ogni telefono scrive solo il proprio file «<lettera>.fm» in un gist segreto dell'account GitHub dedicato a Family
+     e legge quelli degli altri: nessun conflitto tra telefoni, nessun server.
+   - Tutto è cifrato sul telefono (AES-GCM 256 bit, dati compressi prima della cifratura) con la chiave di famiglia,
+     che arriva solo con il codice/QR di collegamento creato da Regia. Su GitHub restano solo dati illeggibili.
+   - Nel codice non ci sono nomi: i nomi li scrive Regia nel suo file cifrato.
+   - Sincronizzazione: all'apertura, al ritorno in primo piano, ogni 60 s ad app aperta e subito dopo ogni invio. */
+(function () {
+  "use strict";
+  if (window.FM) return;
+  const API = "https://api.github.com", CFG = "fm-cfg", MIO = "fm-mio", TUTTI = "fm-tutti", LETTI = "fm-letti";
+  const CODICI = ["r", "a", "b", "c", "d", "e"];
+  const COLORI = { r: "#ff7a33", a: "#d9534f", b: "#2e86de", c: "#1e9e5a", d: "#8e44ad", e: "#ff5fa2" };
+  const MAXMSG = 300, MAXCK = 60, MAXRQ = 100;
+
+  /* ---------- memoria ---------- */
+  const jget = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  function idb(val) { // seconda copia del collegamento, se localStorage si svuota
+    return new Promise(res => {
+      try {
+        const q = indexedDB.open("family", 1);
+        q.onupgradeneeded = () => q.result.createObjectStore("kv");
+        q.onsuccess = () => { try {
+          const t = q.result.transaction("kv", val === undefined ? "readonly" : "readwrite"), st = t.objectStore("kv");
+          const r = val === undefined ? st.get("cfg") : val === null ? st.delete("cfg") : st.put(val, "cfg");
+          r.onsuccess = () => res(val === undefined ? r.result : true); r.onerror = () => res(null);
+        } catch (e) { res(null); } };
+        q.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  const cfg = () => jget(CFG, null);
+  function setCfg(c) { if (c) jset(CFG, c); else { try { localStorage.removeItem(CFG); } catch (e) {} } idb(c ? JSON.stringify(c) : null); }
+  async function ripristina() { try { if (!localStorage.getItem(CFG)) { const v = await idb(); if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
+
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {} });
+  let mio = Object.assign(vuoto(""), jget(MIO, {}));
+  let tutti = jget(TUTTI, {});
+  const salvaMio = () => jset(MIO, mio);
+
+  /* ---------- utilità ---------- */
+  const b64u = buf => { let s = ""; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64u = s => { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+  const rnd = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; };
+  const id = () => b64u(rnd(9));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const ora = t => { const d = new Date(t), oggi = new Date(); const hh = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    if (d.toDateString() === oggi.toDateString()) return hh; const ieri = new Date(); ieri.setDate(ieri.getDate() - 1);
+    if (d.toDateString() === ieri.toDateString()) return "ieri " + hh; return d.getDate() + "/" + (d.getMonth() + 1) + " " + hh; };
+  const io = () => (cfg() || {}).me || "";
+  const nomi = () => Object.assign({ r: "Marco" }, (tutti.r && tutti.r.nomi) || {}, io() === "r" ? mio.nomi : {});
+  const nome = c => c === "tutti" ? "Famiglia" : (nomi()[c] || "Ingresso " + String(c).toUpperCase());
+
+  /* ---------- cifratura ---------- */
+  async function chiave(k) { return crypto.subtle.importKey("raw", unb64u(k), "AES-GCM", false, ["encrypt", "decrypt"]); }
+  async function comprimi(bytes, giu) {
+    if (typeof CompressionStream === "undefined") return null;
+    const s = new Blob([bytes]).stream().pipeThrough(giu ? new DecompressionStream("deflate-raw") : new CompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+  async function cifra(obj, k) {
+    const raw = new TextEncoder().encode(JSON.stringify(obj)); let z = null; try { z = await comprimi(raw); } catch (e) {}
+    const iv = rnd(12), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await chiave(k), z || raw);
+    return "FM1." + (z ? "z" : "n") + "." + b64u(iv) + "." + b64u(ct);
+  }
+  async function decifra(s, k) {
+    const p = String(s).split("."); if (p[0] !== "FM1" || p.length !== 4) throw new Error("formato");
+    let b = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64u(p[2]) }, await chiave(k), unb64u(p[3])));
+    if (p[1] === "z") b = await comprimi(b, true);
+    return JSON.parse(new TextDecoder().decode(b));
+  }
+
+  /* ---------- GitHub ---------- */
+  async function gh(path, opt, token) {
+    const r = await fetch(API + path, Object.assign({ cache: "no-store" }, opt || {}, { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }));
+    if (!r.ok) { const e = new Error(r.status === 401 ? "chiave GitHub non valida" : r.status === 404 ? "spazio di famiglia non trovato" : r.status === 403 ? "permesso negato o troppe richieste" : "errore " + r.status); e.status = r.status; throw e; }
+    return r.status === 204 ? null : r.json();
+  }
+
+  /* ---------- sincronizzazione ---------- */
+  const STATO = { fase: "", ts: 0, err: "" };
+  let inCorso = null, ultimoPush = jget("fm-hash", ""), timer = null;
+  const avvisa = () => { try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} };
+  function sync() {
+    if (inCorso) return inCorso;
+    inCorso = (async () => {
+      const c = cfg(); if (!c || !c.token || !c.gist || !c.key) { STATO.fase = "scollegato"; avvisa(); return; }
+      if (!mio.c) mio.c = c.me;
+      try {
+        const g = await gh("/gists/" + c.gist, null, c.token), nuovi = {};
+        for (const [fn, f] of Object.entries(g.files || {})) {
+          const m = /^([a-z])\.fm$/.exec(fn); if (!m) continue;
+          let txt = f.content; if (f.truncated && f.raw_url) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text();
+          try { nuovi[m[1]] = await decifra(txt, c.key); } catch (e) {}
+        }
+        if (nuovi[c.me] && !mio.at) { mio = Object.assign(vuoto(c.me), nuovi[c.me]); salvaMio(); } // telefono nuovo: riprende i propri dati
+        delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
+        mio.ver = window.FM_VER || ""; const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver]);
+        if (h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
+          mio.at = Date.now(); salvaMio();
+          await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: await cifra(mio, c.key) } } }) }, c.token);
+          ultimoPush = h; jset("fm-hash", h);
+        }
+        STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
+      } catch (e) { STATO.fase = "errore"; STATO.err = e.message || String(e); }
+      avvisa();
+    })().finally(() => { inCorso = null; });
+    return inCorso;
+  }
+  const presto = () => { clearTimeout(timer); timer = setTimeout(sync, 600); };
+  setInterval(() => { if (!document.hidden) sync(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+  ripristina().then(sync);
+
+  /* ---------- azioni ---------- */
+  function invia(chat, testo) {
+    testo = String(testo || "").trim().slice(0, 2000); if (!testo) return;
+    mio.msgs.push({ id: id(), t: Date.now(), a: chat, x: testo }); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto();
+  }
+  function checkin(k, x, pos) { mio.ck.push({ id: id(), t: Date.now(), k, x: String(x || "").slice(0, 200), pos: pos || null }); mio.ck = mio.ck.slice(-MAXCK); salvaMio(); avvisa(); presto(); }
+  function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
+  function profilo(p) { mio.prof = Object.assign({}, mio.prof, p, { t: Date.now() }); salvaMio(); avvisa(); presto(); }
+  function rispondi(rid, stato, testo) { mio.ris[rid] = { s: stato, r: String(testo || "").slice(0, 1000), t: Date.now() }; salvaMio(); avvisa(); presto(); }
+
+  /* tutti i dati, propri compresi */
+  const tutto = () => Object.assign({}, tutti, io() ? { [io()]: mio } : {});
+  const chatDi = (da, m) => m.a === "tutti" ? "tutti" : [da, m.a].sort().join("-");
+  function messaggi() {
+    const me = io(), out = [];
+    for (const [da, d] of Object.entries(tutto())) (d.msgs || []).forEach(m => {
+      if (me === "r" || m.a === "tutti" || m.a === me || da === me) out.push(Object.assign({ da, chat: chatDi(da, m) }, m));
+    });
+    return out.sort((x, y) => x.t - y.t);
+  }
+  function conversazioni() {
+    const me = io(), map = {};
+    const base = me === "r" ? ["tutti"].concat(CODICI.filter(c => c !== "r").map(c => ["r", c].sort().join("-"))) : ["tutti", ["r", me].sort().join("-")].concat(CODICI.filter(c => c !== me && c !== "r" && tutti[c]).map(c => [me, c].sort().join("-")));
+    base.forEach(k => map[k] = { k, ultimo: null, nonLetti: 0 });
+    const letti = jget(LETTI, {});
+    messaggi().forEach(m => { const v = map[m.chat] || (map[m.chat] = { k: m.chat, ultimo: null, nonLetti: 0 }); v.ultimo = m; if (m.da !== me && m.t > (letti[m.chat] || 0)) v.nonLetti++; });
+    return Object.values(map).sort((x, y) => (y.ultimo ? y.ultimo.t : 0) - (x.ultimo ? x.ultimo.t : 0));
+  }
+  const nonLetti = () => conversazioni().reduce((s, c) => s + c.nonLetti, 0);
+  const segnaLetto = k => { const l = jget(LETTI, {}); l[k] = Date.now(); jset(LETTI, l); };
+  const titoloChat = k => k === "tutti" ? "Famiglia" : k.split("-").filter(c => c !== io()).map(nome).join(" e ") || nome(k);
+  const destinatario = k => k === "tutti" ? "tutti" : (k.split("-").find(c => c !== io()) || "");
+  const puoScrivere = k => k === "tutti" || k.split("-").includes(io());
+
+  /* ---------- collegamento ---------- */
+  function codiceCollegamento(c) {
+    const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia");
+    return "FM1:" + b64u(new TextEncoder().encode(JSON.stringify({ t: k.token, g: k.gist, k: k.key, c })));
+  }
+  function leggiCodice(s) {
+    const m = /FM1:([A-Za-z0-9_-]+)/.exec(String(s || "")); if (!m) throw new Error("codice non riconosciuto");
+    const o = JSON.parse(new TextDecoder().decode(unb64u(m[1])));
+    if (!o.t || !o.g || !o.k || !CODICI.includes(o.c)) throw new Error("codice incompleto");
+    return o;
+  }
+  function collega(s, atteso) {
+    const o = leggiCodice(s);
+    if (atteso && o.c !== atteso) throw new Error("questo codice è per un altro ingresso di Family");
+    const prima = cfg(); setCfg({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() });
+    if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }); salvaMio(); }
+    return sync();
+  }
+  async function creaSpazio(token) { // solo Regia
+    token = String(token || "").trim(); if (!token) throw new Error("inserisci la chiave GitHub");
+    const u = await gh("/user", null, token);
+    const key = b64u(rnd(32)); mio.c = "r"; mio.at = Date.now(); salvaMio();
+    const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(mio, key) } } }) }, token);
+    const vecchio = cfg();
+    setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() });
+    if (vecchio && vecchio.gist && vecchio.gist !== g.id && vecchio.token) { try { await gh("/gists/" + vecchio.gist, { method: "DELETE" }, vecchio.token); } catch (e) {} }
+    ultimoPush = ""; return sync();
+  }
+  function scollega() { setCfg(null); try { [MIO, TUTTI, LETTI, "fm-hash"].forEach(k => localStorage.removeItem(k)); } catch (e) {} mio = vuoto(""); tutti = {}; avvisa(); }
+
+  /* ---------- stile comune ---------- */
+  const css = `
+.fm{--a:var(--fm-acc,#ff7a33);color:var(--fm-ink,#1c1c1e)}
+.fm h2{font:600 13px -apple-system,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--fm-mut,#6e6e73);margin:20px 4px 8px}
+.fm .card{background:var(--fm-card,#fff);border:1px solid var(--fm-line,#e3e0da);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.fm .card h3{margin:0 0 4px;font-size:17px}.fm .card p,.fm .mut{margin:4px 0;color:var(--fm-mut,#6e6e73);font-size:14px}
+.fm .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--fm-line,#e3e0da)}.fm .row:first-child{border-top:0}
+.fm .dot{width:12px;height:12px;border-radius:50%;flex:none}.fm .fm-av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font:700 15px -apple-system,system-ui,sans-serif}
+.fm .t{flex:1;min-width:0}.fm .t small{display:block;color:var(--fm-mut,#6e6e73);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm .bdg{min-width:22px;height:22px;border-radius:11px;background:var(--a);color:#fff;font:700 13px/22px -apple-system,system-ui,sans-serif;text-align:center;padding:0 6px}
+.fm .tag{font:600 12px -apple-system,system-ui,sans-serif;padding:3px 8px;border-radius:99px;background:var(--fm-line,#e3e0da);color:var(--fm-mut,#6e6e73);white-space:nowrap}
+.fm .tag.ok{background:rgba(52,199,89,.2);color:#2fb350}.fm .tag.ko{background:rgba(255,59,48,.18);color:#ff453a}.fm .tag.acc{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--a)}
+.fm button,.fm .btn{font:600 16px -apple-system,system-ui,sans-serif;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--a);color:#fff;text-decoration:none;display:inline-block;text-align:center}
+.fm button.alt{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e)}.fm button.w{width:100%;margin-top:8px}.fm button.mini{padding:7px 10px;font-size:14px;border-radius:9px}
+.fm input,.fm textarea,.fm select{width:100%;font:16px -apple-system,system-ui,sans-serif;padding:11px 12px;border-radius:12px;border:1px solid var(--fm-line,#e3e0da);background:var(--fm-bg,#f6f4f0);color:var(--fm-ink,#1c1c1e);box-sizing:border-box}
+.fm textarea{min-height:84px;resize:vertical}
+.fm .thread{display:flex;flex-direction:column;gap:6px;padding:4px 0 8px}
+.fm .msg{max-width:82%;padding:8px 12px;border-radius:16px;background:var(--fm-card,#fff);border:1px solid var(--fm-line,#e3e0da);align-self:flex-start;white-space:pre-wrap;word-wrap:break-word}
+.fm .msg.me{align-self:flex-end;background:var(--a);color:#fff;border-color:transparent}.fm .msg b{display:block;font-size:12px;opacity:.8}.fm .msg i{display:block;font-size:11px;opacity:.7;font-style:normal;text-align:right}
+.fm .compose{display:flex;gap:8px;position:sticky;bottom:0;padding:8px 0;background:var(--fm-bg,#f6f4f0)}.fm .compose textarea{min-height:44px;height:44px}
+.fm .ck{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fm .ck button{padding:16px 8px;font-size:17px}
+.fm .qr{background:#fff;padding:10px;border-radius:12px;display:inline-block}.fm .qr svg{display:block;width:220px;height:220px}
+.fm .code{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--fm-bg,#f6f4f0);padding:8px;border-radius:8px;user-select:all;-webkit-user-select:all}
+.fm .back{background:none;color:var(--a);padding:6px 0;font-size:16px}
+.fm video{width:100%;border-radius:12px;background:#000}
+.fm .chips{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin:0}.fm .chips label{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;border:1px solid var(--fm-line,#e3e0da);font-size:15px}
+.fm .chips input{width:auto;margin:0}`;
+  function stile() { if (document.getElementById("fm-css")) return; const s = document.createElement("style"); s.id = "fm-css"; s.textContent = css; document.head.appendChild(s); }
+
+  /* ---------- interfaccia comune ---------- */
+  const av = c => `<div class="fm-av" style="background:${COLORI[c] || "#888"}">${esc(c === "tutti" ? "F" : (nome(c).startsWith("Ingresso ") ? String(c).toUpperCase() : nome(c)[0] || "?"))}</div>`;
+  const avChat = k => k === "tutti" ? `<div class="fm-av" style="background:var(--a)">👪</div>` : av(destinatario(k) || k.split("-")[0]);
+  function statoHtml() {
+    const s = STATO.fase === "ok" ? `<span class="tag ok">sincronizzato ${ora(STATO.ts)}</span>` : STATO.fase === "errore" ? `<span class="tag ko">${esc(STATO.err)}</span>` : STATO.fase === "scollegato" ? `<span class="tag">non collegato</span>` : `<span class="tag">…</span>`;
+    return `<div style="margin:4px 4px 10px">${s}</div>`;
+  }
+
+  let chatAperta = null;
+  function uiMessaggi(el) {
+    stile(); el.classList.add("fm");
+    if (chatAperta) {
+      const k = chatAperta, lista = messaggi().filter(m => m.chat === k), me = io(); segnaLetto(k);
+      el.innerHTML = `<button class="back" data-a="indietro">‹ Conversazioni</button><h2>${esc(titoloChat(k))}</h2>` +
+        `<div class="thread">${lista.length ? lista.map(m => `<div class="msg ${m.da === me ? "me" : ""}">${m.da !== me && (k === "tutti" || me === "r" && !k.split("-").includes("r")) ? `<b>${esc(nome(m.da))}</b>` : ""}${esc(m.x)}<i>${ora(m.t)}</i></div>`).join("") : `<p class="mut">Ancora nessun messaggio.</p>`}</div>` +
+        (puoScrivere(k) ? `<div class="compose"><textarea id="fmTxt" placeholder="Scrivi…" rows="1"></textarea><button data-a="invia">Invia</button></div>` : `<p class="mut">Conversazione tra ${esc(titoloChat(k))}: in Regia la leggi soltanto.</p>`);
+      el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return;
+        if (a.dataset.a === "indietro") { chatAperta = null; uiMessaggi(el); }
+        if (a.dataset.a === "invia") { const t = el.querySelector("#fmTxt"); invia(destinatario(k), t.value); t.value = ""; uiMessaggi(el); } };
+      const ta = el.querySelector("#fmTxt"); if (ta) ta.onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) el.querySelector('[data-a="invia"]').click(); };
+      setTimeout(() => { const last = el.querySelector(".thread .msg:last-child"); if (last) last.scrollIntoView({ block: "end" }); }, 30);
+      return;
+    }
+    const cv = conversazioni();
+    el.innerHTML = statoHtml() + `<div class="card">` + cv.map(c => `<div class="row" data-k="${esc(c.k)}" style="cursor:pointer">${avChat(c.k)}<div class="t">${esc(titoloChat(c.k))}<small>${c.ultimo ? esc((c.ultimo.da === io() ? "Tu: " : (c.k === "tutti" ? nome(c.ultimo.da) + ": " : "")) + c.ultimo.x) : "nessun messaggio"}</small></div>${c.nonLetti ? `<span class="bdg">${c.nonLetti}</span>` : c.ultimo ? `<span class="mut">${ora(c.ultimo.t)}</span>` : ""}</div>`).join("") + `</div>`;
+    el.onclick = e => { const r = e.target.closest("[data-k]"); if (r) { chatAperta = r.dataset.k; uiMessaggi(el); window.scrollTo(0, 0); } };
+  }
+
+  const CK = { parto: "🚶 Parto", arrivato: "📍 Sono arrivato", ok: "👍 Tutto ok", aiuto: "🆘 Chiamami" };
+  function ultimiCheckin(n) {
+    const out = []; for (const [da, d] of Object.entries(tutto())) (d.ck || []).forEach(x => out.push(Object.assign({ da }, x)));
+    return out.sort((x, y) => y.t - x.t).slice(0, n || 20);
+  }
+  const ckRiga = x => `<div class="row">${av(x.da)}<div class="t">${esc(nome(x.da))} · ${esc(CK[x.k] || x.k)}<small>${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</small></div>${x.pos ? `<a class="tag acc" href="https://maps.apple.com/?q=${x.pos[0]},${x.pos[1]}">mappa</a>` : ""}</div>`;
+  function uiCheckin(el) {
+    stile(); el.classList.add("fm");
+    const ul = ultimiCheckin(15);
+    el.innerHTML = (`<div class="card"><h3>Fai sapere come stai</h3><input id="fmCkx" placeholder="Nota facoltativa (es. a casa di Luca)" maxlength="200"><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="fmPos" style="width:auto"> aggiungi la mia posizione di adesso</label><div class="ck" style="margin-top:10px">${Object.keys(CK).map(k => `<button data-ck="${k}">${CK[k]}</button>`).join("")}</div></div>`) +
+      `<h2>Ultimi check-in</h2><div class="card">${ul.length ? ul.map(ckRiga).join("") : `<p class="mut">Nessun check-in.</p>`}</div>`;
+    el.onclick = e => { const b = e.target.closest("[data-ck]"); if (!b) return;
+      const x = el.querySelector("#fmCkx").value, k = b.dataset.ck, conPos = el.querySelector("#fmPos").checked;
+      const fatto = pos => { checkin(k, x, pos); uiCheckin(el); };
+      if (conPos && navigator.geolocation) { b.textContent = "…"; navigator.geolocation.getCurrentPosition(p => fatto([+p.coords.latitude.toFixed(4), +p.coords.longitude.toFixed(4)]), () => fatto(null), { timeout: 10000, maximumAge: 60000 }); }
+      else fatto(null); };
+  }
+
+  const STATI = { nuova: "nuova", approvata: "approvata", costruzione: "in costruzione", pubblicata: "pubblicata", rifiutata: "rifiutata" };
+  const risDi = rid => { const src = io() === "r" ? mio : tutti.r; return (src && src.ris && src.ris[rid]) || null; };
+  function richieste() {
+    const out = []; for (const [da, d] of Object.entries(tutto())) if (da !== "r") (d.rq || []).forEach(x => out.push(Object.assign({ da, ris: risDi(x.id) }, x)));
+    return out.sort((x, y) => y.t - x.t);
+  }
+  const tagStato = r => { const s = r ? r.s : "nuova"; return `<span class="tag ${s === "pubblicata" ? "ok" : s === "rifiutata" ? "ko" : s === "nuova" ? "" : "acc"}">${STATI[s] || s}</span>`; };
+  function uiRichieste(el) { // ingresso: le proprie idee
+    stile(); el.classList.add("fm");
+    const mie = richieste().filter(r => r.da === io());
+    el.innerHTML = `<div class="card"><h3>Cosa vorresti in Family?</h3><p>Un'idea, una funzione, un problema da risolvere: arriva a Marco, che risponde e la costruisce.</p><textarea id="fmRq" maxlength="1500" placeholder="Vorrei che Family…"></textarea><button class="w" data-a="rq">Invia l'idea</button></div>` +
+      `<h2>Le mie idee</h2><div class="card">${mie.length ? mie.map(r => `<div class="row"><div class="t">${esc(r.x)}<small>${ora(r.t)}${r.ris && r.ris.r ? " · Marco: " + esc(r.ris.r) : ""}</small></div>${tagStato(r.ris)}</div>`).join("") : `<p class="mut">Ancora nessuna idea inviata.</p>`}</div>`;
+    el.onclick = e => { if (e.target.closest('[data-a="rq"]')) { richiesta(el.querySelector("#fmRq").value); uiRichieste(el); } };
+  }
+
+  /* ---------- solo Regia ---------- */
+  function uiBacheca(el) {
+    stile(); el.classList.add("fm");
+    const c = cfg(), dati = tutti;
+    if (!c || !c.gist) { el.innerHTML = `<div class="card"><h3>Family non è ancora attiva</h3><p>Vai in «Collegamenti» per creare lo spazio di famiglia con la chiave dell'account GitHub dedicato.</p></div>`; return; }
+    const ultCk = {}; ultimiCheckin(200).forEach(x => { if (!ultCk[x.da]) ultCk[x.da] = x; });
+    el.innerHTML = statoHtml() + `<div class="card">` + CODICI.filter(k => k !== "r").map(k => { const d = dati[k], ck = ultCk[k], rqN = d ? (d.rq || []).filter(r => !risDi(r.id)).length : 0;
+      return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${d ? "visto " + ora(d.at) + (ck ? " · " + esc(CK[ck.k] || ck.k) + " " + ora(ck.t) : "") : "non collegato"}</small></div>${rqN ? `<span class="tag acc">${rqN} idee</span>` : d ? `<span class="tag ok">attivo</span>` : `<span class="tag">—</span>`}</div>`; }).join("") + `</div>` +
+      `<h2>Ultimi check-in</h2><div class="card">${ultimiCheckin(5).map(ckRiga).join("") || `<p class="mut">Nessuno.</p>`}</div>`;
+  }
+  function uiRichiesteRegia(el) {
+    stile(); el.classList.add("fm");
+    const tutte = richieste();
+    const prof = CODICI.filter(k => k !== "r" && tutti[k] && tutti[k].prof && tutti[k].prof.t);
+    el.innerHTML = `<h2>Idee e richieste</h2>` + (tutte.length ? tutte.map(r => `<div class="card"><div class="row">${av(r.da)}<div class="t">${esc(nome(r.da))}<small>${ora(r.t)}</small></div>${tagStato(r.ris)}</div><p style="color:inherit;font-size:16px;white-space:pre-wrap">${esc(r.x)}</p>${r.ris && r.ris.r ? `<p>Risposta: ${esc(r.ris.r)}</p>` : ""}
+      <input data-rr="${esc(r.id)}" placeholder="Risposta (facoltativa)" value="${esc(r.ris ? r.ris.r : "")}">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${["approvata", "costruzione", "pubblicata", "rifiutata"].map(s => `<button class="mini ${r.ris && r.ris.s === s ? "" : "alt"}" data-s="${s}" data-id="${esc(r.id)}">${STATI[s]}</button>`).join("")}<button class="mini alt" data-claude="${esc(r.id)}">Copia per Claude</button></div></div>`).join("") : `<div class="card"><p>Nessuna richiesta.</p></div>`) +
+      `<h2>Interessi e tratte</h2>` + (prof.length ? prof.map(k => { const p = tutti[k].prof; return `<div class="card"><div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>aggiornato ${ora(p.t)}</small></div></div>
+        ${p.interessi && p.interessi.length ? `<p><b>Interessi:</b> ${p.interessi.map(esc).join(", ")}</p>` : ""}
+        ${p.tratte && p.tratte.length ? `<p><b>Tratte:</b> ${p.tratte.map(t => esc(t.n || "") + " (" + (t.pal ? "palina " + esc(t.pal) + (t.lin ? " linea " + esc(t.lin) : "") : esc(t.ind || "")) + ")").join("; ")}</p>` : ""}
+        ${p.idea ? `<p><b>Cosa vorrebbe:</b> ${esc(p.idea)}</p>` : ""}</div>`; }).join("") : `<div class="card"><p>Nessun profilo ancora: arrivano con il primo avvio di ciascuno.</p></div>`);
+    el.onclick = async e => {
+      const b = e.target.closest("[data-s]"); if (b) { const inp = el.querySelector(`[data-rr="${CSS.escape(b.dataset.id)}"]`); rispondi(b.dataset.id, b.dataset.s, inp ? inp.value : ""); uiRichiesteRegia(el); return; }
+      const c = e.target.closest("[data-claude]"); if (!c) return;
+      const r = tutte.find(x => x.id === c.dataset.claude); if (!r) return;
+      const p = (tutti[r.da] || {}).prof || {};
+      const testo = `Family — richiesta dall'ingresso ${r.da.toUpperCase()} (${nome(r.da)}), ${new Date(r.t).toLocaleDateString("it-IT")}:\n«${r.x}»\n` +
+        (p.interessi && p.interessi.length ? `Interessi dichiarati: ${p.interessi.join(", ")}.\n` : "") +
+        `Stato: ${r.ris ? STATI[r.ris.s] : "nuova"}${r.ris && r.ris.r ? " — risposta di Marco: " + r.ris.r : ""}.\n\n` +
+        `Repository f6kd4bp6sr-stack/mie-app, sorgenti in sorgenti/family/ (leggi README.md). Regole: nessun nome o dato personale nel codice pubblico, gli ingressi si chiamano solo con la lettera; pubblica con python3 sorgenti/family/pubblica.py e poi python3 sorgenti/muoviti/pubblica.py, poi push su main.`;
+      try { await navigator.clipboard.writeText(testo); c.textContent = "Copiato ✓"; } catch (er) { c.textContent = "Copia non riuscita"; }
+    };
+  }
+  function uiCollegamenti(el, qrcode) {
+    stile(); el.classList.add("fm");
+    const c = cfg();
+    if (!c || !c.gist) {
+      el.innerHTML = `<div class="card"><h3>Crea lo spazio di famiglia</h3><p>Serve la chiave (token) dell'account GitHub <b>dedicato a Family</b>, con il solo permesso «gist». Non usare la chiave dell'account delle tue app.</p><input id="fmTok" type="password" autocomplete="off" placeholder="ghp_… oppure github_pat_…"><button class="w" data-a="crea">Crea lo spazio cifrato</button><p id="fmErr" class="mut"></p></div>`;
+      el.onclick = async e => { if (!e.target.closest('[data-a="crea"]')) return; const er = el.querySelector("#fmErr"); er.textContent = "Creo lo spazio…";
+        try { await creaSpazio(el.querySelector("#fmTok").value); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
+      return;
+    }
+    el.innerHTML = statoHtml() + `<div class="card"><h3>Spazio di famiglia attivo</h3><p>Account ${esc(c.account || "")}. I dati su GitHub sono cifrati: senza codice di collegamento sono illeggibili.</p></div><h2>Membri</h2>` +
+      CODICI.filter(k => k !== "r").map(k => `<div class="card"><div class="row">${av(k)}<div class="t">Ingresso ${k.toUpperCase()}<small>${tutti[k] ? "collegato · versione " + esc((tutti[k].ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
+        <input data-nome="${k}" placeholder="Nome visualizzato" value="${esc(mio.nomi[k] || "")}" maxlength="30">
+        <button class="w alt" data-qr="${k}">Mostra codice di collegamento</button><div data-out="${k}"></div></div>`).join("") +
+      `<h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div>`;
+    el.oninput = e => { const n = e.target.closest("[data-nome]"); if (n) { mio.nomi[n.dataset.nome] = n.value.trim(); salvaMio(); presto(); } };
+    el.onclick = async e => {
+      const q = e.target.closest("[data-qr]");
+      if (q) { const k = q.dataset.qr, out = el.querySelector(`[data-out="${k}"]`), cod = codiceCollegamento(k);
+        let svg = ""; try { const g = qrcode(0, "M"); g.addData(cod); g.make(); svg = g.createSvgTag(4, 2); } catch (x) {}
+        out.innerHTML = `<p class="mut">Nell'app di ${esc(nome(k))}: «Collegati» → inquadra il QR, oppure incolla il codice. Mostralo solo a lui o lei: chi lo ha entra in Family.</p><div class="qr">${svg}</div><p class="code">${esc(cod)}</p>`; return; }
+      if (e.target.closest('[data-a="rinnova"]')) { const tok = prompt("Chiave GitHub (anche nuova) dell'account dedicato a Family:"); if (!tok) return;
+        const er = el.querySelector("#fmErr"); er.textContent = "Rinnovo…"; try { await creaSpazio(tok); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } }
+    };
+  }
+  function uiVersioni(el, verRegia) {
+    stile(); el.classList.add("fm");
+    el.innerHTML = `<div class="card"><h3>Versione pubblicata</h3><p>${esc(verRegia || "")}</p></div><h2>Telefoni</h2><div class="card">` +
+      CODICI.filter(k => k !== "r").map(k => { const d = tutti[k]; const v = d ? d.ver || "" : "";
+        return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${d ? "ultimo invio " + ora(d.at) : "non collegato"}</small></div>${d ? `<span class="tag ${v ? "acc" : ""}">${esc(v.slice(0, 6) || "?")}</span>` : ""}</div>`; }).join("") + `</div><p class="mut">Gli ingressi hanno tutti la stessa versione: chi è indietro si aggiorna alla prossima apertura.</p>`;
+  }
+
+  window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
+    invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste,
+    ui: { messaggi: uiMessaggi, checkin: uiCheckin, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
+    chiudiChat: () => { chatAperta = null; } };
+})();
