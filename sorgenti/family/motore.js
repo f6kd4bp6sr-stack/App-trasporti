@@ -652,9 +652,13 @@
     if (m < apre(oO)) return { aperta: false, riapre: apre(oO), quando: "oggi", bus: oO.apre === 420 ? oO.bus : "" };
     return { aperta: false, riapre: apre(oD), quando: "domani", bus: oO.bus && oO.apre === 330 ? oO.bus : "" };
   }
-  function avvisoMetro(st, staz, dir) {
+  function avvisoMetro(st, staz, dir, dati, ts, primo) {
+    const alle = ts ? hhmm(new Date(ts).getHours() * 60 + new Date(ts).getMinutes()) : "";
+    if (dati === "vuoto" && st.aperta) return `<div class="metro-avviso chiusa"><b>⚠️ Nessun treno in partenza da ${esc(staz)} verso ${esc(dir)} secondo GTT (controllo delle ${alle})</b><span>L'orario ufficiale darebbe la linea aperta fino alle ${hhmm(st.ultimo)} circa: servizio finito prima o interrotto. Considerala chiusa e verifica su GTT.</span>${st.bus ? `<span>${esc(st.bus.charAt(0).toUpperCase() + st.bus.slice(1))}</span>` : ""}</div>`;
+    if (dati === "treni" && !st.aperta) return `<div class="metro-avviso presto"><b>🟠 Treni in arrivo secondo GTT (controllo delle ${alle}) · prossimo alle ${hhmm(primo)}</b><span>Fuori dall'orario ufficiale: probabile servizio prolungato. Verifica su GTT.</span></div>`;
+    const conf = dati === "treni" ? ` · confermato da GTT alle ${alle}` : dati === "vuoto" ? ` · GTT non ha treni (controllo delle ${alle})` : "";
     const cls = !st.aperta ? "chiusa" : st.resta <= 45 ? "presto" : "ok";
-    const testo = !st.aperta ? `🔴 Linea chiusa · riapre ${st.quando} alle ${hhmm(st.riapre)}${staz ? " (primo treno da " + staz + ")" : ""}` : `${st.resta <= 45 ? "🟠 Ultime corse" : "🟢 Linea aperta"} · ultimo treno${staz ? " da " + staz : ""}${dir ? " verso " + dir : ""} alle ${hhmm(st.ultimo)} circa`;
+    const testo = (!st.aperta ? `🔴 Linea chiusa · riapre ${st.quando} alle ${hhmm(st.riapre)}${staz ? " (primo treno da " + staz + ")" : ""}` : `${st.resta <= 45 ? "🟠 Ultime corse" : "🟢 Linea aperta"} · ultimo treno${staz ? " da " + staz : ""}${dir ? " verso " + dir : ""} alle ${hhmm(st.ultimo)} circa`) + conf;
     const extra = st.bus ? (st.aperta ? (st.resta <= 45 ? "Dopo la chiusura " + st.bus : "") : st.bus.charAt(0).toUpperCase() + st.bus.slice(1)) : "";
     return `<div class="metro-avviso ${cls}"><b>${esc(testo)}</b>${extra ? `<span>${esc(extra)}</span>` : ""}<span class="mut">Orari GTT (dal 23 novembre 2026): lun 5:30–21:30 · mar–gio 5:30–24:00 · ven e sab 5:30–1:00 · dom e festivi 7:00–24:00, ultime partenze dai capolinea. Variazioni temporanee sul sito GTT e in stazione.</span></div>`;
   }
@@ -664,7 +668,7 @@
     const a = document.activeElement; if (a && el.contains(a) && a.tagName === "SELECT") return;
     if (Date.now() > fino) { uiMetro(el); return; } // solo l'avviso di apertura e chiusura, nessuna richiesta
     const st = Object.assign({ da: "8224", a: "8221" }, jget(K("metro"), {})), i0 = Math.max(0, STAZ.findIndex(x => x[0] === st.da)), i1 = STAZ.findIndex(x => x[0] === st.a), verso = i1 > i0 ? "BENGASI" : "FERMI";
-    if (!statoMetro(verso === "BENGASI" ? i0 : STAZ.length - 1 - i0).aperta) { uiMetro(el); return; }
+    if (!statoMetro(verso === "BENGASI" ? i0 : STAZ.length - 1 - i0).aperta && !((jget(K("metroRT"), {}).t || []).length)) { uiMetro(el); return; }
     try { const t = await chiediMetro(STAZ[i0][0], verso); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() }); uiMetro(el); } catch (e) {}
   }, 60000);
   function uiMetro(el) {
@@ -675,20 +679,22 @@
     const ora0 = adessoM(), ora = ok && ok.t.some(m => m >= 1440) && ora0 < 180 ? ora0 + 1440 : ora0, pass = ok ? ok.t.filter(m => m >= ora - 1) : [];
     const scelta0 = ok && pass.includes(st.sel) ? st.sel : pass[0];
     const tratta = (i1 > i0 ? STAZ.slice(i0, i1 + 1) : STAZ.slice(i1, i0 + 1).reverse());
-    const stM0 = statoMetro(verso === "BENGASI" ? i0 : STAZ.length - 1 - i0), scelta = stM0.aperta ? scelta0 : undefined; // linea chiusa: niente treni da simulare
+    const stM = statoMetro(verso === "BENGASI" ? i0 : STAZ.length - 1 - i0), fresco = ok && Date.now() - ok.ts < 15 * 60000;
+    const dati = fresco ? (pass.length ? "treni" : "vuoto") : ""; // verifica con GTT: i passaggi appena chiesti contano più dell'orario sulla carta
+    const aperta = dati === "treni" || (stM.aperta && dati !== "vuoto"), scelta = aperta ? scelta0 : undefined;
     const opz = sel => STAZ.map(x => `<option value="${x[0]}" ${x[0] === sel ? "selected" : ""}>${esc(x[1])}</option>`).join("");
-    const stM = statoMetro(verso === "BENGASI" ? i0 : STAZ.length - 1 - i0);
-    el.innerHTML = avvisoMetro(stM, STAZ[i0][1], verso === "BENGASI" ? "Bengasi" : "Fermi") + `<div class="card"><h3>Ⓜ️ Metro 1 · Fermi ↔ Bengasi</h3>
+    el.innerHTML = avvisoMetro(stM, STAZ[i0][1], verso === "BENGASI" ? "Bengasi" : "Fermi", dati, fresco ? ok.ts : 0, pass[0]) + `<div class="card"><h3>Ⓜ️ Metro 1 · Fermi ↔ Bengasi</h3>
       <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:end;margin-top:8px"><label class="mut" style="font-size:13px">Salgo a<select id="mDa">${opz(STAZ[i0][0])}</select></label><button type="button" class="mini alt" data-a="scambia" aria-label="Inverti">⇄</button><label class="mut" style="font-size:13px">Scendo a<select id="mA">${opz(STAZ[i1][0])}</select></label></div>
       <p class="mut" style="margin-top:8px">Direzione <b>${verso === "BENGASI" ? "Bengasi" : "Fermi"}</b> · ${tratta.length - 1} fermate, circa ${Math.round((tratta.length - 1) * TRA_STAZ)} minuti</p>
-      ${stM.aperta ? `<button class="w" data-a="aggiorna">🔄 Aggiorna orario</button>` : `<button class="w alt" disabled>Linea chiusa · riapre ${stM.quando} alle ${hhmm(stM.riapre)}</button>`}${stM.aperta && Date.now() < fino ? `<p class="mut" style="font-size:12px;margin-top:4px">Si aggiorna da solo ogni minuto fino alle ${hhmm(new Date(fino).getHours() * 60 + new Date(fino).getMinutes())}</p>` : ""}
-      <div id="mOut">${!stM.aperta ? "" : !ok ? `<p class="mut" style="margin-top:8px">Tocca «Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora.</p>` : pass.length ? `<div class="rsvp" style="margin-top:10px">${pass.slice(0, 6).map(m => `<button class="mini ${m === scelta ? "" : "alt"}" data-m="${m}">${hhmm(m)}${m - ora <= 30 ? ` · ${m - ora <= 0 ? "ora" : m - ora + "′"}` : ""}</button>`).join("")}</div><p class="mut" style="font-size:12px;margin-top:6px">orario programmato GTT · aggiornato alle ${hhmm(new Date(ok.ts).getHours() * 60 + new Date(ok.ts).getMinutes())}</p>` : `<p class="mut" style="margin-top:8px">Nessun passaggio nelle prossime ore: riprova più tardi.</p>`}</div>
+      ${aperta ? `<button class="w" data-a="aggiorna">🔄 Aggiorna orario</button>` : `<button class="w alt" data-a="aggiorna">🔄 Controlla con GTT${stM.aperta ? "" : ` · riapre ${stM.quando} alle ${hhmm(stM.riapre)}`}</button>`}${aperta && Date.now() < fino ? `<p class="mut" style="font-size:12px;margin-top:4px">Si aggiorna da solo ogni minuto fino alle ${hhmm(new Date(fino).getHours() * 60 + new Date(fino).getMinutes())}</p>` : ""}
+      <div id="mOut">${!aperta ? (dati === "vuoto" ? `<p class="mut" style="margin-top:8px">GTT non ha passaggi da ${esc(STAZ[i0][1])} in questa direzione.</p>` : "") : !ok ? `<p class="mut" style="margin-top:8px">Tocca «Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora.</p>` : pass.length ? `<div class="rsvp" style="margin-top:10px">${pass.slice(0, 6).map(m => `<button class="mini ${m === scelta ? "" : "alt"}" data-m="${m}">${hhmm(m)}${m - ora <= 30 ? ` · ${m - ora <= 0 ? "ora" : m - ora + "′"}` : ""}</button>`).join("")}</div><p class="mut" style="font-size:12px;margin-top:6px">orario programmato GTT · aggiornato alle ${hhmm(new Date(ok.ts).getHours() * 60 + new Date(ok.ts).getMinutes())}</p>` : `<p class="mut" style="margin-top:8px">Nessun passaggio nelle prossime ore: riprova più tardi.</p>`}</div>
       <p class="mut" id="mErr"></p></div>
       <h2>Percorso</h2><div class="card">${viaggioHtml({ ico: "🚇", nomi: tratta.map(x => x[1]), off: tratta.map((_, k) => k * TRA_STAZ), dep: scelta != null ? scelta : null, verso: "verso " + (verso === "BENGASI" ? "Bengasi" : "Fermi") })}${scelta == null ? `<p class="mut" style="font-size:12px;margin:0">Con «Aggiorna orario» compaiono gli orari e il treno che si muove.</p>` : ""}
         <p class="mut" style="font-size:12px;margin-top:6px">Circa un minuto tra le stazioni. <a href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${STAZ[i0][0]}" style="color:var(--a)">Verifica su GTT ↗</a></p></div>`;
     const salva = o => jset(K("metro"), Object.assign({}, st, o));
     const aggiorna = async () => { const b = el.querySelector('[data-a="aggiorna"]'), er = el.querySelector("#mErr"); if (b) { b.disabled = true; b.textContent = "Chiedo a GTT…"; }
-      try { const t = await chiediMetro(STAZ[i0][0], verso); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() }); jset(K("metroAuto"), Date.now() + 10 * 60000); salva({ sel: null }); uiMetro(el); }
+      try { const t = await chiediMetro(STAZ[i0][0], verso); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() });
+        jset(K("metroAuto"), t.length ? Date.now() + 10 * 60000 : 0); salva({ sel: null }); uiMetro(el); } // senza treni non si ripete
       catch (x) { if (b) { b.disabled = false; b.textContent = "🔄 Aggiorna orario"; } if (er) er.textContent = (x && x.message) || "GTT non risponde"; } };
     el.onchange = e => { if (e.target.id === "mDa") { salva({ da: e.target.value, sel: null }); uiMetro(el); aggiornaDopo(); } if (e.target.id === "mA") { salva({ a: e.target.value, sel: null }); uiMetro(el); if (!el.querySelector("[data-m]")) aggiornaDopo(); } }; // cambia la direzione: una richiesta sola
     const aggiornaDopo = () => { const b = el.querySelector('[data-a="aggiorna"]'); if (b) b.click(); }; // a linea chiusa il tasto non c'è: nessuna richiesta // stazione nuova: si chiede subito una volta
