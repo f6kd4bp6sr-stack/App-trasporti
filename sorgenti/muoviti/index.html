@@ -796,7 +796,9 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  const $f=id=>document.getElementById(id),R=$f("fmRegia"),T=$f("fmTab"),root=document.documentElement,E=FM.esc;
  FM.setBaseModuli("../family/moduli/");
  FM.osservaPieghe($f("fmCorpo"));
- const catalogo=()=>fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json());
+ /* catalogo degli ampliamenti: dalla rete, con una copia dentro la pagina se la rete non risponde */
+ const CAT0=__CATALOGO__;
+ const catalogo=()=>fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(c=>Array.isArray(c)&&c.length?c:CAT0).catch(()=>CAT0);
  const oggiK=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
  /* il prossimo tram, dagli stessi dati di Muoviti */
  const tram=()=>typeof window.MUOVITI_PROSSIMO==="function"?window.MUOVITI_PROSSIMO():null;
@@ -856,7 +858,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   pgr.addEventListener("touchstart",e=>{inFondo=pgr.scrollLeft>=pgr.scrollWidth-pgr.clientWidth-4;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pgr.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(inFondo&&dx<-70&&Math.abs(dy)<50)vaiTab("oggi")},{passive:true})})();
  addEventListener("fm-sync",()=>{if(tab!=="muoviti"&&!scrive()&&!R.querySelector(".vista")&&!(FM.SEZIONI[sub]&&FM.sezioneAperta()))disegna();else badge()});
- try{FM.setCatalogo(JSON.parse(localStorage.getItem("fm-catalogo")||"[]"))}catch(e){}
+ try{const c=JSON.parse(localStorage.getItem("fm-catalogo")||"[]");FM.setCatalogo(Array.isArray(c)&&c.length?c:CAT0)}catch(e){FM.setCatalogo(CAT0)}
  catalogo().then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(tab!=="muoviti"&&!scrive())disegna()}).catch(()=>{});
  addEventListener("hashchange",()=>{if(location.hash==="#family")vaiTab("oggi")});
  if(location.hash==="#family")tab="oggi";

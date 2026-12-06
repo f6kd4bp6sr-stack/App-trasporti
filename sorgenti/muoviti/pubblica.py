@@ -14,8 +14,10 @@ import shutil
 (OUT/"family-motore.js").write_text((R/"sorgenti/family/motore.js").read_text(encoding="utf-8"), encoding="utf-8")
 shutil.copyfile(R/"licenze/qrcode.js", OUT/"family-qr.js"); shutil.copyfile(R/"licenze/LICENSE-qrcode.txt", OUT/"LICENSE-qrcode.txt")
 icons += (OUT/"family-motore.js").read_bytes() + (OUT/"family-qr.js").read_bytes()
+cat = [x for x in json.loads((R/"sorgenti/family/moduli/catalogo.json").read_text(encoding="utf-8")) if not x["id"].startswith("_")]
+icons += json.dumps(cat).encode()
 ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
-(OUT/"index.html").write_text(html.replace("__VER__", ver), encoding="utf-8")
+(OUT/"index.html").write_text(html.replace("__VER__", ver).replace("__CATALOGO__", json.dumps(cat, ensure_ascii=False).replace("</", "<\\/")), encoding="utf-8")
 (OUT/"version.json").write_text(json.dumps({"v": ver}), encoding="utf-8")
 (OUT/"manifest.webmanifest").write_text(json.dumps({
   "name": "Muoviti", "short_name": "Muoviti",
