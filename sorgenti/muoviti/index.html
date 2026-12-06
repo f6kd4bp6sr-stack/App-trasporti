@@ -785,7 +785,7 @@ carica();
 const VER="__VER__";window.FM_VER=VER;
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 let nuova=null;
-const libero=()=>$("pop").hidden&&$("go").hidden&&!document.documentElement.classList.contains("fm-aperta");
+const libero=()=>$("pop").hidden&&$("go").hidden&&!(window.FM_SCRIVE&&window.FM_SCRIVE());
 function aggiorna(v){let n=0;try{n=+sessionStorage.getItem("mv-rl-"+v)||0}catch(e){}
  if(n>=1)return; // già tentato per questa versione: niente loop, riprova alla prossima apertura
  try{sessionStorage.setItem("mv-rl-"+v,String(n+1))}catch(e){}
@@ -855,7 +855,9 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});return o};
  /* l'app parte sempre da Oggi (e ci torna dopo 5 minuti in background) */
  let tab="oggi",sub="oggi";
- const scrive=()=>{const a=document.activeElement;return a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)};
+ const scrive=()=>{const a=document.activeElement;if(a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName))return true;
+  return [...R.querySelectorAll("textarea,input:not([type]),input[type=text],input[type=search]")].some(x=>x.value.trim()!=="")};
+ window.FM_SCRIVE=()=>!R.hidden&&scrive();
  function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length;
   const a=$f("fmN"),b=$f("fmNr");a.hidden=!n;a.textContent=n>99?"99+":String(n);b.hidden=!r;b.textContent=r>99?"99+":String(r);if(FM.badgeOk())FM.pallino(n+r);return n}
  function disegna(){T.hidden=false;root.classList.add("con-tab");
@@ -865,7 +867,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   const P=pagine();if(!P[sub])sub=Object.keys(P)[0];
   const ks=Object.keys(P);$f("fmChips").innerHTML=tab==="regia"?ks.map(k=>`<button type="button" role="tab" data-k="${k}" class="${k===sub?"on":""}" aria-selected="${k===sub}">${E(P[k][0])}${tab==="regia"&&k==="richieste"&&!$f("fmNr").hidden?`<em>${E($f("fmNr").textContent)}</em>`:""}</button>`).join(""):"";
   $f("fmTit").textContent=tab==="regia"?"Regia · "+P[sub][0].replace(/^\S+\s/,""):sub===Object.keys(P)[0]?TIT[tab]:P[sub][0].replace(/^\S+\s/,"");$f("fmRegia").querySelector(".dot").textContent=tab==="regia"?"R":"M";
-  const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});const c=$f("fmCorpo");c.onclick=null;c.onchange=null;c.oninput=null;P[sub][1](c);badge()}
+  const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;P[sub][1](c);badge()}
  function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione()}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
   if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
@@ -896,8 +898,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  addEventListener("hashchange",()=>{if(location.hash==="#family")vaiTab("oggi")});
  if(location.hash==="#family")tab="oggi";
  /* prima voce del calendario di famiglia: la cena di Natale (una sola volta, se nessuno l'ha già messa) */
- function natale(){try{if(localStorage.getItem("fm-r-natale26")||!FM.cfg()||FM.stato.fase!=="ok")return;const v=FM.vista();FM.setVista("regia");const c=FM.eventiDelGiorno("2026-12-24").some(x=>x.k==="cena"||!x.k);FM.setVista(v);
-  if(!c)FM.nuovoEvento({k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
+ function natale(){try{if(localStorage.getItem("fm-r-natale26")||!FM.cfg()||FM.stato.fase!=="ok")return;const v=FM.vista();FM.setVista("regia");const c=FM.eventiDelGiorno("2026-12-24").some(x=>x.k==="cena"||!x.k)||(FM.mio().via||[]).includes("natale26");FM.setVista(v);
+  if(!c)FM.nuovoEvento({id:"natale26",k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
  addEventListener("fm-sync",natale);
  disegna();if(tab!=="muoviti")FM.sync();
  /* il tram di Oggi resta aggiornato */

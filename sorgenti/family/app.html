@@ -418,7 +418,7 @@ function render() {
     el.innerHTML = `<p class="big">Installa Family</p>${L.get("codice", null) ? `<div class="card"><h3>🎁 Questo è il tuo link personale</h3><p>Installala da questa pagina: l'app si collegherà alla famiglia da sola.</p></div>` : ""}<div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari.<br>2. Scegli <b>«Aggiungi alla schermata Home»</b>.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="b"]')) { L.set("browserOk", true); render(); } }; return;
   }
-  el.onchange = null; el.onclick = null;
+  el.onchange = null; el.onclick = null; el.dataset.giro = String(+(el.dataset.giro || 0) + 1);
   if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; return wizard(el); }
   $("nav").hidden = false;
   const VOCI = Object.assign({}, PAGINE, vociSezioni());
@@ -450,7 +450,8 @@ $("menu").addEventListener("click", e => { const b = e.target.closest("[data-k]"
     if (dx < 0) apriMenu(); }, { passive: true });
 })();
 
-const scrive = () => { const a = document.activeElement; return a && /TEXTAREA|INPUT/.test(a.tagName); };
+const scrive = () => { const a = document.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName)) return true;
+  return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.value.trim() !== ""); };
 /* pallino sull'icona: messaggi da leggere + cene future senza la mia risposta */
 function novita() { const io = P.code, c = FM.cene().filter(x => new Date(x.q).getTime() > Date.now() && x.da !== io && !(FM.mio().rsvp || {})[x.id]).length; return FM.nonLetti() + c; }
 function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }

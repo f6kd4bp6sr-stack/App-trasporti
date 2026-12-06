@@ -138,6 +138,7 @@
         };
         const ordine = [c.me].concat(c.me === "r" ? [] : ["r"]).concat(Object.keys(testi).filter(L => L !== c.me && L !== "r"));
         for (const L of ordine) { if (!testi[L]) continue;
+          if (L === c.me && c.me === "r" && c.firma && c.firma.pub) { const sig = (F["r.sig"] || {}).content; if (!sig || !(await verifica(testi[L], sig, c.firma.pub))) { STATO.scartati[L] = Date.now(); continue; } }
           if (L !== c.me && !(await fidato(L))) { if (tutti[L]) nuovi[L] = tutti[L]; STATO.scartati[L] = Date.now(); continue; }
           try { nuovi[L] = await decifra(testi[L], c.key); delete STATO.scartati[L]; } catch (e) { if (L === c.me) proprioIllegibile = true; }
         }
@@ -189,13 +190,13 @@
   const perDi = x => Array.isArray(x.per) ? x.per.filter(c => CODICI.includes(c)) : "tutti";
   const titoloEv = x => x.n || (tipoDi(x) === "cena" ? "Cena di famiglia" : TIPI_CAL[tipoDi(x)].slice(3));
   function nuovoEvento(o) { o = o || {}; if (!o.q || isNaN(new Date(o.q))) return null; const per = Array.isArray(o.per) ? o.per.filter(c => CODICI.includes(c) && c !== io()) : "tutti";
-    const ev = { id: id(), t: Date.now(), q: String(o.q).slice(0, 16), k: TIPI_CAL[o.k] ? o.k : "cena", n: String(o.n || "").trim().slice(0, 80), d: String(o.d || "").slice(0, 80), x: String(o.x || "").slice(0, 300), per };
+    const ev = { id: typeof o.id === "string" && /^[a-z0-9]{3,20}$/.test(o.id) ? o.id : id(), t: Date.now(), q: String(o.q).slice(0, 16), k: TIPI_CAL[o.k] ? o.k : "cena", n: String(o.n || "").trim().slice(0, 80), d: String(o.d || "").slice(0, 80), x: String(o.x || "").slice(0, 300), per };
     mio.cene.push(ev); mio.cene = mio.cene.slice(-200); salvaMio(); avvisa(); presto(); return ev; }
   const nuovaCena = (quando, dove, nota) => nuovoEvento({ q: quando, d: dove, x: nota, k: "cena" });
   function annullaCena(cid) { mio.cene = mio.cene.filter(x => x.id !== cid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([cid]).slice(-500); salvaMio(); avvisa(); presto(); }
   function rispondiCena(cid, stato, porto) { mio.rsvp[cid] = { s: stato, p: String(porto || "").slice(0, 80), t: Date.now() }; salvaMio(); avvisa(); presto(); }
   const vedeEvento = x => { if (tuttoVisibile() || x.da === io()) return true; const p = perDi(x); return p === "tutti" || p.includes(io()); };
-  function eventi() { const out = []; for (const [da, d] of Object.entries(tutto())) (d.cene || []).forEach(x => { if (x && x.id && typeof x.q === "string") { const e = Object.assign({ da }, x); if (vedeEvento(e)) out.push(e); } }); return out.sort((a, b) => a.q < b.q ? -1 : 1); }
+  function eventi() { const out = []; for (const [da, d] of Object.entries(tutto())) (d.cene || []).forEach(x => { if (x && x.id && typeof x.q === "string") { const e = Object.assign({}, x, { da }); if (vedeEvento(e)) out.push(e); } }); return out.sort((a, b) => a.q < b.q ? -1 : 1); }
   const cene = () => eventi().filter(x => CON_RISPOSTA.includes(tipoDi(x)));
   const risposteCena = cid => { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.rsvp && d.rsvp[cid]) o[k] = d.rsvp[cid]; return o; };
 
@@ -254,7 +255,7 @@
     const me = io(), out = [], tv = tuttoVisibile();
     for (const [da, d] of Object.entries(tutto())) (d.msgs || []).forEach(m => {
       const g = gruppo(m.a); if (typeof m.a === "string" && m.a.startsWith("g:") && !g) return;
-      if (tv || m.a === "tutti" || m.a === me || da === me || (g && g.includes(me))) out.push(Object.assign({ da, chat: chatDi(da, m) }, m));
+      if (tv || m.a === "tutti" || m.a === me || da === me || (g && g.includes(me))) out.push(Object.assign({}, m, { da, chat: chatDi(da, m) }));
     });
     return out.sort((x, y) => x.t - y.t);
   }
@@ -416,7 +417,7 @@
 
   const CK = { parto: "🚶 Parto", arrivato: "📍 Sono arrivato", ok: "👍 Tutto ok", aiuto: "🆘 Chiamami" };
   function ultimiCheckin(n) {
-    const out = []; for (const [da, d] of Object.entries(tutto())) (d.ck || []).forEach(x => out.push(Object.assign({ da }, x)));
+    const out = []; for (const [da, d] of Object.entries(tutto())) (d.ck || []).forEach(x => out.push(Object.assign({}, x, { da })));
     return out.sort((x, y) => y.t - x.t).slice(0, n || 20);
   }
   const ckRiga = x => `<div class="row">${av(x.da)}<div class="t">${esc(nome(x.da))} · ${esc(CK[x.k] || x.k)}<small>${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</small></div></div>`;
@@ -434,7 +435,7 @@
   const STATI = { nuova: "nuova", approvata: "approvata", costruzione: "in costruzione", pubblicata: "pubblicata", rifiutata: "rifiutata" };
   const risDi = rid => { const src = io() === "r" ? mio : tutti.r; return (src && src.ris && src.ris[rid]) || null; };
   function richieste() {
-    const out = []; for (const [da, d] of Object.entries(tutto())) if (da !== "r") (d.rq || []).forEach(x => out.push(Object.assign({ da, ris: risDi(x.id) }, x)));
+    const out = []; for (const [da, d] of Object.entries(tutto())) if (da !== "r") (d.rq || []).forEach(x => out.push(Object.assign({}, x, { da, ris: risDi(x.id) })));
     return out.sort((x, y) => y.t - x.t);
   }
   const tagStato = r => { const s = r ? r.s : "nuova"; return `<span class="tag ${s === "pubblicata" ? "ok" : s === "rifiutata" ? "ko" : s === "nuova" ? "" : "acc"}">${esc(STATI[s] || s)}</span>`; };
@@ -549,6 +550,7 @@
   /* chi mi ha scelto esplicitamente per questo modulo (vale come risposta finché non scelgo io) */
   const chiMiSceglie = (c, mid) => CODICI.filter(o => { if (o === c || o === "r") return false; const s = sceltaDi(o, mid); return s && s.on !== false && Array.isArray(s.con) && s.con.includes(c); });
   function baseAttivo(c, mid, x) { const sc = scelteRegia(c), s = c === "r" ? null : sceltaDi(c, mid), haR = Object.prototype.hasOwnProperty.call(sc, mid);
+    if (haR && !sc[mid]) return { v: false, def: true }; // spento da Regia: resta spento
     if (s && typeof s.on === "boolean" && (!haR || (s.t || 0) > regiaT(c, mid))) return { v: s.on, def: true };
     if (haR) return { v: !!sc[mid], def: true };
     return { v: !!(x && Array.isArray(x.per) && x.per.includes(c)), def: false }; }
@@ -567,8 +569,10 @@
   const nomeSezione = sez => { if (sez === "angolo") { const p = proprietario(sez); return io() === p ? "Il mio angolo" : (p ? nome(p) : "Angolo"); } if (sez === "noi" && !["r", "a"].includes(io())) return "Condivisi"; if (sez === "mio" && io() === "r") return "Turni"; return (SEZIONI[sez] || SEZIONI.altro).n; };
   const sezioneDi = mid => ((CATALOGO.find(x => x.id === mid) || {}).sezione) || "altro";
   const compagni = mid => CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid));
+  const conRegia = (c, mid) => { if (sezioneDi(mid) !== "noi") return true; const sc = scelteRegia(c), x = CATALOGO.find(y => y.id === mid);
+    return Object.prototype.hasOwnProperty.call(sc, mid) ? !!sc[mid] : !!(x && Array.isArray(x.per) && x.per.includes(c)); };
   const partecipanti = mid => { const me = io(); if (!me || me === "r") return ["r"].concat(compagni(mid));
-    return ["r"].concat(compagni(mid).filter(c => c === me || insieme(me, c, mid))); };
+    return (conRegia(me, mid) ? ["r"] : []).concat(compagni(mid).filter(c => c === me || insieme(me, c, mid))); };
   function idsSezione(sez) {
     if (io() === "r") return CATALOGO.filter(x => sezioneDi(x.id) === sez && compagni(x.id).length).map(x => x.id);
     return moduliAttivi(io()).filter(mid => sezioneDi(mid) === sez);
@@ -580,7 +584,8 @@
   }
   function uiSezione(el, sez, titolo) {
     stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
-    Promise.all(ids.map(caricaModulo)).then(() => {
+    const giro = el.dataset.giro;
+    Promise.all(ids.map(caricaModulo)).then(() => { if (el.dataset.giro !== giro) return;
       if (sezAperta && MODULI[sezAperta] && ids.includes(sezAperta)) {
         el.onclick = null; el.onchange = null; // i click dentro l'ampliamento sono suoi
         el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(nomeSezione(sez))}</button><div id="fmMod"></div>`;

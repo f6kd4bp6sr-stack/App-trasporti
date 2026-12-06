@@ -14,7 +14,7 @@
   /* Regia guarda (senza modificare) il calendario di chi ha il modulo */
   const LEGGO = () => FM.io() === "r"; let chi = null;
   const chiPuo = () => FM.partecipanti(ID).filter(c => c !== "r");
-  const dati = () => { if (LEGGO() && !chiPuo().includes(chi)) chi = chiPuo()[0] || null; const d = (LEGGO() ? (FM.datiModuloTutti(ID)[chi] || {}) : FM.datiModulo(ID)) || {}; return { turni: d.turni && typeof d.turni === "object" ? d.turni : {}, eventi: Array.isArray(d.eventi) ? d.eventi : [], modelli: Array.isArray(d.modelli) && d.modelli.length ? d.modelli : MODELLI, primo: d.primo || 0, chiesto: d.chiesto || 0 }; };
+  const dati = () => { if (LEGGO() && !chiPuo().includes(chi)) chi = chiPuo()[0] || null; const d = (LEGGO() ? (FM.datiModuloTutti(ID)[chi] || {}) : FM.datiModulo(ID)) || {}; return { turni: d.turni && typeof d.turni === "object" ? d.turni : {}, eventi: Array.isArray(d.eventi) ? d.eventi.filter(x => x && typeof x === "object" && typeof x.d === "string") : [], modelli: Array.isArray(d.modelli) && d.modelli.length ? d.modelli : MODELLI, primo: d.primo || 0, chiesto: d.chiesto || 0 }; };
   const salva = d => { if (!LEGGO()) FM.salvaModulo(ID, d); };
   FM.registra({
     id: ID, nome: "Calendario e turni", icona: "🗓️",
