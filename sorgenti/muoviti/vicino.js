@@ -71,6 +71,7 @@
   const distanza = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]), h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
   const metri = d => d < 1000 ? Math.round(d / 5) * 5 + " m" : (d / 1000).toFixed(1).replace(".", ",") + " km";
   const ICO = { tram: "🚋", bus: "🚌", metro: "🚇" };
+  const nl = x => { x = String(x == null ? "" : x).trim().toUpperCase(); return x === "METRO" ? "M1" : x; }; // GTT in tempo reale chiama «METRO» la linea M1
   async function vDati() {
     if (VIC.dati) return VIC.dati;
     const r = await conTempo(fetch(VIC.opz.dati || "fermate.json", { cache: "no-cache" }), 15000); if (!r.ok) throw new Error("elenco delle fermate non ancora pronto");
@@ -78,7 +79,7 @@
     d.perCod = {}; d.fermate.forEach(f => { d.perCod[f[0]] = f; }); VIC.dati = d; return d;
   }
   const lineeDi = f => (f[4] || []).map(i => VIC.dati.linee[i]).filter(Boolean);
-  const avvisiDi = f => { const nomi = lineeDi(f).map(l => String(l[0]).toUpperCase()); let L = []; try { L = typeof VIC.opz.avvisi === "function" ? VIC.opz.avvisi() || [] : []; } catch (e) {} return L.filter(a => a && Array.isArray(a.linee) && a.linee.some(l => nomi.includes(String(l).toUpperCase()))); };
+  const avvisiDi = f => { const nomi = lineeDi(f).map(l => nl(l[0])); let L = []; try { L = typeof VIC.opz.avvisi === "function" ? VIC.opz.avvisi() || [] : []; } catch (e) {} return L.filter(a => a && Array.isArray(a.linee) && a.linee.some(l => nomi.includes(nl(l)))); };
   function posizione() {
     return new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("questo telefono non dà la posizione"));
       navigator.geolocation.getCurrentPosition(p => { VIC.pos = [p.coords.latitude, p.coords.longitude]; VIC.posTs = Date.now(); VIC.posErr = ""; ok(VIC.pos); },
@@ -97,7 +98,7 @@
       catch (e) { VIC.arr[cod] = { ts: Date.now(), righe: [], err: "GTT non risponde: riprova tra poco" }; return; } }
     VIC.arr[cod] = { ts: Date.now(), src, righe: Object.values(righe).map(r => Object.assign(r, { t: r.t.sort((a, b) => a.m - b.m) })).sort((a, b) => (a.t[0] ? a.t[0].m : 9e9) - (b.t[0] ? b.t[0].m : 9e9)) };
   }
-  const tipoLinea = nome => { const l = (VIC.dati ? VIC.dati.linee : []).find(x => String(x[0]).toUpperCase() === String(nome).toUpperCase()); return l ? l[1] : /^M/i.test(nome) ? "metro" : "bus"; };
+  const tipoLinea = nome => { const l = (VIC.dati ? VIC.dati.linee : []).find(x => nl(x[0]) === nl(nome)); return l ? l[1] : /^M/i.test(nome) ? "metro" : "bus"; };
   function cartaFermata(f, dist) {
     const cod = f[0], pref = vPref().includes(cod), a = VIC.arr[cod], av = avvisiDi(f), ora = adessoM(), da = VIC.dalle ? hm2(VIC.dalle) : null, fino = VIC.auto[cod] || 0;
     const righe = a && !a.err ? a.righe.map(r => Object.assign({}, r, { t: r.t.filter(x => da == null || x.m >= da || (da > ora + 180 && x.m + 1440 >= da)) })).filter(r => r.t.length) : [];
@@ -140,12 +141,13 @@
     const d = VIC.dati;
     if (VIC.linea == null) { const q = (VIC.cerca || "").trim().toUpperCase(), gr = { metro: [], tram: [], bus: [] };
       d.linee.forEach((l, i) => { if (!q || String(l[0]).toUpperCase().includes(q) || String(l[2]).toUpperCase().includes(q)) (gr[l[1]] || gr.bus).push([l, i]); });
+      Object.values(gr).forEach(g => g.sort((a, b) => String(a[0][0]).localeCompare(String(b[0][0]), "it", { numeric: true })));
       return `<input id="vcLq" placeholder="Cerca una linea (numero o capolinea)" value="${esc(VIC.cerca)}" autocomplete="off">` + ["metro", "tram", "bus"].filter(k => gr[k].length).map(k => `<p class="giorno-ev">${ICO[k]} ${k === "metro" ? "Metropolitana" : k === "tram" ? "Tram" : "Bus"}</p><div class="vc-lgr">${gr[k].map(([l, i]) => `<button data-linea="${i}" title="${esc(l[2])}">${esc(l[0])}</button>`).join("")}</div>`).join(""); }
     const l = d.linee[VIC.linea], dirs = (d.percorsi || {})[String(VIC.linea)] || [], dir = dirs[VIC.dir] || dirs[0];
     if (!dir) return `<button class="back" data-a="linee">‹ Linee</button><p class="mut">Percorso non disponibile per la linea ${esc(l[0])}.</p>`;
     const seq = dir[1], iS = Math.max(0, seq.findIndex(s => s[0] === VIC.sal)), iD = seq.findIndex((s, k) => k > iS && s[0] === VIC.dis), fine = iD > iS ? iD : seq.length - 1;
     const nome = c => (d.perCod[c] || [c, c])[1], tratto = seq.slice(iS, fine + 1), a = VIC.arr[seq[iS][0]];
-    const ora = adessoM(), riga = a && !a.err ? a.righe.find(r => String(r.lin).toUpperCase() === String(l[0]).toUpperCase() && (!r.dir || !dir[0] || r.dir.toUpperCase().includes(dir[0].toUpperCase().split(",")[0]))) || a.righe.find(r => String(r.lin).toUpperCase() === String(l[0]).toUpperCase()) : null;
+    const ora = adessoM(), riga = a && !a.err ? a.righe.find(r => nl(r.lin) === nl(l[0]) && (!r.dir || !dir[0] || r.dir.toUpperCase().includes(dir[0].toUpperCase().split(",")[0]))) || a.righe.find(r => nl(r.lin) === nl(l[0])) : null;
     const dep = riga && riga.t.find(x => x.m >= ora - 1) ? riga.t.find(x => x.m >= ora - 1).m : null;
     return `<button class="back" data-a="linee">‹ Linee</button><h3 style="margin:4px 0">${ICO[l[1]] || ""} Linea ${esc(l[0])} <span class="mut" style="font-weight:400;font-size:14px">${esc(l[2])}</span></h3>
       <div class="vc-seg" style="margin:8px 0">${dirs.map((x, k) => `<button data-dir="${k}" class="${k === VIC.dir ? "on" : ""}">verso ${esc(x[0] || nome(x[1][x[1].length - 1][0]))}</button>`).join("")}</div>
@@ -205,7 +207,7 @@
     if ((n = b("[data-mappa]"))) { VIC.sel = n.dataset.mappa; uiVicino(el); const c = el.querySelector(`.vc-card[data-cod="${CSS.escape(VIC.sel)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if ((n = b("[data-linea]"))) { VIC.linea = +n.dataset.linea; VIC.dir = 0; VIC.sal = ""; VIC.dis = ""; VIC.cerca = ""; uiVicino(el); return; }
     if ((n = b("[data-dir]"))) { VIC.dir = +n.dataset.dir; VIC.sal = ""; VIC.dis = ""; uiVicino(el); return; }
-    if ((n = b(".vc-r[data-lin]"))) { const d = VIC.dati, i = d.linee.findIndex(l => String(l[0]).toUpperCase() === n.dataset.lin.toUpperCase()); if (i < 0) return;
+    if ((n = b(".vc-r[data-lin]"))) { const d = VIC.dati, i = d.linee.findIndex(l => nl(l[0]) === nl(n.dataset.lin)); if (i < 0) return;
       const dirs = (d.percorsi || {})[String(i)] || [], cod = n.dataset.cod, k = Math.max(0, dirs.findIndex(x => x[1].some((s, j) => s[0] === cod && j < x[1].length - 1)));
       VIC.sez = "linee"; VIC.linea = i; VIC.dir = k; VIC.sal = cod; VIC.dis = ""; uiVicino(el); window.scrollTo(0, 0); return; }
     if ((n = b("[data-raggio]"))) { jset(K("vicino-imp"), Object.assign(vImp(), { raggio: +n.dataset.raggio })); uiVicino(el); return; }
