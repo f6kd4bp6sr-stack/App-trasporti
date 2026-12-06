@@ -73,10 +73,14 @@
   "id": "turni",
   "nome": "Calendario e turni",
   "icona": "🗓️",
-  "descrizione": "Calendario del mese, turni di lavoro, ore e giorni di riposo",
+  "descrizione": "Turni di lavoro, ore e giorni di riposo",
   "stato": "nuovo",
   "sezione": "mio",
   "per": [
+   "d",
+   "e"
+  ],
+  "solo": [
    "d",
    "e"
   ]

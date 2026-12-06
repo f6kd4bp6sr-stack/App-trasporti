@@ -11,20 +11,23 @@
   const min = h => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(h || "")); return m ? +m[1] * 60 + +m[2] : null; };
   const durata = t => { if (!t || t.tipo !== "lavoro") return 0; const a = min(t.da), b = min(t.a); if (a == null || b == null) return 0; let d = b - a; if (d <= 0) d += 1440; return Math.max(0, d - (+t.p || 0)); };
   const hh = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h + " h" + (r ? " " + String(r).padStart(2, "0") : ""); };
-  const dati = () => { const d = FM.datiModulo(ID) || {}; return { turni: d.turni && typeof d.turni === "object" ? d.turni : {}, eventi: Array.isArray(d.eventi) ? d.eventi : [], modelli: Array.isArray(d.modelli) && d.modelli.length ? d.modelli : MODELLI, primo: d.primo || 0, chiesto: d.chiesto || 0 }; };
-  const salva = d => FM.salvaModulo(ID, d);
+  /* Regia guarda (senza modificare) il calendario di chi ha il modulo */
+  const LEGGO = () => FM.io() === "r"; let chi = null;
+  const chiPuo = () => FM.partecipanti(ID).filter(c => c !== "r");
+  const dati = () => { if (LEGGO() && !chiPuo().includes(chi)) chi = chiPuo()[0] || null; const d = (LEGGO() ? (FM.datiModuloTutti(ID)[chi] || {}) : FM.datiModulo(ID)) || {}; return { turni: d.turni && typeof d.turni === "object" ? d.turni : {}, eventi: Array.isArray(d.eventi) ? d.eventi : [], modelli: Array.isArray(d.modelli) && d.modelli.length ? d.modelli : MODELLI, primo: d.primo || 0, chiesto: d.chiesto || 0 }; };
+  const salva = d => { if (!LEGGO()) FM.salvaModulo(ID, d); };
   FM.registra({
     id: ID, nome: "Calendario e turni", icona: "🗓️",
     pagina(el) {
       const oggi = new Date(); let mese = new Date(oggi.getFullYear(), oggi.getMonth(), 1), sel = iso(oggi);
-      { const d = dati(); if (!d.primo) { d.primo = Date.now(); salva(d); } }
+      if (!LEGGO()) { const d = dati(); if (!d.primo) { d.primo = Date.now(); salva(d); } }
       const disegna = () => {
         const d = dati(), T = d.turni, y = mese.getFullYear(), m = mese.getMonth(), giorniMese = new Date(y, m + 1, 0).getDate(), inizio = (new Date(y, m, 1).getDay() + 6) % 7, oggiS = iso(oggi);
         let eff = 0, prog = 0, lav = 0, rip = 0, fer = 0;
         for (let g = 1; g <= giorniMese; g++) { const k = iso(new Date(y, m, g)), t = T[k]; if (!t) continue; const du = durata(t);
           if (t.tipo === "lavoro") { lav++; if (k <= oggiS) eff += du; else prog += du; } if (t.tipo === "riposo") rip++; if (t.tipo === "ferie") fer++; }
         const lun = new Date(oggi); lun.setDate(oggi.getDate() - (oggi.getDay() + 6) % 7); let sett = 0; for (let i = 0; i < 7; i++) { const x = new Date(lun); x.setDate(lun.getDate() + i); sett += durata(T[iso(x)]); }
-        const domanda = !d.chiesto && d.primo && Date.now() - d.primo > GIORNI_PRIMA_DOMANDA * 864e5;
+        const domanda = !LEGGO() && !d.chiesto && d.primo && Date.now() - d.primo > GIORNI_PRIMA_DOMANDA * 864e5;
         let celle = ""; for (let i = 0; i < inizio; i++) celle += `<div></div>`;
         for (let g = 1; g <= giorniMese; g++) { const k = iso(new Date(y, m, g)), t = T[k], ev = d.eventi.filter(e => e.d === k).length;
           const col = t ? (t.tipo === "lavoro" ? "var(--a)" : t.tipo === "riposo" ? "#34c759" : t.tipo === "ferie" ? "#ff9f0a" : "#8e8e93") : "";
@@ -44,9 +47,17 @@
             <p class="q">Impegni del giorno</p>${evSel.map(e => `<div class="row"><div class="t"><b>${e.h ? FM.esc(e.h) + " · " : ""}${FM.esc(e.x)}</b></div><button class="mini alt" data-delev="${FM.esc(e.id)}">✕</button></div>`).join("") || `<p class="mut">Nessuno</p>`}
             <div style="display:flex;gap:8px;margin-top:6px"><input type="time" id="evH" style="width:120px"><input id="evX" maxlength="80" placeholder="Impegno (es. dentista)"></div><button class="w alt" data-a="evento">Aggiungi l'impegno</button></div>
           <button class="w alt" data-a="ripeti">Copia questa settimana nella prossima</button>`;
+        if (LEGGO()) { // sola lettura: chi guardo, e il giorno senza comandi
+          const card = [...el.querySelectorAll("h2")].pop(), box = card && card.nextElementSibling, rip = el.querySelector('[data-a="ripeti"]'); if (rip) rip.remove();
+          if (box) box.innerHTML = (t ? `<p style="color:inherit"><b>${TIPI[t.tipo] ? TIPI[t.tipo].i + " " + TIPI[t.tipo].n : ""}</b>${t.tipo === "lavoro" && t.da ? " · " + FM.esc(t.da) + "–" + FM.esc(t.a || "") + " · " + hh(durata(t)) : ""}</p>${t.n ? `<p>${FM.esc(t.n)}</p>` : ""}` : `<p class="mut">Niente segnato.</p>`) +
+            (evSel.length ? `<p class="q">Impegni</p>` + evSel.map(e => `<div class="row"><div class="t">${e.h ? FM.esc(e.h) + " · " : ""}${FM.esc(e.x)}</div></div>`).join("") : "");
+          el.insertAdjacentHTML("afterbegin", chiPuo().length ? `<div class="card"><div class="rsvp" style="margin:0">${chiPuo().map(c => `<button class="mini ${c === chi ? "" : "alt"}" data-chi="${c}">${FM.esc(FM.nome(c))}</button>`).join("")}</div></div>` : `<div class="card"><p class="mut">Nessuno usa ancora il calendario dei turni.</p></div>`);
+        }
       };
       const aggiorna = f => { const d = dati(); f(d); salva(d); disegna(); };
       el.onclick = e => {
+        const ch = e.target.closest("[data-chi]"); if (ch) { chi = ch.dataset.chi; disegna(); return; }
+        if (LEGGO() && !e.target.closest("[data-g],[data-a=prima],[data-a=dopo]")) return;
         const g = e.target.closest("[data-g]"); if (g) { sel = g.dataset.g; disegna(); return; }
         const tp = e.target.closest("[data-tipo]"); if (tp) { aggiorna(d => { if (!tp.dataset.tipo) delete d.turni[sel]; else { const old = d.turni[sel] || {}, mo = d.modelli[0]; d.turni[sel] = Object.assign({}, old, { tipo: tp.dataset.tipo }, tp.dataset.tipo === "lavoro" && !old.da ? { da: mo.da, a: mo.a, p: mo.p || 0 } : {}); } }); return; }
         const mo = e.target.closest("[data-mod]"); if (mo) { aggiorna(d => { const x = d.modelli[+mo.dataset.mod]; d.turni[sel] = Object.assign({}, d.turni[sel], { tipo: "lavoro", da: x.da, a: x.a, p: x.p || 0 }); }); return; }
@@ -60,7 +71,7 @@
         if (a.dataset.a === "manda") { const x = el.querySelector("#tuQ").value.trim(); if (!x) return; FM.richiesta("[Calendario e turni] " + x); aggiorna(d => { d.chiesto = Date.now(); }); }
         if (a.dataset.a === "vabene") aggiorna(d => { d.chiesto = Date.now(); });
       };
-      el.onchange = e => { const id = e.target.id; if (!["tuDa", "tuA", "tuP", "tuN"].includes(id)) return;
+      el.onchange = e => { if (LEGGO()) return; const id = e.target.id; if (!["tuDa", "tuA", "tuP", "tuN"].includes(id)) return;
         aggiorna(d => { const t = Object.assign({}, d.turni[sel]); if (id === "tuDa") t.da = e.target.value; if (id === "tuA") t.a = e.target.value; if (id === "tuP") t.p = Math.min(600, parseInt(e.target.value, 10) || 0); if (id === "tuN") t.n = e.target.value.trim(); d.turni[sel] = t; }); };
       disegna();
     }

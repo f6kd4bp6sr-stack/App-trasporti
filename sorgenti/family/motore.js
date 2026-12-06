@@ -555,7 +555,7 @@
   const invitato = (c, mid, x) => CODICI.some(o => o !== c && o !== "r" && baseAttivo(o, mid, x).v && (conDi(o, mid) || []).includes(c));
   const moduliAttivi = c => { const sc = scelteRegia(c);
     if (!CATALOGO.length) return Object.keys(sc).filter(id => sc[id]);
-    return CATALOGO.filter(x => { const b = baseAttivo(c, x.id, x); return b.def ? b.v : b.v || (c !== "r" && invitato(c, x.id, x)); }).map(x => x.id); };
+    return CATALOGO.filter(x => { if (Array.isArray(x.solo) && c !== "r" && !x.solo.includes(c)) return false; const b = baseAttivo(c, x.id, x); return b.def ? b.v : b.v || (c !== "r" && invitato(c, x.id, x)); }).map(x => x.id); };
   const insieme = (x, y, mid) => { const cx = conDi(x, mid), cy = conDi(y, mid); return (!cx || cx.includes(y)) && (!cy || cy.includes(x)); };
   function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
   function salvaModulo(mid, v) { mio.mod[mid] = v; salvaMio(); avvisa(); presto(); }
@@ -564,13 +564,13 @@
   const SEZIONI = { mio: { i: "🗓️", n: "Per me" }, angolo: { i: "⭐", n: "Il mio angolo" }, noi: { i: "💞", n: "Noi due" }, altro: { i: "🧩", n: "Altro" } };
   /* «angolo»: la sezione di un membro (proprietario nel catalogo), vista anche da Marco e da chi ce l'ha accesa */
   const proprietario = sez => (CATALOGO.find(x => x.sezione === sez && x.proprietario) || {}).proprietario || "";
-  const nomeSezione = sez => { if (sez === "angolo") { const p = proprietario(sez); return io() === p ? "Il mio angolo" : (p ? nome(p) : "Angolo"); } if (sez === "noi" && !["r", "a"].includes(io())) return "Condivisi"; return (SEZIONI[sez] || SEZIONI.altro).n; };
+  const nomeSezione = sez => { if (sez === "angolo") { const p = proprietario(sez); return io() === p ? "Il mio angolo" : (p ? nome(p) : "Angolo"); } if (sez === "noi" && !["r", "a"].includes(io())) return "Condivisi"; if (sez === "mio" && io() === "r") return "Turni"; return (SEZIONI[sez] || SEZIONI.altro).n; };
   const sezioneDi = mid => ((CATALOGO.find(x => x.id === mid) || {}).sezione) || "altro";
   const compagni = mid => CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid));
   const partecipanti = mid => { const me = io(); if (!me || me === "r") return ["r"].concat(compagni(mid));
     return ["r"].concat(compagni(mid).filter(c => c === me || insieme(me, c, mid))); };
   function idsSezione(sez) {
-    if (io() === "r") return sez === "mio" ? [] : CATALOGO.filter(x => sezioneDi(x.id) === sez && compagni(x.id).length).map(x => x.id);
+    if (io() === "r") return CATALOGO.filter(x => sezioneDi(x.id) === sez && compagni(x.id).length).map(x => x.id);
     return moduliAttivi(io()).filter(mid => sezioneDi(mid) === sez);
   }
   let BASE_MODULI = "../moduli/"; const caricati = {}; let sezAperta = null;
@@ -601,7 +601,7 @@
     const cat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(cat);
     el.innerHTML = `<div class="card"><h3>Moduli</h3><p>Tocca un nome per accendere o spegnere il modulo a quella persona. Anche ognuno di loro, dalla propria app (☰ → Moduli), può accenderli e scegliere con chi condividerli: vale l'ultima scelta fatta, tua o loro.</p></div>` +
       (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div></div>
-        <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button></div>
+        <div class="rsvp">${membri.filter(k => !Array.isArray(m.solo) || m.solo.includes(k)).map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}${Array.isArray(m.solo) ? "" : `<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button>`}</div>
         ${condivisioni(m.id)}</div>`).join("")
         : `<div class="card"><p>Nessun modulo per ora.</p></div>`) +
       `<p class="mut" style="margin:8px 4px">Per un modulo nuovo: approva la richiesta, poi «Copia per Claude».</p>`;
@@ -619,7 +619,7 @@
   /* ---------- i miei moduli: ciascuno accende e abbina in autonomia ---------- */
   function uiMieiModuli(el) {
     stile(); el.classList.add("fm"); const me = io(), altri = CODICI.filter(c => c !== "r" && c !== me);
-    const cat = CATALOGO.filter(m => !String(m.id).startsWith("_"));
+    const cat = CATALOGO.filter(m => !String(m.id).startsWith("_") && (!Array.isArray(m.solo) || m.solo.includes(me)));
     el.innerHTML = `<div class="card"><h3>🧩 I miei moduli</h3><p>Accendi quelli che ti servono e scegli con chi condividerli: con una persona li condividi quando l'avete acceso tutti e due e vi siete scelti. Se scegli qualcuno, a lui si accende da solo.</p></div>` +
       (cat.length ? cat.map(m => { const on = moduliAttivi(me).includes(m.id), con = conDi(me, m.id), personale = m.sezione === "mio", ora = partecipanti(m.id).filter(c => c !== me && c !== "r");
         return `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div><button class="mini ${on ? "" : "alt"}" data-on="${esc(m.id)}">${on ? "Acceso" : "Accendi"}</button></div>
