@@ -47,7 +47,8 @@ Quarta pagina dopo il tram 3: stazione di salita e di discesa, passaggi GTT (pro
 Quinta pagina. Il codice è `sorgenti/family/vicino.js`, lo stesso per tutte le app (`pubblica.py` lo copia in `muoviti/` e in `family/<lettera>/`).
 - **Fermate**: Vicine / Preferiti, 🗺️ mappa semplice (tu al centro), 🔍 ricerca per numero o nome, 🕐 «Adesso» o un orario, 📍 ora della posizione (tocca per rilevarla di nuovo).
   Ogni fermata: numero, nome, distanza, ☆ preferita, linee; con «🔄 Aggiorna orario» le prossime corse per linea e direzione
-  (● = tempo reale), poi da sola ogni minuto per 10 minuti. «⚠️ Avvisi sulle linee della fermata» da `avvisi.json`.
+  (● = tempo reale), poi da sola ogni minuto per 10 minuti. La direzione viene dal percorso GTT (GPA non la dà):
+  «verso …» e sotto la fermata successiva, oppure «scendi a … alle …» se in Linee hai scelto dove scendi da quella fermata. «⚠️ Avvisi sulle linee della fermata» da `avvisi.json`.
 - **Linee**: elenco per metro, tram, bus; tocchi una linea (o una riga di una fermata) e vedi il percorso con salita, discesa,
   orari indicativi e il mezzo che si muove.
 - **Agenzie**: le quattro agenzie GTT del GTFS con i loro link, avvisi, numero verde. **Gestione**: raggio, quante fermate, preferiti, posizione, data dei dati.
@@ -58,4 +59,5 @@ Dati: `muoviti/fermate.json`, preparato da `sorgenti/vicino/fermate.py` dal GTFS
 («GTT S.p.A. – Gruppo Torinese Trasporti», https://www.gtt.to.it, uso non commerciale), ogni lunedì con GitHub Actions
 (`.github/workflows/fermate.yml`, anche a mano da «Actions → Fermate GTT → Run workflow»).
 La posizione resta in memoria sul telefono: non va in `localStorage`, né nei file di Family.
-Chiavi: `fm-<app>-preferite`, `fm-<app>-vicino-imp` (in Muoviti `<app>` = `r`).
+Chiavi: `fm-<app>-preferite`, `fm-<app>-vicino-imp`, `fm-<app>-vicino-arrivi` (in Muoviti `<app>` = `r`).
+Niente collegamenti a Mappe: tolti da Vicine, dalle destinazioni di Muoviti (resta «Aggiungi palina o linea») e dalle app di Family.

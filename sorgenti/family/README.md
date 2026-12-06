@@ -94,4 +94,4 @@ Pagina dopo Metro, da `vicino.js` (copiato in ogni `family/<lettera>/`): fermate
 avvisi GTT, linee con il percorso, agenzie, gestione. Fermate da `../../muoviti/fermate.json` (GTFS GTT, aggiornato ogni lunedì),
 avvisi da `../../muoviti/avvisi.json`. La posizione resta in memoria sul telefono. Trascina in basso dalla cima per aggiornare
 la pagina dei Trasporti che stai guardando (linea, metro, vicine). Preferiti in `fm-<lettera>-preferite`.
-
+La pagina «＋ Posti» è diventata «＋ Linea» (solo «Aggiungi una linea»): «I miei posti» con i percorsi in Mappe è stato tolto.

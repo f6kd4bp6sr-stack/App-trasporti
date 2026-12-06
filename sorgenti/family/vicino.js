@@ -42,6 +42,7 @@
 .fm .vc-l{flex:none;width:46px;text-align:center;color:var(--a);font:800 22px/1 system-ui,-apple-system,sans-serif}
 .fm .vc-l i{display:block;font-style:normal;font-size:16px;margin-top:3px}
 .fm .vc-d{flex:1;min-width:0}
+.fm .vc-d small{display:block;color:var(--fm-mut);font-size:13px;margin-top:1px}
 .fm .vc-d b{display:block;font-size:15px;text-transform:uppercase;line-height:1.25}
 .fm .vc-d span{display:flex;gap:14px;margin-top:3px}
 .fm .vc-d em{font-style:normal;font-size:19px;color:var(--fm-mut)}
@@ -106,6 +107,23 @@
     VIC.arr[cod] = { ts: Date.now(), src, righe: Object.values(righe).map(r => Object.assign(r, { t: r.t.sort((a, b) => a.m - b.m) })).sort((a, b) => (a.t[0] ? a.t[0].m : 9e9) - (b.t[0] ? b.t[0].m : 9e9)) };
   }
   const tipoLinea = nome => { const l = (VIC.dati ? VIC.dati.linee : []).find(x => nl(x[0]) === nl(nome)); return l ? l[1] : /^M/i.test(nome) ? "metro" : "bus"; };
+  /* fermata scelta per scendere, per linea e fermata di salita (resta su questo telefono) */
+  const vArrivi = () => { const a = jget(K("vicino-arrivi"), {}); return a && typeof a === "object" && !Array.isArray(a) ? a : {}; };
+  function salvaArrivo(lin, sal, dis) { const a = vArrivi(), k = nl(lin) + "|" + sal; delete a[k]; if (dis) a[k] = dis; const ks = Object.keys(a); ks.slice(0, Math.max(0, ks.length - 40)).forEach(x => delete a[x]); jset(K("vicino-arrivi"), a); }
+  /* da che parte va una linea da questa fermata: dal percorso GTT (GTFS), la fermata successiva o quella dove scendi.
+     GPA non dà la direzione; GTT sì, e allora serve a scegliere tra le due direzioni quando la fermata le ha entrambe. */
+  function dirInfo(lin, cod, gdir, dep) {
+    const d = VIC.dati, i = d ? d.linee.findIndex(l => nl(l[0]) === nl(lin)) : -1, dirs = i < 0 ? [] : ((d.percorsi || {})[String(i)] || []);
+    const nome = c => (d.perCod[c] || [c, c])[1], capo = x => x[0] || nome(x[1][x[1].length - 1][0]);
+    let cand = dirs.map((x, k) => ({ x, k, j: x[1].findIndex((st, j) => st[0] === cod && j < x[1].length - 1) })).filter(c => c.j >= 0);
+    if (gdir && cand.length > 1) { const g = gdir.toUpperCase(), m = cand.filter(c => { const h = capo(c.x).toUpperCase().split(",")[0].trim(); return h && g.includes(h); }); if (m.length) cand = m; }
+    if (!cand.length) return { verso: gdir ? "verso " + gdir : "direzione non indicata", sotto: "", k: -1 };
+    if (cand.length > 1) return { verso: "verso " + (gdir || cand.map(c => capo(c.x)).join(" o ")), sotto: gdir ? "" : "la fermata è sul percorso di entrambe le direzioni", k: cand[0].k };
+    const c = cand[0], seq = c.x[1], arr = vArrivi()[nl(lin) + "|" + cod], iA = arr ? seq.findIndex((st, j) => j > c.j && st[0] === arr) : -1;
+    const sotto = iA > 0 ? "scendi a " + nome(arr) + (dep != null ? " alle " + hhmm(dep + seq[iA][1] - seq[c.j][1]) : " · circa " + Math.max(1, Math.round(seq[iA][1] - seq[c.j][1])) + "′")
+      : "prossima fermata: " + nome(seq[c.j + 1][0]);
+    return { verso: "verso " + (gdir || capo(c.x)), sotto, k: c.k };
+  }
   function cartaFermata(f, dist) {
     const cod = f[0], pref = vPref().includes(cod), a = VIC.arr[cod], av = avvisiDi(f), ora = adessoM(), da = VIC.dalle ? hm2(VIC.dalle) : null, fino = VIC.auto[cod] || 0;
     const righe = a && !a.err ? a.righe.map(r => Object.assign({}, r, { t: r.t.filter(x => da == null || x.m >= da || (da > ora + 180 && x.m + 1440 >= da)) })).filter(r => r.t.length) : [];
@@ -113,7 +131,7 @@
     return `<div class="vc-card${VIC.sel === cod ? " sel" : ""}" data-cod="${esc(cod)}">
       <div class="vc-h"><span class="vc-cod">${esc(cod)}</span><div class="vc-t"><b>Fermata ${esc(cod)} - ${esc(f[1])}</b>${dist != null ? `<small>➤ ${metri(dist)}</small>` : ""}</div><button class="vc-star" data-star="${esc(cod)}" aria-label="${pref ? "Togli dai preferiti" : "Aggiungi ai preferiti"}">${pref ? "★" : "☆"}</button></div>
       ${av.length ? `<button class="vc-avv" data-avv="${esc(cod)}">⚠️ Avvisi sulle linee della fermata <span>${VIC.avvAperti[cod] ? "▾" : "›"}</span></button>${VIC.avvAperti[cod] ? `<div class="vc-avvl">${av.map(x => `<p><b>Linea ${esc((x.linee || []).join(", "))}</b> · ${x.url ? `<a href="${esc(x.url)}">${esc(x.titolo || "avviso")} ↗</a>` : esc(x.titolo || "avviso")}</p>`).join("")}</div>` : ""}` : ""}
-      ${righe.length ? righe.map(r => `<div class="vc-r" data-lin="${esc(r.lin)}" data-cod="${esc(cod)}"><span class="vc-l">${esc(r.lin)}<i>${ICO[tipoLinea(r.lin)] || "🚌"}</i></span><div class="vc-d"><b>${esc(r.dir || "direzione non indicata")}</b><span>${r.t.slice(0, 2).map((x, k) => `<em class="${k ? "" : "p"}">${x.rt ? "● " : ""}${tmin(x)}</em>`).join("")}</span></div><span class="vc-g">›</span></div>`).join("")
+      ${righe.length ? righe.map(r => `<div class="vc-r" data-lin="${esc(r.lin)}" data-cod="${esc(cod)}" data-gdir="${esc(r.dir || "")}"><span class="vc-l">${esc(r.lin)}<i>${ICO[tipoLinea(r.lin)] || "🚌"}</i></span><div class="vc-d">${(() => { const di = dirInfo(r.lin, cod, r.dir, r.t[0] ? r.t[0].m : null); return `<b>${esc(di.verso)}</b>${di.sotto ? `<small>${esc(di.sotto)}</small>` : ""}`; })()}<span>${r.t.slice(0, 2).map((x, k) => `<em class="${k ? "" : "p"}">${x.rt ? "● " : ""}${tmin(x)}</em>`).join("")}</span></div><span class="vc-g">›</span></div>`).join("")
         : `<div class="vc-linee">${lineeDi(f).map(l => `<span>${ICO[l[1]] || ""} ${esc(l[0])}</span>`).join("")}</div>${a ? `<p class="mut vc-n">${a.err ? esc(a.err) : VIC.dalle ? "Nessun passaggio dalle " + esc(VIC.dalle) + "." : "Nessun passaggio nelle prossime ore."}</p>` : ""}`}
       <div class="vc-f"><button class="mini ${a ? "alt" : ""}" data-agg="${esc(cod)}">🔄 Aggiorna orario</button><span class="mut">${a && !a.err ? "aggiornato " + ora2(a.ts) + (a.src ? " · " + a.src : "") + (fino > Date.now() ? " · ancora " + Math.ceil((fino - Date.now()) / 60000) + "′ automatico" : "") : ""}</span></div></div>`;
   }
@@ -152,7 +170,7 @@
       return `<input id="vcLq" placeholder="Cerca una linea (numero o capolinea)" value="${esc(VIC.cerca)}" autocomplete="off">` + ["metro", "tram", "bus"].filter(k => gr[k].length).map(k => `<p class="giorno-ev">${ICO[k]} ${k === "metro" ? "Metropolitana" : k === "tram" ? "Tram" : "Bus"}</p><div class="vc-lgr">${gr[k].map(([l, i]) => `<button data-linea="${i}" title="${esc(l[2])}">${esc(l[0])}</button>`).join("")}</div>`).join(""); }
     const l = d.linee[VIC.linea], dirs = (d.percorsi || {})[String(VIC.linea)] || [], dir = dirs[VIC.dir] || dirs[0];
     if (!dir) return `<button class="back" data-a="linee">‹ Linee</button><p class="mut">Percorso non disponibile per la linea ${esc(l[0])}.</p>`;
-    const seq = dir[1], iS = Math.max(0, seq.findIndex(s => s[0] === VIC.sal)), iD = seq.findIndex((s, k) => k > iS && s[0] === VIC.dis), fine = iD > iS ? iD : seq.length - 1;
+    const seq = dir[1], iS = Math.max(0, seq.findIndex(s => s[0] === VIC.sal)), voglio = VIC.dis || vArrivi()[nl(l[0]) + "|" + seq[iS][0]] || "", iD = seq.findIndex((s, k) => k > iS && s[0] === voglio), fine = iD > iS ? iD : seq.length - 1;
     const nome = c => (d.perCod[c] || [c, c])[1], tratto = seq.slice(iS, fine + 1), a = VIC.arr[seq[iS][0]];
     const ora = adessoM(), riga = a && !a.err ? a.righe.find(r => nl(r.lin) === nl(l[0]) && (!r.dir || !dir[0] || r.dir.toUpperCase().includes(dir[0].toUpperCase().split(",")[0]))) || a.righe.find(r => nl(r.lin) === nl(l[0])) : null;
     const dep = riga && riga.t.find(x => x.m >= ora - 1) ? riga.t.find(x => x.m >= ora - 1).m : null;
@@ -175,7 +193,8 @@
     const d = VIC.dati, imp = vImp();
     return `<div class="card"><h3>Fermate vicine</h3><p class="q" style="margin:8px 0 6px">Raggio</p><div class="vc-seg">${[300, 500, 800, 1200].map(r => `<button data-raggio="${r}" class="${imp.raggio === r ? "on" : ""}">${metri(r)}</button>`).join("")}</div>
       <p class="q" style="margin:10px 0 6px">Quante fermate</p><div class="vc-seg">${[5, 8, 12].map(n => `<button data-nf="${n}" class="${imp.n === n ? "on" : ""}">${n}</button>`).join("")}</div></div>
-      <div class="card"><h3>Preferiti</h3><p>${vPref().length === 1 ? "1 fermata salvata" : vPref().length + " fermate salvate"}.</p>${vPref().length ? `<button class="w alt" data-a="svuota">Svuota i preferiti</button>` : ""}</div>
+      <div class="card"><h3>Preferiti</h3><p>${vPref().length === 1 ? "1 fermata salvata" : vPref().length + " fermate salvate"}.</p>${vPref().length ? `<button class="w alt" data-a="svuota">Svuota i preferiti</button>` : ""}
+        ${Object.keys(vArrivi()).length ? `<p style="margin-top:10px">${Object.keys(vArrivi()).length} fermate dove scendi, scelte in Linee.</p><button class="w alt" data-a="arrivi">Dimentica dove scendo</button>` : ""}</div>
       <div class="card"><h3>Posizione</h3><p>${VIC.pos ? "Ultima rilevata alle " + ora2(VIC.posTs) + ": resta solo in memoria su questo telefono, non viene salvata né inviata." : "Nessuna posizione in memoria."}</p>${VIC.pos ? `<button class="w alt" data-a="dimentica">Dimentica la posizione</button>` : ""}</div>
       <div class="card"><h3>Dati</h3><p>${d ? `${d.fermate.length} fermate e ${d.linee.length} linee · aggiornati il ${esc(d.v || "")}` : "Elenco non caricato."}</p><p class="mut" style="font-size:13px">Dati: <a href="https://www.gtt.to.it" style="color:var(--a)">GTT S.p.A. – Gruppo Torinese Trasporti</a> (GTFS), aggiornati ogni settimana. Orari in tempo reale dal sito GTT, ripiego GPA.</p></div>`;
   }
@@ -209,7 +228,7 @@
     if ((n = b("[data-linea]"))) { VIC.linea = +n.dataset.linea; VIC.dir = 0; VIC.sal = ""; VIC.dis = ""; VIC.cerca = ""; uiVicino(el); return; }
     if ((n = b("[data-dir]"))) { VIC.dir = +n.dataset.dir; VIC.sal = ""; VIC.dis = ""; uiVicino(el); return; }
     if ((n = b(".vc-r[data-lin]"))) { const d = VIC.dati, i = d.linee.findIndex(l => nl(l[0]) === nl(n.dataset.lin)); if (i < 0) return;
-      const dirs = (d.percorsi || {})[String(i)] || [], cod = n.dataset.cod, k = Math.max(0, dirs.findIndex(x => x[1].some((s, j) => s[0] === cod && j < x[1].length - 1)));
+      const cod = n.dataset.cod, k = Math.max(0, dirInfo(n.dataset.lin, cod, n.dataset.gdir || "", null).k);
       VIC.sez = "linee"; VIC.linea = i; VIC.dir = k; VIC.sal = cod; VIC.dis = ""; uiVicino(el); window.scrollTo(0, 0); return; }
     if ((n = b("[data-raggio]"))) { jset(K("vicino-imp"), Object.assign(vImp(), { raggio: +n.dataset.raggio })); uiVicino(el); return; }
     if ((n = b("[data-nf]"))) { jset(K("vicino-imp"), Object.assign(vImp(), { n: +n.dataset.nf })); uiVicino(el); return; }
@@ -222,12 +241,13 @@
     if (a === "oraadesso") { VIC.dalle = ""; uiVicino(el); }
     if (a === "linee") { VIC.linea = null; VIC.cerca = ""; uiVicino(el); }
     if (a === "svuota") { if (confirm("Svuotare le fermate preferite?")) { jset(K("preferite"), []); uiVicino(el); } }
+    if (a === "arrivi") { jset(K("vicino-arrivi"), {}); uiVicino(el); }
     if (a === "dimentica") { VIC.pos = null; VIC.posTs = 0; uiVicino(el); }
   });
   document.addEventListener("change", e => { const el = VIC.el; if (!el || !el.contains(e.target)) return; const t = e.target;
     if (t.id === "vcDalle") { VIC.dalle = t.value || ""; uiVicino(el); }
     if (t.id === "vcSal") { VIC.sal = t.value; VIC.dis = ""; uiVicino(el); }
-    if (t.id === "vcDis") { VIC.dis = t.value; uiVicino(el); }
+    if (t.id === "vcDis") { VIC.dis = t.value; try { const d = VIC.dati, l = d.linee[VIC.linea], dirs = (d.percorsi || {})[String(VIC.linea)] || [], dir = dirs[VIC.dir] || dirs[0], seq = dir[1], sal = seq[Math.max(0, seq.findIndex(x => x[0] === VIC.sal))][0]; salvaArrivo(l[0], sal, t.value); } catch (x) {} uiVicino(el); }
   });
   /* trascina in basso (in Muoviti): di nuovo la posizione e gli orari delle fermate mostrate, al massimo 6 */
   async function aggiorna() { const el = VIC.el; if (!el || !el.isConnected) return;

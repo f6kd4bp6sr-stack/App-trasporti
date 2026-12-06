@@ -199,9 +199,6 @@ function lineeNuove() { const p = FM.mio().prof || {}; if (!Array.isArray(p.line
   const manca = lineeDefault().filter(l => !p.linee.some(x => x && x.lin === l.lin) && !L.get("aggiunta-" + l.lin, 0)); if (!manca.length) return;
   manca.forEach(l => L.set("aggiunta-" + l.lin, 1)); salvaLinee(p.linee.concat(manca)); }
 window.addEventListener("fm-sync", lineeNuove);
-const posti = () => { const t = (FM.mio().prof || {}).tratte; return (Array.isArray(t) && t.length ? t : (P.posti || [])).filter(x => x && x.ind); };
-const mappe = (da, a) => "https://maps.apple.com/?" + (da ? "saddr=" + encodeURIComponent(da) + "&" : "") + "daddr=" + encodeURIComponent(a) + "&dirflg=r";
-const bottoniPosto = x => x.da ? `<a class="btn mini" href="${mappe(x.da, x.ind)}">Andata</a><a class="btn mini" href="${mappe(x.ind, x.da)}">Ritorno</a>` : `<a class="btn mini" href="${mappe("", x.ind)}">Vai</a>`;
 const ETI = ["Andata", "Ritorno"];
 const tra = m => { const d = Math.round(m - nowF()); return d <= 0 ? "ora" : d <= 90 ? "tra " + d + "′" : ""; };
 /* orario scelto da ciascuno per ogni fermata (nessuna fascia fissa): vuoto = adesso */
@@ -244,7 +241,7 @@ function uiTrasporti(el) {
   const L0 = linee(), pagine = L0.length + 3, iM = L0.length, iV = L0.length + 1, iP = L0.length + 2;
   pgT = Math.min(pgT, pagine - 1);
   const tab = (i, ico, t) => `<button role="tab" data-p="${i}" aria-selected="${i === pgT}"><span aria-hidden="true">${ico}</span>${t}</button>`;
-  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, "🚋", "Linea " + ESC(l.lin))).join("")}${tab(iM, "Ⓜ️", "Metro")}${tab(iV, "📍", "Vicine")}${tab(iP, "＋", "Posti")}</div>
+  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, "🚋", "Linea " + ESC(l.lin))).join("")}${tab(iM, "Ⓜ️", "Metro")}${tab(iV, "📍", "Vicine")}${tab(iP, "＋", "Linea")}</div>
   <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button></div>` +
     [0, 1].map(j => { const pal = (l.pal || [])[j] || "";
       return `<div class="card">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
@@ -255,9 +252,7 @@ function uiTrasporti(el) {
           : `<div style="display:grid;grid-template-columns:1fr 96px;gap:8px"><input data-discn="${ESC(l.lin)}-${j}" maxlength="40" placeholder="Scendo a (es. Porta Nuova)" value="${ESC(discesa(l.lin, j).n)}"><input data-discm="${ESC(l.lin)}-${j}" inputmode="numeric" maxlength="3" placeholder="minuti" value="${ESC(discesa(l.lin, j).min || "")}" aria-label="Minuti di viaggio"></div>`}`
         : `<b>${ETI[j]}</b><p>Scrivi il numero della palina dove prendi il ${ESC(l.lin)} (è sulla fermata).</p><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951"><button class="w" data-salva="${i}-${j}">Salva la fermata</button>`}</div>`; }).join("") +
     `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`).join("") +
-  `<div class="pg"><div id="metroBox"></div></div><div class="pg"><div id="vicBox"><p class="mut">Tocca qui per le fermate vicine…</p></div><p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate e linee: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></div><div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div>
-    <div class="card"><h3>I miei posti</h3><p>Indirizzi che usi spesso: un tocco apre il percorso con i mezzi.</p>${posti().map((x, i) => `<div class="row"><div class="t">${ESC(x.n)}<small>${x.da ? ESC(x.da) + " → " : ""}${ESC(x.ind)}</small></div>${bottoniPosto(x)}<button class="mini alt" data-togliposto="${i}">✕</button></div>`).join("")}
-    <input id="pN" placeholder="Nome (es. Palestra)" maxlength="40" style="margin-top:8px"><input id="pI" placeholder="Indirizzo" maxlength="80" style="margin-top:8px"><button class="w" data-a="posto">Aggiungi il posto</button></div></div></div>`;
+  `<div class="pg"><div id="metroBox"></div></div><div class="pg"><div id="vicBox"><p class="mut">Tocca qui per le fermate vicine…</p></div><p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate e linee: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></div><div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div></div></div>`;
   const pg = el.querySelector("#pager"), tabs = [...el.querySelectorAll(".pgt button")];
   const vic = () => { if (window.VICINO && el.querySelector("#vicBox")) VICINO.ui(el.querySelector("#vicBox"), { dati: "../../muoviti/fermate.json", avvisiUrl: "../../muoviti/avvisi.json" }); }; // solo quando apri la pagina
   const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); if (i === iV) vic(); };
@@ -272,10 +267,8 @@ function uiTrasporti(el) {
     const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) return; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); autoFino[L1[i].lin] = Date.now() + 10 * 60000; loadRT(v, L1[i].lin, true).then(() => aggiornaLive(el)); return; } // fermata nuova: una richiesta sola
     const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal[j] = ""; salvaLinee(L1); uiTrasporti(el); return; }
     const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(); L1.splice(+tl.dataset.toglilinea, 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
-    const tp = e.target.closest("[data-togliposto]"); if (tp) { const P1 = posti().slice(); P1.splice(+tp.dataset.togliposto, 1); FM.profilo({ tratte: P1 }); uiTrasporti(el); return; }
     const a = e.target.closest("[data-a]"); if (!a) return;
     if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, ""); if (!v) return; salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
-    if (a.dataset.a === "posto") { const n = el.querySelector("#pN").value.trim(), ind = el.querySelector("#pI").value.trim(); if (!ind) return; FM.profilo({ tratte: posti().concat([{ n: n || ind, ind }]) }); uiTrasporti(el); }
   };
   el.onchange = e => { const dsel = e.target.closest("[data-discp]"); if (dsel) { const [lin, j] = dsel.dataset.discp.split("-"); L.set("disc-" + lin + "-" + j, Object.assign(discesa(lin, j), { p: dsel.value })); aggiornaLive(el); return; }
     const dn = e.target.closest("[data-discn],[data-discm]"); if (dn) { const k = dn.dataset.discn || dn.dataset.discm, [lin, j] = k.split("-"), d = discesa(lin, j);
@@ -391,7 +384,6 @@ function uiCasa(el) {
   if (ev.includes("mezzi") || !ev.length) {
     if (l0) { const pal = l0.pal[0] || l0.pal[1], j = l0.pal[0] ? 0 : 1, r = RTS[pal + "|" + l0.lin], p1 = r && r.t && Date.now() - r.ts < 2 * 3600000 ? r.t.find(e => e.m >= nowF() - 1) : null, min = p1 ? Math.round(p1.m - nowF()) : null;
       tram = `<button type="button" class="oggi-tram" data-go="trasporti"><span class="linea">${ESC(l0.lin)}</span><span class="t"><b>${ETI[j]} · palina ${ESC(pal)}</b><small>${p1 ? "alle " + m2s(p1.m) + (p1.rt ? " · tempo reale" : " · programmato") + " · aggiornato " + FM.ora(r.ts) : "tocca e poi «Aggiorna orario»"}</small></span><span class="num">${p1 ? (min <= 0 ? "ora" : min < 60 ? min + "′" : m2s(p1.m)) : ""}</span></button>`; }
-    else if (posti()[0]) tram = `<div class="card"><h3>🚋 ${ESC(posti()[0].n)}</h3><p>Percorso con i mezzi in tempo reale, in Mappe.</p><div style="display:flex;gap:8px;margin-top:6px">${bottoniPosto(posti()[0])}</div></div>`;
     else tram = `<button type="button" class="oggi-tram" data-go="trasporti"><span class="t"><b>🚋 Muoviti</b><small>aggiungi la tua fermata per i passaggi in tempo reale</small></span></button>`;
   }
   const pres = cena ? FM.presenti(cena) : 0;

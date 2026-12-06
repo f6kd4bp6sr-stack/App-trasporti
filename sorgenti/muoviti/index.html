@@ -276,14 +276,14 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 <h2>Le mie paline</h2>
 <div class="plist" id="plist"></div>
 <div class="cards" id="pals"></div>
-<details class="nuova"><summary>Aggiungi destinazione</summary><form id="addP" class="add2">
+<details class="nuova"><summary>Aggiungi palina o linea</summary><form id="addP" class="add2">
  <div class="tipi" role="radiogroup" aria-label="Tipo">
-  <label><input type="radio" name="tipo" value="ind" checked>Indirizzo</label><label><input type="radio" name="tipo" value="pal">Palina</label><label><input type="radio" name="tipo" value="tram">Tram</label><label><input type="radio" name="tipo" value="bus">Bus</label><label><input type="radio" name="tipo" value="metro">Metro</label>
+  <label><input type="radio" name="tipo" value="pal" checked>Palina</label><label><input type="radio" name="tipo" value="tram">Tram</label><label><input type="radio" name="tipo" value="bus">Bus</label><label><input type="radio" name="tipo" value="metro">Metro</label>
  </div>
- <input id="pNum" placeholder="Via e numero, es. Via Roma 20" aria-label="Valore" required>
+ <input id="pNum" placeholder="Numero palina, es. 470" aria-label="Valore" inputmode="numeric" required>
  <input id="pName" placeholder="Nome (facoltativo), es. Medico" aria-label="Nome">
  <button type="submit">Aggiungi</button>
- <p class="tag" id="pHint">L'indirizzo apre il percorso con i mezzi in Mappe, da dove sei o da casa.</p>
+ <p class="tag" id="pHint">Passaggi live GTT della palina (il numero è scritto sulla fermata).</p>
 </form></details>
 
 <div class="grid">
@@ -455,11 +455,10 @@ function renderCards(){
  const del=i=>`<button data-del="${i}">${daTogliere===i?"Tocca ancora per togliere":"Togli"}</button>`;
  $("plist").innerHTML=PAL.map(x=>`<a href="${live(x.p)}" aria-label="Passaggi live palina ${x.p} ${x.n}"><span class="chip">${x.p}</span><span class="pn"><b>${x.n}</b><span>${x.k}</span></span><span class="pl2">${x.l.map(([l,t])=>`<span class="chip ${t==="bus"?"bus":""}">${l}</span>`).join("")}</span><span class="go2">↗</span></a>`).join("");
  $("pals").innerHTML=mine.map((x,i)=>{const t=x.t,v=esc(x.p),nm=esc(x.n);
-  if(t==="ind"){const q=encodeURIComponent(x.p+(/torino/i.test(x.p)?"":", Torino"));
-   return `<div class="card"><div class="h"><span class="chip ind">📍</span><b>${nm||v}</b></div>${nm?`<p class="tag">${v}</p>`:""}<div class="acts"><a href="https://maps.apple.com/?daddr=${q}&dirflg=r">Da dove sei</a><a href="https://maps.apple.com/?saddr=${encodeURIComponent("Corso Umbria 14, Torino")}&daddr=${q}&dirflg=r">Da casa</a>${del(i)}</div></div>`}
+  if(t==="ind")return "";// indirizzi con Mappe: tolti (restano in memoria, non si mostrano)
   if(t==="tram"||t==="bus"){const n=encodeURIComponent(x.p.toLowerCase().replace(/[^0-9a-z]/g,""));
    return `<div class="card"><div class="h"><span class="chip ${t==="bus"?"bus":""}">${v}</span><b>${nm||(t==="tram"?"Tram ":"Bus ")+v}</b></div><p class="tag">Fermate e orari della linea (Transit)</p><div class="acts"><a href="https://transitapp.com/en/region/torino/gtt-torino/${t}-${n}">Orari</a><a href="${AVV}">Avvisi GTT</a>${del(i)}</div></div>`}
-  if(t==="metro")return `<div class="card"><div class="h"><span class="chip m">M1</span><b>${nm||"Metro "+v}</b></div><p class="tag">Metropolitana linea 1</p><div class="acts"><a href="https://maps.apple.com/?daddr=${encodeURIComponent("Metro "+x.p+", Torino")}&dirflg=r">Mappe</a><a href="${AVV}">Avvisi GTT</a>${del(i)}</div></div>`;
+  if(t==="metro")return `<div class="card"><div class="h"><span class="chip m">M1</span><b>${nm||"Metro "+v}</b></div><p class="tag">Metropolitana linea 1</p><div class="acts"><a href="${AVV}">Avvisi GTT</a>${del(i)}</div></div>`;
   const pn=x.p.replace(/\D/g,"");
   return `<div class="card"><div class="h"><span class="chip">${esc(pn)}</span><b>${nm||"Palina "+esc(pn)}</b></div><p class="tag">Aggiunta da te</p><div class="acts">${pn?`<a href="${live(pn)}">Passaggi live</a>`:""}${del(i)}</div></div>`}).join("");
  $("pals").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const i=+b.dataset.del;if(daTogliere!==i){daTogliere=i;renderCards();return}
@@ -705,8 +704,8 @@ $("sOut").value=ls.get("out3","14:00");$("sWalk").value=ls.get("walk","4");$("sH
 const K={sOut:"out3",sWalk:"walk",sHome:"home2",sCasa:"casa"};
 ["stop","p60a","p60b","casaMode","migrato","oss"].forEach(k=>ls.del(k));// chiavi di versioni precedenti (togliere dopo qualche settimana)
 Object.keys(K).forEach(id=>$(id).addEventListener("input",()=>{ls.set(K[id],$(id).value);render()}));
-const HINT={ind:["Via e numero, es. Via Roma 20","L'indirizzo apre il percorso con i mezzi in Mappe, da dove sei o da casa.","text"],pal:["Numero palina, es. 470","Passaggi live GTT della palina (il numero è scritto sulla fermata).","numeric"],tram:["Numero linea tram, es. 4","Fermate e prossimi passaggi della linea.","text"],bus:["Numero linea bus, es. 94","Fermate e prossimi passaggi della linea.","text"],metro:["Fermata metro, es. Porta Susa","Percorso fino alla fermata della metro in Mappe.","text"]};
-const tipo=()=>(document.querySelector('#addP input[name=tipo]:checked')||{value:"ind"}).value;
+const HINT={pal:["Numero palina, es. 470","Passaggi live GTT della palina (il numero è scritto sulla fermata).","numeric"],tram:["Numero linea tram, es. 4","Fermate e prossimi passaggi della linea.","text"],bus:["Numero linea bus, es. 94","Fermate e prossimi passaggi della linea.","text"],metro:["Fermata metro, es. Porta Susa","Avvisi GTT della metro.","text"]};
+const tipo=()=>(document.querySelector('#addP input[name=tipo]:checked')||{value:"pal"}).value;
 document.querySelectorAll('#addP input[name=tipo]').forEach(r=>r.onchange=()=>{const h=HINT[tipo()];$("pNum").placeholder=h[0];$("pHint").textContent=h[1];$("pNum").inputMode=h[2]});
 $("addP").addEventListener("submit",e=>{e.preventDefault();const t=tipo();let p=$("pNum").value.trim().slice(0,80);if(t==="pal")p=p.replace(/\D/g,"");if(!p){$("pHint").textContent="Scrivi un valore valido.";return}
  const m=getMine();m.push({t,p,n:$("pName").value.trim().slice(0,40)});ls.set("mine",JSON.stringify(m));$("pNum").value="";$("pName").value="";render()});
