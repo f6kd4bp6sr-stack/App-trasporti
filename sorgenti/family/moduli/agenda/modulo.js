@@ -33,7 +33,7 @@
           (Object.keys(perG).length ? Object.keys(perG).map(d => `<h2>${giorno(d)}</h2><div class="card">${perG[d].map(o => `<div class="row"><div class="t"><b>${o.h ? FM.esc(o.h) + " · " : ""}${FM.esc(o.x.x)}</b><small>${o.x.w ? "📍 " + FM.esc(o.x.w) + " · " : ""}${o.x.sett ? "ogni " + GGL[o.x.g] : ""}${o.x.n ? " · " + FM.esc(o.x.n) : ""}</small></div>
             <button class="mini ${o.chi ? "" : "alt"}" data-chi="${FM.esc(o.k)}" data-ser="${o.x.sett ? 1 : ""}">${FM.esc((opz.find(z => z[0] === (o.chi || "")) || opz[0])[1])}</button>${o.x.aut === FM.io() ? `<button class="mini alt" data-del="${FM.esc(o.x.id)}">✕</button>` : ""}</div>`).join("")}</div>`).join("")
             : `<div class="card"><p>Niente in agenda nei prossimi 30 giorni.</p></div>`) +
-          `<h2>Nuovo impegno</h2><div class="card"><input id="agX" maxlength="80" placeholder="Cosa (es. pattinaggio Valentina, visita, riunione)">
+          `<h2>Nuovo impegno</h2><div class="card"><input id="agX" maxlength="80" placeholder="Cosa (es. allenamento, visita, riunione)">
             <div style="display:flex;gap:8px;margin-top:8px"><input id="agD" type="date" value="${iso(new Date())}"><input id="agH" type="time" value="18:00"></div>
             <input id="agW" maxlength="60" placeholder="Dove (facoltativo)" style="margin-top:8px">
             <div style="display:flex;gap:8px;margin-top:8px"><select id="agC">${opz.map(z => `<option value="${z[0]}">${z[0] ? (z[0] === "*" ? "Ci andiamo insieme" : "Se ne occupa " + FM.esc(z[1])) : "Chi? Da decidere"}</option>`).join("")}</select></div>

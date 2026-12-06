@@ -107,7 +107,7 @@ const Lock = (function () {
     off() { localStorage.removeItem(KEY); } };
 })();
 </script>
-<script src="motore.js"></script>
+<script src="motore.js?v=__VER__"></script>
 <script>
 "use strict";
 FM.ui.stile();
@@ -156,7 +156,7 @@ async function loadRT(pal, lin, forza) {
   r.err = "GTT non risponde"; r.next = Date.now() + 120000; return r;
 }
 const lineeDefault = () => (P.linee || []).map(l => typeof l === "string" ? { lin: l, pal: ["", ""] } : { lin: l.lin, pal: (l.pal || []).concat(["", ""]).slice(0, 2) });
-const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) ? p.linee : lineeDefault(); };
+const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) && p.linee.length ? p.linee : lineeDefault(); };
 const salvaLinee = v => FM.profilo({ linee: v });
 const posti = () => ((FM.mio().prof || {}).tratte || []).filter(x => x.ind);
 const ETI = ["Andata", "Ritorno"];
@@ -233,10 +233,10 @@ function wizard(el) {
       <textarea id="cod" placeholder="FM1:…" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p></div>`;
     const usa = async s => { const er = el.querySelector("#err"); er.textContent = "Mi collego…"; try { await FM.collega(s, P.code); if (FM.stato.fase !== "ok") throw new Error(FM.stato.err || "collegamento non riuscito"); L.set("codice", null); avanti(); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
     el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
-    if (L.get("codice", null)) { el.querySelector("#cod").value = L.get("codice"); usa(L.get("codice")); }
+    if (L.get("codice", null) && standalone) { el.querySelector("#cod").value = L.get("codice"); usa(L.get("codice")); } // solo nell'app sulla Home: Safari non deve diventare un secondo telefono
   } else if (passo === "foto") {
     const f = FM.fotoDi(P.code);
-    el.innerHTML = barra + `<p class="big">${P.semplice ? "Sei tu?" : "Nome e foto"}</p><div class="card"><p class="q" style="margin-top:0">Il tuo nome</p><input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}" placeholder="Come ti chiamano in famiglia"></div><div class="card" style="text-align:center">${f ? `<img src="${f}" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">` : `<div style="width:120px;height:120px;border-radius:50%;background:var(--c);margin:0 auto;display:grid;place-items:center;color:#fff;font-size:48px">🙂</div>`}
+    el.innerHTML = barra + `<p class="big">${P.semplice ? "Sei tu?" : "Nome e foto"}</p><div class="card"><p class="q" style="margin-top:0">Il tuo nome</p><input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}" placeholder="Come ti chiamano in famiglia"></div><div class="card" style="text-align:center">${f ? `<img src="${ESC(f)}" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">` : `<div style="width:120px;height:120px;border-radius:50%;background:var(--c);margin:0 auto;display:grid;place-items:center;color:#fff;font-size:48px">🙂</div>`}
       <p>${f ? "Te l'ha scelta " + (P.semplice ? "papà" : "Marco") + ": puoi tenerla o cambiarla." : "La vedranno gli altri accanto al tuo nome, nei messaggi e nella cena."}</p><label class="btn w file" style="display:block">📷 ${f ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="pf"></label></div><button class="w" data-a="ok">Avanti</button>`;
     el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { const ff = e.target.files[0], n = el.querySelector("#mioNome").value; try { await fotoProfiloLocale(ff); } catch (x) {} wizard(el); el.querySelector("#mioNome").value = n; } };
     const salvaNome = () => { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); };
@@ -316,7 +316,7 @@ function uiCasa(el) {
     idee: `<div class="card" data-go="idee" style="cursor:pointer"><h3>💡 Le mie idee</h3><p>Chiedi una funzione nuova per Family</p></div>`
   };
   const ordine = ev.concat(Object.keys(card).filter(k => !ev.includes(k)));
-  el.innerHTML = `<div class="row" style="border:0;margin:10px 0">${f ? `<img src="${f}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<p class="big" style="margin:0">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + ordine.map(k => card[k]).join("");
+  el.innerHTML = `<div class="row" style="border:0;margin:10px 0">${f ? `<img src="${ESC(f)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<p class="big" style="margin:0">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + ordine.map(k => card[k]).join("");
   el.onclick = e => { const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); apri(g.dataset.go); } };
   caricaLive(el);
 }
@@ -324,7 +324,7 @@ function uiImpostazioni(el) {
   el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { try { await fotoProfiloLocale(e.target.files[0]); } catch (x) {} uiImpostazioni(el); } };
   const c = FM.cfg(), lk = Lock.cfg();
   const fo = FM.fotoDi(P.code);
-  el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${fo}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
+  el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${ESC(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
     <div class="card"><h3>Aspetto</h3><p>Colore, sfondo, testo e pagina iniziale.</p><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
     <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
     <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
@@ -347,7 +347,7 @@ const PAGINE = {
 };
 /* ---------- ampliamenti accesi da Regia: sezioni 💞 Noi due e 🧩 Altro (motore comune) ---------- */
 const sezioniAttive = () => Object.keys(FM.SEZIONI).filter(k => FM.idsSezione(k).length);
-const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: k === "angolo" && FM.proprietario(k) === P.code ? "Angolo" : FM.nomeSezione(k), f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
+const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: k === "angolo" && FM.proprietario(k) === P.code ? "Angolo" : FM.nomeSezione(k).slice(0, 30), f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
 const NASCOSTE = { checkin: { n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { n: "Idee", f: el => FM.ui.richieste(el) }, imp: { n: "Family", f: uiImpostazioni } };
 let pagina = L.get("pagina", null) || pref().inizio || "casa";
 pgT = L.get("pgT", 0);
@@ -367,7 +367,7 @@ function render() {
   const pg = VOCI[pagina] || NASCOSTE[pagina] || PAGINE.casa;
   $("titolo").textContent = pg.n;
   const n = FM.nonLetti();
-  $("nav").innerHTML = Object.keys(VOCI).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${VOCI[k].i}</span>${VOCI[k].n}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
+  $("nav").innerHTML = Object.keys(VOCI).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(VOCI[k].i)}</span>${ESC(VOCI[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
   pg.f(el);
 }
 $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) apri(b.dataset.k); });

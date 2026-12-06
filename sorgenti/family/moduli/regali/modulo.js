@@ -22,7 +22,7 @@
         const tv = tutte(), occ = [...new Set(tv.map(x => x.o).concat([filtro]))].sort(), vis = tv.filter(x => x.o === filtro);
         const per = {}; vis.forEach(x => (per[x.per] = per[x.per] || []).push(x));
         const tot = vis.reduce((a, x) => a + num(x.p), 0), speso = vis.filter(x => x.s !== "idea").reduce((a, x) => a + num(x.p), 0);
-        el.innerHTML = `<div class="card"><h3>🎁 Regali</h3><p>Solo per voi due: i ragazzi non lo vedono.</p>
+        el.innerHTML = `<div class="card"><h3>🎁 Regali</h3><p>Solo per voi due: non compare nelle app dei ragazzi.</p>
           <select id="rgO" style="margin-top:8px">${occ.map(o => `<option ${o === filtro ? "selected" : ""}>${FM.esc(o)}</option>`).join("")}<option value="__nuova">＋ Nuova occasione…</option></select>
           <p style="margin-top:8px"><b>${eur(tot)}</b> in tutto · ${eur(speso)} già comprati</p></div>` +
           (Object.keys(per).length ? Object.keys(per).sort().map(p => `<h2>${FM.esc(p)} · ${eur(per[p].reduce((a, x) => a + num(x.p), 0))}</h2><div class="card">${per[p].map(x => `<div class="row"><div class="t"><b>${FM.esc(x.x)}</b><small>${x.p ? eur(x.p) + " · " : ""}lo compra ${FM.esc(FM.nome(x.da || x.chi))}${x.n ? " · " + FM.esc(x.n) : ""}</small></div>
@@ -33,7 +33,7 @@
             <select id="rgD" style="margin-top:8px">${FM.partecipanti(ID).map(c => `<option value="${c}" ${c === FM.io() ? "selected" : ""}>Lo compra ${FM.esc(FM.nome(c))}</option>`).join("")}</select>
             <input id="rgN" maxlength="100" placeholder="Nota (negozio, taglia, link…)" style="margin-top:8px"><button class="w" data-a="add">Aggiungi</button></div>`;
       };
-      el.onchange = e => { if (e.target.id === "rgO") { if (e.target.value === "__nuova") { const n = prompt("Nome dell'occasione (es. Compleanno Valentina 2027):"); if (n && n.trim()) filtro = n.trim().slice(0, 40); } else filtro = e.target.value; disegna(); } };
+      el.onchange = e => { if (e.target.id === "rgO") { if (e.target.value === "__nuova") { const n = prompt("Nome dell'occasione (es. Compleanno 2027):"); if (n && n.trim()) filtro = n.trim().slice(0, 40); } else filtro = e.target.value; disegna(); } };
       el.onclick = e => {
         const m = mie(), s = e.target.closest("[data-s]");
         if (s) { const att = tutte().find(x => x.id === s.dataset.s), ord = Object.keys(STATI), nx = ord[(ord.indexOf(att ? att.s : "idea") + 1) % ord.length]; m.st[s.dataset.s] = { s: nx, t: Date.now() }; FM.salvaModulo(ID, m); disegna(); return; }

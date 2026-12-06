@@ -8,11 +8,11 @@ sorgenti/family/moduli/
   _modello/            punto di partenza da copiare (non pubblicato)
   lista/               Lista condivisa (spesa, regali, cose da fare)
   regali/              Regali per i ragazzi (Noi due)
-  spese/               Spese di casa, scadenze, saldo (Noi due)
+  spese/               Spese del fondo comune (Noi due)
   agenda/              Agenda di coppia (Noi due)
   note/                Note e promemoria (Noi due)
-  zaino/               Zaino pronto (angolo di E)
-  settimana/           La mia settimana (angolo di E)
+  zaino/               Zaino pronto (angolo di B)
+  settimana/           La mia settimana (angolo di B)
   <nuovo>/modulo.js    un ampliamento nuovo
 ```
 
@@ -21,7 +21,7 @@ sorgenti/family/moduli/
 ## Sezioni
 `"sezione": "noi"` mette l'ampliamento nella sezione 💞 **Noi due**: la vedono solo Marco (in Regia) e i membri che ce l'hanno accesa; i dati si leggono solo tra loro (`FM.partecipanti(id)`). Senza sezione va in 🧩 **Altro**.
 
-`"sezione": "angolo"` con `"proprietario": "e"` è la sezione ⭐ di un membro: per lui «Il mio angolo», per Marco e per chi ce l'ha accesa il suo nome.
+`"sezione": "angolo"` con `"proprietario": "b"` è la sezione ⭐ di un membro: per lui «Il mio angolo», per Marco e per chi ce l'ha accesa il suo nome.
 
 ## Accensione
 Il campo `per` del catalogo accende l'ampliamento di partenza per quelle lettere (es. `"per": ["a"]`). Quando Regia accende o spegne un ampliamento per un membro in «Moduli», vale la sua scelta per quell'ampliamento; gli altri continuano a seguire il catalogo.

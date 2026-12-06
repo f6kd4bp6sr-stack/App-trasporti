@@ -99,13 +99,14 @@
       const c = cfg(); if (!c || !c.token || !c.gist || !c.key) { STATO.fase = "scollegato"; avvisa(); return; }
       if (!mio.c) mio.c = c.me;
       try {
-        const g = await gh("/gists/" + c.gist, null, c.token), nuovi = {};
+        const g = await gh("/gists/" + c.gist, null, c.token), nuovi = {}; let proprioIllegibile = false;
         for (const [fn, f] of Object.entries(g.files || {})) {
           const m = /^([a-z])\.fm$/.exec(fn); if (!m) continue;
           let txt = f.content; if (f.truncated && f.raw_url) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text();
-          try { nuovi[m[1]] = await decifra(txt, c.key); } catch (e) {}
+          try { nuovi[m[1]] = await decifra(txt, c.key); } catch (e) { if (m[1] === c.me) proprioIllegibile = true; }
         }
-        if (nuovi[c.me] && !mio.at) { mio = Object.assign(vuoto(c.me), nuovi[c.me]); salvaMio(); } // telefono nuovo: riprende i propri dati
+        if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
+        if (nuovi[c.me] && !mio.at) { mio = unisci(nuovi[c.me], mio); salvaMio(); } // telefono nuovo: riprende i propri dati e tiene quelli scritti nel frattempo
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || ""; if (c.me === "r" && !mio.album) { try { const a = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "leggimi.txt": { content: "-" } } }) }, c.token); mio.album = a.id; salvaMio(); } catch (e) {} }
         const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz]);
@@ -119,6 +120,12 @@
       avvisa();
     })().finally(() => { inCorso = null; });
     return inCorso;
+  }
+  function unisci(remoto, locale) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale
+    const out = Object.assign(vuoto(locale.c || remoto.c), remoto);
+    ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
+    ["prof", "ris", "nomi", "rsvp", "mod", "moduli", "fotoIniz"].forEach(k => { out[k] = Object.assign({}, remoto[k] || {}, locale[k] || {}); });
+    if (!out.album) out.album = locale.album || ""; return out;
   }
   const presto = () => { clearTimeout(timer); timer = setTimeout(sync, 600); };
   setInterval(() => { if (!document.hidden) sync(); }, 60000);
@@ -166,6 +173,7 @@
       const m = /^([a-z])-([A-Za-z0-9_-]+)\.fmf$/.exec(fn); if (!m) continue;
       let o = await fotoCache(fn);
       if (!o) { try { let txt = f.content; if (f.truncated && f.raw_url) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text(); o = await decifra(txt, c.key); fotoCache(fn, o); } catch (e) { continue; } }
+      if (!o || !okFoto(o.img)) continue;
       out.push(Object.assign({ fn, da: m[1] }, o));
     }
     return ALBUM = out.sort((a, b) => b.t - a.t);
@@ -224,7 +232,9 @@
   function collega(s, atteso) {
     const o = leggiCodice(s);
     if (atteso && o.c !== atteso) throw new Error("questo codice è per un altro ingresso di Family");
-    const prima = cfg(); setCfg({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() });
+    const prima = cfg();
+    if (prima && prima.me && prima.me !== o.c && !confirm("Su questo telefono Family è già collegata come «" + nome(prima.me) + "». Sostituire il collegamento con «" + nome(o.c) + "»?")) throw new Error("collegamento lasciato com'era");
+    setCfg({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() });
     if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }); salvaMio(); }
     return sync();
   }
@@ -235,7 +245,8 @@
     const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(mio, key) } } }) }, token);
     const vecchio = cfg();
     setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() });
-    if (vecchio && vecchio.gist && vecchio.gist !== g.id && vecchio.token) { try { await gh("/gists/" + vecchio.gist, { method: "DELETE" }, vecchio.token); } catch (e) {} if (mio.album) { try { await gh("/gists/" + mio.album, { method: "DELETE" }, vecchio.token); } catch (e) {} } }
+    const via = async id => { for (const t of [token, vecchio && vecchio.token]) { if (!t) continue; try { await gh("/gists/" + id, { method: "DELETE" }, t); return; } catch (e) { if (e.status === 404) return; } } };
+    if (vecchio && vecchio.gist && vecchio.gist !== g.id) { await via(vecchio.gist); if (mio.album) await via(mio.album); }
     mio.album = ""; salvaMio();
     ultimoPush = ""; return sync();
   }
@@ -278,10 +289,10 @@
   function stile() { if (document.getElementById("fm-css")) return; const s = document.createElement("style"); s.id = "fm-css"; s.textContent = css; document.head.appendChild(s); }
 
   /* ---------- interfaccia comune ---------- */
-  const okFoto = f => typeof f === "string" && f.startsWith("data:image/") ? f : "";
+  const okFoto = f => typeof f === "string" && f.length < 3e6 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(f) ? f : "";
   const fotoRegia = c => okFoto(((io() === "r" ? mio : tutti.r) || {}).fotoIniz ? ((io() === "r" ? mio : tutti.r).fotoIniz || {})[c] : "");
   const fotoDi = c => { const d = tutto()[c]; return okFoto(d && d.prof && d.prof.foto) || fotoRegia(c); };
-  const av = c => fotoDi(c) ? `<img class="fm-av" alt="" src="${fotoDi(c)}">` : `<div class="fm-av" style="background:${COLORI[c] || "#888"}">${esc(c === "tutti" ? "F" : (nome(c).startsWith("Ingresso ") ? String(c).toUpperCase() : nome(c)[0] || "?"))}</div>`;
+  const av = c => fotoDi(c) ? `<img class="fm-av" alt="" src="${esc(fotoDi(c))}">` : `<div class="fm-av" style="background:${COLORI[c] || "#888"}">${esc(c === "tutti" ? "F" : (nome(c).startsWith("Ingresso ") ? String(c).toUpperCase() : nome(c)[0] || "?"))}</div>`;
   const avChat = k => k === "tutti" ? `<div class="fm-av" style="background:var(--a)">👪</div>` : av(destinatario(k) || k.split("-")[0]);
   function statoHtml() {
     const s = STATO.fase === "ok" ? `<span class="tag ok">sincronizzato ${ora(STATO.ts)}</span>` : STATO.fase === "errore" ? `<span class="tag ko">${esc(STATO.err)}</span>` : STATO.fase === "scollegato" ? `<span class="tag">non collegato</span>` : `<span class="tag">…</span>`;
@@ -313,11 +324,11 @@
     const out = []; for (const [da, d] of Object.entries(tutto())) (d.ck || []).forEach(x => out.push(Object.assign({ da }, x)));
     return out.sort((x, y) => y.t - x.t).slice(0, n || 20);
   }
-  const ckRiga = x => `<div class="row">${av(x.da)}<div class="t">${esc(nome(x.da))} · ${esc(CK[x.k] || x.k)}<small>${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</small></div>${x.pos ? `<a class="tag acc" href="https://maps.apple.com/?q=${x.pos[0]},${x.pos[1]}">mappa</a>` : ""}</div>`;
+  const ckRiga = x => `<div class="row">${av(x.da)}<div class="t">${esc(nome(x.da))} · ${esc(CK[x.k] || x.k)}<small>${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</small></div>${Array.isArray(x.pos) && Number.isFinite(+x.pos[0]) && Number.isFinite(+x.pos[1]) ? `<a class="tag acc" href="https://maps.apple.com/?q=${+x.pos[0]},${+x.pos[1]}">mappa</a>` : ""}</div>`;
   function uiCheckin(el) {
     stile(); el.classList.add("fm");
     const ul = ultimiCheckin(15);
-    el.innerHTML = (`<div class="card"><h3>Fai sapere come stai</h3><input id="fmCkx" placeholder="Nota facoltativa (es. a casa di Luca)" maxlength="200"><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="fmPos" style="width:auto"> aggiungi la mia posizione di adesso</label><div class="ck" style="margin-top:10px">${Object.keys(CK).map(k => `<button data-ck="${k}">${CK[k]}</button>`).join("")}</div></div>`) +
+    el.innerHTML = (`<div class="card"><h3>Fai sapere come stai</h3><input id="fmCkx" placeholder="Nota facoltativa (es. a casa di un amico)" maxlength="200"><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="fmPos" style="width:auto"> aggiungi la mia posizione di adesso</label><div class="ck" style="margin-top:10px">${Object.keys(CK).map(k => `<button data-ck="${k}">${CK[k]}</button>`).join("")}</div></div>`) +
       `<h2>Ultimi check-in</h2><div class="card">${ul.length ? ul.map(ckRiga).join("") : `<p class="mut">Nessun check-in.</p>`}</div>`;
     el.onclick = e => { const b = e.target.closest("[data-ck]"); if (!b) return;
       const x = el.querySelector("#fmCkx").value, k = b.dataset.ck, conPos = el.querySelector("#fmPos").checked;
@@ -332,7 +343,7 @@
     const out = []; for (const [da, d] of Object.entries(tutto())) if (da !== "r") (d.rq || []).forEach(x => out.push(Object.assign({ da, ris: risDi(x.id) }, x)));
     return out.sort((x, y) => y.t - x.t);
   }
-  const tagStato = r => { const s = r ? r.s : "nuova"; return `<span class="tag ${s === "pubblicata" ? "ok" : s === "rifiutata" ? "ko" : s === "nuova" ? "" : "acc"}">${STATI[s] || s}</span>`; };
+  const tagStato = r => { const s = r ? r.s : "nuova"; return `<span class="tag ${s === "pubblicata" ? "ok" : s === "rifiutata" ? "ko" : s === "nuova" ? "" : "acc"}">${esc(STATI[s] || s)}</span>`; };
   function uiRichieste(el) { // ingresso: le proprie idee
     stile(); el.classList.add("fm");
     const mie = richieste().filter(r => r.da === io());
@@ -347,14 +358,15 @@
   const RS = { si: "✅ Ci sono", forse: "❔ Forse", no: "❌ Non posso" };
   function uiCena(el) {
     stile(); el.classList.add("fm");
-    const ora0 = new Date(Date.now() - 6 * 3600000).toISOString().slice(0, 16), tutte = cene(), prossime = tutte.filter(x => new Date(x.q) >= new Date(ora0)), passate = tutte.filter(x => new Date(x.q) < new Date(ora0)).slice(-3).reverse();
+    const limite = Date.now() - 6 * 3600000, tutte = cene(), prossime = tutte.filter(x => new Date(x.q).getTime() >= limite), passate = tutte.filter(x => new Date(x.q).getTime() < limite).slice(-3).reverse();
+    const locale = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString();
     const scheda = (x, vecchia) => { const r = risposteCena(x.id), mia = r[io()] || {}, presenti = CODICI.filter(k => r[k] && r[k].s === "si").length;
       return `<div class="card cena"><h3>🍝 ${quandoTxt(x.q)}</h3><p>${x.d ? "📍 " + esc(x.d) + " · " : ""}proposta da ${esc(nome(x.da))}${presenti ? " · " + presenti + " presenti" : ""}</p>${x.x ? `<p style="color:inherit">${esc(x.x)}</p>` : ""}
         <div class="rsvp">${CODICI.filter(k => k === "r" || tutto()[k]).map(k => `<span class="tag ${r[k] ? (r[k].s === "si" ? "ok" : r[k].s === "no" ? "ko" : "acc") : ""}">${esc(nome(k))}${r[k] ? " " + (r[k].s === "si" ? "✓" : r[k].s === "no" ? "✗" : "?") + (r[k].p ? " · porta " + esc(r[k].p) : "") : ""}</span>`).join("")}</div>
         ${vecchia ? "" : `<div class="scelte">${Object.keys(RS).map(s => `<button class="${mia.s === s ? "" : "alt"}" data-rs="${s}" data-c="${esc(x.id)}">${RS[s]}</button>`).join("")}</div><input data-porto="${esc(x.id)}" placeholder="Porto io… (dolce, vino, pane)" value="${esc(mia.p || "")}" maxlength="80" style="margin-top:8px">`}
         ${x.da === io() && !vecchia ? `<button class="mini alt" data-ann="${esc(x.id)}" style="margin-top:8px">Annulla la cena</button>` : ""}</div>`; };
     el.innerHTML = (prossime.length ? prossime.map(x => scheda(x, false)).join("") : `<div class="card"><h3>Nessuna cena in programma</h3><p>Proponi tu la prossima: tutti vedono la data e rispondono.</p></div>`) +
-      `<h2>Proponi una cena</h2><div class="card"><input type="datetime-local" id="fmCq" value="${new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 11)}20:00"><input id="fmCd" placeholder="Dove (es. a casa, in pizzeria)" maxlength="80" style="margin-top:8px"><input id="fmCx" placeholder="Nota (es. festeggiamo Fabiana!)" maxlength="300" style="margin-top:8px"><button class="w" data-a="cena">Proponi</button></div>` +
+      `<h2>Proponi una cena</h2><div class="card"><input type="datetime-local" id="fmCq" value="${locale(new Date(Date.now() + 3 * 864e5)).slice(0, 11)}20:00"><input id="fmCd" placeholder="Dove (es. a casa, in pizzeria)" maxlength="80" style="margin-top:8px"><input id="fmCx" placeholder="Nota (es. festeggiamo un compleanno!)" maxlength="300" style="margin-top:8px"><button class="w" data-a="cena">Proponi</button></div>` +
       (passate.length ? `<h2>Cene passate</h2>` + passate.map(x => scheda(x, true)).join("") : "");
     el.onclick = e => {
       const b = e.target.closest("[data-rs]"); if (b) { const inp = el.querySelector(`[data-porto="${CSS.escape(b.dataset.c)}"]`); rispondiCena(b.dataset.c, b.dataset.rs, inp ? inp.value : ""); uiCena(el); return; }
@@ -363,13 +375,13 @@
     };
     el.onchange = e => { const i = e.target.closest("[data-porto]"); if (i) { const v = (mio.rsvp[i.dataset.porto] || {}).s; if (v) rispondiCena(i.dataset.porto, v, i.value); } };
   }
-  const prossimaCena = () => cene().find(x => new Date(x.q) >= new Date(Date.now() - 6 * 3600000)) || null;
+  const prossimaCena = () => cene().find(x => new Date(x.q).getTime() >= Date.now() - 6 * 3600000) || null;
 
   /* ---------- foto ---------- */
   let albumCaricato = false;
   function uiFoto(el) {
     stile(); el.classList.add("fm");
-    const griglia = () => ALBUM.length ? `<div class="griglia">${ALBUM.map((f, i) => `<button data-i="${i}" aria-label="Foto di ${esc(nome(f.da))}"><img src="${f.img}" alt="" loading="lazy"></button>`).join("")}</div>` : `<p class="mut">Ancora nessuna foto. Condividi la prima!</p>`;
+    const griglia = () => ALBUM.length ? `<div class="griglia">${ALBUM.map((f, i) => `<button data-i="${i}" aria-label="Foto di ${esc(nome(f.da))}"><img src="${esc(okFoto(f.img))}" alt="" loading="lazy"></button>`).join("")}</div>` : `<p class="mut">Ancora nessuna foto. Condividi la prima!</p>`;
     el.innerHTML = `<div class="card"><div class="row">${av(io())}<div class="t">La mia foto<small>quella che vedono gli altri accanto al tuo nome</small></div><label class="btn mini file">Cambia<input type="file" accept="image/*" id="fmPf"></label></div></div>
       <div class="card"><h3>Condividi una foto</h3><input id="fmFx" placeholder="Didascalia (facoltativa)" maxlength="200"><label class="btn w file" style="display:block;margin-top:8px">📷 Scegli o scatta una foto<input type="file" accept="image/*" id="fmFf"></label><p id="fmFe" class="mut"></p></div>
       <h2>Album di famiglia</h2><div id="fmGr">${albumCaricato ? griglia() : `<p class="mut">Carico l'album…</p>`}</div>`;
@@ -382,7 +394,7 @@
     };
     el.onclick = async e => {
       const b = e.target.closest("[data-i]"); if (b) { const f = ALBUM[+b.dataset.i]; if (!f) return; const v = document.createElement("div"); v.className = "vista";
-        v.innerHTML = `<img src="${f.img}" alt=""><p>${esc(f.x || "")}</p><p>${esc(nome(f.da))} · ${ora(f.t)}</p>${f.da === io() || io() === "r" ? `<button class="alt" data-del="1">Elimina</button>` : ""}<button data-chiudi="1" style="margin-top:8px">Chiudi</button>`;
+        v.innerHTML = `<img src="${esc(okFoto(f.img))}" alt=""><p>${esc(f.x || "")}</p><p>${esc(nome(f.da))} · ${ora(f.t)}</p>${f.da === io() || io() === "r" ? `<button class="alt" data-del="1">Elimina</button>` : ""}<button data-chiudi="1" style="margin-top:8px">Chiudi</button>`;
         v.onclick = async ev => { if (ev.target.closest("[data-del]")) { if (!confirm("Eliminare la foto per tutti?")) return; try { await eliminaFoto(f.fn); } catch (x) {} v.remove(); gr(); return; } if (ev.target.closest("[data-chiudi]") || ev.target === v) v.remove(); };
         el.appendChild(v); }
     };
@@ -431,7 +443,7 @@
       sezAperta = null; tit(nomeSezione(sez));
       const prop = proprietario(sez), chiVede = sez === "angolo" ? [...new Set(ids.flatMap(partecipanti))] : [];
       const altri = sez === "noi" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== io()) : [];
-      el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop ? "Qui ci sono le tue cose: le vedono solo " + chiVede.filter(c => c !== prop).map(c => c === "r" ? "papà" : esc(nome(c))).join(" e ") + "." : "Lo vedete solo " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + " e tu."}</p></div>` : "") + (sez === "noi" ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Solo tu e ${esc(altri.map(nome).join(", "))}</b><small>gli altri non la vedono</small></div></div></div>` : "") +
+      el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop ? "Qui ci sono le tue cose: le vedono solo " + chiVede.filter(c => c !== prop).map(c => c === "r" ? "papà" : esc(nome(c))).join(" e ") + "." : "Lo vedete solo " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + " e tu."}</p></div>` : "") + (sez === "noi" ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Solo tu e ${esc(altri.map(nome).join(", "))}</b><small>non compare nelle app degli altri</small></div></div></div>` : "") +
         (ids.length ? ids.map(mid => { const m = MODULI[mid]; return m ? `<div class="card" data-mod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
       el.onclick = e => { const c = e.target.closest("[data-mod]"); if (c) { sezAperta = c.dataset.mod; uiSezione(el, sez, titolo); } };
     });
@@ -442,7 +454,7 @@
     const cat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(cat);
     el.innerHTML = `<div class="card"><h3>Ampliamenti</h3><p>Ogni ampliamento è una cartella in <b>sorgenti/family/moduli/</b>. Qui decidi chi lo vede: si accende sul telefono alla prossima sincronizzazione.</p></div>` +
       (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div><span class="tag">${esc((m.sezione === "noi" ? "💞 noi due · " : "") + (m.stato || "pronto"))}</span></div>
-        <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button></div></div>`).join("")
+        <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}${m.sezione === "noi" || m.sezione === "angolo" ? "" : `<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button>`}</div></div>`).join("")
         : `<div class="card"><p>Nessun ampliamento nel catalogo.</p></div>`) +
       `<p class="mut" style="margin:8px 4px">Per un ampliamento nuovo: approva la richiesta, poi «Copia per Claude». Il modello di partenza è sorgenti/family/moduli/_modello.</p>`;
     el.onclick = e => { const b = e.target.closest("[data-mod]"); if (!b) return; const mid = b.dataset.mod, per = b.dataset.per;
@@ -492,8 +504,11 @@
     stile(); el.classList.add("fm");
     const c = cfg();
     if (!c || !c.gist) {
-      el.innerHTML = `<div class="card"><h3>Crea lo spazio di famiglia</h3><p>1. Su GitHub entra con l'account <b>dedicato a Family</b> (non quello delle tue app).</p><p>2. Tocca qui: la chiave è già impostata con il solo permesso «gist» e senza scadenza da scegliere tu.</p><a class="btn" style="display:block;margin:8px 0" href="https://github.com/settings/tokens/new?scopes=gist&description=Family" target="_blank" rel="noopener">Crea la chiave su GitHub ↗</a><p>3. Copia la chiave (inizia con ghp_) e incollala qui. Al resto pensa Regia: spazio cifrato, album e codici per tutti.</p><input id="fmTok" type="password" autocomplete="off" placeholder="ghp_… oppure github_pat_…"><button class="w" data-a="crea">Crea lo spazio cifrato</button><p id="fmErr" class="mut"></p></div>`;
-      el.onclick = async e => { if (!e.target.closest('[data-a="crea"]')) return; const er = el.querySelector("#fmErr"); er.textContent = "Creo lo spazio…";
+      el.innerHTML = `<div class="card"><h3>Crea lo spazio di famiglia</h3><p>1. Su GitHub entra con l'account <b>dedicato a Family</b> (non quello delle tue app).</p><p>2. Tocca qui: la chiave è già impostata con il solo permesso «gist» e senza scadenza da scegliere tu.</p><a class="btn" style="display:block;margin:8px 0" href="https://github.com/settings/tokens/new?scopes=gist&description=Family" target="_blank" rel="noopener">Crea la chiave su GitHub ↗</a><p>3. Copia la chiave (inizia con ghp_) e incollala qui. Al resto pensa Regia: spazio cifrato, album e codici per tutti.</p><input id="fmTok" type="password" autocomplete="off" placeholder="ghp_… oppure github_pat_…"><button class="w" data-a="crea">Crea lo spazio cifrato</button><p id="fmErr" class="mut"></p></div>
+        <div class="card"><h3>Hai già uno spazio di famiglia?</h3><p>Incolla il codice di riserva di Regia: tutto torna com'era.</p><textarea id="fmRip" placeholder="FM1:…" style="min-height:60px"></textarea><button class="w alt" data-a="ripristina">Ripristina Regia</button></div>`;
+      el.onclick = async e => { const er = el.querySelector("#fmErr");
+        if (e.target.closest('[data-a="ripristina"]')) { er.textContent = "Ripristino…"; try { await collega(el.querySelector("#fmRip").value, "r"); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } return; }
+        if (!e.target.closest('[data-a="crea"]')) return; er.textContent = "Creo lo spazio…";
         try { await creaSpazio(el.querySelector("#fmTok").value); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
       return;
     }
@@ -503,7 +518,8 @@
         <div class="row" style="border:0;padding-top:0"><input data-nome="${k}" placeholder="Nome" value="${esc(mio.nomi[k] || "")}" maxlength="30"><label class="btn mini file">Foto<input type="file" accept="image/*" data-foto="${k}"></label></div>
         ${tutti[k] && tutti[k].prof && (tutti[k].prof.nome || tutti[k].prof.foto) ? `<p class="mut">Ha scelto ${[tutti[k].prof.nome ? "il nome «" + esc(tutti[k].prof.nome) + "»" : "", tutti[k].prof.foto ? "la sua foto" : ""].filter(Boolean).join(" e ")}: vale la sua scelta.</p>` : ""}
         <button class="w alt" data-qr="${k}">Mostra il link di installazione</button><div data-out="${k}"></div></div>`).join("") +
-      `<h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div><h2>Versioni</h2><div id="fmVer"></div>`;
+      `<h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div>
+      <div class="card"><h3>Codice di riserva di Regia</h3><p>Serve a ripristinare Regia su questo o su un altro iPhone.</p><button class="w alt" data-a="riserva">Mostra il codice di riserva</button><div id="fmRis"></div></div><h2>Versioni</h2><div id="fmVer"></div>`;
     uiVersioni(el.querySelector("#fmVer"), "Regia " + String(window.FM_VER || "").slice(0, 6)); el.querySelector("#fmVer").classList.remove("fm");
     el.onchange = async e => {
       if (e.target.id === "fmPf" && e.target.files[0]) { await impostaFotoProfilo(e.target.files[0]); uiCollegamenti(el, qrcode); }
@@ -519,7 +535,8 @@
           <details><summary class="mut">Codice da incollare a mano</summary><p class="code">${esc(cod)}</p></details>`; return; }
       const cp = e.target.closest("[data-copia]"); if (cp) { try { await navigator.clipboard.writeText(linkInstallazione(cp.dataset.copia)); cp.textContent = "Copiato ✓"; } catch (x) { cp.textContent = "Copia non riuscita"; } return; }
       const iv = e.target.closest("[data-invia]"); if (iv) { try { await navigator.share({ title: "Family", text: "La tua Family: apri in Safari e aggiungi alla schermata Home 🎁", url: linkInstallazione(iv.dataset.invia) }); } catch (x) {} return; }
-      if (e.target.closest('[data-a="rinnova"]')) { const tok = prompt("Chiave GitHub (anche nuova) dell'account dedicato a Family:"); if (!tok) return;
+      const ris = e.target.closest('[data-a="riserva"]'); if (ris) { const o = el.querySelector("#fmRis"); o.innerHTML = `<p class="mut">Conservalo nelle Note protette o nel Portachiavi: se l'iPhone perde i dati di Muoviti, lo incolli in Collegamenti e Regia torna com'era, senza ricollegare nessuno. Non mandarlo a nessuno.</p><p class="code">${esc(codiceCollegamento("r"))}</p>`; return; }
+      if (e.target.closest('[data-a="rinnova"]')) { if (!confirm("Rinnovare lo spazio? Tutti dovranno ricollegarsi e le foto dell'album verranno cancellate.")) return; const tok = prompt("Chiave GitHub (anche nuova) dell'account dedicato a Family:"); if (!tok) return;
         const er = el.querySelector("#fmErr"); er.textContent = "Rinnovo…"; try { await creaSpazio(tok); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } }
     };
   }

@@ -7,15 +7,15 @@
   const ICONE = ["🏫", "⛸️", "🤸", "🏊", "🎨", "🎵", "⚽", "🩰", "🩺", "🎂", "🍕", "👵", "🚌", "📚"];
   const BASE = [
     { id: "scuola", cosa: "Scuola", icona: "🏫", g: [1, 2, 3, 4, 5], h: "08:00", c: "" },
-    { id: "pattinaggio", cosa: "Pattinaggio", icona: "⛸️", g: [2], h: "", c: "" },
-    { id: "aerea", cosa: "Ginnastica aerea", icona: "🤸", g: [3], h: "", c: "" }
+    { id: "pattinaggio", cosa: "Pattinaggio", icona: "⛸️", g: [], h: "", c: "" },
+    { id: "aerea", cosa: "Ginnastica aerea", icona: "🤸", g: [], h: "", c: "" }
   ];
   const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const mie = () => Object.assign({ att: {} }, FM.datiModulo(ID));
   function attivita() {
     const amm = FM.partecipanti(ID), T = FM.datiModuloTutti(ID), A = {};
     BASE.forEach(b => { A[b.id] = Object.assign({ t: 0 }, b); });
-    for (const [chi, d] of Object.entries(T)) { if (!amm.includes(chi)) continue; Object.values(d.att || {}).forEach(a => { if (a && a.id && (!A[a.id] || a.t > A[a.id].t)) A[a.id] = a; }); }
+    for (const [chi, d] of Object.entries(T)) { if (!amm.includes(chi)) continue; Object.values(d.att || {}).forEach(a => { if (a && a.id && Array.isArray(a.g) && (!A[a.id] || a.t > A[a.id].t)) A[a.id] = a; }); }
     return Object.values(A).filter(a => !a.via).sort((x, y) => (x.h || "99") < (y.h || "99") ? -1 : 1);
   }
   function dallAgenda(data, cosa) { // chi accompagna, se nell'Agenda di coppia c'è lo stesso impegno quel giorno

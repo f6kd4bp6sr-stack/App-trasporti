@@ -5,8 +5,8 @@
   const ID = "zaino", GG = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
   const BASE = [
     { id: "scuola", nome: "Scuola", icona: "🎒", g: [1, 2, 3, 4, 5], voci: ["Diario", "Astuccio", "Quaderni di oggi", "Compiti fatti", "Merenda", "Borraccia"] },
-    { id: "pattinaggio", nome: "Pattinaggio", icona: "⛸️", g: [2], voci: ["Pattini", "Calze", "Guanti", "Giacca", "Borraccia", "Elastico per capelli"] },
-    { id: "aerea", nome: "Ginnastica aerea", icona: "🤸", g: [3], voci: ["Body", "Leggings", "Elastici per capelli", "Borraccia", "Asciugamano"] },
+    { id: "pattinaggio", nome: "Pattinaggio", icona: "⛸️", g: [], voci: ["Pattini", "Calze", "Guanti", "Giacca", "Borraccia", "Elastico per capelli"] },
+    { id: "aerea", nome: "Ginnastica aerea", icona: "🤸", g: [], voci: ["Body", "Leggings", "Elastici per capelli", "Borraccia", "Asciugamano"] },
     { id: "nuoto", nome: "Nuoto", icona: "🏊", g: [], voci: ["Costume", "Cuffia", "Occhialini", "Accappatoio", "Ciabatte", "Shampoo", "Pettine"] }
   ];
   const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -15,7 +15,7 @@
     const amm = FM.partecipanti(ID), T = FM.datiModuloTutti(ID), L = {}, S = {};
     BASE.forEach(b => { L[b.id] = Object.assign({ t: 0 }, b); });
     for (const [chi, d] of Object.entries(T)) { if (!amm.includes(chi)) continue;
-      Object.values(d.liste || {}).forEach(l => { if (l && l.id && (!L[l.id] || l.t > L[l.id].t)) L[l.id] = l; });
+      Object.values(d.liste || {}).forEach(l => { if (l && l.id && Array.isArray(l.g) && Array.isArray(l.voci) && (!L[l.id] || l.t > L[l.id].t)) L[l.id] = l; });
       Object.entries(d.sp || {}).forEach(([k, s]) => { if (!S[k] || s.t > S[k].t) S[k] = s; }); }
     return { liste: Object.values(L).filter(l => !l.via), sp: S };
   }

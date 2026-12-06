@@ -768,7 +768,7 @@ setInterval(checkVer,30*60000);
 }</script>
 <div id="fmRegia" hidden role="dialog" aria-label="Family, Regia"><div class="fh"><div class="fv" role="tablist" aria-label="Pagine: scorri da destra verso sinistra"><button type="button" id="fmVt" aria-pressed="false">🚋 Muoviti</button><button type="button" id="fmVm" aria-pressed="false">🙂 Marco</button><button type="button" id="fmVr" aria-pressed="true">🧭 Regia</button></div><h2 id="fmTit">Family</h2></div><div class="fb" id="fmCorpo"></div><nav id="fmNav"></nav></div>
 <script src="family-qr.js"></script>
-<script src="family-motore.js"></script>
+<script src="family-motore.js?v=__VER__"></script>
 <script>
 /* Family dentro Muoviti, due viste: 🧭 Regia vede tutto (supervisione, richieste, ampliamenti, collegamenti),
    🙂 Marco vede solo ciò che lo riguarda (messaggi a tutti e a lui, foto, cena, Noi due). Motore comune: sorgenti/family/motore.js. */
@@ -795,7 +795,7 @@ setInterval(checkVer,30*60000);
  function disegna(){if(R.hidden)return badge();const V=voci();if(!V[pg])pg=Object.keys(V)[0];
   $f("fmVr").setAttribute("aria-pressed",vista==="regia");$f("fmVm").setAttribute("aria-pressed",vista==="marco");
   const nm=FM.nonLetti(),nr=FM.richieste().filter(r=>!r.ris).length;
-  $f("fmNav").innerHTML=Object.keys(V).map(k=>`<button type="button" data-k="${k}" class="${k===pg?"on":""}"><span>${V[k][0]}</span>${V[k][1]}${k==="messaggi"&&nm?`<em>${nm}</em>`:k==="richieste"&&nr?`<em>${nr}</em>`:""}</button>`).join("");
+  $f("fmNav").innerHTML=Object.keys(V).map(k=>`<button type="button" data-k="${k}" class="${k===pg?"on":""}"><span>${FM.esc(V[k][0])}</span>${FM.esc(V[k][1])}${k==="messaggi"&&nm?`<em>${nm}</em>`:k==="richieste"&&nr?`<em>${nr}</em>`:""}</button>`).join("");
   $f("fmTit").textContent=TITOLI[pg]||V[pg][1];V[pg][2]($f("fmCorpo"));badge()}
  function vai(k){pg=k;localStorage.setItem("fm-pg-"+vista,pg);if(pg!=="messaggi")FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
  function cambiaVista(v){vista=v;FM.setVista(v);localStorage.setItem("fm-vista",v);FM.chiudiChat();FM.chiudiSezione();pg=localStorage.getItem("fm-pg-"+v)||Object.keys(VISTE[v])[0];colori();disegna();R.scrollTop=0}

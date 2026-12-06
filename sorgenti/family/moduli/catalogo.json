@@ -25,7 +25,7 @@
   "id": "spese",
   "nome": "Spese di casa",
   "icona": "💶",
-  "descrizione": "Chi ha pagato cosa, bollette e scadenze, saldo tra voi due",
+  "descrizione": "Spese del fondo comune: totale del mese e per categoria",
   "sezione": "noi",
   "per": [
    "a"
@@ -61,9 +61,9 @@
   "descrizione": "Cosa portare oggi e domani, da spuntare: pattinaggio, aerea, nuoto, scuola",
   "stato": "nuovo",
   "sezione": "angolo",
-  "proprietario": "e",
+  "proprietario": "b",
   "per": [
-   "e",
+   "b",
    "a"
   ]
  },
@@ -74,9 +74,9 @@
   "descrizione": "Oggi c'è… a icone grandi, con chi accompagna (dall'Agenda di coppia)",
   "stato": "nuovo",
   "sezione": "angolo",
-  "proprietario": "e",
+  "proprietario": "b",
   "per": [
-   "e",
+   "b",
    "a"
   ]
  }
