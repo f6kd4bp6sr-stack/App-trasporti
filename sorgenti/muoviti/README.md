@@ -43,19 +43,19 @@ Si installa allo stesso modo (Safari → Condividi → «Aggiungi alla schermata
 ## Metro 1
 Quarta pagina dopo il tram 3: stazione di salita e di discesa, passaggi GTT (programmati) chiesti solo con «Aggiorna orario» o cambiando stazione, e il percorso con gli orari indicativi. Usa il motore di Family (`FM.ui.metro`, memoria «r»).
 
-## 📍 Vicine (solo in questa app, in prova)
-Quinta pagina, in `vicino.js` (copiato in `muoviti/` da `pubblica.py`).
-- **Fermate**: Vicine / Preferiti, 🗺️ mappa semplice (tu al centro), 🔍 ricerca per numero o nome, 🕐 «Adesso» o «Dalle …».
+## 📍 Vicine (anche nelle app di Family)
+Quinta pagina. Il codice è `sorgenti/family/vicino.js`, lo stesso per tutte le app (`pubblica.py` lo copia in `muoviti/` e in `family/<lettera>/`).
+- **Fermate**: Vicine / Preferiti, 🗺️ mappa semplice (tu al centro), 🔍 ricerca per numero o nome, 🕐 «Adesso» o un orario, 📍 ora della posizione (tocca per rilevarla di nuovo).
   Ogni fermata: numero, nome, distanza, ☆ preferita, linee; con «🔄 Aggiorna orario» le prossime corse per linea e direzione
   (● = tempo reale), poi da sola ogni minuto per 10 minuti. «⚠️ Avvisi sulle linee della fermata» da `avvisi.json`.
 - **Linee**: elenco per metro, tram, bus; tocchi una linea (o una riga di una fermata) e vedi il percorso con salita, discesa,
   orari indicativi e il mezzo che si muove.
-- **Percorso**: Da (vuoto = dove sei) / A, ⇅ inverti, «Parti ora» apre Mappe con i mezzi (o Google Maps).
-- **Agenzie**: collegamenti al sito GTT. **Gestione**: raggio, quante fermate, preferiti, posizione, data dei dati.
-- **Trascina in basso** su qualunque pagina di Muoviti per aggiornare gli orari di quella pagina (su Vicine anche la posizione).
+- **Agenzie**: le quattro agenzie GTT del GTFS con i loro link, avvisi, numero verde. **Gestione**: raggio, quante fermate, preferiti, posizione, data dei dati.
+- **Trascina in basso** dalla cima (gesto solo verticale) per aggiornare gli orari della pagina che stai guardando (su Vicine anche la posizione).
+- Linguette in griglia, senza scorrimento di lato dentro le pagine; su Metro e Vicine la scelta Andata/Ritorno non si vede.
 
 Dati: `muoviti/fermate.json`, preparato da `sorgenti/vicino/fermate.py` dal GTFS ufficiale GTT
 («GTT S.p.A. – Gruppo Torinese Trasporti», https://www.gtt.to.it, uso non commerciale), ogni lunedì con GitHub Actions
 (`.github/workflows/fermate.yml`, anche a mano da «Actions → Fermate GTT → Run workflow»).
-La posizione resta in memoria sul telefono: non va in `localStorage`, né nei file di Family, né nei link a Mappe.
-Chiavi: `fm-r-preferite`, `fm-r-vicino-imp`, `fm-r-vicino-perc`.
+La posizione resta in memoria sul telefono: non va in `localStorage`, né nei file di Family.
+Chiavi: `fm-<app>-preferite`, `fm-<app>-vicino-imp` (in Muoviti `<app>` = `r`).

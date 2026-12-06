@@ -1,10 +1,11 @@
-/* Muoviti · «📍 Vicine»: fermate vicine e preferite, ricerca, mappa, avvisi, linee col percorso, percorso con Mappe, agenzie, gestione.
-   Solo nell'app di Regia. Elenco fermate da fermate.json (GTFS GTT, licenza: «GTT S.p.A. – Gruppo Torinese Trasporti», gtt.to.it, uso non commerciale).
-   La posizione del telefono resta in memoria su questo telefono: non viene salvata né inviata a nessuno (le distanze si calcolano qui). */
+/* «📍 Vicine» di Muoviti e delle app di Family: fermate vicine e preferite, ricerca, mappa, avvisi, linee col percorso, agenzie, gestione.
+   Elenco fermate da muoviti/fermate.json (GTFS GTT, licenza: «GTT S.p.A. – Gruppo Torinese Trasporti», gtt.to.it, uso non commerciale).
+   La posizione del telefono resta in memoria su questo telefono: non viene salvata né inviata a nessuno (le distanze si calcolano qui).
+   Uso: VICINO.ui(elemento, { dati: "url di fermate.json", avvisi: () => [...] oppure avvisiUrl: "url di avvisi.json" }); VICINO.aggiorna() */
 (function () {
   if (!window.FM) return;
   const FM = window.FM, esc = FM.esc, viaggioHtml = FM.viaggioHtml;
-  const K = k => "fm-r-" + k;
+  const NS = String(window.FM_NS || "r").replace(/[^a-z0-9]/gi, ""), K = k => "fm-" + NS + "-" + k; // memoria di questa app
   const jget = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const conTempo = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
@@ -13,18 +14,18 @@
   const adessoM = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
   const hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
   const VC_CSS = `
-.fm .vc-sez{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px}
-.fm .vc-sez::-webkit-scrollbar{display:none}
-.fm .vc-sez button{flex:none}
 .fm .vc-sez button,.fm .vc-seg button,.fm .vc-ico button,.fm .vc-adesso button{border:1px solid var(--fm-line);background:none;color:var(--fm-mut);border-radius:20px;padding:8px 12px;font:600 14px/1.1 system-ui,-apple-system,sans-serif;white-space:nowrap;cursor:pointer;min-height:40px}
+.fm .vc-sez{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 12px}
+.fm .vc-sez button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:54px;padding:6px 2px;border-radius:14px;font-size:12.5px;overflow:hidden}
+.fm .vc-sez button span{font-size:20px;line-height:1}
 .fm .vc-sez button.on,.fm .vc-seg button.on,.fm .vc-ico button.on{background:var(--a);border-color:var(--a);color:#fff}
 .fm .vc-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
-.fm .vc-seg{display:flex;gap:4px;flex-wrap:wrap}
+.fm .vc-seg{display:flex;gap:3px;flex-wrap:wrap;background:var(--fm-card);border:1px solid var(--fm-line);border-radius:22px;padding:3px}.fm .vc-seg button{border:0;min-height:36px}
 .fm .vc-ico{display:flex;gap:4px}
-.fm .vc-ico button{font-size:18px;padding:6px 12px}
-.fm .vc-adesso{display:flex;gap:6px;justify-content:center;align-items:center;margin:0 0 8px}
-.fm .vc-adesso button{min-width:150px}
-.fm .vc-adesso input{width:auto;margin:0}
+.fm .vc-ico button{font-size:18px;padding:6px 12px;min-height:44px}
+.fm .vc-adesso{display:flex;gap:6px;align-items:center;margin:0 0 10px}
+.fm .vc-adesso>button:first-child{flex:1}.fm .vc-adesso .vc-pos{flex:none;font-weight:500;font-size:13px}
+.fm .vc-adesso input{flex:1;width:auto;min-width:0;margin:0}
 .fm .vc-card{background:var(--fm-card);border:1px solid var(--fm-line);border-radius:16px;margin:0 0 12px;overflow:hidden}
 .fm .vc-card.sel{border-color:var(--a)}
 .fm .vc-h{display:flex;align-items:center;gap:10px;padding:12px}
@@ -62,7 +63,7 @@
 .fm .vc-ag i{font-style:normal;color:var(--fm-mut);font-size:20px}`;
   function stile() { FM.ui.stile(); if (document.getElementById("vc-css")) return; const s = document.createElement("style"); s.id = "vc-css"; s.textContent = VC_CSS; document.head.appendChild(s); }
 
-  /* ---------- 📍 Vicino a me: fermate vicine, preferite, ricerca, mappa, linee, percorso, agenzie, gestione ----------
+  /* ---------- 📍 Vicine: fermate vicine, preferite, ricerca, mappa, linee, agenzie, gestione ----------
      Elenco fermate da fermate.json (GTFS GTT, preparato ogni settimana). La posizione resta solo su questo telefono.
      Gli orari si chiedono solo a richiesta (tasto, trascinamento in basso); dopo, ogni minuto per 10 minuti. */
   const VIC = { sez: "fermate", modo: "vicine", pos: null, posTs: 0, posErr: "", cerca: "", dalle: "", linea: null, dir: 0, sal: "", dis: "", arr: {}, auto: {}, avvAperti: {}, mappa: false, cercaApri: false, sel: "", dati: null, avvisi: null, opz: {} };
@@ -79,11 +80,17 @@
     d.perCod = {}; d.fermate.forEach(f => { d.perCod[f[0]] = f; }); VIC.dati = d; return d;
   }
   const lineeDi = f => (f[4] || []).map(i => VIC.dati.linee[i]).filter(Boolean);
-  const avvisiDi = f => { const nomi = lineeDi(f).map(l => nl(l[0])); let L = []; try { L = typeof VIC.opz.avvisi === "function" ? VIC.opz.avvisi() || [] : []; } catch (e) {} return L.filter(a => a && Array.isArray(a.linee) && a.linee.some(l => nomi.includes(nl(l)))); };
+    const fineAvv = a => typeof a.a === "number" ? a.a : typeof a.da === "number" ? new Date(a.da).setHours(23, 59, 59, 999) : null;
+  const tIso = v => { const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(String(v || "")); return m ? new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0).getTime() : null; }; // «da»/«a» di avvisi.json, ora di Roma
+  function avvisiDaUrl() { if (!VIC.opz.avvisiUrl || VIC.avvTs > Date.now() - 10 * 60000) return; VIC.avvTs = Date.now();
+    fetch(VIC.opz.avvisiUrl + "?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(v => { VIC.avvL = (v && Array.isArray(v.linee) ? v.linee : []).filter(a => a && typeof a === "object").map(a => ({
+      linee: (Array.isArray(a.linee) ? a.linee : [a.linee]).filter(x => x != null).map(String).slice(0, 8), titolo: String(a.titolo || "").slice(0, 200),
+      url: /^https:\/\/www\.gtt\.to\.it\//.test(String(a.url || "")) ? String(a.url) : "", a: tIso(a.a), da: tIso(a.da) })).filter(a => a.linee.length && a.titolo); if (VIC.el && VIC.el.isConnected && VIC.sez === "fermate") uiVicino(VIC.el); }).catch(() => {}); }
+  const avvisiDi = f => { const nomi = lineeDi(f).map(l => nl(l[0])); let L = []; try { L = typeof VIC.opz.avvisi === "function" ? VIC.opz.avvisi() || [] : (VIC.avvL || []).filter(a => { const t = fineAvv(a); return t == null || t >= Date.now(); }); } catch (e) {} return L.filter(a => a && Array.isArray(a.linee) && a.linee.some(l => nomi.includes(nl(l)))); };
   function posizione() {
     return new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("questo telefono non dà la posizione"));
       navigator.geolocation.getCurrentPosition(p => { VIC.pos = [p.coords.latitude, p.coords.longitude]; VIC.posTs = Date.now(); VIC.posErr = ""; ok(VIC.pos); },
-        e => no(new Error(e && e.code === 1 ? "posizione non consentita: abilitala per Muoviti in Impostazioni → Privacy → Localizzazione" : "posizione non disponibile adesso: riprova")), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }); });
+        e => no(new Error(e && e.code === 1 ? "posizione non consentita: consentila quando il telefono la chiede, oppure in Impostazioni → Privacy e sicurezza → Localizzazione → Siti web di Safari" : "posizione non disponibile adesso: riprova")), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }); });
   }
   async function arriviDi(cod) {
     const ora = adessoM(), righe = {};
@@ -132,8 +139,8 @@
     return `<div class="vc-bar"><div class="vc-seg"><button data-modo="vicine" class="${VIC.modo === "vicine" ? "on" : ""}">Vicine</button><button data-modo="preferiti" class="${VIC.modo === "preferiti" ? "on" : ""}">Preferiti</button></div>
         <div class="vc-ico"><button data-a="mappa" class="${VIC.mappa ? "on" : ""}" aria-label="Mappa">🗺️</button><button data-a="cerca" class="${VIC.cercaApri ? "on" : ""}" aria-label="Cerca">🔍</button></div></div>
       ${VIC.cercaApri ? `<input id="vcQ" placeholder="Numero o nome della fermata" value="${esc(VIC.cerca)}" autocomplete="off" style="margin-bottom:8px">` : ""}
-      <div class="vc-adesso"><button data-a="adesso">🕐 ${VIC.dalle ? "Dalle " + esc(VIC.dalle) : "Adesso"}</button>${VIC.dalle ? `<input type="time" id="vcDalle" value="${esc(VIC.dalle)}"><button class="mini alt" data-a="oraadesso">Adesso</button>` : ""}</div>
-            ${VIC.modo === "vicine" && !VIC.cercaApri ? (VIC.pos ? `<p class="mut vc-n">Posizione delle ${ora2(VIC.posTs)} · entro ${metri(vImp().raggio)} <button class="mini alt" data-a="trova">📍 Rileva di nuovo</button></p>` : `<button class="w" data-a="trova">📍 Trova le fermate vicine</button><p class="mut vc-n">${VIC.posErr ? esc(VIC.posErr) : "La posizione resta solo su questo telefono: serve per calcolare le distanze."}</p>`) : ""}
+      <div class="vc-adesso">${VIC.dalle ? `<input type="time" id="vcDalle" value="${esc(VIC.dalle)}" aria-label="Dalle"><button data-a="oraadesso">🕐 Adesso</button>` : `<button data-a="adesso">🕐 Adesso</button>`}${VIC.modo === "vicine" && !VIC.cercaApri && VIC.pos ? `<button class="vc-pos" data-a="trova" aria-label="Rileva di nuovo la posizione">📍 ${ora2(VIC.posTs)} · ${metri(vImp().raggio)} ↻</button>` : ""}</div>
+      ${VIC.modo === "vicine" && !VIC.cercaApri && !VIC.pos ? `<button class="w" data-a="trova">📍 Trova le fermate vicine</button><p class="mut vc-n">${VIC.posErr ? esc(VIC.posErr) : "La posizione resta solo su questo telefono: serve per calcolare le distanze."}</p>` : ""}
       ${VIC.mappa ? mappaHtml(lista.filter(x => x.d != null), VIC.pos) || `<p class="mut vc-n">La mappa ha bisogno della posizione.</p>` : ""}
       ${lista.length ? lista.map(x => cartaFermata(x.f, x.d)).join("") : VIC.modo === "preferiti" && !VIC.cercaApri ? `<p class="mut vc-n">Nessuna fermata preferita: tocca ☆ su una fermata.</p>` : VIC.cercaApri && VIC.cerca.trim() ? `<p class="mut vc-n">Nessuna fermata trovata.</p>` : VIC.pos ? `<p class="mut vc-n">Nessuna fermata entro ${metri(vImp().raggio)}: allarga il raggio in Gestione.</p>` : ""}`;
   }
@@ -157,14 +164,6 @@
       <div class="card">${viaggioHtml({ ico: ICO[l[1]] || "🚌", nomi: tratto.map(s => nome(s[0])), off: tratto.map(s => Math.max(0, s[1] - seq[iS][1])), dep, verso: "verso " + (dir[0] || nome(seq[seq.length - 1][0])) })}${dep == null ? `<p class="mut" style="font-size:12px;margin:0">${a ? "Nessun passaggio di questa linea nelle prossime ore." : "Con «Aggiorna orario» compaiono partenza, arrivo e il mezzo che si muove."}</p>` : ""}</div>
       <p class="mut" style="font-size:12px">Minuti tra le fermate dall'orario GTT (corsa più completa della linea).</p>`;
   }
-  function sezPercorso() {
-    const o = jget(K("vicino-perc"), { da: "", a: "" });
-    return `<div class="card"><label class="mut" style="font-size:13px">Da<input id="vcDa" placeholder="Posizione corrente" value="${esc(o.da || "")}" autocomplete="street-address"></label>
-      <div style="display:flex;justify-content:flex-end;margin:-4px 0"><button class="mini alt" data-a="inverti" aria-label="Inverti">⇅</button></div>
-      <label class="mut" style="font-size:13px">A<input id="vcA" placeholder="Cerca un luogo o un indirizzo" value="${esc(o.a || "")}" autocomplete="street-address"></label>
-      <button class="w" data-a="mappe">🧭 Parti ora · percorso con i mezzi in Mappe</button><button class="w alt" data-a="gmaps">Percorso in Google Maps</button></div>
-      <p class="mut" style="font-size:12px">Il percorso (cambi, tratti a piedi, orari) lo calcola Mappe. Se «Da» è vuoto parte da dove sei. Per partire più tardi, in Mappe tocca «Parti ora» e scegli l'orario.</p>`;
-  }
   function sezAgenzie() {
     /* le quattro agenzie come in agency.txt del GTFS GTT */
     const A = [["🚌", "GTT Servizio Extraurbano", "Linee della città metropolitana", "https://www.gtt.to.it/cms/percorari/extraurbano"], ["🚆", "GTT Servizio Ferroviario", "Ferrovie GTT", "https://www.gtt.to.it/cms/percorari/ferrovie"],
@@ -181,16 +180,16 @@
       <div class="card"><h3>Dati</h3><p>${d ? `${d.fermate.length} fermate e ${d.linee.length} linee · aggiornati il ${esc(d.v || "")}` : "Elenco non caricato."}</p><p class="mut" style="font-size:13px">Dati: <a href="https://www.gtt.to.it" style="color:var(--a)">GTT S.p.A. – Gruppo Torinese Trasporti</a> (GTFS), aggiornati ogni settimana. Orari in tempo reale dal sito GTT, ripiego GPA.</p></div>`;
   }
   function uiVicino(el, opz) {
-    stile(); el.classList.add("fm"); if (opz) VIC.opz = opz; VIC.el = el;
-    const S = [["fermate", "📍 Fermate"], ["linee", "🚌 Linee"], ["percorso", "🧭 Percorso"], ["agenzie", "🏢 Agenzie"], ["gestione", "⚙️ Gestione"]];
-    const testa = `<div class="vc-sez">${S.map(s => `<button data-sez="${s[0]}" class="${VIC.sez === s[0] ? "on" : ""}">${s[1]}</button>`).join("")}</div>`;
+    stile(); el.classList.add("fm"); if (opz) VIC.opz = opz; VIC.el = el; avvisiDaUrl();
+    const S = [["fermate", "📍 Fermate"], ["linee", "🚌 Linee"], ["agenzie", "🏢 Agenzie"], ["gestione", "⚙️ Gestione"]];
+    const testa = `<div class="vc-sez" role="tablist">${S.map(s => { const [ico, ...t] = s[1].split(" "); return `<button role="tab" data-sez="${s[0]}" aria-selected="${VIC.sez === s[0]}" class="${VIC.sez === s[0] ? "on" : ""}"><span aria-hidden="true">${ico}</span>${t.join(" ")}</button>`; }).join("")}</div>`;
     if (!VIC.dati && ["fermate", "linee", "gestione"].includes(VIC.sez)) {
       el.innerHTML = testa + `<p class="mut vc-n">Carico l'elenco delle fermate…</p>`;
-      vDati().then(() => uiVicino(el)).catch(x => { el.innerHTML = testa + `<div class="card"><p>${esc(x.message)}.</p><p class="mut">Si prepara ogni settimana dai dati GTT. Intanto funzionano Percorso e Agenzie.</p></div>`; });
-    } else el.innerHTML = testa + (VIC.sez === "fermate" ? sezFermate() : VIC.sez === "linee" ? sezLinee() : VIC.sez === "percorso" ? sezPercorso() : VIC.sez === "agenzie" ? sezAgenzie() : sezGestione());
+      vDati().then(() => uiVicino(el)).catch(x => { el.innerHTML = testa + `<div class="card"><p>${esc(x.message)}.</p><p class="mut">Si prepara ogni settimana dai dati GTT. Intanto funziona Agenzie.</p></div>`; });
+    } else el.innerHTML = testa + (VIC.sez === "fermate" ? sezFermate() : VIC.sez === "linee" ? sezLinee() : VIC.sez === "agenzie" ? sezAgenzie() : sezGestione());
     const q = el.querySelector("#vcQ"), lq = el.querySelector("#vcLq");
-    [q, lq].forEach(i => { if (!i) return; i.oninput = () => { VIC.cerca = i.value; const pos = i.selectionStart; uiVicino(el); const n = el.querySelector("#" + i.id); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } }; });
-    if (VIC.cercaApri && q && !q.value) q.focus();
+    [q, lq].forEach(i => { if (!i) return; i.oninput = () => { VIC.cerca = i.value; const pos = i.selectionStart; uiVicino(el); const n = el.querySelector("#" + i.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch (e) {} } }; });
+    if (VIC.cercaApri && q && !q.value) q.focus({ preventScroll: true });
   }
   async function vAggiorna(codici, el) {
     codici = [...new Set(codici)].slice(0, 6); codici.forEach(c => { VIC.auto[c] = Date.now() + 10 * 60000; });
@@ -224,18 +223,12 @@
     if (a === "linee") { VIC.linea = null; VIC.cerca = ""; uiVicino(el); }
     if (a === "svuota") { if (confirm("Svuotare le fermate preferite?")) { jset(K("preferite"), []); uiVicino(el); } }
     if (a === "dimentica") { VIC.pos = null; VIC.posTs = 0; uiVicino(el); }
-    if (a === "inverti" || a === "mappe" || a === "gmaps") { const da = el.querySelector("#vcDa").value.trim(), aa = el.querySelector("#vcA").value.trim();
-      if (a === "inverti") { jset(K("vicino-perc"), { da: aa, a: da }); uiVicino(el); return; }
-      jset(K("vicino-perc"), { da, a: aa }); if (!aa) { alert("Scrivi dove vuoi andare"); return; }
-      /* «Da» vuoto: Mappe parte da dove sei, senza che la posizione passi da qui */
-      location.href = a === "mappe" ? "https://maps.apple.com/?" + (da ? "saddr=" + encodeURIComponent(da) + "&" : "") + "daddr=" + encodeURIComponent(aa) + "&dirflg=r"
-        : "https://www.google.com/maps/dir/?api=1" + (da ? "&origin=" + encodeURIComponent(da) : "") + "&destination=" + encodeURIComponent(aa) + "&travelmode=transit"; }
   });
   document.addEventListener("change", e => { const el = VIC.el; if (!el || !el.contains(e.target)) return; const t = e.target;
     if (t.id === "vcDalle") { VIC.dalle = t.value || ""; uiVicino(el); }
     if (t.id === "vcSal") { VIC.sal = t.value; VIC.dis = ""; uiVicino(el); }
     if (t.id === "vcDis") { VIC.dis = t.value; uiVicino(el); }
-    if (t.id === "vcDa" || t.id === "vcA") jset(K("vicino-perc"), { da: el.querySelector("#vcDa").value.trim(), a: el.querySelector("#vcA").value.trim() }); });
+  });
   /* trascina in basso (in Muoviti): di nuovo la posizione e gli orari delle fermate mostrate, al massimo 6 */
   async function aggiorna() { const el = VIC.el; if (!el || !el.isConnected) return;
     if (VIC.sez === "linee" && VIC.linea != null) { const dirs = ((VIC.dati || {}).percorsi || {})[String(VIC.linea)] || [], dir = dirs[VIC.dir] || dirs[0]; if (dir) { const seq = dir[1], iS = Math.max(0, seq.findIndex(s => s[0] === VIC.sal)); await vAggiorna([seq[iS][0]], el); } return; }

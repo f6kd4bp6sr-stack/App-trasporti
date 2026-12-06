@@ -13,7 +13,7 @@ icons = b"".join((OUT/f"icon-{n}.png").read_bytes() for n in (180, 192, 512))
 import shutil
 (OUT/"family-motore.js").write_text((R/"sorgenti/family/motore.js").read_text(encoding="utf-8"), encoding="utf-8")
 shutil.copyfile(R/"licenze/qrcode.js", OUT/"family-qr.js"); shutil.copyfile(R/"licenze/LICENSE-qrcode.txt", OUT/"LICENSE-qrcode.txt")
-shutil.copyfile(SRC/"vicino.js", OUT/"vicino.js")  # «📍 Vicine», solo in Muoviti
+shutil.copyfile(R/"sorgenti/family/vicino.js", OUT/"vicino.js")  # «📍 Vicine» (lo stesso file delle app di Family)
 icons += (OUT/"family-motore.js").read_bytes() + (OUT/"family-qr.js").read_bytes() + (OUT/"vicino.js").read_bytes()
 cat = [x for x in json.loads((R/"sorgenti/family/moduli/catalogo.json").read_text(encoding="utf-8")) if not x["id"].startswith("_")]
 icons += json.dumps(cat).encode()

@@ -36,8 +36,10 @@ nav[hidden]{display:none}
 .pass{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--fm-line)}.pass:first-child{border-top:0}
 .pass b{font:700 22px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}.rt{color:#2fb350;font-size:12px;vertical-align:super}
 /* trasporti a pagine, come Muoviti */
-.pgt{display:flex;gap:6px;overflow-x:auto;margin:4px 0 10px;scrollbar-width:none}.pgt::-webkit-scrollbar{display:none}
-.fm .pgt button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--fm-line);background:none;color:var(--fm-mut);font:600 15px -apple-system,system-ui,sans-serif}
+.pgt{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin:4px 0 10px}
+.fm .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:4px 2px;border-radius:14px;border:1px solid var(--fm-line);background:none;color:var(--fm-mut);font:600 12.5px -apple-system,system-ui,sans-serif;white-space:nowrap;overflow:hidden}
+.fm .pgt button span{font-size:19px;line-height:1}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-90px);z-index:9;background:var(--fm-ink);color:var(--fm-bg);font:600 14px -apple-system,system-ui,sans-serif;padding:8px 16px;border-radius:20px;transition:transform .15s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3)}#ptr.on{transform:translate(-50%,0)}
 .fm .pgt button[aria-selected=true]{background:var(--c);border-color:var(--c);color:#fff}
 .pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:flex-start}.pager::-webkit-scrollbar{display:none}
 .pager>.pg{flex:0 0 100%;scroll-snap-align:start;min-width:0;padding:0 1px}
@@ -91,6 +93,7 @@ html.locked #lockScr{display:grid}
 <div id="lkPinBox" hidden><input id="lkPin" type="password" inputmode="numeric" maxlength="8" placeholder="codice"><p id="lkErr"></p><button id="lkPinGo">Entra</button></div><button class="alt" id="lkAlt">Usa il codice</button></div></div>
 <header><div class="dot" id="dot">F</div><h1 id="titolo">Family</h1><button id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button></header>
 <main id="main" class="fm"></main>
+<div id="ptr" aria-hidden="true">↓ Trascina per aggiornare</div>
 <nav id="nav" hidden></nav>
 <div id="menu" aria-hidden="true"><div class="velo"></div><div class="pann" role="dialog" aria-label="Menu"><h2>Family</h2><div id="menuV"></div></div></div>
 <script>
@@ -136,6 +139,7 @@ const Lock = (function () {
 })();
 </script>
 <script src="motore.js?v=__VER__"></script>
+<script src="vicino.js?v=__VER__"></script>
 <script>
 "use strict";
 FM.ui.stile();
@@ -237,9 +241,10 @@ function anello(min) { const m = Math.max(0, Math.round(min)), r = 42, c = 2 * M
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${m <= 0 ? "Passa ora" : "Tra " + m + " minuti"}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--fm-line)" stroke-width="9"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--c)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${m >= 60 ? 58 : 60}" text-anchor="middle" font-size="${m >= 60 ? 22 : 32}" font-weight="700" fill="var(--fm-ink)" font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif">${m <= 0 ? "ora" : m >= 60 ? "60′+" : m + "′"}</text></svg>`; }
 let pgT = 0;
 function uiTrasporti(el) {
-  const L0 = linee(), pagine = L0.length + 2, iM = L0.length, iP = L0.length + 1;
+  const L0 = linee(), pagine = L0.length + 3, iM = L0.length, iV = L0.length + 1, iP = L0.length + 2;
   pgT = Math.min(pgT, pagine - 1);
-  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => `<button role="tab" data-p="${i}" aria-selected="${i === pgT}">🚋 ${ESC(l.lin)}</button>`).join("")}<button role="tab" data-p="${iM}" aria-selected="${pgT === iM}">Ⓜ️ Metro</button><button role="tab" data-p="${iP}" aria-selected="${pgT === iP}">＋ Posti</button></div>
+  const tab = (i, ico, t) => `<button role="tab" data-p="${i}" aria-selected="${i === pgT}"><span aria-hidden="true">${ico}</span>${t}</button>`;
+  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, "🚋", "Linea " + ESC(l.lin))).join("")}${tab(iM, "Ⓜ️", "Metro")}${tab(iV, "📍", "Vicine")}${tab(iP, "＋", "Posti")}</div>
   <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button></div>` +
     [0, 1].map(j => { const pal = (l.pal || [])[j] || "";
       return `<div class="card">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
@@ -250,11 +255,13 @@ function uiTrasporti(el) {
           : `<div style="display:grid;grid-template-columns:1fr 96px;gap:8px"><input data-discn="${ESC(l.lin)}-${j}" maxlength="40" placeholder="Scendo a (es. Porta Nuova)" value="${ESC(discesa(l.lin, j).n)}"><input data-discm="${ESC(l.lin)}-${j}" inputmode="numeric" maxlength="3" placeholder="minuti" value="${ESC(discesa(l.lin, j).min || "")}" aria-label="Minuti di viaggio"></div>`}`
         : `<b>${ETI[j]}</b><p>Scrivi il numero della palina dove prendi il ${ESC(l.lin)} (è sulla fermata).</p><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951"><button class="w" data-salva="${i}-${j}">Salva la fermata</button>`}</div>`; }).join("") +
     `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`).join("") +
-  `<div class="pg"><div id="metroBox"></div></div><div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div>
+  `<div class="pg"><div id="metroBox"></div></div><div class="pg"><div id="vicBox"><p class="mut">Tocca qui per le fermate vicine…</p></div><p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate e linee: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></div><div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div>
     <div class="card"><h3>I miei posti</h3><p>Indirizzi che usi spesso: un tocco apre il percorso con i mezzi.</p>${posti().map((x, i) => `<div class="row"><div class="t">${ESC(x.n)}<small>${x.da ? ESC(x.da) + " → " : ""}${ESC(x.ind)}</small></div>${bottoniPosto(x)}<button class="mini alt" data-togliposto="${i}">✕</button></div>`).join("")}
     <input id="pN" placeholder="Nome (es. Palestra)" maxlength="40" style="margin-top:8px"><input id="pI" placeholder="Indirizzo" maxlength="80" style="margin-top:8px"><button class="w" data-a="posto">Aggiungi il posto</button></div></div></div>`;
   const pg = el.querySelector("#pager"), tabs = [...el.querySelectorAll(".pgt button")];
-  const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); const t = tabs[i]; if (t) t.scrollIntoView({ inline: "nearest", block: "nearest" }); };
+  const vic = () => { if (window.VICINO && el.querySelector("#vicBox")) VICINO.ui(el.querySelector("#vicBox"), { dati: "../../muoviti/fermate.json", avvisiUrl: "../../muoviti/avvisi.json" }); }; // solo quando apri la pagina
+  const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); if (i === iV) vic(); };
+  if (pgT === iV) vic();
   requestAnimationFrame(() => { pg.scrollLeft = pgT * pg.clientWidth; });
   let tm; pg.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => set(Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth))), 80); }, { passive: true });
   el.onclick = async e => {
@@ -477,6 +484,26 @@ $("menu").addEventListener("click", e => { const b = e.target.closest("[data-k]"
 (function () { let x0 = 0, y0 = 0; const m = $("menu");
   m.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   m.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (dx > 60 && Math.abs(dy) < 60) chiudiMenu(); }, { passive: true }); })();
+
+/* Trasporti: trascinando in basso dalla cima si aggiorna la pagina che stai guardando (linea, metro, fermate vicine).
+   Vale solo un gesto chiaramente verticale: se il dito va di lato è lo scorrimento delle pagine e non si aggiorna niente. */
+(function () { const P = $("ptr"); let y0 = null, x0 = 0, d = 0, verso = "", busy = false;
+  const via = () => { y0 = null; verso = ""; if (!busy) P.classList.remove("on"); };
+  addEventListener("touchstart", e => { const pg = document.getElementById("pager");
+    const ok = !busy && pagina === "trasporti" && pg && e.touches.length === 1 && (window.scrollY || document.documentElement.scrollTop) <= 0 && !$("menu").classList.contains("aperto") && !e.target.closest("input,select,textarea,.vc-mappa") && pg.scrollLeft % Math.max(1, pg.clientWidth) < 2;
+    y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; d = 0; verso = ""; }, { passive: true });
+  addEventListener("touchmove", e => { if (y0 == null) return; if (e.touches.length !== 1) return via(); const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (!verso) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; verso = dy > 0 && dy > Math.abs(dx) * 2 ? "giu" : "no"; }
+    if (verso !== "giu" || Math.abs(dx) > 40 || (window.scrollY || 0) > 0) return via();
+    d = dy; P.classList.toggle("on", d > 30); P.textContent = d > 90 ? "↻ Rilascia per aggiornare" : "↓ Trascina per aggiornare"; }, { passive: true });
+  addEventListener("touchend", async () => { if (y0 == null || verso !== "giu") { via(); return; } y0 = null; verso = ""; if (d <= 90) { P.classList.remove("on"); return; }
+    busy = true; P.textContent = "Aggiorno…";
+    try { const n = linee().length, m = $("main");
+      if (pgT < n) { const b = m.querySelector(`[data-gtt="${pgT}"]`); if (b) b.click(); }
+      else if (pgT === n) { const b = m.querySelector('#metroBox [data-a="aggiorna"]'); if (b) b.click(); }
+      else if (pgT === n + 1 && window.VICINO) await VICINO.aggiorna(); } catch (x) {}
+    P.textContent = "Aggiornato ✓"; setTimeout(() => { P.classList.remove("on"); busy = false; }, 800); }, { passive: true });
+  addEventListener("touchcancel", via, { passive: true }); })();
 
 /* scorrendo verso sinistra entra il menu da destra (non dentro i Trasporti, che scorrono già da soli) */
 (function () { let x0 = 0, y0 = 0, ok = false;
