@@ -219,12 +219,17 @@
   const titoloEv = x => x.n || (tipoDi(x) === "cena" ? "Cena di famiglia" : TIPI_CAL[tipoDi(x)].slice(3));
   function nuovoEvento(o) { o = o || {}; if (!o.q || isNaN(new Date(o.q))) return null; const per = Array.isArray(o.per) ? o.per.filter(c => CODICI.includes(c) && c !== io()) : "tutti";
     const ev = { id: typeof o.id === "string" && /^[a-z0-9]{3,20}$/.test(o.id) ? o.id : id(), t: Date.now(), q: String(o.q).slice(0, 16), k: TIPI_CAL[o.k] ? o.k : "cena", n: String(o.n || "").trim().slice(0, 80), d: String(o.d || "").slice(0, 80), x: String(o.x || "").slice(0, 300), per };
-    mio.cene.push(ev); mio.cene = mio.cene.slice(-200); salvaMio(); avvisa(); presto(); return ev; }
+    mio.cene.push(ev); if (mio.cene.length > 200) { const ora = new Date(Date.now() - 864e5).toISOString().slice(0, 16), vecchi = mio.cene.filter(x => x.q < ora).sort((a, b) => a.q < b.q ? -1 : 1).slice(0, mio.cene.length - 200).map(x => x.id); mio.cene = mio.cene.filter(x => !vecchi.includes(x.id)).slice(-200); } /* si tolgono prima i passati più vecchi */ salvaMio(); avvisa(); presto(); return ev; }
   const nuovaCena = (quando, dove, nota) => nuovoEvento({ q: quando, d: dove, x: nota, k: "cena" });
   function annullaCena(cid) { mio.cene = mio.cene.filter(x => x.id !== cid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([cid]).slice(-500); salvaMio(); avvisa(); presto(); }
   function rispondiCena(cid, stato, porto) { mio.rsvp[cid] = { s: stato, p: String(porto || "").slice(0, 80), t: Date.now() }; salvaMio(); avvisa(); presto(); }
   const vedeEvento = x => { if (tuttoVisibile() || x.da === io()) return true; const p = perDi(x); return p === "tutti" || p.includes(io()); };
-  function eventi() { const out = []; for (const [da, d] of Object.entries(tutto())) (d.cene || []).forEach(x => { if (x && x.id && typeof x.q === "string") { const e = Object.assign({}, x, { da }); if (vedeEvento(e)) out.push(e); } }); return out.sort((a, b) => a.q < b.q ? -1 : 1); }
+  function eventi() { const per = new Map(); for (const [da, d] of Object.entries(tutto())) (Array.isArray(d.cene) ? d.cene : []).forEach(x => { if (x && typeof x.id === "string" && typeof x.q === "string") { const e = Object.assign({}, x, { da }); if (!vedeEvento(e)) return;
+      const c = per.get(x.id); if (!c || (da === "r" && c.da !== "r") || (c.da !== "r" && (x.t || 0) < (c.t || 0))) per.set(x.id, e); } }); // stesso id da due persone: vale quello di Regia o il primo creato
+    return [...per.values()].sort((a, b) => a.q < b.q ? -1 : 1); }
+  /* presenti: solo chi è invitato all'appuntamento */
+  const invitati = x => (perDi(x) === "tutti" ? CODICI : ["r", x.da].concat(perDi(x))).filter((c, i, a) => a.indexOf(c) === i);
+  const presenti = x => { const r = risposteCena(x.id); return invitati(x).filter(k => r[k] && r[k].s === "si").length; };
   const cene = () => eventi().filter(x => CON_RISPOSTA.includes(tipoDi(x)));
   const risposteCena = cid => { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.rsvp && d.rsvp[cid]) o[k] = d.rsvp[cid]; return o; };
 
@@ -487,10 +492,10 @@
   const perTxt = x => { const p = perDi(x); return p === "tutti" ? "👪 tutti" : "👥 " + [x.da].concat(p).filter((c, i, a) => a.indexOf(c) === i).map(nome).join(", "); };
   let calMese = null, calGiorno = null;
   function schedaEvento(x, vecchio) {
-    const t = tipoDi(x), r = risposteCena(x.id), mia = r[io()] || {}, risp = CON_RISPOSTA.includes(t), presenti = CODICI.filter(k => r[k] && r[k].s === "si").length;
-    const chi = (perDi(x) === "tutti" ? CODICI : [x.da].concat(perDi(x))).filter((c, i, a) => a.indexOf(c) === i && (c === "r" || tutto()[c]));
+    const t = tipoDi(x), r = risposteCena(x.id), mia = r[io()] || {}, risp = CON_RISPOSTA.includes(t), npres = presenti(x);
+    const chi = invitati(x).filter(c => c === "r" || tutto()[c]);
     return `<div class="card cena ev-${t}"><h3>${esc(TIPI_CAL[t].slice(0, 2))} ${esc(titoloEv(x))}</h3><p>${esc(quandoTxt(x.q))}${x.d ? " · 📍 " + esc(x.d) : ""}</p>
-      <p>${esc(perTxt(x))} · ${x.da === io() ? "creato da te" : "da " + esc(nome(x.da))}${risp && presenti ? " · " + presenti + " presenti" : ""}</p>${x.x ? `<p style="color:inherit">${esc(x.x)}</p>` : ""}
+      <p>${esc(perTxt(x))} · ${x.da === io() ? "creato da te" : "da " + esc(nome(x.da))}${risp && npres ? " · " + npres + (npres === 1 ? " presente" : " presenti") : ""}</p>${x.x ? `<p style="color:inherit">${esc(x.x)}</p>` : ""}
       ${risp ? `<div class="rsvp">${chi.map(k => `<span class="tag ${r[k] ? (r[k].s === "si" ? "ok" : r[k].s === "no" ? "ko" : "acc") : ""}">${esc(nome(k))}${r[k] ? " " + (r[k].s === "si" ? "✓" : r[k].s === "no" ? "✗" : "?") + (r[k].p ? " · porta " + esc(r[k].p) : "") : ""}</span>`).join("")}</div>
         ${vecchio || (io() === "r" && VISTA === "regia" && !(perDi(x) === "tutti" || x.da === "r" || perDi(x).includes("r"))) ? "" : `<div class="scelte">${Object.keys(RS).map(s => `<button class="${mia.s === s ? "" : "alt"}" data-rs="${s}" data-c="${esc(x.id)}">${RS[s]}</button>`).join("")}</div>${t === "cena" ? `<input data-porto="${esc(x.id)}" placeholder="Porto io… (dolce, vino, pane)" value="${esc(mia.p || "")}" maxlength="80" style="margin-top:8px">` : ""}`}` : ""}
       ${x.da === io() && !vecchio ? `<button class="mini alt" data-ann="${esc(x.id)}" style="margin-top:8px">Annulla</button>` : ""}</div>`;
@@ -683,7 +688,7 @@
     const ultCk = {}; ultimiCheckin(200).forEach(x => { if (!ultCk[x.da]) ultCk[x.da] = x; });
     el.innerHTML = statoHtml() + `<div class="card">` + CODICI.filter(k => k !== "r").map(k => { const d = dati[k], ck = ultCk[k], rqN = d ? (d.rq || []).filter(r => !risDi(r.id)).length : 0;
       return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${d ? "visto " + ora(d.at) + (ck ? " · " + esc(CK[ck.k] || ck.k) + " " + ora(ck.t) : "") : "non collegato"}</small></div>${rqN ? `<span class="tag acc">${rqN} idee</span>` : d ? `<span class="tag ok">attivo</span>` : `<span class="tag">—</span>`}</div>`; }).join("") + `</div>` +
-      (prossimaCena() ? `<h2>Prossima cena</h2><div class="card cena"><h3>🍝 ${quandoTxt(prossimaCena().q)}</h3><p>${Object.values(risposteCena(prossimaCena().id)).filter(r => r.s === "si").length} presenti</p></div>` : "") +
+      (prossimaCena() ? `<h2>Prossima cena</h2><div class="card cena"><h3>🍝 ${quandoTxt(prossimaCena().q)}</h3><p>${presenti(prossimaCena())} presenti</p></div>` : "") +
       `<h2>Check-in</h2><div id="fmCkBox"></div>`;
     const box = el.querySelector("#fmCkBox"); uiCheckin(box); box.classList.remove("fm");
   }
@@ -790,7 +795,7 @@
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, id, iso, giornoLabel, GIORNI_DOM: GIORNI.slice(), MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), risposteCena, ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
-    invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, perTxt, chiaveGruppo, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
+    invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, perTxt, chiaveGruppo, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, calendario: uiCalendario, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();

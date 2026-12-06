@@ -35,6 +35,10 @@ self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => P
 self.addEventListener('fetch', e => {{
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
+  if (u.origin === self.location.origin && u.pathname.includes('/family/moduli/')) {{ // moduli di Family e catalogo: dalla rete, senza rete l'ultima copia
+    const chiave = u.pathname.endsWith('.json') ? u.origin + u.pathname : e.request; // il catalogo una copia sola
+    e.respondWith(fetch(e.request).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put(chiave, cp)); }} return r; }}).catch(() => caches.open(CACHE).then(c => c.match(chiave, {{ ignoreSearch: true }})).then(h => h || Response.error())));
+    return; }}
   if (u.origin !== self.location.origin || !u.pathname.includes('/muoviti/')) return; // altri siti e altre app: sempre dalla rete
   if (/(version|avvisi)\\.json$/.test(u.pathname)) return; // dati che cambiano: sempre dalla rete, mai in cache
   if (e.request.mode === 'navigate') {{ // rete con limite di 3 s, poi copia salvata
@@ -42,7 +46,7 @@ self.addEventListener('fetch', e => {{
     const limite = new Promise(ok => setTimeout(ok, 3000)).then(() => caches.match('./index.html'));
     e.respondWith(Promise.race([rete.catch(() => caches.match('./index.html')), limite.then(h => h || rete)]).then(r => r || rete));
     return; }}
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }} return r; }})));
+  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }} return r; }}).catch(() => caches.open(CACHE).then(c => c.match(e.request, {{ ignoreSearch: true }})).then(h => h || Response.error()))));  // senza rete: la copia installata (es. family-motore.js senza ?v=)
 }});
 """, encoding="utf-8")
 import re, shutil, subprocess, tempfile

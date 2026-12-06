@@ -830,7 +830,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   FM.setVista("regia");const rq=FM.richieste().filter(x=>!x.ris).length,ck=FM.ultimiCheckin(1)[0],ok=oggiK(),
    attivi=FM.CODICI.filter(k=>{if(k==="r")return false;const d=FM.tutti()[k];if(!d||!d.at)return false;const t=new Date(d.at);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")===ok}).length;
   FM.setVista("marco");
-  let pres=0;if(c){const r=FM.risposteCena(c.id);pres=Object.values(r).filter(x=>x&&x.s==="si").length}
+  const pres=c?FM.presenti(c):0;
   let h=tramHtml()+`<div class="oggi-griglia">`+
    tile("messaggi","💬 Messaggi",`<span class="gr">${n}</span>`,n?(n===1?"da leggere":"da leggere"):"nessuno nuovo",n?"nuovo":"")+
    tile("calendario","🗓️ Calendario",ev?`<b>${E(FM.titoloEv(ev))}</b>`:"<b>Niente in programma</b>",ev?E(FM.quandoTxt(ev.q)):"aggiungi un appuntamento")+

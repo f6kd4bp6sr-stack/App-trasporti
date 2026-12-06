@@ -356,7 +356,7 @@ function uiCasa(el) {
     else if (posti()[0]) tram = `<div class="card"><h3>🚋 ${ESC(posti()[0].n)}</h3><p>Percorso con i mezzi in tempo reale, in Mappe.</p><div style="display:flex;gap:8px;margin-top:6px">${bottoniPosto(posti()[0])}</div></div>`;
     else tram = `<button type="button" class="oggi-tram" data-go="trasporti"><span class="t"><b>🚋 Muoviti</b><small>aggiungi la tua fermata per i passaggi in tempo reale</small></span></button>`;
   }
-  let pres = 0; if (cena) pres = Object.values(FM.risposteCena(cena.id)).filter(x => x && x.s === "si").length;
+  const pres = cena ? FM.presenti(cena) : 0;
   const daRispondere = cena && cena.da !== P.code && !(FM.mio().rsvp || {})[cena.id];
   const T = {
     messaggi: tile("messaggi", "💬 Messaggi", `<span class="gr">${n}</span>`, n ? "da leggere" : "nessuno nuovo", n ? "nuovo" : ""),
