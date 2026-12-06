@@ -41,9 +41,9 @@
   }
   async function ripristina() { try { if (!localStorage.getItem(CFG)) { const v = await idb(); if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {} });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {}, fotoIniz: {} });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
-  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {};
+  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.fotoIniz) mio.fotoIniz = {};
   let tutti = jget(TUTTI, {});
   const salvaMio = () => jset(MIO, mio);
 
@@ -57,7 +57,10 @@
     if (d.toDateString() === oggi.toDateString()) return hh; const ieri = new Date(); ieri.setDate(ieri.getDate() - 1);
     if (d.toDateString() === ieri.toDateString()) return "ieri " + hh; return d.getDate() + "/" + (d.getMonth() + 1) + " " + hh; };
   const io = () => (cfg() || {}).me || "";
-  const nomi = () => Object.assign({ r: "Marco" }, (tutti.r && tutti.r.nomi) || {}, io() === "r" ? mio.nomi : {});
+  const nomi = () => { const o = Object.assign({ r: "Marco" }, (tutti.r && tutti.r.nomi) || {}, io() === "r" ? mio.nomi : {});
+    for (const [k, d] of Object.entries(Object.assign({}, tutti, io() ? { [io()]: mio } : {}))) { const n = d && d.prof && typeof d.prof.nome === "string" ? d.prof.nome.trim() : ""; if (n) o[k] = n.slice(0, 30); }
+    return o; };
+  const nomeRegia = c => (io() === "r" ? mio.nomi : ((tutti.r && tutti.r.nomi) || {}))[c] || "";
   const nome = c => c === "tutti" ? "Famiglia" : (nomi()[c] || "Ingresso " + String(c).toUpperCase());
 
   /* ---------- cifratura ---------- */
@@ -105,7 +108,7 @@
         if (nuovi[c.me] && !mio.at) { mio = Object.assign(vuoto(c.me), nuovi[c.me]); salvaMio(); } // telefono nuovo: riprende i propri dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || ""; if (c.me === "r" && !mio.album) { try { const a = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "leggimi.txt": { content: "-" } } }) }, c.token); mio.album = a.id; salvaMio(); } catch (e) {} }
-        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli]);
+        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz]);
         if (h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
           mio.at = Date.now(); salvaMio();
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: await cifra(mio, c.key) } } }) }, c.token);
@@ -272,7 +275,9 @@
   function stile() { if (document.getElementById("fm-css")) return; const s = document.createElement("style"); s.id = "fm-css"; s.textContent = css; document.head.appendChild(s); }
 
   /* ---------- interfaccia comune ---------- */
-  const fotoDi = c => { const d = tutto()[c]; return d && d.prof && typeof d.prof.foto === "string" && d.prof.foto.startsWith("data:image/") ? d.prof.foto : ""; };
+  const okFoto = f => typeof f === "string" && f.startsWith("data:image/") ? f : "";
+  const fotoRegia = c => okFoto(((io() === "r" ? mio : tutti.r) || {}).fotoIniz ? ((io() === "r" ? mio : tutti.r).fotoIniz || {})[c] : "");
+  const fotoDi = c => { const d = tutto()[c]; return okFoto(d && d.prof && d.prof.foto) || fotoRegia(c); };
   const av = c => fotoDi(c) ? `<img class="fm-av" alt="" src="${fotoDi(c)}">` : `<div class="fm-av" style="background:${COLORI[c] || "#888"}">${esc(c === "tutti" ? "F" : (nome(c).startsWith("Ingresso ") ? String(c).toUpperCase() : nome(c)[0] || "?"))}</div>`;
   const avChat = k => k === "tutti" ? `<div class="fm-av" style="background:var(--a)">👪</div>` : av(destinatario(k) || k.split("-")[0]);
   function statoHtml() {
@@ -450,11 +455,14 @@
     el.innerHTML = statoHtml() + `<div class="card"><h3>Spazio di famiglia attivo</h3><p>Account ${esc(c.account || "")}. Album ${mio.album ? "pronto" : "in creazione"}. I dati su GitHub sono cifrati: senza codice di collegamento sono illeggibili.</p></div>
       <div class="card"><div class="row">${av("r")}<div class="t">La mia foto<small>accanto al nome di Marco</small></div><label class="btn mini file">Cambia<input type="file" accept="image/*" id="fmPf"></label></div></div><h2>Membri</h2>` +
       CODICI.filter(k => k !== "r").map(k => `<div class="card"><div class="row">${av(k)}<div class="t">Ingresso ${k.toUpperCase()}<small>${tutti[k] ? "collegato · versione " + esc((tutti[k].ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
-        <input data-nome="${k}" placeholder="Nome visualizzato" value="${esc(mio.nomi[k] || "")}" maxlength="30">
+        <div class="row" style="border:0;padding-top:0"><input data-nome="${k}" placeholder="Nome" value="${esc(mio.nomi[k] || "")}" maxlength="30"><label class="btn mini file">Foto<input type="file" accept="image/*" data-foto="${k}"></label></div>
+        ${tutti[k] && tutti[k].prof && (tutti[k].prof.nome || tutti[k].prof.foto) ? `<p class="mut">Ha scelto ${[tutti[k].prof.nome ? "il nome «" + esc(tutti[k].prof.nome) + "»" : "", tutti[k].prof.foto ? "la sua foto" : ""].filter(Boolean).join(" e ")}: vale la sua scelta.</p>` : ""}
         <button class="w alt" data-qr="${k}">Mostra il link di installazione</button><div data-out="${k}"></div></div>`).join("") +
       `<h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div><h2>Versioni</h2><div id="fmVer"></div>`;
     uiVersioni(el.querySelector("#fmVer"), "Regia " + String(window.FM_VER || "").slice(0, 6)); el.querySelector("#fmVer").classList.remove("fm");
-    el.onchange = async e => { if (e.target.id === "fmPf" && e.target.files[0]) { await impostaFotoProfilo(e.target.files[0]); uiCollegamenti(el, qrcode); } };
+    el.onchange = async e => {
+      if (e.target.id === "fmPf" && e.target.files[0]) { await impostaFotoProfilo(e.target.files[0]); uiCollegamenti(el, qrcode); }
+      const f = e.target.closest("[data-foto]"); if (f && f.files[0]) { mio.fotoIniz[f.dataset.foto] = await quadrata(f.files[0]); salvaMio(); avvisa(); presto(); uiCollegamenti(el, qrcode); } };
     el.oninput = e => { const n = e.target.closest("[data-nome]"); if (n) { mio.nomi[n.dataset.nome] = n.value.trim(); salvaMio(); presto(); } };
     el.onclick = async e => {
       const q = e.target.closest("[data-qr]");
@@ -478,7 +486,7 @@
   }
 
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
-    registra, moduli: MODULI, moduliAttivi, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione,
+    registra, moduli: MODULI, moduliAttivi, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
     ui: { ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };

@@ -15,7 +15,7 @@ MEMBRI = [  # lettera dell'ingresso, linee GTT già pronte, colore, versione sem
     {"code": "a", "linee": ["3"], "colore": "#d9534f"},
     {"code": "b", "linee": [], "colore": "#2e86de"},
     {"code": "c", "linee": ["13"], "colore": "#1e9e5a"},
-    {"code": "d", "linee": ["10", "60"], "colore": "#8e44ad"},
+    {"code": "d", "linee": [{"lin": "10", "pal": []}, {"lin": "60", "pal": []}], "colore": "#8e44ad"},  # stesse fermate di Muoviti
     {"code": "e", "linee": ["4"], "colore": "#ff5fa2", "semplice": True},
 ]
 

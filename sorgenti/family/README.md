@@ -16,7 +16,7 @@ Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si
 - **Un file per telefono**: ognuno scrive solo `<lettera>.fm` (Regia `r.fm`) e legge gli altri, quindi niente conflitti.
 - **Cifratura**: AES-GCM 256 bit, dati compressi prima; la chiave di famiglia viaggia solo nel codice/QR di collegamento (`FM1:…`), letto dalla fotocamera dell'ingresso (jsQR) o incollato.
 - **Sincronizzazione**: all'apertura, al ritorno in primo piano, ogni 60 s ad app aperta, subito dopo ogni invio. Niente notifiche ad app chiusa.
-- **Nomi**: li scrive Regia in «Collegamenti» e viaggiano cifrati nel suo file; nel codice ci sono solo le lettere.
+- **Nomi e foto**: li assegna Regia in «Collegamenti» per ogni lettera (cifrati nel suo file); ciascuno può poi cambiarli (primo avvio o Impostazioni) e vale la sua scelta. Nel codice ci sono solo le lettere.
 - **Regia vede tutto** (anche le conversazioni tra membri, in sola lettura) e il benvenuto di ogni ingresso lo dichiara; il primo avvio chiede il consenso.
 - **Telefono nuovo**: dopo il collegamento l'ingresso riprende i propri dati dal suo file.
 

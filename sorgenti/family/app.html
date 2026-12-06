@@ -149,19 +149,23 @@ async function loadRT(pal, lin, forza) {
   if (!forza && r.next && Date.now() < r.next) return r;
   const prova = [["GTT", `https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`, daGTT], ["GPA", `https://gpa.madbob.org/query.php?stop=${encodeURIComponent(pal)}`, daGPA]];
   for (const [src, url, fn] of prova) { try { const j = await conLimite(fetch(url, { cache: "no-store" }).then(x => { if (!x.ok) throw 0; return x.json(); }));
-    r.t = fn(j, lin).filter(e => e.m >= nowF() - 1).sort((a, b) => a.m - b.m).slice(0, 5); r.ts = Date.now(); r.src = src; r.err = ""; r.next = Date.now() + 25000; return r; } catch (e) {} }
+    r.t = fn(j, lin).filter(e => e.m >= nowF() - 1).sort((a, b) => a.m - b.m).slice(0, 60); r.ts = Date.now(); r.src = src; r.err = ""; r.next = Date.now() + 25000; return r; } catch (e) {} }
   r.err = "GTT non risponde"; r.next = Date.now() + 120000; return r;
 }
-const lineeDefault = () => (P.linee || []).map(l => ({ lin: l, pal: ["", ""] }));
+const lineeDefault = () => (P.linee || []).map(l => typeof l === "string" ? { lin: l, pal: ["", ""] } : { lin: l.lin, pal: (l.pal || []).concat(["", ""]).slice(0, 2) });
 const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) ? p.linee : lineeDefault(); };
 const salvaLinee = v => FM.profilo({ linee: v });
 const posti = () => ((FM.mio().prof || {}).tratte || []).filter(x => x.ind);
 const ETI = ["Andata", "Ritorno"];
 const tra = m => { const d = Math.round(m - nowF()); return d <= 0 ? "ora" : d <= 90 ? "tra " + d + "′" : ""; };
-function liveHtml(pal, lin) {
+/* orario scelto da ciascuno per ogni fermata (nessuna fascia fissa): vuoto = adesso */
+const oraScelta = (lin, j) => L.get("ora-" + lin + "-" + j, "");
+const daMin = (lin, j) => { const o = oraScelta(lin, j); if (!o) return nowF(); const [h, m] = o.split(":").map(Number); const v = h * 60 + m; return v < nowF() - 180 ? v + 1440 : v; };
+function liveHtml(pal, lin, j) {
   const r = RTS[pal + "|" + lin]; if (!r || !r.ts) return `<p class="mut">${r && r.err ? ESC(r.err) + ": riprova con «Chiedi a GTT»." : "Chiedo i passaggi a GTT…"}</p>`;
-  if (!r.t.length) return `<p class="mut">Nessun passaggio nelle prossime ore.</p>`;
-  const [p1, ...altri] = r.t;
+  const da = j == null ? nowF() : daMin(lin, j), lista = r.t.filter(e => e.m >= da - 1).slice(0, 5);
+  if (!lista.length) return `<p class="mut">${j != null && oraScelta(lin, j) ? "GTT non ha ancora orari dalle " + ESC(oraScelta(lin, j)) + ": riprova più tardi o verifica su GTT." : "Nessun passaggio nelle prossime ore."}</p>`;
+  const [p1, ...altri] = lista;
   return `<div class="row"><div class="t"><span class="prossimo">${m2s(p1.m)}</span>${p1.rt ? '<i class="rt">● reale</i>' : '<i class="mut" style="font-style:normal;font-size:12px"> programmato</i>'}<small>${tra(p1.m)}</small></div></div>` +
     altri.map(e => `<div class="pass"><span>${tra(e.m)}</span><b>${m2s(e.m)}${e.rt ? '<i class="rt">●</i>' : ""}</b></div>`).join("") +
     `<p class="mut" style="font-size:12px">aggiornato ${FM.ora(r.ts)} · ${ESC(r.src)}</p>`;
@@ -173,7 +177,9 @@ function uiTrasporti(el) {
   el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => `<button role="tab" data-p="${i}" aria-selected="${i === pgT}">🚋 ${ESC(l.lin)}</button>`).join("")}<button role="tab" data-p="${L0.length}" aria-selected="${pgT === L0.length}">＋ Posti</button></div>
   <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div><button class="mini" data-gtt="${i}">🔄 Chiedi a GTT</button></div></div>` +
     [0, 1].map(j => { const pal = (l.pal || [])[j] || "";
-      return `<div class="card">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div><div data-live="${ESC(pal)}|${ESC(l.lin)}">${liveHtml(pal, l.lin)}</div><a class="tag acc" href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(pal)}">Verifica su GTT ↗</a>`
+      return `<div class="card">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
+        <div class="row" style="border:0;padding-top:0"><span class="mut">Dalle</span><input type="time" data-ora="${ESC(l.lin)}-${j}" value="${ESC(oraScelta(l.lin, j))}" style="width:auto;flex:1"><button class="mini ${oraScelta(l.lin, j) ? "alt" : ""}" data-adesso="${ESC(l.lin)}-${j}">Adesso</button></div>
+        <div data-live="${ESC(pal)}|${ESC(l.lin)}|${j}">${liveHtml(pal, l.lin, j)}</div><a class="tag acc" href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(pal)}">Verifica su GTT ↗</a>`
         : `<b>${ETI[j]}</b><p>Scrivi il numero della palina dove prendi il ${ESC(l.lin)} (è sulla fermata).</p><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951"><button class="w" data-salva="${i}-${j}">Salva la fermata</button>`}</div>`; }).join("") +
     `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`).join("") +
   `<div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div>
@@ -184,6 +190,7 @@ function uiTrasporti(el) {
   requestAnimationFrame(() => { pg.scrollLeft = pgT * pg.clientWidth; });
   let tm; pg.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => set(Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth))), 80); }, { passive: true });
   el.onclick = async e => {
+    const ad = e.target.closest("[data-adesso]"); if (ad) { L.set("ora-" + ad.dataset.adesso, ""); const o = el.querySelector(`[data-ora="${ad.dataset.adesso}"]`); if (o) o.value = ""; ad.className = "mini"; aggiornaLive(el); return; }
     const t = e.target.closest(".pgt button"); if (t) { const i = +t.dataset.p; pg.scrollTo({ left: i * pg.clientWidth, behavior: "smooth" }); set(i); return; }
     const g = e.target.closest("[data-gtt]"); if (g) { const l = linee()[+g.dataset.gtt]; g.textContent = "…"; await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))); g.textContent = "✓ Aggiornato"; aggiornaLive(el); setTimeout(() => { g.textContent = "🔄 Chiedi a GTT"; }, 2500); return; }
     const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) return; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); caricaLive(el); return; }
@@ -194,10 +201,11 @@ function uiTrasporti(el) {
     if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, ""); if (!v) return; salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
     if (a.dataset.a === "posto") { const n = el.querySelector("#pN").value.trim(), ind = el.querySelector("#pI").value.trim(); if (!ind) return; FM.profilo({ tratte: posti().concat([{ n: n || ind, ind }]) }); uiTrasporti(el); }
   };
+  el.onchange = e => { const o = e.target.closest("[data-ora]"); if (o) { L.set("ora-" + o.dataset.ora, o.value || ""); const b = el.querySelector(`[data-adesso="${o.dataset.ora}"]`); if (b) b.className = "mini" + (o.value ? " alt" : ""); aggiornaLive(el); } };
   caricaLive(el);
 }
-function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l); }); }
-function caricaLive(el, forza) { const ks = [...el.querySelectorAll("[data-live]")].map(b => b.dataset.live); return Promise.all(ks.map(k => { const [p, l] = k.split("|"); return loadRT(p, l, forza); })).then(() => aggiornaLive(el)); }
+function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l, j] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l, j === undefined || j === "" ? null : +j); }); }
+function caricaLive(el, forza) { const ks = [...new Set([...el.querySelectorAll("[data-live]")].map(b => b.dataset.live.split("|").slice(0, 2).join("|")))]; return Promise.all(ks.map(k => { const [p, l] = k.split("|"); return loadRT(p, l, forza); })).then(() => aggiornaLive(el)); }
 
 /* ---------- primo avvio ---------- */
 const INTERESSI = P.semplice ? ["Pattinaggio", "Ginnastica", "Nuoto", "Disegno", "Musica", "Cartoni e serie", "Giochi", "Animali", "Storie", "Cucinare"]
@@ -225,10 +233,11 @@ function wizard(el) {
     if (L.get("codice", null)) { el.querySelector("#cod").value = L.get("codice"); usa(L.get("codice")); }
   } else if (passo === "foto") {
     const f = FM.fotoDi(P.code);
-    el.innerHTML = barra + `<p class="big">La tua foto</p><div class="card" style="text-align:center">${f ? `<img src="${f}" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">` : `<div style="width:120px;height:120px;border-radius:50%;background:var(--c);margin:0 auto;display:grid;place-items:center;color:#fff;font-size:48px">🙂</div>`}
-      <p>La vedranno gli altri accanto al tuo nome, nei messaggi e nella cena.</p><label class="btn w file" style="display:block">📷 ${f ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="pf"></label></div><button class="w ${f ? "" : "alt"}" data-a="ok">${f ? "Avanti" : "Salta per ora"}</button>`;
-    el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { const ff = e.target.files[0]; try { await fotoProfiloLocale(ff); } catch (x) {} wizard(el); } };
-    el.onclick = e => { if (e.target.closest('[data-a="ok"]')) avanti(); };
+    el.innerHTML = barra + `<p class="big">${P.semplice ? "Sei tu?" : "Nome e foto"}</p><div class="card"><p class="q" style="margin-top:0">Il tuo nome</p><input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}" placeholder="Come ti chiamano in famiglia"></div><div class="card" style="text-align:center">${f ? `<img src="${f}" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">` : `<div style="width:120px;height:120px;border-radius:50%;background:var(--c);margin:0 auto;display:grid;place-items:center;color:#fff;font-size:48px">🙂</div>`}
+      <p>${f ? "Te l'ha scelta " + (P.semplice ? "papà" : "Marco") + ": puoi tenerla o cambiarla." : "La vedranno gli altri accanto al tuo nome, nei messaggi e nella cena."}</p><label class="btn w file" style="display:block">📷 ${f ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="pf"></label></div><button class="w" data-a="ok">Avanti</button>`;
+    el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { const ff = e.target.files[0], n = el.querySelector("#mioNome").value; try { await fotoProfiloLocale(ff); } catch (x) {} wizard(el); el.querySelector("#mioNome").value = n; } };
+    const salvaNome = () => { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); };
+    el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { salvaNome(); avanti(); } };
   } else if (passo === "aspetto") {
     const v = Object.assign(pref(), L.get("pref-prova", {}));
     el.innerHTML = barra + `<p class="big">${P.semplice ? "Come la vuoi?" : "Com'è la tua Family?"}</p><p class="mut" style="margin:0 4px">Un piccolo questionario: cambia subito l'aspetto e aiuta ${papa} a costruire l'app su misura.</p>
@@ -309,14 +318,18 @@ function uiCasa(el) {
   caricaLive(el);
 }
 function uiImpostazioni(el) {
+  el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { try { await fotoProfiloLocale(e.target.files[0]); } catch (x) {} uiImpostazioni(el); } };
   const c = FM.cfg(), lk = Lock.cfg();
-  el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Aspetto</h3><p>Colore, sfondo, testo e pagina iniziale.</p><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
+  const fo = FM.fotoDi(P.code);
+  el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${fo}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
+    <div class="card"><h3>Aspetto</h3><p>Colore, sfondo, testo e pagina iniziale.</p><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
     <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
     <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
     <div class="card"><h3>Collegamento</h3><p>${c ? "Collegato all'ingresso " + P.code.toUpperCase() + "." : "Non collegato."} Versione ${VER.slice(0, 6)}.</p><button class="w alt" data-a="ricollega">Ricollega con un nuovo codice</button><button class="w alt" data-a="profilo">Rifai foto, interessi e linee</button></div>`;
   el.onclick = async e => { const a = e.target.closest("[data-a]"); if (!a) return;
     if (a.dataset.a === "on") { try { await Lock.on(el.querySelector("#pin").value.trim()); uiImpostazioni(el); } catch (x) { el.querySelector("#err").textContent = x.message || "Face ID non disponibile"; } }
     if (a.dataset.a === "off") { Lock.off(); uiImpostazioni(el); }
+    if (a.dataset.a === "nome") { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); a.textContent = "Salvato ✓"; }
     if (a.dataset.a === "idee") apri("idee");
     if (a.dataset.a === "aspetto") { L.set("passo", PASSI.indexOf("aspetto")); L.set("rifai", 1); render(); }
     if (a.dataset.a === "ricollega") { L.set("passo", 1); render(); }
@@ -361,7 +374,7 @@ function render() {
     el.innerHTML = `<p class="big">Installa Family</p>${L.get("codice", null) ? `<div class="card"><h3>🎁 Questo è il tuo link personale</h3><p>Installala da questa pagina: l'app si collegherà alla famiglia da sola.</p></div>` : ""}<div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari.<br>2. Scegli <b>«Aggiungi alla schermata Home»</b>.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="b"]')) { L.set("browserOk", true); render(); } }; return;
   }
-  el.onchange = null;
+  el.onchange = null; el.onclick = null;
   if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; return wizard(el); }
   $("nav").hidden = false;
   const conAltro = FM.moduliAttivi(P.code).length > 0, VOCI = Object.assign({}, PAGINE, conAltro ? { altro: { i: "🧩", n: "Altro", f: uiAltro } } : {});
