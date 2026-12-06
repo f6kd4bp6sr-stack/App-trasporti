@@ -833,8 +833,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]}};
  const TIT={oggi:"Oggi",messaggi:"Messaggi",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});return o};
- let tab=localStorage.getItem("fm-tab")||(FM.cfg()?"oggi":"muoviti");if(!["oggi","muoviti","messaggi","regia"].includes(tab))tab="oggi";
- let sub=localStorage.getItem("fm-sub-"+tab)||"";
+ /* l'app parte sempre da Oggi (e ci torna dopo 5 minuti in background) */
+ let tab="oggi",sub="oggi";
  const scrive=()=>{const a=document.activeElement;return a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)};
  function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length;
   const a=$f("fmN"),b=$f("fmNr");a.hidden=!n;a.textContent=n>99?"99+":String(n);b.hidden=!r;b.textContent=r>99?"99+":String(r);if(FM.badgeOk())FM.pallino(n+r);return n}
@@ -867,6 +867,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  disegna();if(tab!=="muoviti")FM.sync();
  /* il tram di Oggi resta aggiornato */
  setInterval(()=>{if(tab==="oggi"&&sub==="oggi"&&!document.hidden){const b=R.querySelector(".oggi-tram");if(b)b.outerHTML=tramHtml()}},20000);
- document.addEventListener("visibilitychange",()=>{if(document.hidden)badge();else if(tab==="oggi"&&sub==="oggi")disegna()});
+ let via=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){via=Date.now();badge();return}
+  if(via&&Date.now()-via>5*60000&&!scrive()){FM.chiudiChat();FM.chiudiSezione();tab="oggi";sub="oggi";disegna();R.scrollTop=0;FM.sync()}else if(tab==="oggi"&&sub==="oggi")disegna()});
 })();
 </script></body></html>
