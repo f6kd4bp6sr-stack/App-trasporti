@@ -577,7 +577,8 @@
   function viaggioHtml(o) { // o: { ico, nomi: [...], off: [minuti cumulativi], dep: minuti del giorno, verso }
     const n = o.nomi.length, tot = Math.max(1, o.off[n - 1] || 1), alto = Math.max(140, Math.min(n, 14) * 36 + (n > 14 ? (n - 14) * 18 : 0));
     const fermate = o.nomi.map((x, k) => { const top = (o.off[k] / tot) * 100, capo = k === 0 || k === n - 1;
-      return `<div class="vg-f${capo ? " capo" : ""}" style="top:${top.toFixed(2)}%"><span class="vg-o">${hhmm(o.dep + o.off[k])}</span><i></i><span class="vg-n">${esc(x)}${k === 0 ? " · salita" : k === n - 1 ? " · discesa" : ""}</span></div>`; }).join("");
+      return `<div class="vg-f${capo ? " capo" : ""}" style="top:${top.toFixed(2)}%"><span class="vg-o">${o.dep == null ? (k ? "+" + Math.round(o.off[k]) + "′" : "") : hhmm(o.dep + o.off[k])}</span><i></i><span class="vg-n">${esc(x)}${k === 0 ? " · salita" : k === n - 1 ? " · discesa" : ""}</span></div>`; }).join("");
+    if (o.dep == null) return `<div class="viaggio-fermo"><p class="vg-testa mut">${n - 1} fermate · circa ${Math.round(tot)} minuti${o.verso ? " · " + esc(o.verso) : ""}</p><div class="vg-linea" style="height:${alto}px"><div class="vg-binario"></div>${fermate}</div></div>`;
     return `<div class="viaggio" data-dep="${o.dep}" data-tot="${tot}"><p class="vg-testa">Partenza <b>${hhmm(o.dep)}</b> → arrivo <b>${hhmm(o.dep + tot)}</b> <span class="mut">· indicativi${o.verso ? " · " + esc(o.verso) : ""}</span></p><p class="vg-stato mut"></p>
       <div class="vg-linea" style="height:${alto}px"><div class="vg-binario"></div><div class="vg-fatto"></div>${fermate}<div class="vg-mezzo" aria-hidden="true">${esc(o.ico || "🚋")}</div></div></div>`;
   }
@@ -594,12 +595,29 @@
   const hm2 = x => { const m = /^(\d{1,2}):(\d{2})/.exec(String(x || "")); return m && +m[1] < 30 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
   const adessoM = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
   const hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  /* passaggi della metro: prima GTT (divisi per direzione); se GTT non risponde al telefono, GPA (madbob), che non separa le direzioni:
+     allora si parte dagli orari del capolinea di partenza e si aggiungono i minuti fino alla stazione, agganciandoli ai passaggi della stazione */
+  const conTempo = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
+  const prendi = url => conTempo(fetch(url, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }), 7000);
+  const inAvanti = (lista, ora) => { const out = []; lista.forEach(m => { if (m == null) return; if (m < ora - 180) m += 1440; if (m >= ora - 1 && !out.includes(m)) out.push(m); }); return out.sort((a, b) => a - b); };
   async function chiediMetro(pal, verso) {
-    const url = `https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`;
-    const j = await Promise.race([fetch(url, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("GTT non risponde"); return r.json(); }), new Promise((_, no) => setTimeout(() => no(new Error("GTT non risponde")), 8000))]);
-    if (!Array.isArray(j)) throw new Error("risposta di GTT non valida"); const ora = adessoM(), out = [];
-    j.filter(x => x && String(x.Linea).toUpperCase() === "METRO" && String(x.Direzione || "").toUpperCase().includes(verso)).forEach(x => String(x.Passaggi || "").split(";").forEach(t => { let m = hm2(t.trim()); if (m == null) return; if (m < ora - 180) m += 1440; if (m >= ora - 1 && !out.includes(m)) out.push(m); }));
-    return out.sort((a, b) => a - b).slice(0, 12);
+    const ora = adessoM();
+    try { const j = await prendi(`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`);
+      if (Array.isArray(j)) { const t = []; j.filter(x => x && String(x.Linea).toUpperCase() === "METRO" && String(x.Direzione || "").toUpperCase().includes(verso)).forEach(x => String(x.Passaggi || "").split(";").forEach(z => t.push(hm2(z.trim()))));
+        const out = inAvanti(t, ora); if (out.length) return out.slice(0, 12); } } catch (e) {}
+    const gpa = async p => { const j = await prendi(`https://gpa.madbob.org/query.php?stop=${encodeURIComponent(p)}`); if (!Array.isArray(j)) throw new Error("risposta non valida");
+      return j.filter(x => x && /^(M1|METRO)$/i.test(String(x.line))).map(x => hm2(x.hour)); };
+    const iSt = STAZ.findIndex(x => x[0] === pal), capo = verso === "BENGASI" ? 0 : STAZ.length - 1, passi = Math.abs(iSt - capo);
+    try {
+      if (!passi) return inAvanti(await gpa(pal), ora).slice(0, 12); // al capolinea c'è una sola direzione
+      const iSu = verso === "BENGASI" ? iSt - 1 : iSt + 1; // la stazione prima, da dove arriva il treno
+      const [inStaz, prima, alCapo] = await Promise.all([gpa(pal), gpa(STAZ[iSu][0]), gpa(STAZ[capo][0])]);
+      const S = inAvanti(inStaz, ora), U = inAvanti(prima, ora - 5);
+      const lim = ora + Math.round(passi * TRA_STAZ) + 2, vicini = S.filter(m => m <= lim && U.some(u => m - u >= 0 && m - u <= 2)); // nei prossimi minuti: i treni passati poco prima dalla stazione precedente vanno nella nostra direzione
+      const stime = inAvanti(alCapo.map(m => m == null ? null : m + Math.round(passi * TRA_STAZ)), ora).map(m => { const v = S.find(z => Math.abs(z - m) <= 2); return v != null ? v : m; });
+      const tutti = [...new Set(vicini.concat(stime))].sort((x, y) => x - y).filter((m, k, a) => !k || m - a[k - 1] >= 1);
+      return tutti.filter(m => m >= ora - 1).slice(0, 12);
+    } catch (e) { throw new Error("GTT non risponde: riprova tra poco"); }
   }
   let metroEl = null;
   setInterval(async () => { // dopo «Aggiorna orario»: una richiesta al minuto per 10 minuti, poi basta fino alla prossima
@@ -623,7 +641,7 @@
       <button class="w" data-a="aggiorna">🔄 Aggiorna orario</button>${Date.now() < fino ? `<p class="mut" style="font-size:12px;margin-top:4px">Si aggiorna da solo ogni minuto fino alle ${hhmm(new Date(fino).getHours() * 60 + new Date(fino).getMinutes())}</p>` : ""}
       <div id="mOut">${!ok ? `<p class="mut" style="margin-top:8px">Tocca «Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora.</p>` : pass.length ? `<div class="rsvp" style="margin-top:10px">${pass.slice(0, 6).map(m => `<button class="mini ${m === scelta ? "" : "alt"}" data-m="${m}">${hhmm(m)}${m - ora <= 30 ? ` · ${m - ora <= 0 ? "ora" : m - ora + "′"}` : ""}</button>`).join("")}</div><p class="mut" style="font-size:12px;margin-top:6px">orario programmato GTT · aggiornato alle ${hhmm(new Date(ok.ts).getHours() * 60 + new Date(ok.ts).getMinutes())}</p>` : `<p class="mut" style="margin-top:8px">Nessun passaggio nelle prossime ore: riprova più tardi.</p>`}</div>
       <p class="mut" id="mErr"></p></div>
-      <h2>Percorso</h2><div class="card">${scelta != null ? viaggioHtml({ ico: "🚇", nomi: tratta.map(x => x[1]), off: tratta.map((_, k) => k * TRA_STAZ), dep: scelta, verso: "verso " + (verso === "BENGASI" ? "Bengasi" : "Fermi") }) : `<p class="mut">Aggiorna l'orario per vedere partenza, arrivo e il treno lungo il percorso.</p><div>${tratta.map(x => esc(x[1])).join(" → ")}</div>`}
+      <h2>Percorso</h2><div class="card">${viaggioHtml({ ico: "🚇", nomi: tratta.map(x => x[1]), off: tratta.map((_, k) => k * TRA_STAZ), dep: scelta != null ? scelta : null, verso: "verso " + (verso === "BENGASI" ? "Bengasi" : "Fermi") })}${scelta == null ? `<p class="mut" style="font-size:12px;margin:0">Con «Aggiorna orario» compaiono gli orari e il treno che si muove.</p>` : ""}
         <p class="mut" style="font-size:12px;margin-top:6px">Circa un minuto tra le stazioni. <a href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${STAZ[i0][0]}" style="color:var(--a)">Verifica su GTT ↗</a></p></div>`;
     const salva = o => jset(K("metro"), Object.assign({}, st, o));
     const aggiorna = async () => { const b = el.querySelector('[data-a="aggiorna"]'), er = el.querySelector("#mErr"); if (b) { b.disabled = true; b.textContent = "Chiedo a GTT…"; }

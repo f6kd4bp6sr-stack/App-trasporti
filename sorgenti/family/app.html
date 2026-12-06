@@ -207,7 +207,8 @@ setInterval(async () => { if (document.hidden) return; const att = linee().filte
   await Promise.all(att.flatMap(l => (l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))));
   if (pagina === "trasporti") aggiornaLive($("main")); else if (pagina === "casa" && !scrive()) render(); }, 60000);
 function liveHtml(pal, lin, j) {
-  const r = RTS[pal + "|" + lin]; if (!r || !r.ts) return `<p class="mut">${r && r.err ? ESC(r.err) + ": riprova con «Aggiorna orario»." : r && r.next && !r.ts ? "Chiedo i passaggi a GTT…" : "Tocca «🔄 Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora."}</p>`;
+  const r = RTS[pal + "|" + lin], dd = j == null ? null : discesa(lin, j), fermo = dd && dd.n && dd.min ? FM.viaggioHtml({ ico: TRAM.includes(String(lin)) ? "🚋" : "🚌", nomi: ["Palina " + pal, dd.n], off: [0, dd.min], dep: null, verso: "linea " + lin }) : "";
+  if (!r || !r.ts) return fermo + `<p class="mut">${r && r.err ? ESC(r.err) + ": riprova con «Aggiorna orario»." : r && r.next && !r.ts ? "Chiedo i passaggi a GTT…" : "Tocca «🔄 Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora."}</p>`;
   const da = j == null ? nowF() : daMin(lin, j), lista = r.t.filter(e => e.m >= da - 1).slice(0, 5);
   if (!lista.length) return `<p class="mut">${j != null && oraScelta(lin, j) ? "GTT non ha ancora orari dalle " + ESC(oraScelta(lin, j)) + ": riprova più tardi o verifica su GTT." : "Nessun passaggio nelle prossime ore."}</p>`;
   const [p1, ...altri] = lista;
