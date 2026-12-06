@@ -4,7 +4,7 @@ Web app per iPhone (GitHub Pages) che mette in comunicazione la famiglia. **Regi
 
 | App | Indirizzo | Note |
 |---|---|---|
-| 🧭 Regia / 🙂 Marco (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/#family | due viste con un selettore: **Regia** vede tutto (Bacheca, Messaggi di tutti, Richieste, Moduli, Collegamenti); **Marco** vede solo ciò che lo riguarda (Messaggi a tutti e a lui, Foto, Cena, 💞 Noi due, check-in). Muoviti resta com'è |
+| 🧭 Regia / 🙂 Marco (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/#family | tre pagine affiancate da scorrere da destra verso sinistra, **🚋 Muoviti | 🙂 Marco | 🧭 Regia** (da Muoviti si entra con 👪 o scorrendo oltre il Tram 3), ciascuna con il suo colore: **Regia** (oro) vede tutto (Bacheca, Messaggi di tutti, Richieste, Moduli, Collegamenti); **Marco** (azzurro) vede solo ciò che lo riguarda (Messaggi a tutti e a lui, Foto, Cena, 💞 Noi due, check-in). Muoviti resta com'è |
 | Ingressi A–E | https://f6kd4bp6sr-stack.github.io/mie-app/family/a/ … `/e/` | icona e colore propri; `e` in versione semplificata |
 | `family/` | rimando a Regia | il service worker della Fase 0 si toglie da solo |
 
@@ -27,6 +27,8 @@ In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `�
 Cartelle in [`moduli/`](moduli/README.md): ogni ampliamento ha `modulo.js` e `LEGGIMI.md`, il catalogo è `moduli/catalogo.json`, il modello `_modello/`. Pubblicati in `family/moduli/`. Regia → Ampliamenti li accende per ciascuno; sul telefono compaiono nella sezione 🧩 Altro. Primo ampliamento: 🛒 Lista condivisa.
 
 ## Ingressi
+Fase iniziale: per 30 giorni dal primo avvio, una volta al giorno all'apertura compare «Cosa ti piacerebbe avere su questa app?» (Invia / Non ora / Non chiedermelo più); le idee arrivano in Regia → Richieste.
+
 Primo avvio: benvenuto e consenso → collegamento (QR o codice) → foto profilo → questionario su aspetto e uso (colore, sfondo, testo, pagina iniziale, cosa in primo piano, frequenza d'uso, stile, avvisi: si applica subito e arriva a Regia) → interessi → linee GTT (già pronte per ingresso, si aggiungono le paline) → «Cosa vorresti?» (diventa una richiesta).
 
 Sezioni (si passa dall'una all'altra anche scorrendo di lato): Family (home con le card scelte nel questionario), Messaggi, Trasporti (una pagina per linea da scorrere come in Muoviti, andata e ritorno, tasto «Chiedi a GTT» per riallineare gli orari, pagina «Posti» per indirizzi → Mappe), Foto (foto profilo e album di famiglia), Cena (proposta, risposte Ci sono/Forse/Non posso, chi porta cosa). Dalla home: Check-in e Idee. Impostazioni: questionario, Face ID, ricollegamento.
