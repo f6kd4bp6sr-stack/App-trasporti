@@ -12,7 +12,7 @@ SRC, OUT = R / "sorgenti/family", R / "family"
 JSQR = R / "licenze/jsqr.js"
 
 MEMBRI = [  # lettera dell'ingresso, linee GTT già pronte, colore, versione semplificata
-    {"code": "a", "linee": ["3"], "colore": "#d9534f"},
+    {"code": "a", "linee": [{"lin": "3", "pal": []}], "colore": "#d9534f"},  # stessa fermata del tram 3 di Muoviti
     {"code": "b", "linee": [], "colore": "#2e86de"},
     {"code": "c", "linee": ["13"], "colore": "#1e9e5a"},
     {"code": "d", "linee": [{"lin": "10", "pal": []}, {"lin": "60", "pal": []}], "colore": "#8e44ad"},  # stesse fermate di Muoviti
