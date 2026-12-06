@@ -22,17 +22,6 @@
   "stato": "in prova"
  },
  {
-  "id": "spese",
-  "nome": "Spese di casa",
-  "icona": "💶",
-  "descrizione": "Spese del fondo comune: totale del mese e per categoria",
-  "sezione": "noi",
-  "per": [
-   "a"
-  ],
-  "stato": "in prova"
- },
- {
   "id": "agenda",
   "nome": "Agenda di coppia",
   "icona": "📅",
@@ -78,6 +67,18 @@
   "per": [
    "b",
    "a"
+  ]
+ },
+ {
+  "id": "turni",
+  "nome": "Calendario e turni",
+  "icona": "🗓️",
+  "descrizione": "Calendario del mese, turni di lavoro, ore effettuate e giorni di riposo; dopo qualche giorno chiede cosa cambiare",
+  "stato": "nuovo",
+  "sezione": "mio",
+  "per": [
+   "d",
+   "e"
   ]
  }
 ]

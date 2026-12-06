@@ -23,6 +23,12 @@ Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si
 ## Installazione con il link personale
 In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `…/family/<lettera>/#FM1:…`. Si inquadra con la Fotocamera (o si apre il link in Safari), poi Condividi → «Aggiungi alla schermata Home». Con il codice nell'indirizzo la pagina toglie il manifest, così l'icona sulla Home conserva l'indirizzo completo e l'app si collega da sola alla prima apertura (poi lo ripulisce). Se il codice non arrivasse, l'app chiede di inquadrare il QR o incollare il codice. Il codice dopo `#` non arriva mai al server, ma contiene la chiave di famiglia: va dato solo alla persona.
 
+## Pallino sull'icona
+Impostazioni (ingressi) e home di Marco (Muoviti) → «Attiva il pallino»: con il permesso notifiche l'icona mostra il numero delle novità (messaggi da leggere, cene senza risposta; per Marco anche le richieste nuove). Si aggiorna quando l'app viene aperta o chiusa: senza un servizio di notifiche push non cambia ad app chiusa.
+
+## Più dispositivi con la stessa lettera
+Ogni scrittura porta l'identificativo del dispositivo; se il file su GitHub è stato scritto da un altro dispositivo (es. Regia su iPhone e iPad) i dati si uniscono prima dell'invio (liste per id, cancellazioni ricordate in «via»).
+
 ## Ampliamenti
 Cartelle in [`moduli/`](moduli/README.md): ogni ampliamento ha `modulo.js` e `LEGGIMI.md`, il catalogo è `moduli/catalogo.json`, il modello `_modello/`. Pubblicati in `family/moduli/`. Regia → Ampliamenti li accende per ciascuno; sul telefono compaiono nella sezione 🧩 Altro. Primo ampliamento: 🛒 Lista condivisa.
 

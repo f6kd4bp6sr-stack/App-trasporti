@@ -22,6 +22,9 @@ Impostazioni → «Apertura con Face ID»: passkey del telefono (WebAuthn, nessu
 ## Family · Regia
 Il pulsante 👪 nell'intestazione (o l'indirizzo `#family`) apre la Regia di Family a schermo intero; le pagine di Muoviti non cambiano. Motore comune: `sorgenti/family/motore.js`, copiato da `pubblica.py` in `muoviti/family-motore.js` insieme al generatore di QR (`family-qr.js`). Dettagli in [`sorgenti/family/README.md`](../family/README.md).
 
+## iPad
+Si installa allo stesso modo (Safari → Condividi → «Aggiungi alla schermata Home»). Su schermi larghi (iPad in orizzontale) Family resta aperta a destra accanto a Muoviti. Per avere Regia anche sull'iPad: Collegamenti → «Codice di riserva di Regia» sull'iPhone, poi sull'iPad «Ripristina Regia»; i due dispositivi uniscono i dati prima di ogni invio.
+
 ## Aggiornare
 1. Modificare `sorgenti/muoviti/index.html` (partendo sempre dall'ultima versione su `main`).
 2. `python3 sorgenti/muoviti/pubblica.py` (se è cambiato il motore di Family, prima `python3 sorgenti/family/pubblica.py`) → scrive `muoviti/` (index, sw.js, version.json, manifest) e controlla la sintassi JS.

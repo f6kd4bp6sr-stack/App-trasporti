@@ -158,7 +158,9 @@ async function loadRT(pal, lin, forza) {
 const lineeDefault = () => (P.linee || []).map(l => typeof l === "string" ? { lin: l, pal: ["", ""] } : { lin: l.lin, pal: (l.pal || []).concat(["", ""]).slice(0, 2) });
 const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) && p.linee.length ? p.linee : lineeDefault(); };
 const salvaLinee = v => FM.profilo({ linee: v });
-const posti = () => ((FM.mio().prof || {}).tratte || []).filter(x => x.ind);
+const posti = () => { const t = (FM.mio().prof || {}).tratte; return (Array.isArray(t) && t.length ? t : (P.posti || [])).filter(x => x && x.ind); };
+const mappe = (da, a) => "https://maps.apple.com/?" + (da ? "saddr=" + encodeURIComponent(da) + "&" : "") + "daddr=" + encodeURIComponent(a) + "&dirflg=r";
+const bottoniPosto = x => x.da ? `<a class="btn mini" href="${mappe(x.da, x.ind)}">Andata</a><a class="btn mini" href="${mappe(x.ind, x.da)}">Ritorno</a>` : `<a class="btn mini" href="${mappe("", x.ind)}">Vai</a>`;
 const ETI = ["Andata", "Ritorno"];
 const tra = m => { const d = Math.round(m - nowF()); return d <= 0 ? "ora" : d <= 90 ? "tra " + d + "′" : ""; };
 /* orario scelto da ciascuno per ogni fermata (nessuna fascia fissa): vuoto = adesso */
@@ -186,7 +188,7 @@ function uiTrasporti(el) {
         : `<b>${ETI[j]}</b><p>Scrivi il numero della palina dove prendi il ${ESC(l.lin)} (è sulla fermata).</p><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951"><button class="w" data-salva="${i}-${j}">Salva la fermata</button>`}</div>`; }).join("") +
     `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`).join("") +
   `<div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div>
-    <div class="card"><h3>I miei posti</h3><p>Indirizzi che usi spesso: un tocco apre il percorso con i mezzi.</p>${posti().map((x, i) => `<div class="row"><div class="t">${ESC(x.n)}<small>${ESC(x.ind)}</small></div><a class="btn mini" href="https://maps.apple.com/?daddr=${encodeURIComponent(x.ind)}&dirflg=r">Vai</a><button class="mini alt" data-togliposto="${i}">✕</button></div>`).join("")}
+    <div class="card"><h3>I miei posti</h3><p>Indirizzi che usi spesso: un tocco apre il percorso con i mezzi.</p>${posti().map((x, i) => `<div class="row"><div class="t">${ESC(x.n)}<small>${x.da ? ESC(x.da) + " → " : ""}${ESC(x.ind)}</small></div>${bottoniPosto(x)}<button class="mini alt" data-togliposto="${i}">✕</button></div>`).join("")}
     <input id="pN" placeholder="Nome (es. Palestra)" maxlength="40" style="margin-top:8px"><input id="pI" placeholder="Indirizzo" maxlength="80" style="margin-top:8px"><button class="w" data-a="posto">Aggiungi il posto</button></div></div></div>`;
   const pg = el.querySelector("#pager"), tabs = [...el.querySelectorAll(".pgt button")];
   const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); const t = tabs[i]; if (t) t.scrollIntoView({ inline: "nearest", block: "nearest" }); };
@@ -312,6 +314,7 @@ function uiCasa(el) {
     messaggi: `<div class="card" data-go="messaggi" style="cursor:pointer"><h3>💬 Messaggi</h3><p>${FM.nonLetti() ? FM.nonLetti() + " da leggere" : "Nessun messaggio nuovo"}</p></div>`,
     cena: `<div class="card cena" data-go="cena" style="cursor:pointer"><h3>🍝 ${cena ? FM.quandoTxt(cena.q) : "Cena di famiglia"}</h3><p>${cena ? (cena.d ? ESC(cena.d) + " · " : "") + "tocca per rispondere" : "Nessuna cena in programma: proponila tu"}</p></div>`,
     mezzi: l0 ? `<div class="card" data-go="trasporti" style="cursor:pointer"><div class="row"><span class="linea">${ESC(l0.lin)}</span><div class="t">${ETI[l0.pal[0] ? 0 : 1]} · palina ${ESC(l0.pal[0] || l0.pal[1])}</div></div><div data-live="${ESC(l0.pal[0] || l0.pal[1])}|${ESC(l0.lin)}">${liveHtml(l0.pal[0] || l0.pal[1], l0.lin)}</div></div>`
+      : posti()[0] ? `<div class="card"><h3>🚋 ${ESC(posti()[0].n)}</h3><p>Percorso con i mezzi in tempo reale, in Mappe.</p><div style="display:flex;gap:8px;margin-top:6px">${bottoniPosto(posti()[0])}</div></div>`
       : `<div class="card" data-go="trasporti" style="cursor:pointer"><h3>🚋 Trasporti</h3><p>Aggiungi la tua fermata per vedere i passaggi in tempo reale.</p></div>`,
     idee: `<div class="card" data-go="idee" style="cursor:pointer"><h3>💡 Le mie idee</h3><p>Chiedi una funzione nuova per Family</p></div>`
   };
@@ -327,11 +330,13 @@ function uiImpostazioni(el) {
   el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${ESC(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
     <div class="card"><h3>Aspetto</h3><p>Colore, sfondo, testo e pagina iniziale.</p><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
     <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
+    ${FM.puoPallino() ? `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk() ? "Attivo: sull'icona compare il numero delle novità (messaggi da leggere, cene a cui rispondere). Si aggiorna ogni volta che apri o chiudi Family." : "Mostra sull'icona di Family il numero delle novità. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk() ? "" : `<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>` : ""}
     <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
     <div class="card"><h3>Collegamento</h3><p>${c ? "Collegato all'ingresso " + P.code.toUpperCase() + "." : "Non collegato."} Versione ${VER.slice(0, 6)}.</p><button class="w alt" data-a="ricollega">Ricollega con un nuovo codice</button><button class="w alt" data-a="profilo">Rifai foto, interessi e linee</button></div>`;
   el.onclick = async e => { const a = e.target.closest("[data-a]"); if (!a) return;
     if (a.dataset.a === "on") { try { await Lock.on(el.querySelector("#pin").value.trim()); uiImpostazioni(el); } catch (x) { el.querySelector("#err").textContent = x.message || "Face ID non disponibile"; } }
     if (a.dataset.a === "off") { Lock.off(); uiImpostazioni(el); }
+    if (a.dataset.a === "pallino") { try { await FM.attivaPallino(); aggiornaPallino(); uiImpostazioni(el); } catch (x) { el.querySelector("#err") ? el.querySelector("#err").textContent = x.message : alert(x.message); } }
     if (a.dataset.a === "nome") { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); a.textContent = "Salvato ✓"; }
     if (a.dataset.a === "idee") apri("idee");
     if (a.dataset.a === "aspetto") { L.set("passo", PASSI.indexOf("aspetto")); L.set("rifai", 1); render(); }
@@ -381,6 +386,11 @@ $("imp").onclick = () => apri("imp");
 })();
 
 const scrive = () => { const a = document.activeElement; return a && /TEXTAREA|INPUT/.test(a.tagName); };
+/* pallino sull'icona: messaggi da leggere + cene future senza la mia risposta */
+function novita() { const io = P.code, c = FM.cene().filter(x => new Date(x.q).getTime() > Date.now() && x.da !== io && !(FM.mio().rsvp || {})[x.id]).length; return FM.nonLetti() + c; }
+function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
+window.addEventListener("fm-sync", aggiornaPallino);
+document.addEventListener("visibilitychange", aggiornaPallino);
 window.addEventListener("fm-sync", () => { if (scrive() || document.querySelector(".vista")) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && pagina !== "foto" && !(FM.SEZIONI[pagina] && FM.sezioneAperta())) render(); applica(); });
 setInterval(() => { if (document.hidden) return; if (pagina === "trasporti" || pagina === "casa") caricaLive($("main")); }, 30000);
 /* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */

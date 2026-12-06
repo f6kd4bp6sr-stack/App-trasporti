@@ -145,6 +145,8 @@ html.locked #lockScr{display:grid}
 #fmRegia.regia{--vc:#f5b700}#fmRegia.aperto{transform:none}
 #fmRegia[hidden]{display:none}html.fm-aperta body{overflow:hidden}
 @keyframes fmDaDx{from{transform:translateX(40%);opacity:0}to{transform:none;opacity:1}}@keyframes fmDaSx{from{transform:translateX(-40%);opacity:0}to{transform:none;opacity:1}}
+/* iPad e schermi larghi: Family affiancata a Muoviti invece che sopra */
+@media (min-width:1000px){html #fmRegia{left:auto;width:min(600px,50vw);border-left:1px solid var(--line);box-shadow:-12px 0 30px rgba(0,0,0,.5)}html #fmRegia nav{left:auto;right:0;width:min(600px,50vw)}html.fm-aperta body{overflow:auto;margin-right:min(600px,50vw)}html.fm-aperta .top{margin-right:0}}
 #fmRegia .fb.dx{animation:fmDaDx .28s ease-out}#fmRegia .fb.sx{animation:fmDaSx .28s ease-out}
 #fmRegia .fh{position:sticky;top:0;z-index:2;background:#000;border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
 #fmRegia .fh h2{margin:10px 4px 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vc);font:700 26px/1 var(--cn)}
@@ -779,9 +781,10 @@ setInterval(checkVer,30*60000);
  function casaMarco(el){FM.ui.stile();el.classList.add("fm");const c=FM.prossimaCena(),n=FM.nonLetti(),noi=FM.idsSezione("noi").length;
   el.innerHTML=`<div class="card" data-go="messaggi" style="cursor:pointer"><h3>💬 Messaggi</h3><p>${n?n+" da leggere":"Nessun messaggio nuovo"}</p></div>`+
    `<div class="card cena" data-go="cena" style="cursor:pointer"><h3>🍝 ${c?FM.quandoTxt(c.q):"Cena di famiglia"}</h3><p>${c?"tocca per rispondere":"Nessuna cena in programma: proponila tu"}</p></div>`+
-   (noi?`<div class="card" data-go="noi" style="cursor:pointer"><h3>💞 Noi due</h3><p>Regali, spese, agenda, note e lista</p></div>`:"")+`<h2>Check-in</h2><div id="fmCkM"></div>`;
+   (noi?`<div class="card" data-go="noi" style="cursor:pointer"><h3>💞 Noi due</h3><p>Regali, agenda, note e lista</p></div>`:"")+
+   (FM.puoPallino()&&!FM.badgeOk()?`<div class="card"><h3>🔴 Pallino sull'icona</h3><p>Il numero delle novità di Family sull'icona di Muoviti (messaggi a te e richieste nuove). Si aggiorna ogni volta che apri o chiudi l'app.</p><button class="w" data-pallino="1">Attiva il pallino</button></div>`:"")+`<h2>Check-in</h2><div id="fmCkM"></div>`;
   FM.ui.checkin(el.querySelector("#fmCkM"));
-  el.onclick=e=>{const g=e.target.closest("[data-go]");if(g){vai(g.dataset.go)}}}
+  el.onclick=async e=>{const g=e.target.closest("[data-go]");if(g){vai(g.dataset.go);return}if(e.target.closest("[data-pallino]")){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}}}}
  const VISTE={
   regia:{bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],ampliamenti:["🧩","Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗","Collega",el=>FM.ui.collegamenti(el,window.qrcode)]},
   marco:{casa:["🙂","Marco",casaMarco],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],foto:["📷","Foto",el=>FM.ui.foto(el)],cena:["🍝","Cena",el=>FM.ui.cena(el)]}};
@@ -790,7 +793,7 @@ setInterval(checkVer,30*60000);
  let pg=localStorage.getItem("fm-pg-"+vista)||Object.keys(VISTE[vista])[0];
  const voci=()=>{const o=Object.assign({},VISTE[vista]);if(vista==="marco")Object.keys(FM.SEZIONI).forEach(s=>{if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i,FM.nomeSezione(s),el=>FM.ui.sezione(el,s,t=>{$f("fmTit").textContent=t})]});return o};
  const scrive=()=>{const a=document.activeElement;return a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)};
- function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length,e=$f("fmN");e.hidden=!(n+r);e.textContent=n+r>99?"99+":String(n+r);
+ function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length,e=$f("fmN");e.hidden=!(n+r);e.textContent=n+r>99?"99+":String(n+r);if(FM.badgeOk())FM.pallino(n+r);
   const bm=$f("fmVm"),br=$f("fmVr");if(bm)bm.dataset.n=n||"";if(br)br.dataset.n=r||"";return n}
  function disegna(){if(R.hidden)return badge();const V=voci();if(!V[pg])pg=Object.keys(V)[0];
   $f("fmVr").setAttribute("aria-pressed",vista==="regia");$f("fmVm").setAttribute("aria-pressed",vista==="marco");
@@ -820,5 +823,10 @@ setInterval(checkVer,30*60000);
  catalogo().then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(!scrive())disegna()}).catch(()=>{});
  addEventListener("hashchange",()=>{if(location.hash==="#family")apri()});
  if(location.hash==="#family")apri();badge();colori();
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)badge()});
+ /* su iPad (schermo largo) Family resta aperta accanto a Muoviti */
+ if(!R.classList.contains("aperto")&&matchMedia("(min-width:1000px)").matches&&FM.cfg()&&localStorage.getItem("fm-ipad")!=="chiuso")apri();
+ $f("fmVt").addEventListener("click",()=>{if(matchMedia("(min-width:1000px)").matches)localStorage.setItem("fm-ipad","chiuso")});
+ $f("fmBtn").addEventListener("click",()=>localStorage.removeItem("fm-ipad"));
 })();
 </script></body></html>

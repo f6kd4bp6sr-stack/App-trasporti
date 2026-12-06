@@ -41,7 +41,7 @@
   }
   async function ripristina() { try { if (!localStorage.getItem(CFG)) { const v = await idb(); if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {}, fotoIniz: {} });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {}, fotoIniz: {}, via: [] });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
   ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.fotoIniz) mio.fotoIniz = {};
   let tutti = jget(TUTTI, {});
@@ -92,6 +92,7 @@
   /* ---------- sincronizzazione ---------- */
   const STATO = { fase: "", ts: 0, err: "" };
   let inCorso = null, ultimoPush = jget("fm-hash", ""), timer = null;
+  const DEV = jget("fm-dev", "") || (() => { const d = b64u(rnd(6)); jset("fm-dev", d); return d; })();
   const avvisa = () => { try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} };
   function sync() {
     if (inCorso) return inCorso;
@@ -106,14 +107,15 @@
           try { nuovi[m[1]] = await decifra(txt, c.key); } catch (e) { if (m[1] === c.me) proprioIllegibile = true; }
         }
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
-        if (nuovi[c.me] && !mio.at) { mio = unisci(nuovi[c.me], mio); salvaMio(); } // telefono nuovo: riprende i propri dati e tiene quelli scritti nel frattempo
+        const rem = nuovi[c.me]; let unito = false;
+        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) > jget("fm-visto", 0)))) { mio = unisci(rem, mio); salvaMio(); unito = true; } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || ""; if (c.me === "r" && !mio.album) { try { const a = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "leggimi.txt": { content: "-" } } }) }, c.token); mio.album = a.id; salvaMio(); } catch (e) {} }
-        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz]);
-        if (h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
-          mio.at = Date.now(); salvaMio();
+        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz, mio.via]);
+        if (unito || h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
+          mio.at = Date.now(); mio.w = DEV; salvaMio();
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: await cifra(mio, c.key) } } }) }, c.token);
-          ultimoPush = h; jset("fm-hash", h);
+          ultimoPush = h; jset("fm-hash", h); jset("fm-visto", mio.at);
         }
         STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
       } catch (e) { STATO.fase = "errore"; STATO.err = e.message || String(e); }
@@ -122,8 +124,9 @@
     return inCorso;
   }
   function unisci(remoto, locale) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale
-    const out = Object.assign(vuoto(locale.c || remoto.c), remoto);
-    ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
+    const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
+    out.via = [...via].slice(-500);
+    ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id)) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
     ["prof", "ris", "nomi", "rsvp", "mod", "moduli", "fotoIniz"].forEach(k => { out[k] = Object.assign({}, remoto[k] || {}, locale[k] || {}); });
     if (!out.album) out.album = locale.album || ""; return out;
   }
@@ -144,7 +147,7 @@
 
   /* cene di famiglia: la proposta sta nel file di chi la fa, le risposte nel file di ciascuno */
   function nuovaCena(quando, dove, nota) { if (!quando) return; mio.cene.push({ id: id(), t: Date.now(), q: String(quando), d: String(dove || "").slice(0, 80), x: String(nota || "").slice(0, 300) }); mio.cene = mio.cene.slice(-40); salvaMio(); avvisa(); presto(); }
-  function annullaCena(cid) { mio.cene = mio.cene.filter(x => x.id !== cid); salvaMio(); avvisa(); presto(); }
+  function annullaCena(cid) { mio.cene = mio.cene.filter(x => x.id !== cid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([cid]).slice(-500); salvaMio(); avvisa(); presto(); }
   function rispondiCena(cid, stato, porto) { mio.rsvp[cid] = { s: stato, p: String(porto || "").slice(0, 80), t: Date.now() }; salvaMio(); avvisa(); presto(); }
   function cene() { const out = []; for (const [da, d] of Object.entries(tutto())) (d.cene || []).forEach(x => out.push(Object.assign({ da }, x))); return out.sort((a, b) => a.q < b.q ? -1 : 1); }
   const risposteCena = cid => { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.rsvp && d.rsvp[cid]) o[k] = d.rsvp[cid]; return o; };
@@ -416,7 +419,7 @@
   function salvaModulo(mid, v) { mio.mod[mid] = v; salvaMio(); avvisa(); presto(); }
   function datiModuloTutti(mid) { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.mod && d.mod[mid]) o[k] = d.mod[mid]; return o; }
   /* sezioni degli ampliamenti: «noi» (💞 Noi due, solo tra Marco e chi ha il modulo acceso) e «altro» */
-  const SEZIONI = { angolo: { i: "⭐", n: "Il mio angolo" }, noi: { i: "💞", n: "Noi due" }, altro: { i: "🧩", n: "Altro" } };
+  const SEZIONI = { mio: { i: "🗓️", n: "Per me" }, angolo: { i: "⭐", n: "Il mio angolo" }, noi: { i: "💞", n: "Noi due" }, altro: { i: "🧩", n: "Altro" } };
   /* «angolo»: la sezione di un membro (proprietario nel catalogo), vista anche da Marco e da chi ce l'ha accesa */
   const proprietario = sez => (CATALOGO.find(x => x.sezione === sez && x.proprietario) || {}).proprietario || "";
   const nomeSezione = sez => { if (sez === "angolo") { const p = proprietario(sez); return io() === p ? "Il mio angolo" : (p ? nome(p) : "Angolo"); } return (SEZIONI[sez] || SEZIONI.altro).n; };
@@ -424,7 +427,7 @@
   const compagni = mid => CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid));
   const partecipanti = mid => ["r"].concat(compagni(mid));
   function idsSezione(sez) {
-    if (io() === "r") return CATALOGO.filter(x => sezioneDi(x.id) === sez && compagni(x.id).length).map(x => x.id);
+    if (io() === "r") return sez === "mio" ? [] : CATALOGO.filter(x => sezioneDi(x.id) === sez && compagni(x.id).length).map(x => x.id);
     return moduliAttivi(io()).filter(mid => sezioneDi(mid) === sez);
   }
   let BASE_MODULI = "../moduli/"; const caricati = {}; let sezAperta = null;
@@ -436,6 +439,7 @@
     stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
     Promise.all(ids.map(caricaModulo)).then(() => {
       if (sezAperta && MODULI[sezAperta] && ids.includes(sezAperta)) {
+        el.onclick = null; el.onchange = null; // i click dentro l'ampliamento sono suoi
         el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(nomeSezione(sez))}</button><div id="fmMod"></div>`;
         el.querySelector('[data-a="indietro"]').onclick = () => { sezAperta = null; uiSezione(el, sez, titolo); };
         tit(MODULI[sezAperta].nome); MODULI[sezAperta].pagina(el.querySelector("#fmMod")); return;
@@ -444,8 +448,8 @@
       const prop = proprietario(sez), chiVede = sez === "angolo" ? [...new Set(ids.flatMap(partecipanti))] : [];
       const altri = sez === "noi" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== io()) : [];
       el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop ? "Qui ci sono le tue cose: le vedono solo " + chiVede.filter(c => c !== prop).map(c => c === "r" ? "papà" : esc(nome(c))).join(" e ") + "." : "Lo vedete solo " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + " e tu."}</p></div>` : "") + (sez === "noi" ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Solo tu e ${esc(altri.map(nome).join(", "))}</b><small>non compare nelle app degli altri</small></div></div></div>` : "") +
-        (ids.length ? ids.map(mid => { const m = MODULI[mid]; return m ? `<div class="card" data-mod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
-      el.onclick = e => { const c = e.target.closest("[data-mod]"); if (c) { sezAperta = c.dataset.mod; uiSezione(el, sez, titolo); } };
+        (ids.length ? ids.map(mid => { const m = MODULI[mid]; return m ? `<div class="card" data-sezmod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
+      el.onclick = e => { const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uiSezione(el, sez, titolo); } };
     });
   }
 
@@ -547,7 +551,11 @@
         return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${d ? "ultimo invio " + ora(d.at) : "non collegato"}</small></div>${d ? `<span class="tag ${v ? "acc" : ""}">${esc(v.slice(0, 6) || "?")}</span>` : ""}</div>`; }).join("") + `</div><p class="mut">Gli ingressi hanno tutti la stessa versione: chi è indietro si aggiorna alla prossima apertura.</p>`;
   }
 
+  const badgeOk = () => "setAppBadge" in navigator && typeof Notification !== "undefined" && Notification.permission === "granted";
+  function pallino(n) { if (!("setAppBadge" in navigator)) return; try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} }
+  async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await Notification.requestPermission(); if (r !== "granted") throw new Error("permesso non concesso: si può dare in Impostazioni → Notifiche"); return true; }
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
+    pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
