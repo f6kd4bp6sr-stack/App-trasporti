@@ -379,6 +379,11 @@
 .fm .cal-g button{background:none;color:var(--fm-ink,#1c1c1e);border-radius:10px;padding:6px 0 4px;min-height:44px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:1px}
 .fm .cal-g button i{font-style:normal;font-size:10px;line-height:1}.fm .cal-g button.oggi{outline:2px solid var(--a);outline-offset:-2px}.fm .cal-g button.sel{background:var(--a);color:#fff}
 .fm .giorno-ev{margin:14px 4px 6px;font-weight:700;color:var(--fm-mut,#888);font-size:13px;text-transform:uppercase;letter-spacing:.3px}
+.fm .viaggio{margin-top:6px}.fm .vg-testa{margin:0 0 2px;color:inherit}.fm .vg-stato{margin:0 0 10px;font-weight:600}
+.fm .vg-linea{position:relative;margin:22px 0 22px 0}.fm .vg-binario,.fm .vg-fatto{position:absolute;left:62px;top:0;width:4px;border-radius:2px;background:var(--fm-line,#e3e0da)}.fm .vg-binario{bottom:0}.fm .vg-fatto{height:0;background:var(--a)}
+.fm .vg-f{position:absolute;left:0;right:0;transform:translateY(-50%);display:flex;align-items:center;gap:8px;font-size:14px}.fm .vg-f .vg-o{width:46px;text-align:right;font-variant-numeric:tabular-nums;color:var(--fm-mut,#6e6e73)}
+.fm .vg-f i{flex:none;width:12px;height:12px;border-radius:50%;border:3px solid var(--a);background:var(--fm-card,#fff);margin-left:2px;z-index:1}.fm .vg-f.capo i{background:var(--a)}.fm .vg-f.capo{font-weight:700}.fm .vg-f.capo .vg-o{color:inherit}
+.fm .vg-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:14px}.fm .vg-mezzo{position:absolute;left:52px;top:0;transform:translate(0,-50%);font-size:22px;line-height:1;transition:top 1s linear;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
 .fm .persone{display:flex;flex-wrap:wrap;gap:6px}.fm .persone button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px;border-radius:18px}.fm .persone button[aria-pressed=true]{background:var(--a);color:#fff}
 .fm .opz.tipi{display:flex;flex-wrap:wrap;gap:6px}.fm .opz.tipi button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px}.fm .opz.tipi button[aria-pressed=true]{background:var(--a);color:#fff}.fm .rsvp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .fm .scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fm .scelte button{padding:10px 4px;font-size:15px}
@@ -566,6 +571,23 @@
   }
 
 
+
+  /* ---------- simulazione del viaggio: salita → discesa, orari indicativi e mezzo che si muove di lato ---------- */
+  const oraFine = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60; };
+  function viaggioHtml(o) { // o: { ico, nomi: [...], off: [minuti cumulativi], dep: minuti del giorno, verso }
+    const n = o.nomi.length, tot = Math.max(1, o.off[n - 1] || 1), alto = Math.max(140, Math.min(n, 14) * 36 + (n > 14 ? (n - 14) * 18 : 0));
+    const fermate = o.nomi.map((x, k) => { const top = (o.off[k] / tot) * 100, capo = k === 0 || k === n - 1;
+      return `<div class="vg-f${capo ? " capo" : ""}" style="top:${top.toFixed(2)}%"><span class="vg-o">${hhmm(o.dep + o.off[k])}</span><i></i><span class="vg-n">${esc(x)}${k === 0 ? " · salita" : k === n - 1 ? " · discesa" : ""}</span></div>`; }).join("");
+    return `<div class="viaggio" data-dep="${o.dep}" data-tot="${tot}"><p class="vg-testa">Partenza <b>${hhmm(o.dep)}</b> → arrivo <b>${hhmm(o.dep + tot)}</b> <span class="mut">· indicativi${o.verso ? " · " + esc(o.verso) : ""}</span></p><p class="vg-stato mut"></p>
+      <div class="vg-linea" style="height:${alto}px"><div class="vg-binario"></div><div class="vg-fatto"></div>${fermate}<div class="vg-mezzo" aria-hidden="true">${esc(o.ico || "🚋")}</div></div></div>`;
+  }
+  function animaViaggi() {
+    document.querySelectorAll(".viaggio").forEach(v => { const dep = +v.dataset.dep, tot = +v.dataset.tot; let ora = oraFine(); if (dep >= 1440 && ora < 300) ora += 1440;
+      const p = Math.max(0, Math.min(1, (ora - dep) / tot)), m = v.querySelector(".vg-mezzo"), f = v.querySelector(".vg-fatto"), st = v.querySelector(".vg-stato");
+      if (m) m.style.top = (p * 100).toFixed(2) + "%"; if (f) f.style.height = (p * 100).toFixed(2) + "%";
+      if (st) st.textContent = ora < dep ? `parte tra ${Math.max(1, Math.round(dep - ora))}′` : ora < dep + tot ? `in viaggio · arrivo tra ${Math.max(1, Math.round(dep + tot - ora))}′` : "arrivato"; });
+  }
+  setInterval(animaViaggi, 5000); new MutationObserver(() => requestAnimationFrame(animaViaggi)).observe(document.documentElement, { childList: true, subtree: true });
   /* ---------- Metro 1 (Fermi ↔ Bengasi): orari GTT solo a richiesta, con il percorso ---------- */
   const STAZ = [["8210", "Fermi"], ["8211", "Paradiso"], ["8212", "Marche"], ["8213", "Massaua"], ["8214", "Pozzo Strada"], ["8215", "Monte Grappa"], ["8216", "Rivoli"], ["8217", "Racconigi"], ["8218", "Bernini"], ["8219", "Principi d'Acaja"], ["8220", "XVIII Dicembre"], ["8221", "Porta Susa"], ["8222", "Vinzaglio"], ["8223", "Re Umberto"], ["8224", "Porta Nuova"], ["8225", "Marconi"], ["8226", "Nizza"], ["8227", "Dante"], ["8228", "Carducci-Molinette"], ["8229", "Spezia"], ["8230", "Lingotto"], ["8232", "Italia '61"], ["8233", "Bengasi"]];
   const TRA_STAZ = 1.2; // minuti circa tra una stazione e l'altra (sosta compresa)
@@ -579,8 +601,15 @@
     j.filter(x => x && String(x.Linea).toUpperCase() === "METRO" && String(x.Direzione || "").toUpperCase().includes(verso)).forEach(x => String(x.Passaggi || "").split(";").forEach(t => { let m = hm2(t.trim()); if (m == null) return; if (m < ora - 180) m += 1440; if (m >= ora - 1 && !out.includes(m)) out.push(m); }));
     return out.sort((a, b) => a - b).slice(0, 12);
   }
+  let metroEl = null;
+  setInterval(async () => { // dopo «Aggiorna orario»: una richiesta al minuto per 10 minuti, poi basta fino alla prossima
+    const fino = jget(K("metroAuto"), 0), el = metroEl; if (!el || !el.isConnected || document.hidden || Date.now() > fino) return;
+    const a = document.activeElement; if (a && el.contains(a) && a.tagName === "SELECT") return;
+    const st = Object.assign({ da: "8224", a: "8221" }, jget(K("metro"), {})), i0 = Math.max(0, STAZ.findIndex(x => x[0] === st.da)), i1 = STAZ.findIndex(x => x[0] === st.a), verso = i1 > i0 ? "BENGASI" : "FERMI";
+    try { const t = await chiediMetro(STAZ[i0][0], verso); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() }); uiMetro(el); } catch (e) {}
+  }, 60000);
   function uiMetro(el) {
-    stile(); el.classList.add("fm");
+    stile(); el.classList.add("fm"); metroEl = el; const fino = jget(K("metroAuto"), 0);
     const st = Object.assign({ da: "8224", a: "8221" }, jget(K("metro"), {})), iDa = STAZ.findIndex(x => x[0] === st.da), iA = STAZ.findIndex(x => x[0] === st.a);
     const i0 = iDa < 0 ? 14 : iDa, i1 = iA < 0 || iA === i0 ? (i0 === 0 ? 1 : 0) : iA, verso = i1 > i0 ? "BENGASI" : "FERMI";
     const rt = jget(K("metroRT"), null), ok = rt && rt.da === STAZ[i0][0] && rt.v === verso && Date.now() - rt.ts < 3 * 3600000 ? rt : null;
@@ -591,15 +620,14 @@
     el.innerHTML = `<div class="card"><h3>Ⓜ️ Metro 1 · Fermi ↔ Bengasi</h3>
       <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:end;margin-top:8px"><label class="mut" style="font-size:13px">Salgo a<select id="mDa">${opz(STAZ[i0][0])}</select></label><button type="button" class="mini alt" data-a="scambia" aria-label="Inverti">⇄</button><label class="mut" style="font-size:13px">Scendo a<select id="mA">${opz(STAZ[i1][0])}</select></label></div>
       <p class="mut" style="margin-top:8px">Direzione <b>${verso === "BENGASI" ? "Bengasi" : "Fermi"}</b> · ${tratta.length - 1} fermate, circa ${Math.round((tratta.length - 1) * TRA_STAZ)} minuti</p>
-      <button class="w" data-a="aggiorna">🔄 Aggiorna orario</button>
+      <button class="w" data-a="aggiorna">🔄 Aggiorna orario</button>${Date.now() < fino ? `<p class="mut" style="font-size:12px;margin-top:4px">Si aggiorna da solo ogni minuto fino alle ${hhmm(new Date(fino).getHours() * 60 + new Date(fino).getMinutes())}</p>` : ""}
       <div id="mOut">${!ok ? `<p class="mut" style="margin-top:8px">Tocca «Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora.</p>` : pass.length ? `<div class="rsvp" style="margin-top:10px">${pass.slice(0, 6).map(m => `<button class="mini ${m === scelta ? "" : "alt"}" data-m="${m}">${hhmm(m)}${m - ora <= 30 ? ` · ${m - ora <= 0 ? "ora" : m - ora + "′"}` : ""}</button>`).join("")}</div><p class="mut" style="font-size:12px;margin-top:6px">orario programmato GTT · aggiornato alle ${hhmm(new Date(ok.ts).getHours() * 60 + new Date(ok.ts).getMinutes())}</p>` : `<p class="mut" style="margin-top:8px">Nessun passaggio nelle prossime ore: riprova più tardi.</p>`}</div>
       <p class="mut" id="mErr"></p></div>
-      <h2>Percorso</h2><div class="card metro-perc">${tratta.map((x, k) => { const t = scelta != null ? hhmm(scelta + k * TRA_STAZ) : ""; const capo = k === 0 || k === tratta.length - 1;
-        return `<div class="row" style="padding:6px 0;${k ? "" : "border-top:0"}"><span style="width:52px;font-variant-numeric:tabular-nums;${capo ? "font-weight:700" : "color:var(--fm-mut,#6e6e73)"}">${t}</span><span style="width:14px;height:14px;border-radius:50%;flex:none;border:3px solid var(--a);background:${capo ? "var(--a)" : "transparent"}"></span><div class="t" style="${capo ? "font-weight:700" : ""}">${esc(x[1])}</div></div>`; }).join("")}
-        <p class="mut" style="font-size:12px;margin-top:6px">Orari lungo il percorso indicativi (circa un minuto tra le stazioni). <a href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${STAZ[i0][0]}" style="color:var(--a)">Verifica su GTT ↗</a></p></div>`;
+      <h2>Percorso</h2><div class="card">${scelta != null ? viaggioHtml({ ico: "🚇", nomi: tratta.map(x => x[1]), off: tratta.map((_, k) => k * TRA_STAZ), dep: scelta, verso: "verso " + (verso === "BENGASI" ? "Bengasi" : "Fermi") }) : `<p class="mut">Aggiorna l'orario per vedere partenza, arrivo e il treno lungo il percorso.</p><div>${tratta.map(x => esc(x[1])).join(" → ")}</div>`}
+        <p class="mut" style="font-size:12px;margin-top:6px">Circa un minuto tra le stazioni. <a href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${STAZ[i0][0]}" style="color:var(--a)">Verifica su GTT ↗</a></p></div>`;
     const salva = o => jset(K("metro"), Object.assign({}, st, o));
     const aggiorna = async () => { const b = el.querySelector('[data-a="aggiorna"]'), er = el.querySelector("#mErr"); if (b) { b.disabled = true; b.textContent = "Chiedo a GTT…"; }
-      try { const t = await chiediMetro(STAZ[i0][0], verso); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() }); salva({ sel: null }); uiMetro(el); }
+      try { const t = await chiediMetro(STAZ[i0][0], verso); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() }); jset(K("metroAuto"), Date.now() + 10 * 60000); salva({ sel: null }); uiMetro(el); }
       catch (x) { if (b) { b.disabled = false; b.textContent = "🔄 Aggiorna orario"; } if (er) er.textContent = (x && x.message) || "GTT non risponde"; } };
     el.onchange = e => { if (e.target.id === "mDa") { salva({ da: e.target.value, sel: null }); uiMetro(el); aggiornaDopo(); } if (e.target.id === "mA") { salva({ a: e.target.value, sel: null }); uiMetro(el); if (!el.querySelector("[data-m]")) aggiornaDopo(); } }; // cambia la direzione: una richiesta sola
     const aggiornaDopo = () => { const b = el.querySelector('[data-a="aggiorna"]'); if (b) b.click(); }; // stazione nuova: si chiede subito una volta
@@ -837,7 +865,7 @@
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    uso, osservaPieghe, impostaNome, id, iso, giornoLabel, GIORNI_DOM: GIORNI.slice(), MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), risposteCena, ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
+    uso, osservaPieghe, impostaNome, viaggioHtml, animaViaggi, id, iso, giornoLabel, GIORNI_DOM: GIORNI.slice(), MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), risposteCena, ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, perTxt, chiaveGruppo, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, calendario: uiCalendario, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };

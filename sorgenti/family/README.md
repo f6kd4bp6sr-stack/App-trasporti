@@ -86,3 +86,5 @@ Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta c
 
 - **Muoviti nelle app di famiglia**: gli orari si chiedono a GTT solo con «🔄 Aggiorna orario» (per linea) o quando si inserisce una fermata; nessuna richiesta automatica all'apertura né a intervalli. Il riquadro di Oggi mostra l'ultimo orario chiesto (entro 2 ore).
 - **Metro 1** (`FM.ui.metro`): pagina «Ⓜ️ Metro» per tutti (nella Muoviti di Regia dopo il tram 3). Stazione di salita e di discesa (codici GTT 8210–8233), direzione automatica, passaggi programmati GTT a richiesta, percorso con orari indicativi (circa 1,2 minuti tra le stazioni).
+- **Aggiorna orario**: dopo il tocco (o una fermata nuova) l'orario si richiede da solo ogni minuto per 10 minuti, poi si ferma fino al tocco successivo. Vale per le linee e per la metro.
+- **Simulazione del viaggio** (`FM.viaggioHtml`, animata da `FM.animaViaggi`): partenza e arrivo indicativi, fermate e mezzo (🚇/🚋/🚌) che scorre lungo il percorso. Metro: tutte le stazioni tra salita e discesa. Tram e bus: per ogni direzione si scrive dove si scende e i minuti di viaggio (solo sul telefono); toccando un passaggio si simula quello.
