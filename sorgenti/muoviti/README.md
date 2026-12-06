@@ -39,3 +39,6 @@ Si installa allo stesso modo (Safari → Condividi → «Aggiungi alla schermata
 
 ## Memoria sul telefono (localStorage, chiavi `mv-…`)
 `casa`, `out3`, `walk`, `home2`, `giorni`, `vac`, `mine`, `avv`, `meteo`, `pop-A/R`, `pagina`, `corse`, `corsa`, `arr-A/R`, `rt-<palina>|<linea>`, `lock`; in sessionStorage `mv-unlocked` e `mv-rl-<versione>`. Chiavi di versioni precedenti (`stop`, `p60a`, `p60b`, `casaMode`, `migrato`, `oss`) cancellate all'avvio.
+
+## Metro 1
+Quarta pagina dopo il tram 3: stazione di salita e di discesa, passaggi GTT (programmati) chiesti solo con «Aggiorna orario» o cambiando stazione, e il percorso con gli orari indicativi. Usa il motore di Family (`FM.ui.metro`, memoria «r»).

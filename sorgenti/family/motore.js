@@ -565,6 +565,48 @@
     };
   }
 
+
+  /* ---------- Metro 1 (Fermi ↔ Bengasi): orari GTT solo a richiesta, con il percorso ---------- */
+  const STAZ = [["8210", "Fermi"], ["8211", "Paradiso"], ["8212", "Marche"], ["8213", "Massaua"], ["8214", "Pozzo Strada"], ["8215", "Monte Grappa"], ["8216", "Rivoli"], ["8217", "Racconigi"], ["8218", "Bernini"], ["8219", "Principi d'Acaja"], ["8220", "XVIII Dicembre"], ["8221", "Porta Susa"], ["8222", "Vinzaglio"], ["8223", "Re Umberto"], ["8224", "Porta Nuova"], ["8225", "Marconi"], ["8226", "Nizza"], ["8227", "Dante"], ["8228", "Carducci-Molinette"], ["8229", "Spezia"], ["8230", "Lingotto"], ["8232", "Italia '61"], ["8233", "Bengasi"]];
+  const TRA_STAZ = 1.2; // minuti circa tra una stazione e l'altra (sosta compresa)
+  const hm2 = x => { const m = /^(\d{1,2}):(\d{2})/.exec(String(x || "")); return m && +m[1] < 30 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
+  const adessoM = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+  const hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  async function chiediMetro(pal, verso) {
+    const url = `https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`;
+    const j = await Promise.race([fetch(url, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("GTT non risponde"); return r.json(); }), new Promise((_, no) => setTimeout(() => no(new Error("GTT non risponde")), 8000))]);
+    if (!Array.isArray(j)) throw new Error("risposta di GTT non valida"); const ora = adessoM(), out = [];
+    j.filter(x => x && String(x.Linea).toUpperCase() === "METRO" && String(x.Direzione || "").toUpperCase().includes(verso)).forEach(x => String(x.Passaggi || "").split(";").forEach(t => { let m = hm2(t.trim()); if (m == null) return; if (m < ora - 180) m += 1440; if (m >= ora - 1 && !out.includes(m)) out.push(m); }));
+    return out.sort((a, b) => a - b).slice(0, 12);
+  }
+  function uiMetro(el) {
+    stile(); el.classList.add("fm");
+    const st = Object.assign({ da: "8224", a: "8221" }, jget(K("metro"), {})), iDa = STAZ.findIndex(x => x[0] === st.da), iA = STAZ.findIndex(x => x[0] === st.a);
+    const i0 = iDa < 0 ? 14 : iDa, i1 = iA < 0 || iA === i0 ? (i0 === 0 ? 1 : 0) : iA, verso = i1 > i0 ? "BENGASI" : "FERMI";
+    const rt = jget(K("metroRT"), null), ok = rt && rt.da === STAZ[i0][0] && rt.v === verso && Date.now() - rt.ts < 3 * 3600000 ? rt : null;
+    const ora0 = adessoM(), ora = ok && ok.t.some(m => m >= 1440) && ora0 < 180 ? ora0 + 1440 : ora0, pass = ok ? ok.t.filter(m => m >= ora - 1) : [];
+    const scelta = ok && pass.includes(st.sel) ? st.sel : pass[0];
+    const tratta = (i1 > i0 ? STAZ.slice(i0, i1 + 1) : STAZ.slice(i1, i0 + 1).reverse());
+    const opz = sel => STAZ.map(x => `<option value="${x[0]}" ${x[0] === sel ? "selected" : ""}>${esc(x[1])}</option>`).join("");
+    el.innerHTML = `<div class="card"><h3>Ⓜ️ Metro 1 · Fermi ↔ Bengasi</h3>
+      <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:end;margin-top:8px"><label class="mut" style="font-size:13px">Salgo a<select id="mDa">${opz(STAZ[i0][0])}</select></label><button type="button" class="mini alt" data-a="scambia" aria-label="Inverti">⇄</button><label class="mut" style="font-size:13px">Scendo a<select id="mA">${opz(STAZ[i1][0])}</select></label></div>
+      <p class="mut" style="margin-top:8px">Direzione <b>${verso === "BENGASI" ? "Bengasi" : "Fermi"}</b> · ${tratta.length - 1} fermate, circa ${Math.round((tratta.length - 1) * TRA_STAZ)} minuti</p>
+      <button class="w" data-a="aggiorna">🔄 Aggiorna orario</button>
+      <div id="mOut">${!ok ? `<p class="mut" style="margin-top:8px">Tocca «Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora.</p>` : pass.length ? `<div class="rsvp" style="margin-top:10px">${pass.slice(0, 6).map(m => `<button class="mini ${m === scelta ? "" : "alt"}" data-m="${m}">${hhmm(m)}${m - ora <= 30 ? ` · ${m - ora <= 0 ? "ora" : m - ora + "′"}` : ""}</button>`).join("")}</div><p class="mut" style="font-size:12px;margin-top:6px">orario programmato GTT · aggiornato alle ${hhmm(new Date(ok.ts).getHours() * 60 + new Date(ok.ts).getMinutes())}</p>` : `<p class="mut" style="margin-top:8px">Nessun passaggio nelle prossime ore: riprova più tardi.</p>`}</div>
+      <p class="mut" id="mErr"></p></div>
+      <h2>Percorso</h2><div class="card metro-perc">${tratta.map((x, k) => { const t = scelta != null ? hhmm(scelta + k * TRA_STAZ) : ""; const capo = k === 0 || k === tratta.length - 1;
+        return `<div class="row" style="padding:6px 0;${k ? "" : "border-top:0"}"><span style="width:52px;font-variant-numeric:tabular-nums;${capo ? "font-weight:700" : "color:var(--fm-mut,#6e6e73)"}">${t}</span><span style="width:14px;height:14px;border-radius:50%;flex:none;border:3px solid var(--a);background:${capo ? "var(--a)" : "transparent"}"></span><div class="t" style="${capo ? "font-weight:700" : ""}">${esc(x[1])}</div></div>`; }).join("")}
+        <p class="mut" style="font-size:12px;margin-top:6px">Orari lungo il percorso indicativi (circa un minuto tra le stazioni). <a href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${STAZ[i0][0]}" style="color:var(--a)">Verifica su GTT ↗</a></p></div>`;
+    const salva = o => jset(K("metro"), Object.assign({}, st, o));
+    const aggiorna = async () => { const b = el.querySelector('[data-a="aggiorna"]'), er = el.querySelector("#mErr"); if (b) { b.disabled = true; b.textContent = "Chiedo a GTT…"; }
+      try { const t = await chiediMetro(STAZ[i0][0], verso); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() }); salva({ sel: null }); uiMetro(el); }
+      catch (x) { if (b) { b.disabled = false; b.textContent = "🔄 Aggiorna orario"; } if (er) er.textContent = (x && x.message) || "GTT non risponde"; } };
+    el.onchange = e => { if (e.target.id === "mDa") { salva({ da: e.target.value, sel: null }); uiMetro(el); aggiornaDopo(); } if (e.target.id === "mA") { salva({ a: e.target.value, sel: null }); uiMetro(el); if (!el.querySelector("[data-m]")) aggiornaDopo(); } }; // cambia la direzione: una richiesta sola
+    const aggiornaDopo = () => { const b = el.querySelector('[data-a="aggiorna"]'); if (b) b.click(); }; // stazione nuova: si chiede subito una volta
+    el.onclick = e => { const a = e.target.closest("[data-a]"), m = e.target.closest("[data-m]");
+      if (m) { salva({ sel: +m.dataset.m }); uiMetro(el); return; }
+      if (!a) return; if (a.dataset.a === "aggiorna") aggiorna(); if (a.dataset.a === "scambia") { salva({ da: STAZ[i1][0], a: STAZ[i0][0], sel: null }); uiMetro(el); aggiornaDopo(); } };
+  }
   /* ---------- ampliamenti: moduli in sorgenti/family/moduli, attivati da Regia per ciascuno ---------- */
   const MODULI = {};
   function registra(def) { if (def && def.id && typeof def.pagina === "function") { MODULI[def.id] = def; avvisa(); } }
@@ -797,6 +839,6 @@
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, id, iso, giornoLabel, GIORNI_DOM: GIORNI.slice(), MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), risposteCena, ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, perTxt, chiaveGruppo, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
-    ui: { statistiche: uiStatistiche, sezione: uiSezione, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, calendario: uiCalendario, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
+    ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, calendario: uiCalendario, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();

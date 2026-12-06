@@ -83,3 +83,6 @@ Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta c
 - **Calendario di famiglia** (`FM.ui.calendario`): appuntamenti con tipo (cena, festa, impegno, visita, sport, viaggio), condivisi con tutti o solo con alcuni; cena e festa hanno «ci sono / forse / non posso». Gli appuntamenti stanno in `cene` (stesso formato di prima, più `k`, `n`, `per`). Chi crea vede sempre, Regia vede tutto.
 - **Messaggi a tutti o solo ad alcuni**: chat di gruppo con chiave `g:` + lettere dei partecipanti; Regia legge tutto.
 - La sezione Foto (album) non è più nelle app; restano foto profilo e sfondo.
+
+- **Muoviti nelle app di famiglia**: gli orari si chiedono a GTT solo con «🔄 Aggiorna orario» (per linea) o quando si inserisce una fermata; nessuna richiesta automatica all'apertura né a intervalli. Il riquadro di Oggi mostra l'ultimo orario chiesto (entro 2 ore).
+- **Metro 1** (`FM.ui.metro`): pagina «Ⓜ️ Metro» per tutti (nella Muoviti di Regia dopo il tram 3). Stazione di salita e di discesa (codici GTT 8210–8233), direzione automatica, passaggi programmati GTT a richiesta, percorso con orari indicativi (circa 1,2 minuti tra le stazioni).

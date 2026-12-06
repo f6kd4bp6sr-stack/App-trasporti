@@ -200,7 +200,7 @@ const tra = m => { const d = Math.round(m - nowF()); return d <= 0 ? "ora" : d <
 const oraScelta = (lin, j) => L.get("ora-" + lin + "-" + j, "");
 const daMin = (lin, j) => { const o = oraScelta(lin, j); if (!o) return nowF(); const [h, m] = o.split(":").map(Number); const v = h * 60 + m; return v < nowF() - 180 ? v + 1440 : v; };
 function liveHtml(pal, lin, j) {
-  const r = RTS[pal + "|" + lin]; if (!r || !r.ts) return `<p class="mut">${r && r.err ? ESC(r.err) + ": riprova con «Chiedi a GTT»." : "Chiedo i passaggi a GTT…"}</p>`;
+  const r = RTS[pal + "|" + lin]; if (!r || !r.ts) return `<p class="mut">${r && r.err ? ESC(r.err) + ": riprova con «Aggiorna orario»." : r && r.next && !r.ts ? "Chiedo i passaggi a GTT…" : "Tocca «🔄 Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora."}</p>`;
   const da = j == null ? nowF() : daMin(lin, j), lista = r.t.filter(e => e.m >= da - 1).slice(0, 5);
   if (!lista.length) return `<p class="mut">${j != null && oraScelta(lin, j) ? "GTT non ha ancora orari dalle " + ESC(oraScelta(lin, j)) + ": riprova più tardi o verifica su GTT." : "Nessun passaggio nelle prossime ore."}</p>`;
   const [p1, ...altri] = lista;
@@ -213,17 +213,17 @@ function anello(min) { const m = Math.max(0, Math.round(min)), r = 42, c = 2 * M
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${m <= 0 ? "Passa ora" : "Tra " + m + " minuti"}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--fm-line)" stroke-width="9"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--c)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${m >= 60 ? 58 : 60}" text-anchor="middle" font-size="${m >= 60 ? 22 : 32}" font-weight="700" fill="var(--fm-ink)" font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif">${m <= 0 ? "ora" : m >= 60 ? "60′+" : m + "′"}</text></svg>`; }
 let pgT = 0;
 function uiTrasporti(el) {
-  const L0 = linee(), pagine = L0.length + 1;
+  const L0 = linee(), pagine = L0.length + 2, iM = L0.length, iP = L0.length + 1;
   pgT = Math.min(pgT, pagine - 1);
-  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => `<button role="tab" data-p="${i}" aria-selected="${i === pgT}">🚋 ${ESC(l.lin)}</button>`).join("")}<button role="tab" data-p="${L0.length}" aria-selected="${pgT === L0.length}">＋ Posti</button></div>
-  <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div><button class="mini" data-gtt="${i}">🔄 Chiedi a GTT</button></div></div>` +
+  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => `<button role="tab" data-p="${i}" aria-selected="${i === pgT}">🚋 ${ESC(l.lin)}</button>`).join("")}<button role="tab" data-p="${iM}" aria-selected="${pgT === iM}">Ⓜ️ Metro</button><button role="tab" data-p="${iP}" aria-selected="${pgT === iP}">＋ Posti</button></div>
+  <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button></div>` +
     [0, 1].map(j => { const pal = (l.pal || [])[j] || "";
       return `<div class="card">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
         <div class="row" style="border:0;padding-top:0"><span class="mut">Dalle</span><input type="time" data-ora="${ESC(l.lin)}-${j}" value="${ESC(oraScelta(l.lin, j))}" style="width:auto;flex:1"><button class="mini ${oraScelta(l.lin, j) ? "alt" : ""}" data-adesso="${ESC(l.lin)}-${j}">Adesso</button></div>
         <div data-live="${ESC(pal)}|${ESC(l.lin)}|${j}">${liveHtml(pal, l.lin, j)}</div><a class="tag acc" href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(pal)}">Verifica su GTT ↗</a>`
         : `<b>${ETI[j]}</b><p>Scrivi il numero della palina dove prendi il ${ESC(l.lin)} (è sulla fermata).</p><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951"><button class="w" data-salva="${i}-${j}">Salva la fermata</button>`}</div>`; }).join("") +
     `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`).join("") +
-  `<div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div>
+  `<div class="pg"><div id="metroBox"></div></div><div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div>
     <div class="card"><h3>I miei posti</h3><p>Indirizzi che usi spesso: un tocco apre il percorso con i mezzi.</p>${posti().map((x, i) => `<div class="row"><div class="t">${ESC(x.n)}<small>${x.da ? ESC(x.da) + " → " : ""}${ESC(x.ind)}</small></div>${bottoniPosto(x)}<button class="mini alt" data-togliposto="${i}">✕</button></div>`).join("")}
     <input id="pN" placeholder="Nome (es. Palestra)" maxlength="40" style="margin-top:8px"><input id="pI" placeholder="Indirizzo" maxlength="80" style="margin-top:8px"><button class="w" data-a="posto">Aggiungi il posto</button></div></div></div>`;
   const pg = el.querySelector("#pager"), tabs = [...el.querySelectorAll(".pgt button")];
@@ -233,8 +233,8 @@ function uiTrasporti(el) {
   el.onclick = async e => {
     const ad = e.target.closest("[data-adesso]"); if (ad) { L.set("ora-" + ad.dataset.adesso, ""); const o = el.querySelector(`[data-ora="${ad.dataset.adesso}"]`); if (o) o.value = ""; ad.className = "mini"; aggiornaLive(el); return; }
     const t = e.target.closest(".pgt button"); if (t) { const i = +t.dataset.p; pg.scrollTo({ left: i * pg.clientWidth, behavior: "smooth" }); set(i); return; }
-    const g = e.target.closest("[data-gtt]"); if (g) { const l = linee()[+g.dataset.gtt]; g.textContent = "…"; await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))); g.textContent = "✓ Aggiornato"; aggiornaLive(el); setTimeout(() => { g.textContent = "🔄 Chiedi a GTT"; }, 2500); return; }
-    const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) return; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); caricaLive(el); return; }
+    const g = e.target.closest("[data-gtt]"); if (g) { const l = linee()[+g.dataset.gtt]; g.textContent = "…"; await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))); g.textContent = "✓ Aggiornato"; aggiornaLive(el); setTimeout(() => { g.textContent = "🔄 Aggiorna orario"; }, 2500); return; }
+    const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) return; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); loadRT(v, L1[i].lin, true).then(() => aggiornaLive(el)); return; } // fermata nuova: una richiesta sola
     const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal[j] = ""; salvaLinee(L1); uiTrasporti(el); return; }
     const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(); L1.splice(+tl.dataset.toglilinea, 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
     const tp = e.target.closest("[data-togliposto]"); if (tp) { const P1 = posti().slice(); P1.splice(+tp.dataset.togliposto, 1); FM.profilo({ tratte: P1 }); uiTrasporti(el); return; }
@@ -243,7 +243,7 @@ function uiTrasporti(el) {
     if (a.dataset.a === "posto") { const n = el.querySelector("#pN").value.trim(), ind = el.querySelector("#pI").value.trim(); if (!ind) return; FM.profilo({ tratte: posti().concat([{ n: n || ind, ind }]) }); uiTrasporti(el); }
   };
   el.onchange = e => { const o = e.target.closest("[data-ora]"); if (o) { L.set("ora-" + o.dataset.ora, o.value || ""); const b = el.querySelector(`[data-adesso="${o.dataset.ora}"]`); if (b) b.className = "mini" + (o.value ? " alt" : ""); aggiornaLive(el); } };
-  caricaLive(el);
+  FM.ui.metro(el.querySelector("#metroBox")); // gli orari si chiedono solo con «Aggiorna orario» (o quando si inserisce una fermata)
 }
 function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l, j] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l, j === undefined || j === "" ? null : +j); }); }
 function caricaLive(el, forza) { const ks = [...new Set([...el.querySelectorAll("[data-live]")].map(b => b.dataset.live.split("|").slice(0, 2).join("|")))]; return Promise.all(ks.map(k => { const [p, l] = k.split("|"); return loadRT(p, l, forza); })).then(() => aggiornaLive(el)); }
@@ -351,8 +351,8 @@ function uiCasa(el) {
   /* il prossimo mezzo in alto, con i minuti come in Muoviti */
   let tram = "";
   if (ev.includes("mezzi") || !ev.length) {
-    if (l0) { const pal = l0.pal[0] || l0.pal[1], j = l0.pal[0] ? 0 : 1, r = RTS[pal + "|" + l0.lin], p1 = r && r.t ? r.t.find(e => e.m >= nowF() - 1) : null, min = p1 ? Math.round(p1.m - nowF()) : null;
-      tram = `<button type="button" class="oggi-tram" data-go="trasporti"><span class="linea">${ESC(l0.lin)}</span><span class="t"><b>${ETI[j]} · palina ${ESC(pal)}</b><small>${p1 ? "alle " + m2s(p1.m) + (p1.rt ? " · tempo reale" : " · programmato") : r && r.err ? ESC(r.err) : "chiedo i passaggi a GTT…"}</small></span><span class="num">${p1 ? (min <= 0 ? "ora" : min < 60 ? min + "′" : m2s(p1.m)) : ""}</span></button>`; }
+    if (l0) { const pal = l0.pal[0] || l0.pal[1], j = l0.pal[0] ? 0 : 1, r = RTS[pal + "|" + l0.lin], p1 = r && r.t && Date.now() - r.ts < 2 * 3600000 ? r.t.find(e => e.m >= nowF() - 1) : null, min = p1 ? Math.round(p1.m - nowF()) : null;
+      tram = `<button type="button" class="oggi-tram" data-go="trasporti"><span class="linea">${ESC(l0.lin)}</span><span class="t"><b>${ETI[j]} · palina ${ESC(pal)}</b><small>${p1 ? "alle " + m2s(p1.m) + (p1.rt ? " · tempo reale" : " · programmato") + " · aggiornato " + FM.ora(r.ts) : "tocca e poi «Aggiorna orario»"}</small></span><span class="num">${p1 ? (min <= 0 ? "ora" : min < 60 ? min + "′" : m2s(p1.m)) : ""}</span></button>`; }
     else if (posti()[0]) tram = `<div class="card"><h3>🚋 ${ESC(posti()[0].n)}</h3><p>Percorso con i mezzi in tempo reale, in Mappe.</p><div style="display:flex;gap:8px;margin-top:6px">${bottoniPosto(posti()[0])}</div></div>`;
     else tram = `<button type="button" class="oggi-tram" data-go="trasporti"><span class="t"><b>🚋 Muoviti</b><small>aggiungi la tua fermata per i passaggi in tempo reale</small></span></button>`;
   }
@@ -376,7 +376,7 @@ function uiCasa(el) {
   /* moduli e passaggi: si ridisegna solo se è arrivato qualcosa di nuovo (senza rete niente giri a vuoto) */
   const manca = sezioniAttive().flatMap(k => FM.idsSezione(k)).filter(id => !FM.moduli[id] && !provati.has(id));
   if (manca.length) { manca.forEach(id => provati.add(id)); const prima = Object.keys(FM.moduli).length; FM.caricaModuli(manca).then(() => { if (Object.keys(FM.moduli).length > prima && pagina === "casa" && !scrive()) render(); }); }
-  if (l0) { const pal = l0.pal[0] || l0.pal[1], r = RTS[pal + "|" + l0.lin], ts0 = r ? r.ts : 0; if (!r || Date.now() > (r.next || 0)) loadRT(pal, l0.lin).then(x => { if (x && x.ts && x.ts !== ts0 && pagina === "casa" && !scrive()) render(); }); }
+  // nessuna richiesta automatica a GTT: il riquadro mostra l'ultimo orario chiesto (entro 2 ore)
 }
 document.addEventListener("change", async e => { if (e.target && e.target.id === "sfF" && e.target.files[0]) { try { await scegliSfondo(e.target.files[0]); } catch (x) {} if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } });
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-a="sfvia"]')) { L.set("sfondo", ""); applicaSfondo(); if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } }, true);
@@ -462,7 +462,7 @@ function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
 window.addEventListener("fm-sync", aggiornaPallino);
 document.addEventListener("visibilitychange", aggiornaPallino);
 window.addEventListener("fm-sync", () => { if (scrive() || document.querySelector(".vista")) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && !(FM.SEZIONI[pagina] && FM.sezioneAperta())) render(); applica(); });
-setInterval(() => { if (document.hidden) return; if (pagina === "trasporti" || pagina === "casa") caricaLive($("main")); }, 30000);
+setInterval(() => { if (document.hidden || scrive()) return; if (pagina === "trasporti") aggiornaLive($("main")); }, 30000); // solo il conto dei minuti: nessuna nuova richiesta a GTT
 /* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */
 FM.setCatalogo(L.get("catalogo", []));
 render();
