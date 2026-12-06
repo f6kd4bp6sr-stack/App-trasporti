@@ -41,6 +41,8 @@ Ogni scrittura porta l'identificativo del dispositivo; se il file su GitHub è s
 Cartelle in [`moduli/`](moduli/README.md): ogni ampliamento ha `modulo.js` e `LEGGIMI.md`, il catalogo è `moduli/catalogo.json`, il modello `_modello/`. Pubblicati in `family/moduli/`. Regia → Ampliamenti li accende per ciascuno; sul telefono compaiono nella sezione 🧩 Altro. Primo ampliamento: 🛒 Lista condivisa.
 
 ## Ingressi
+A ogni apertura (avvio o ritorno dopo almeno 5 minuti) compare per 4 secondi il benvenuto «Benvenuto in Family 🎁» con il testo del regalo (tocco per entrare subito).
+
 Fase iniziale: per 30 giorni dal primo avvio, una volta al giorno all'apertura compare «Cosa ti piacerebbe avere su questa app?» (Invia / Non ora / Non chiedermelo più); le idee arrivano in Regia → Richieste.
 
 Primo avvio: benvenuto e consenso → collegamento (QR o codice) → foto profilo → questionario su aspetto e uso (colore, sfondo, testo, pagina iniziale, cosa in primo piano, frequenza d'uso, stile, avvisi: si applica subito e arriva a Regia) → interessi → linee GTT (già pronte per ingresso, si aggiungono le paline) → «Cosa vorresti?» (diventa una richiesta).

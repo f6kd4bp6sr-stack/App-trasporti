@@ -53,6 +53,9 @@ nav[hidden]{display:none}
 #sfondo{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;display:none}
 #sfondo.on{display:block}#sfondo.on::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--fm-bg) 55%,transparent)}
 html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transparent}html.con-sfondo header{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--fm-bg) 60%,transparent)}
+.benv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--fm-bg) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:appare .3s ease-out}
+.benv.via{opacity:0;transition:opacity .4s}.benv>div{max-width:420px;width:100%}
+@keyframes appare{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 html.locked body>*:not(#lockScr){visibility:hidden!important}
 #lockScr{position:fixed;inset:0;z-index:99;display:none;place-items:center;background:var(--fm-bg);padding:24px}
 html.locked #lockScr{display:grid}
@@ -225,6 +228,8 @@ function caricaLive(el, forza) { const ks = [...new Set([...el.querySelectorAll(
 /* ---------- primo avvio ---------- */
 const INTERESSI = P.semplice ? ["Pattinaggio", "Ginnastica", "Nuoto", "Disegno", "Musica", "Cartoni e serie", "Giochi", "Animali", "Storie", "Cucinare"]
   : ["Sport", "Musica", "Film e serie", "Viaggi", "Cucina", "Studio", "Lavoro", "Soldi e risparmio", "Giochi", "Salute e allenamento", "Tecnologia", "Libri", "Foto"];
+const TESTO_BENVENUTO = () => ({ titolo: P.semplice ? "Ciao! Questa è la tua Family 🎁" : "Benvenuto in Family 🎁",
+  testo: P.semplice ? "Qui puoi scrivere a papà e a tutta la famiglia, vedere le foto, rispondere per la cena, sapere quando passa il tuo tram e chiedere cose nuove per la tua app." : "Un regalo di Natale di Marco: messaggi di famiglia, foto condivise, la cena di famiglia, i tuoi mezzi GTT in tempo reale e un'app che cresce con le tue idee." });
 const PASSI = ["benvenuto", "collega", "foto", "aspetto", "interessi", "linee", "idea"];
 const opz = (nome, valori, scelto, multi, etichette) => `<div class="opz" data-opz="${nome}" data-multi="${multi ? 1 : ""}">${valori.map(v => `<button type="button" data-v="${ESC(v)}" aria-pressed="${multi ? (scelto || []).includes(v) : scelto === v}">${ESC((etichette || {})[v] || v)}</button>`).join("")}</div>`;
 const PAGNOMI = { casa: "Family", messaggi: "Messaggi", trasporti: "Trasporti", foto: "Foto", cena: "Cena" };
@@ -235,8 +240,8 @@ function wizard(el) {
   const avanti = () => { L.set("passo", p + 1); render(); scrollTo(0, 0); };
   const papa = P.semplice ? "papà" : "Marco";
   if (passo === "benvenuto") {
-    el.innerHTML = barra + `<p class="big">${P.semplice ? "Ciao! Questa è la tua Family 🎁" : "Benvenuto in Family 🎁"}</p>
-      <div class="card"><p style="color:inherit">${P.semplice ? "Qui puoi scrivere a papà e a tutta la famiglia, vedere le foto, rispondere per la cena, sapere quando passa il tuo tram e chiedere cose nuove per la tua app." : "Un regalo di Natale di Marco: messaggi di famiglia, foto condivise, la cena di famiglia, i tuoi mezzi GTT in tempo reale e un'app che cresce con le tue idee."}</p></div>
+    el.innerHTML = barra + `<p class="big">${TESTO_BENVENUTO().titolo}</p>
+      <div class="card"><p style="color:inherit">${TESTO_BENVENUTO().testo}</p></div>
       <div class="card"><h3>Cosa vede Regia</h3><p>${P.semplice ? "Papà, dalla sua app, può leggere tutti i messaggi di Family e vedere le foto, i check-in, le tue idee e quanto usi l'app." : "Marco, dalla sua app di Regia, può leggere tutti i messaggi di Family, comprese le conversazioni tra voi, e vede foto, check-in, linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Nessun altro: i dati viaggiano cifrati e su internet restano illeggibili."}</p></div>
       <button class="w" data-a="ok">${P.semplice ? "Ho capito, entro!" : "Ho letto e accetto, entro"}</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
@@ -447,8 +452,18 @@ function proposteIniziali() {
   f.onchange = async e => { if (e.target.id === "sfP" && e.target.files[0]) { try { await scegliSfondo(e.target.files[0]); } catch (x) {} L.set("chiesto-sfondo", 1); if (!pall || FM.badgeOk()) chiudi(); } };
   document.body.appendChild(f); return true;
 }
-setTimeout(() => { if (!proposteIniziali()) chiediIdea(); }, 1200);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => { if (!proposteIniziali()) chiediIdea(); }, 800); });
+let nascostaDa = 0;
+function benvenutoApertura(poi) {
+  if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".benv")) return poi && poi();
+  const t = TESTO_BENVENUTO(), f = document.createElement("div"); f.className = "benv fm"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", t.titolo);
+  f.innerHTML = `<div><p class="big" style="margin:0 0 12px">${t.titolo}</p><div class="card"><p style="color:inherit;font-size:17px">${t.testo}</p></div><p class="mut" style="text-align:center">Tocca per entrare</p></div>`;
+  let chiuso = false; const chiudi = () => { if (chiuso) return; chiuso = true; f.classList.add("via"); setTimeout(() => { f.remove(); if (poi) poi(); }, 400); };
+  f.onclick = chiudi; setTimeout(chiudi, 4000); document.body.appendChild(f);
+}
+const domande = () => { if (!proposteIniziali()) chiediIdea(); };
+setTimeout(() => benvenutoApertura(domande), 300);
+document.addEventListener("visibilitychange", () => { if (document.hidden) { nascostaDa = Date.now(); return; } if (nascostaDa && Date.now() - nascostaDa > 5 * 60000) benvenutoApertura(domande); });
+
 
 /* ---------- aggiornamento automatico: una ricarica per versione e per sessione ---------- */
 async function controlla() {
