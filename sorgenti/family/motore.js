@@ -49,9 +49,9 @@
   }
   async function ripristina() { try { if (!localStorage.getItem(CFG)) { let v = await idb(); if (!v && NS) { const w = await idb(undefined, "family"); try { if (w && JSON.parse(w).me === NS) v = w; } catch (e) {} } if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {}, moduliT: {}, scelte: {}, fotoIniz: {}, via: [], chiavi: {}, uso: { g: {}, s: {} } });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, uso: { g: {}, s: {} } });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
-  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.moduliT || typeof mio.moduliT !== "object") mio.moduliT = {}; if (!mio.scelte || typeof mio.scelte !== "object") mio.scelte = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
+  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.moduliT || typeof mio.moduliT !== "object") mio.moduliT = {}; if (!mio.scelte || typeof mio.scelte !== "object") mio.scelte = {}; if (!mio.modT || typeof mio.modT !== "object") mio.modT = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
   let tutti = jget(TUTTI, {});
   const salvaMio = () => jset(MIO, mio);
 
@@ -66,7 +66,8 @@
     if (d.toDateString() === ieri.toDateString()) return "ieri " + hh; return d.getDate() + "/" + (d.getMonth() + 1) + " " + hh; };
   const io = () => (cfg() || {}).me || "";
   const nomi = () => { const o = Object.assign({ r: "Marco" }, (tutti.r && tutti.r.nomi) || {}, io() === "r" ? mio.nomi : {});
-    for (const [k, d] of Object.entries(Object.assign({}, tutti, io() ? { [io()]: mio } : {}))) { const n = d && d.prof && typeof d.prof.nome === "string" ? d.prof.nome.trim() : ""; if (n) o[k] = n.slice(0, 30); }
+    for (const [k, d] of Object.entries(Object.assign({}, tutti, io() ? { [io()]: mio } : {}))) { const n = d && d.prof && typeof d.prof.nome === "string" ? d.prof.nome.trim().slice(0, 30) : "";
+      if (n && k !== "r" && !Object.entries(o).some(([j, v]) => j !== k && String(v).toLowerCase() === n.toLowerCase())) o[k] = n; } // nessuno può prendere il nome di un altro
     return o; };
   const nomeRegia = c => (io() === "r" ? mio.nomi : ((tutti.r && tutti.r.nomi) || {}))[c] || "";
   const nome = c => c === "tutti" ? "Famiglia" : (nomi()[c] || "Ingresso " + String(c).toUpperCase());
@@ -140,14 +141,16 @@
         for (const L of ordine) { if (!testi[L]) continue;
           if (L === c.me && c.me === "r" && c.firma && c.firma.pub) { const sig = (F["r.sig"] || {}).content; if (!sig || !(await verifica(testi[L], sig, c.firma.pub))) { STATO.scartati[L] = Date.now(); continue; } }
           if (L !== c.me && !(await fidato(L))) { if (tutti[L]) nuovi[L] = tutti[L]; STATO.scartati[L] = Date.now(); continue; }
-          try { nuovi[L] = await decifra(testi[L], c.key); delete STATO.scartati[L]; } catch (e) { if (L === c.me) proprioIllegibile = true; }
+          try { nuovi[L] = pulisci(await decifra(testi[L], c.key)); if (!nuovi[L]) { delete nuovi[L]; continue; } delete STATO.scartati[L]; } catch (e) { if (L === c.me) proprioIllegibile = true; }
         }
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
-        const rem = nuovi[c.me]; let unito = false;
-        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) > jget(K("visto"), 0)))) { mio = unisci(rem, mio); salvaMio(); unito = true; } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
+        const rem = nuovi[c.me]; let unito = false, uguale = false;
+        const impronta = x => JSON.stringify([x.msgs, x.ck, x.rq, x.prof, x.ris, x.nomi, x.cene, x.rsvp, x.album, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT]);
+        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) > jget(K("visto"), 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || ""; if (c.me === "r" && !mio.album) { try { const a = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "leggimi.txt": { content: "-" } } }) }, c.token); mio.album = a.id; salvaMio(); } catch (e) {} }
-        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte]);
+        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT]);
+        if (uguale) { ultimoPush = h; jset(K("hash"), h); } // stessi dati dell'altro dispositivo: niente da rimandare
         if (unito || h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
           mio.at = Date.now(); mio.w = DEV; salvaMio();
           const testo = await cifra(mio, c.key), fz = await firma(testo);
@@ -160,11 +163,36 @@
     })().finally(() => { inCorso = null; });
     return inCorso;
   }
+  /* file degli altri: solo i tipi attesi, voci senza id scartate, tempi nel futuro azzerati (non possono «vincere» per sempre) */
+  const OGG = v => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  function frena(v, lim, prof) { if (prof > 6 || !v || typeof v !== "object") return v;
+    if (Array.isArray(v)) return v.map(x => frena(x, lim, prof + 1));
+    const o = {}; for (const [k, x] of Object.entries(v)) { if (k === "__proto__") continue; o[k] = k === "t" && typeof x === "number" && x > lim ? 0 : frena(x, lim, prof + 1); } return o; }
+  function pulisci(d) {
+    if (!d || typeof d !== "object" || Array.isArray(d)) return null; const o = Object.assign({}, d), lim = Date.now() + 5 * 60000;
+    const ok = x => x && typeof x === "object" && !Array.isArray(x) && typeof x.id === "string" && x.id.length <= 60;
+    o.msgs = Array.isArray(d.msgs) ? d.msgs.filter(x => ok(x) && typeof x.x === "string" && typeof x.a === "string") : [];
+    o.ck = Array.isArray(d.ck) ? d.ck.filter(x => ok(x) && typeof x.k === "string") : [];
+    o.rq = Array.isArray(d.rq) ? d.rq.filter(x => ok(x) && typeof x.x === "string") : [];
+    o.cene = Array.isArray(d.cene) ? d.cene.filter(x => ok(x) && typeof x.q === "string") : [];
+    o.via = Array.isArray(d.via) ? d.via.filter(x => typeof x === "string") : [];
+    ["prof", "ris", "nomi", "rsvp", "moduli", "moduliT", "fotoIniz", "chiavi", "uso"].forEach(k => { o[k] = OGG(d[k]); });
+    o.mod = frena(OGG(d.mod), lim, 0); Object.keys(o.mod).forEach(k => { o.mod[k] = OGG(o.mod[k]); });
+    o.scelte = frena(OGG(d.scelte), lim, 0); o.modT = frena(OGG(d.modT), lim, 0); o.rsvp = frena(o.rsvp, lim, 0); o.ris = frena(o.ris, lim, 0);
+    return o;
+  }
   function unisci(remoto, locale) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale
     const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
     out.via = [...via].slice(-500);
     ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id)) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
-    ["prof", "ris", "nomi", "rsvp", "mod", "moduli", "moduliT", "scelte", "fotoIniz", "chiavi"].forEach(k => { out[k] = Object.assign({}, remoto[k] || {}, locale[k] || {}); });
+    /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
+    const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
+    ["ris", "nomi", "rsvp", "moduli", "moduliT", "scelte", "fotoIniz", "chiavi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
+      Object.keys(L0).forEach(j => { if (j in R0) out[k][j] = piuNuovo(R0[j], L0[j]); }); });
+    out.prof = ((remoto.prof || {}).t || 0) > ((locale.prof || {}).t || 0) ? Object.assign({}, locale.prof || {}, remoto.prof) : Object.assign({}, remoto.prof || {}, locale.prof || {});
+    /* dati dei moduli tra due dispositivi della stessa persona: per ogni modulo vince l'ultimo salvato (così i due telefoni arrivano allo stesso risultato) */
+    const rT = remoto.modT || {}, lT = locale.modT || {}, rM = remoto.mod || {}, lM = locale.mod || {}; out.mod = {}; out.modT = Object.assign({}, rT, lT);
+    new Set(Object.keys(rM).concat(Object.keys(lM))).forEach(k => { const usaR = !(k in lM) || ((k in rM) && (rT[k] || 0) > (lT[k] || 0)); out.mod[k] = usaR ? rM[k] : lM[k]; out.modT[k] = Math.max(rT[k] || 0, lT[k] || 0); });
     if (!out.album) out.album = locale.album || ""; return out;
   }
   const presto = () => { clearTimeout(timer); timer = setTimeout(sync, 600); };
@@ -254,7 +282,7 @@
   function messaggi() {
     const me = io(), out = [], tv = tuttoVisibile();
     for (const [da, d] of Object.entries(tutto())) (d.msgs || []).forEach(m => {
-      const g = gruppo(m.a); if (typeof m.a === "string" && m.a.startsWith("g:") && !g) return;
+      const g = gruppo(m.a); if (typeof m.a === "string" && m.a.startsWith("g:") && (!g || !g.includes(da))) return;
       if (tv || m.a === "tutti" || m.a === me || da === me || (g && g.includes(me))) out.push(Object.assign({}, m, { da, chat: chatDi(da, m) }));
     });
     return out.sort((x, y) => x.t - y.t);
@@ -549,7 +577,8 @@
   const conDi = (c, mid) => { if (c === "r") return null; const s = sceltaDi(c, mid); if (s && Array.isArray(s.con)) return s.con.filter(x => CODICI.includes(x) && x !== "r"); if (sezioneDi(mid) !== "noi") return null; return baseAttivo(c, mid, CATALOGO.find(x => x.id === mid)).v ? [] : chiMiSceglie(c, mid); }; // chi è stato invitato condivide con chi l'ha invitato
   /* chi mi ha scelto esplicitamente per questo modulo (vale come risposta finché non scelgo io) */
   const chiMiSceglie = (c, mid) => CODICI.filter(o => { if (o === c || o === "r") return false; const s = sceltaDi(o, mid); return s && s.on !== false && Array.isArray(s.con) && s.con.includes(c); });
-  function baseAttivo(c, mid, x) { const sc = scelteRegia(c), s = c === "r" ? null : sceltaDi(c, mid), haR = Object.prototype.hasOwnProperty.call(sc, mid);
+  function baseAttivo(c, mid, x) { const sc = scelteRegia(c), s = c === "r" ? null : sceltaDi(c, mid);
+    const haR = Object.prototype.hasOwnProperty.call(sc, mid) && !(sc[mid] && x && x.sezione === "noi" && !(Array.isArray(x.per) && x.per.includes(c)));
     if (haR && !sc[mid]) return { v: false, def: true }; // spento da Regia: resta spento
     if (s && typeof s.on === "boolean" && (!haR || (s.t || 0) > regiaT(c, mid))) return { v: s.on, def: true };
     if (haR) return { v: !!sc[mid], def: true };
@@ -560,7 +589,7 @@
     return CATALOGO.filter(x => { if (Array.isArray(x.solo) && c !== "r" && !x.solo.includes(c)) return false; const b = baseAttivo(c, x.id, x); return b.def ? b.v : b.v || (c !== "r" && invitato(c, x.id, x)); }).map(x => x.id); };
   const insieme = (x, y, mid) => { const cx = conDi(x, mid), cy = conDi(y, mid); return (!cx || cx.includes(y)) && (!cy || cy.includes(x)); };
   function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
-  function salvaModulo(mid, v) { mio.mod[mid] = v; salvaMio(); avvisa(); presto(); }
+  function salvaModulo(mid, v) { mio.mod[mid] = v; mio.modT[mid] = Date.now(); salvaMio(); avvisa(); presto(); }
   function datiModuloTutti(mid) { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.mod && d.mod[mid]) o[k] = d.mod[mid]; return o; }
   /* sezioni degli ampliamenti: «noi» (💞 Noi due, solo tra Marco e chi ha il modulo acceso) e «altro» */
   const SEZIONI = { mio: { i: "🗓️", n: "Per me" }, angolo: { i: "⭐", n: "Il mio angolo" }, noi: { i: "💞", n: "Noi due" }, altro: { i: "🧩", n: "Altro" } };
@@ -570,9 +599,14 @@
   const sezioneDi = mid => ((CATALOGO.find(x => x.id === mid) || {}).sezione) || "altro";
   const compagni = mid => CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid));
   const conRegia = (c, mid) => { if (sezioneDi(mid) !== "noi") return true; const sc = scelteRegia(c), x = CATALOGO.find(y => y.id === mid);
-    return Object.prototype.hasOwnProperty.call(sc, mid) ? !!sc[mid] : !!(x && Array.isArray(x.per) && x.per.includes(c)); };
-  const partecipanti = mid => { const me = io(); if (!me || me === "r") return ["r"].concat(compagni(mid));
-    return (conRegia(me, mid) ? ["r"] : []).concat(compagni(mid).filter(c => c === me || insieme(me, c, mid))); };
+    return !!(x && Array.isArray(x.per) && x.per.includes(c)) && !(Object.prototype.hasOwnProperty.call(sc, mid) && !sc[mid]); };
+  /* angolo: ci sono il proprietario, chi Regia ci ha messo (o il catalogo) e chi il proprietario ha scelto */
+  const nellAngolo = (c, mid) => { const x = CATALOGO.find(y => y.id === mid) || {}, own = x.proprietario; if (x.sezione !== "angolo" || !own || c === own || c === "r") return true;
+    const sc = scelteRegia(c); if (Object.prototype.hasOwnProperty.call(sc, mid)) return !!sc[mid];
+    if (Array.isArray(x.per) && x.per.includes(c)) return true; const so = sceltaDi(own, mid); return !!(so && Array.isArray(so.con) && so.con.includes(c)); };
+  const partecipanti = mid => { const me = io(); if (!me || me === "r") return ["r"].concat(compagni(mid).filter(c => conRegia(c, mid) && nellAngolo(c, mid)));
+    if (!nellAngolo(me, mid)) return [me];
+    return (conRegia(me, mid) ? ["r"] : []).concat(compagni(mid).filter(c => c === me || (insieme(me, c, mid) && nellAngolo(c, mid)))); };
   function idsSezione(sez) {
     if (io() === "r") return CATALOGO.filter(x => sezioneDi(x.id) === sez && compagni(x.id).length).map(x => x.id);
     return moduliAttivi(io()).filter(mid => sezioneDi(mid) === sez);
@@ -580,7 +614,7 @@
   let BASE_MODULI = "../moduli/"; const caricati = {}; let sezAperta = null;
   function caricaModulo(mid) {
     if (MODULI[mid]) return Promise.resolve(); if (caricati[mid]) return caricati[mid];
-    return caricati[mid] = new Promise(ok => { const sc = document.createElement("script"); sc.src = BASE_MODULI + encodeURIComponent(mid) + ".js?v=" + encodeURIComponent(window.FM_VER || ""); sc.onload = ok; sc.onerror = () => { delete caricati[mid]; ok(); }; document.head.appendChild(sc); });
+    return caricati[mid] = new Promise(ok => { const sc = document.createElement("script"); sc.src = BASE_MODULI + encodeURIComponent(mid) + ".js?v=" + encodeURIComponent(window.FM_VER || ""); sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); });
   }
   function uiSezione(el, sez, titolo) {
     stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
@@ -590,7 +624,7 @@
         el.onclick = null; el.onchange = null; // i click dentro l'ampliamento sono suoi
         el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(nomeSezione(sez))}</button><div id="fmMod"></div>`;
         el.querySelector('[data-a="indietro"]').onclick = () => { sezAperta = null; uiSezione(el, sez, titolo); };
-        tit(MODULI[sezAperta].nome); MODULI[sezAperta].pagina(el.querySelector("#fmMod")); return;
+        tit(MODULI[sezAperta].nome); try { MODULI[sezAperta].pagina(el.querySelector("#fmMod")); } catch (e) { el.querySelector("#fmMod").innerHTML = `<div class="card"><p class="mut">Questo modulo ha dati che non riesce a leggere.</p></div>`; } return;
       }
       sezAperta = null; tit(nomeSezione(sez));
       const prop = proprietario(sez), chiVede = sez === "angolo" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== "r") : [];
@@ -606,7 +640,7 @@
     const cat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(cat);
     el.innerHTML = `<div class="card"><h3>Moduli</h3><p>Tocca un nome per accendere o spegnere il modulo a quella persona. Anche ognuno di loro, dalla propria app (☰ → Moduli), può accenderli e scegliere con chi condividerli: vale l'ultima scelta fatta, tua o loro.</p></div>` +
       (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div></div>
-        <div class="rsvp">${membri.filter(k => !Array.isArray(m.solo) || m.solo.includes(k)).map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}${Array.isArray(m.solo) ? "" : `<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button>`}</div>
+        <div class="rsvp">${membri.filter(k => (!Array.isArray(m.solo) || m.solo.includes(k)) && (m.sezione !== "noi" || (Array.isArray(m.per) && m.per.includes(k)))).map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}${Array.isArray(m.solo) || m.sezione === "noi" ? "" : `<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button>`}</div>
         ${condivisioni(m.id)}</div>`).join("")
         : `<div class="card"><p>Nessun modulo per ora.</p></div>`) +
       `<p class="mut" style="margin:8px 4px">Per un modulo nuovo: approva la richiesta, poi «Copia per Claude».</p>`;

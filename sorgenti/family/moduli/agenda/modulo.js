@@ -9,7 +9,7 @@
   function tutte() {
     const amm = FM.partecipanti(ID), T = FM.datiModuloTutti(ID), v = [], chi = {};
     for (const [k, d] of Object.entries(T)) { if (!amm.includes(k)) continue;
-      (d.voci || []).forEach(x => v.push(Object.assign({ aut: k }, x)));
+      (Array.isArray(d.voci) ? d.voci : []).filter(z => z && typeof z === "object").forEach(x => v.push(Object.assign({}, x, { aut: k })));
       Object.entries(d.chi || {}).forEach(([id, s]) => { if (!chi[id] || s.t > chi[id].t) chi[id] = s; }); }
     return { v, chi };
   }

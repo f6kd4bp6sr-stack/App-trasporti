@@ -270,9 +270,9 @@ function wizard(el) {
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
   } else if (passo === "collega") {
     el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra ${papa} dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
-      <textarea id="cod" placeholder="FM1:…" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p></div>`;
+      <textarea id="cod" placeholder="FM1:…" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p>${FM.cfg() ? `<button class="w alt" data-a="annulla">Annulla, resto collegato</button>` : ""}</div>`;
     const usa = async s => { const er = el.querySelector("#err"); er.textContent = "Mi collego…"; try { await FM.collega(s, P.code); if (FM.stato.fase !== "ok") throw new Error(FM.stato.err || "collegamento non riuscito"); L.set("codice", null); avanti(); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
-    el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
+    el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "annulla") { L.set("passo", PASSI.length); render(); return; } if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
     if (L.get("codice", null) && standalone) { el.querySelector("#cod").value = L.get("codice"); usa(L.get("codice")); } // solo nell'app sulla Home: Safari non deve diventare un secondo telefono
   } else if (passo === "foto") {
     const f = FM.fotoDi(P.code);
@@ -342,6 +342,7 @@ function scan(box, usa) {
 }
 
 /* ---------- pagine ---------- */
+const provati = new Set();
 function uiCasa(el) {
   const ev = pref().evidenza || [], f = FM.fotoDi(P.code), nm = FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code);
   const ck = FM.ultimiCheckin(1)[0], cena = FM.prossimaCena(), pe = FM.prossimoEvento(), l0 = linee().find(l => (l.pal || []).some(Boolean)), n = FM.nonLetti();
@@ -372,8 +373,10 @@ function uiCasa(el) {
     `<div class="griglia-oggi">${spesa}${ordine.map(k => T[k]).join("")}${sez}</div>` +
     `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`;
   el.onclick = e => { const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
-  const manca = sezioniAttive().flatMap(k => FM.idsSezione(k)).filter(id => !FM.moduli[id]); if (manca.length) FM.caricaModuli(manca).then(() => { if (pagina === "casa" && !scrive()) render(); });
-  if (l0) { const pal = l0.pal[0] || l0.pal[1], r = RTS[pal + "|" + l0.lin]; if (!r || !r.ts || Date.now() > (r.next || 0)) loadRT(pal, l0.lin).then(() => { if (pagina === "casa" && !scrive()) render(); }); }
+  /* moduli e passaggi: si ridisegna solo se è arrivato qualcosa di nuovo (senza rete niente giri a vuoto) */
+  const manca = sezioniAttive().flatMap(k => FM.idsSezione(k)).filter(id => !FM.moduli[id] && !provati.has(id));
+  if (manca.length) { manca.forEach(id => provati.add(id)); const prima = Object.keys(FM.moduli).length; FM.caricaModuli(manca).then(() => { if (Object.keys(FM.moduli).length > prima && pagina === "casa" && !scrive()) render(); }); }
+  if (l0) { const pal = l0.pal[0] || l0.pal[1], r = RTS[pal + "|" + l0.lin], ts0 = r ? r.ts : 0; if (!r || Date.now() > (r.next || 0)) loadRT(pal, l0.lin).then(x => { if (x && x.ts && x.ts !== ts0 && pagina === "casa" && !scrive()) render(); }); }
 }
 document.addEventListener("change", async e => { if (e.target && e.target.id === "sfF" && e.target.files[0]) { try { await scegliSfondo(e.target.files[0]); } catch (x) {} if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } });
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-a="sfvia"]')) { L.set("sfondo", ""); applicaSfondo(); if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } }, true);

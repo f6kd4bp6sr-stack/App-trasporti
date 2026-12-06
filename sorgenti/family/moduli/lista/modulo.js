@@ -6,8 +6,8 @@
   const unisci = () => {
     const tutti = FM.datiModuloTutti(ID), voci = [], spunte = {}, ammessi = FM.partecipanti(ID); // solo Marco e chi ha la lista accesa
     for (const [chi, d] of Object.entries(tutti)) { if (!ammessi.includes(chi)) continue;
-      (d.voci || []).forEach(v => voci.push(Object.assign({ chi }, v)));
-      Object.entries(d.spunte || {}).forEach(([vid, s]) => { if (!spunte[vid] || s.t > spunte[vid].t) spunte[vid] = Object.assign({ chi }, s); });
+      (Array.isArray(d.voci) ? d.voci : []).filter(z => z && typeof z === "object").forEach(v => voci.push(Object.assign({}, v, { chi })));
+      Object.entries(d.spunte || {}).forEach(([vid, s]) => { if (!spunte[vid] || s.t > spunte[vid].t) spunte[vid] = Object.assign({}, s, { chi }); });
     }
     return voci.map(v => Object.assign(v, { fatto: !!(spunte[v.id] && spunte[v.id].s), da: spunte[v.id] ? spunte[v.id].chi : "" }))
       .sort((a, b) => a.fatto - b.fatto || b.t - a.t);

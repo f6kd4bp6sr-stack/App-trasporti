@@ -23,7 +23,7 @@
     let trovato = null;
     for (const [k, d] of Object.entries(T)) { if (!amm.includes(k)) continue; Object.entries(d.chi || {}).forEach(([id, s]) => { if (!chiMap[id] || s.t > chiMap[id].t) chiMap[id] = s; }); }
     for (const [k, d] of Object.entries(T)) { if (!amm.includes(k)) continue;
-      (d.voci || []).forEach(x => { if (!String(x.x || "").toLowerCase().includes(parola)) return;
+      (Array.isArray(d.voci) ? d.voci : []).filter(z => z && typeof z === "object").forEach(x => { if (!String(x.x || "").toLowerCase().includes(parola)) return;
         const g = new Date(data + "T00:00").getDay(), ok = x.sett ? x.g === g : x.d === data; if (!ok) return;
         const s = chiMap[x.id + "@" + data] || chiMap[x.id]; trovato = { c: (s && s.c) || x.c || "", h: x.h || "" }; }); }
     return trovato;

@@ -824,6 +824,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   return`<button type="button" class="oggi-tram" data-t="muoviti" aria-label="Prossimo tram 10 ${E(t.ferm)} alle ${E(t.ora)}"><span class="l">10</span><span class="t"><b>${E(t.ferm)}</b><small>alle ${E(t.ora)} · ${E(t.q)}${t.dopo?" · poi "+E(t.dopo):""}</small></span><span class="num">${E(num)}</span></button>`}
  const tile=(go,tit,big,small,cls)=>`<button type="button" class="tile ${cls||""}" data-go="${go}"><h3>${tit}</h3>${big}${small?`<small>${small}</small>`:""}</button>`;
  const riass=ids=>ids.map(id=>{const m=FM.moduli[id];try{return m&&typeof m.riassunto==="function"?E(m.riassunto()):""}catch(e){return""}}).filter(Boolean);
+ const provati=new Set();
  function oggi(el){FM.ui.stile();el.classList.add("fm");el.onchange=null;
   FM.setVista("marco");const n=FM.nonLetti(),c=FM.prossimaCena(),ev=FM.prossimoEvento(),noi=FM.idsSezione("noi"),ang=FM.idsSezione("angolo");
   FM.setVista("regia");const rq=FM.richieste().filter(x=>!x.ris).length,ck=FM.ultimiCheckin(1)[0],ok=oggiK(),
@@ -842,7 +843,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    (FM.puoPallino()&&!FM.badgeOk()?tile("pallino","🔴 Pallino","","attiva il numero delle novità sull'icona"):"")+`</div>`;
   el.innerHTML=h;
   /* i riassunti dei moduli arrivano appena caricati */
-  const manca=noi.concat(ang).filter(id=>!FM.moduli[id]);if(manca.length)FM.caricaModuli(manca).then(()=>{if(tab==="oggi"&&sub==="oggi")disegna()});
+  const manca=noi.concat(ang).filter(id=>!FM.moduli[id]&&!provati.has(id));if(manca.length){manca.forEach(id=>provati.add(id));const prima=Object.keys(FM.moduli).length;FM.caricaModuli(manca).then(()=>{if(Object.keys(FM.moduli).length>prima&&tab==="oggi"&&sub==="oggi"&&!scrive())disegna()})}
   el.onclick=async e=>{const t=e.target.closest("[data-t]");if(t){vaiTab(t.dataset.t);return}const g=e.target.closest("[data-go]");if(!g)return;const k=g.dataset.go;
    if(k==="regia"){vaiTab("regia");return}if(k==="calendario"){vaiTab("calendario");return}if(k==="messaggi"){vaiTab("messaggi");return}
    if(k==="spesa"){sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();FM.apriModulo("lista");disegna();R.scrollTop=0;return}if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
