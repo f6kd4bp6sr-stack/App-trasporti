@@ -137,24 +137,37 @@ html.locked #lockScr{display:grid}
 #lockScr input{font:22px var(--ui);text-align:center;letter-spacing:6px;border:1px solid var(--line);border-radius:12px;padding:10px;width:100%;background:var(--card);color:var(--ink)}
 #lockScr .err{color:#ff6b5e;font-weight:700;min-height:1.3em}
 .lockset{display:grid;gap:8px}.lockset button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--ui);cursor:pointer}.lockset button.on{background:var(--or);border-color:var(--or);color:#000}
-/* Family · Regia dentro Muoviti */
+/* Family dentro Muoviti (variante B): una barra in basso per tutta l'app — 🏠 Oggi · 🚋 Muoviti · 💬 Messaggi · 🧭 Regia */
 .hdr{display:flex;align-items:center;gap:12px}
-.fmb{position:relative;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:22px;background:var(--card);font-size:22px;cursor:pointer}
-.fmb em{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--or);color:#000;font:700 12px/20px var(--ui);font-style:normal;padding:0 5px}.fmb em[hidden]{display:none}
-#fmRegia{position:fixed;inset:0;z-index:2147482000;background:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:var(--vc);--vc:#5ac8fa;transform:translateX(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
-#fmRegia.regia{--vc:#f5b700}#fmRegia.aperto{transform:none}
-#fmRegia[hidden]{display:none}html.fm-aperta body{overflow:hidden}
-@keyframes fmDaDx{from{transform:translateX(40%);opacity:0}to{transform:none;opacity:1}}@keyframes fmDaSx{from{transform:translateX(-40%);opacity:0}to{transform:none;opacity:1}}
-/* iPad e schermi larghi: Family affiancata a Muoviti invece che sopra */
-@media (min-width:1000px){html #fmRegia{left:auto;width:min(600px,50vw);border-left:1px solid var(--line);box-shadow:-12px 0 30px rgba(0,0,0,.5)}html #fmRegia nav{left:auto;right:0;width:min(600px,50vw)}html.fm-aperta body{overflow:auto;margin-right:min(600px,50vw)}html.fm-aperta .top{margin-right:0}}
-#fmRegia .fb.dx{animation:fmDaDx .28s ease-out}#fmRegia .fb.sx{animation:fmDaSx .28s ease-out}
-#fmRegia .fh{position:sticky;top:0;z-index:2;background:#000;border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
-#fmRegia .fh h2{margin:10px 4px 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vc);font:700 26px/1 var(--cn)}
-#fmRegia .fv{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:22px;padding:3px;gap:2px}#fmRegia .fh .fv button{min-width:0;min-height:40px;padding:0 6px;border:0;border-radius:19px;background:none;color:var(--mut);font:600 15px var(--ui);position:relative}#fmRegia .fh .fv button[aria-pressed=true]{background:var(--vc);color:#000}#fmRegia .fh .fv #fmVt[aria-pressed=true]{background:var(--or)}#fmRegia .fv button[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-6px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:#ff3b30;color:#fff;font:700 10px/16px var(--ui);padding:0 4px}
-#fmRegia .fb{max-width:760px;margin:0 auto;padding:10px 14px calc(96px + env(safe-area-inset-bottom))}
-#fmRegia nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(28,28,30,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
-#fmRegia nav button{position:relative;flex:1;min-width:0;white-space:nowrap;border:0;background:none;color:var(--mut);font:500 10.5px var(--ui);display:flex;flex-direction:column;align-items:center;gap:2px}#fmRegia nav button span{font-size:22px}#fmRegia nav button.on{color:var(--vc)}
-#fmRegia nav em{position:absolute;top:-2px;left:55%;min-width:18px;height:18px;border-radius:9px;background:var(--vc);color:#000;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
+html.con-tab main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+#fmTab{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;background:rgba(18,18,20,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+#fmTab[hidden]{display:none}
+#fmTab button{position:relative;flex:1;max-width:180px;border:0;background:none;color:var(--mut);font:600 11px var(--ui);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:50px;cursor:pointer}
+#fmTab button span{font-size:24px;line-height:1}
+#fmTab button.on{color:var(--or)}#fmTab button.on.regia{color:#f5b700}
+#fmTab em{position:absolute;top:0;left:56%;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
+#fmRegia{position:fixed;inset:0;z-index:12;background:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33}
+#fmRegia.regia{--fm-acc:#f5b700}#fmRegia[hidden]{display:none}html.fm-aperta body{overflow:hidden}
+@keyframes fmEntra{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+#fmRegia .fh{position:sticky;top:0;z-index:2;background:#000;border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) max(3vw,14px) 8px}
+#fmRegia .fh .in{max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#fmRegia .fh h1{margin:0;min-width:0;color:var(--or);font:700 30px/1 var(--cn);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fmRegia.regia .fh h1{color:#f5b700}
+#fmChips{max-width:960px;margin:8px auto 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#fmChips:empty{display:none}#fmChips::-webkit-scrollbar{display:none}
+#fmChips button{position:relative;flex:none;min-height:38px;padding:0 13px;border-radius:19px;border:1px solid var(--line);background:none;color:var(--mut);font:600 14px var(--ui);cursor:pointer}
+#fmChips button.on{background:var(--or);border-color:var(--or);color:#000}#fmRegia.regia #fmChips button.on{background:#f5b700;border-color:#f5b700}
+#fmChips em{position:absolute;top:-5px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#ff3b30;color:#fff;font:700 10px/17px var(--ui);font-style:normal;padding:0 4px}
+#fmRegia .fb{max-width:960px;margin:0 auto;padding:12px max(3vw,14px) calc(104px + env(safe-area-inset-bottom));animation:fmEntra .22s ease-out}
+#fmRegia .oggi-tram,#fmRegia .tile{font-weight:400;text-decoration:none}
+#fmRegia .oggi-tram{display:flex;align-items:center;gap:14px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:0 0 12px;cursor:pointer;color:var(--ink);font:inherit;text-align:left}
+#fmRegia .oggi-tram .l{background:var(--or);color:#000;font:700 22px var(--cn);border-radius:8px;padding:2px 10px}
+#fmRegia .oggi-tram .t{flex:1;min-width:0}#fmRegia .oggi-tram .t b{display:block;display:block;font:600 16px var(--ui)}#fmRegia .oggi-tram .t small{display:block;color:var(--mut);font-size:13px}
+#fmRegia .oggi-tram .num{font:700 56px/1 var(--cn);color:var(--or);white-space:nowrap}
+#fmRegia .oggi-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+#fmRegia .tile{background:var(--card);align-items:stretch;justify-content:flex-start;border:1px solid var(--line);border-radius:18px;padding:12px 14px;min-height:108px;cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:left;color:var(--ink);font:inherit}
+#fmRegia .tile>*{display:block}#fmRegia .tile h3{margin:0;font:600 15px var(--ui);color:var(--ink)}#fmRegia .tile b{font:700 16px/1.25 var(--ui)}#fmRegia .tile .gr{font:700 40px/1 var(--cn);color:var(--or)}#fmRegia .tile small{color:var(--mut);font-size:13px;line-height:1.3}
+#fmRegia .tile.regia{border-color:rgba(245,183,0,.55)}#fmRegia .tile.nuovo{border-color:var(--or)}
+#fmRegia .oggi-ck{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}#fmRegia .oggi-ck button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px var(--ui);cursor:pointer}
 </style></head><body>
 <div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">
  <h1>Muoviti</h1><p id="lkMsg">Sblocca con Face ID per continuare.</p>
@@ -209,7 +222,7 @@ html.locked #lockScr{display:grid}
 })();
 </script>
 <header class="top"><div class="in">
- <div class="hd"><h1>Muoviti</h1><div class="hdr"><button type="button" id="fmBtn" class="fmb" aria-label="Family: Marco e Regia">👪<em id="fmN" hidden></em></button><div class="clock" id="clk">--:--</div></div></div>
+ <div class="hd"><h1>Muoviti</h1><div class="hdr"><div class="clock" id="clk">--:--</div></div></div>
  <div class="sw" role="group" aria-label="Direzione"><button id="bA" aria-pressed="true">Andata · mattina</button><button id="bR" aria-pressed="false">Ritorno · pomeriggio</button></div>
  <div class="pgt" role="tablist" aria-label="Pagine"><button role="tab" data-p="0" aria-selected="true">🚋 Tram 10</button><button role="tab" data-p="1" aria-selected="false">🚌 60 + 10</button><button role="tab" data-p="2" aria-selected="false">🚋 Tram 3</button></div>
 </div></header>
@@ -767,68 +780,88 @@ function checkVer(){if(location.protocol!=="https:")return;conLimite(fetch("vers
 checkVer();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();checkVer();carica()}});
 setInterval(checkVer,30*60000);
+/* per la pagina «Oggi» di Family: il prossimo tram 10, dagli stessi dati di questa pagina (sola lettura) */
+window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,n);if(!up.length)return null;return{min:up[0]-n,ora:m2s(up[0]),dopo:up[1]!=null?m2s(up[1]):"",ferm:d==="A"?"Statuto → Caprera":"Caprera → Statuto",q:qualeT(K10(d),up[0]),dom:up[0]>=1440}}catch(e){return null}};
 }</script>
-<div id="fmRegia" hidden role="dialog" aria-label="Family, Regia"><div class="fh"><div class="fv" role="tablist" aria-label="Pagine: scorri da destra verso sinistra"><button type="button" id="fmVt" aria-pressed="false">🚋 Muoviti</button><button type="button" id="fmVm" aria-pressed="false">🙂 Marco</button><button type="button" id="fmVr" aria-pressed="true">🧭 Regia</button></div><h2 id="fmTit">Family</h2></div><div class="fb" id="fmCorpo"></div><nav id="fmNav"></nav></div>
+<div id="fmRegia" hidden aria-label="Family"><div class="fh"><div class="in"><h1 id="fmTit">Oggi</h1></div><div id="fmChips" role="tablist"></div></div><div class="fb" id="fmCorpo"></div></div>
+<nav id="fmTab" hidden aria-label="Sezioni dell'app"><button type="button" data-t="oggi"><span>🏠</span>Oggi</button><button type="button" data-t="muoviti"><span>🚋</span>Muoviti</button><button type="button" data-t="messaggi"><span>💬</span>Messaggi<em id="fmN" hidden></em></button><button type="button" data-t="regia" class="regia"><span>🧭</span>Regia<em id="fmNr" hidden></em></button></nav>
 <script src="family-qr.js"></script>
 <script>window.FM_NS="r"</script>
 <script src="family-motore.js?v=__VER__"></script>
 <script>
-/* Family dentro Muoviti, due viste: 🧭 Regia vede tutto (supervisione, richieste, ampliamenti, collegamenti),
-   🙂 Marco vede solo ciò che lo riguarda (messaggi a tutti e a lui, foto, cena, Noi due). Motore comune: sorgenti/family/motore.js. */
+/* Family dentro Muoviti (variante B): una sola barra in basso per tutta l'app.
+   🏠 Oggi = prossimo tram + riquadri (vista di Marco: solo ciò che lo riguarda) · 🚋 Muoviti intatto · 💬 Messaggi · 🧭 Regia vede tutto.
+   Motore comune: sorgenti/family/motore.js (memoria «r»). */
 (function(){if(!window.FM)return;
- const $f=id=>document.getElementById(id),R=$f("fmRegia"),root=document.documentElement;
+ const $f=id=>document.getElementById(id),R=$f("fmRegia"),T=$f("fmTab"),root=document.documentElement,E=FM.esc;
  FM.setBaseModuli("../family/moduli/");
  FM.osservaPieghe($f("fmCorpo"));
  const catalogo=()=>fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json());
- function casaMarco(el){FM.ui.stile();el.classList.add("fm");const c=FM.prossimaCena(),n=FM.nonLetti(),noi=FM.idsSezione("noi").length;
-  el.innerHTML=`<div class="card" data-go="messaggi" style="cursor:pointer"><h3>💬 Messaggi</h3><p>${n?n+" da leggere":"Nessun messaggio nuovo"}</p></div>`+
-   `<div class="card cena" data-go="cena" style="cursor:pointer"><h3>🍝 ${c?FM.quandoTxt(c.q):"Cena di famiglia"}</h3><p>${c?"tocca per rispondere":"Nessuna cena in programma: proponila tu"}</p></div>`+
-   (noi?`<div class="card" data-go="noi" style="cursor:pointer"><h3>💞 Noi due</h3><p>Regali, agenda, note e lista</p></div>`:"")+
-   (FM.puoPallino()&&!FM.badgeOk()?`<div class="card"><h3>🔴 Pallino sull'icona</h3><p>Il numero delle novità di Family sull'icona di Muoviti (messaggi a te e richieste nuove). Si aggiorna ogni volta che apri o chiudi l'app.</p><button class="w" data-pallino="1">Attiva il pallino</button></div>`:"")+`<h2>Check-in</h2><div id="fmCkM"></div>`;
-  FM.ui.checkin(el.querySelector("#fmCkM"));
-  el.onclick=async e=>{const g=e.target.closest("[data-go]");if(g){vai(g.dataset.go);return}if(e.target.closest("[data-pallino]")){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}}}}
- const VISTE={
-  regia:{bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊","Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩","Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗","Collega",el=>FM.ui.collegamenti(el,window.qrcode)]},
-  marco:{casa:["🙂","Marco",casaMarco],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],foto:["📷","Foto",el=>FM.ui.foto(el)],cena:["🍝","Cena",el=>FM.ui.cena(el)]}};
- const TITOLI={bacheca:"Regia · tutta la famiglia",ampliamenti:"Ampliamenti",collega:"Collegamenti",casa:"Marco · le mie cose"};
- let vista=localStorage.getItem("fm-vista")==="marco"?"marco":"regia";FM.setVista(vista);
- let pg=localStorage.getItem("fm-pg-"+vista)||Object.keys(VISTE[vista])[0];
- const voci=()=>{const o=Object.assign({},VISTE[vista]);if(vista==="marco")Object.keys(FM.SEZIONI).forEach(s=>{if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i,FM.nomeSezione(s),el=>FM.ui.sezione(el,s,t=>{$f("fmTit").textContent=t})]});return o};
+ const oggiK=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+ /* il prossimo tram, dagli stessi dati di Muoviti */
+ const tram=()=>typeof window.MUOVITI_PROSSIMO==="function"?window.MUOVITI_PROSSIMO():null;
+ function tramHtml(){const t=tram();if(!t)return`<button type="button" class="oggi-tram" data-t="muoviti"><span class="l">10</span><span class="t"><b>Muoviti</b><small>orari e passaggi</small></span></button>`;
+  const num=t.dom?"domani":t.min<=0?"ora":t.min<60?t.min+"′":t.ora;
+  return`<button type="button" class="oggi-tram" data-t="muoviti" aria-label="Prossimo tram 10 ${E(t.ferm)} alle ${E(t.ora)}"><span class="l">10</span><span class="t"><b>${E(t.ferm)}</b><small>alle ${E(t.ora)} · ${E(t.q)}${t.dopo?" · poi "+E(t.dopo):""}</small></span><span class="num">${E(num)}</span></button>`}
+ const tile=(go,tit,big,small,cls)=>`<button type="button" class="tile ${cls||""}" data-go="${go}"><h3>${tit}</h3>${big}${small?`<small>${small}</small>`:""}</button>`;
+ const riass=ids=>ids.map(id=>{const m=FM.moduli[id];try{return m&&typeof m.riassunto==="function"?E(m.riassunto()):""}catch(e){return""}}).filter(Boolean);
+ function oggi(el){FM.ui.stile();el.classList.add("fm");el.onchange=null;
+  FM.setVista("marco");const n=FM.nonLetti(),c=FM.prossimaCena(),noi=FM.idsSezione("noi"),ang=FM.idsSezione("angolo");
+  FM.setVista("regia");const rq=FM.richieste().filter(x=>!x.ris).length,ck=FM.ultimiCheckin(1)[0],ok=oggiK(),
+   attivi=FM.CODICI.filter(k=>{if(k==="r")return false;const d=FM.tutti()[k];if(!d||!d.at)return false;const t=new Date(d.at);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")===ok}).length;
+  FM.setVista("marco");
+  let pres=0;if(c){const r=FM.risposteCena(c.id);pres=Object.values(r).filter(x=>x&&x.s==="si").length}
+  let h=tramHtml()+`<div class="oggi-griglia">`+
+   tile("messaggi","💬 Messaggi",`<span class="gr">${n}</span>`,n?(n===1?"da leggere":"da leggere"):"nessuno nuovo",n?"nuovo":"")+
+   tile("cena","🍝 Cena",c?`<b>${E(FM.quandoTxt(c.q))}</b>`:"<b>Nessuna in programma</b>",c?(pres?pres+(pres===1?" presente":" presenti"):"nessuna risposta"):"proponila tu")+
+   (noi.length?tile("noi","💞 Noi due","",riass(noi).join("<br>")||"regali, agenda, note"):"")+
+   (ang.length?tile("angolo",E(FM.SEZIONI.angolo.i+" "+FM.nomeSezione("angolo")),"",riass(ang).join("<br>")||"zaino e settimana"):"")+
+   tile("checkin","📍 Check-in",ck?`<b>${E(FM.nome(ck.da))}</b>`:"<b>Nessuno</b>",ck?E(FM.ora(ck.t)):"fai sapere come stai")+
+   tile("foto","📷 Foto","","l'album di famiglia")+
+   tile("regia","🧭 Regia",`<span class="gr">${rq}</span>`,(rq?(rq===1?"richiesta nuova":"richieste nuove"):"nessuna richiesta")+" · "+attivi+" attivi oggi","regia")+
+   (FM.puoPallino()&&!FM.badgeOk()?tile("pallino","🔴 Pallino","","attiva il numero delle novità sull'icona"):"")+`</div>`;
+  el.innerHTML=h;
+  /* i riassunti dei moduli arrivano appena caricati */
+  const manca=noi.concat(ang).filter(id=>!FM.moduli[id]);if(manca.length)FM.caricaModuli(manca).then(()=>{if(tab==="oggi"&&sub==="oggi")disegna()});
+  el.onclick=async e=>{const t=e.target.closest("[data-t]");if(t){vaiTab(t.dataset.t);return}const g=e.target.closest("[data-go]");if(!g)return;const k=g.dataset.go;
+   if(k==="regia"){vaiTab("regia");return}if(k==="messaggi"){vaiTab("messaggi");return}
+   if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
+ const PAG={
+  oggi:{oggi:["🏠 Oggi",oggi],foto:["📷 Foto",el=>FM.ui.foto(el)],cena:["🍝 Cena",el=>FM.ui.cena(el)],checkin:["📍 Check-in",el=>FM.ui.checkin(el)]},
+  messaggi:{messaggi:["💬 Messaggi",el=>FM.ui.messaggi(el)]},
+  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]}};
+ const TIT={oggi:"Oggi",messaggi:"Messaggi",regia:"Regia"};
+ const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});return o};
+ let tab=localStorage.getItem("fm-tab")||(FM.cfg()?"oggi":"muoviti");if(!["oggi","muoviti","messaggi","regia"].includes(tab))tab="oggi";
+ let sub=localStorage.getItem("fm-sub-"+tab)||"";
  const scrive=()=>{const a=document.activeElement;return a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName)};
- function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length,e=$f("fmN");e.hidden=!(n+r);e.textContent=n+r>99?"99+":String(n+r);if(FM.badgeOk())FM.pallino(n+r);
-  const bm=$f("fmVm"),br=$f("fmVr");if(bm)bm.dataset.n=n||"";if(br)br.dataset.n=r||"";return n}
- function disegna(){if(R.hidden)return badge();const V=voci();if(!V[pg])pg=Object.keys(V)[0];
-  $f("fmVr").setAttribute("aria-pressed",vista==="regia");$f("fmVm").setAttribute("aria-pressed",vista==="marco");
-  const nm=FM.nonLetti(),nr=FM.richieste().filter(r=>!r.ris).length;
-  $f("fmNav").innerHTML=Object.keys(V).map(k=>`<button type="button" data-k="${k}" class="${k===pg?"on":""}"><span>${FM.esc(V[k][0])}</span>${FM.esc(V[k][1])}${k==="messaggi"&&nm?`<em>${nm}</em>`:k==="richieste"&&nr?`<em>${nr}</em>`:""}</button>`).join("");
-  $f("fmTit").textContent=TITOLI[pg]||V[pg][1];V[pg][2]($f("fmCorpo"));badge()}
- function vai(k){pg=k;localStorage.setItem("fm-pg-"+vista,pg);if(pg!=="messaggi")FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
- function cambiaVista(v){vista=v;FM.setVista(v);localStorage.setItem("fm-vista",v);FM.chiudiChat();FM.chiudiSezione();pg=localStorage.getItem("fm-pg-"+v)||Object.keys(VISTE[v])[0];colori();disegna();R.scrollTop=0}
- /* tre pagine affiancate, da destra verso sinistra: 🚋 Muoviti | 🙂 Marco | 🧭 Regia */
- function colori(){R.classList.toggle("regia",vista==="regia");$f("fmVt").setAttribute("aria-pressed","false")}
- function apri(v){if(v&&v!==vista){vista=v;FM.setVista(v);localStorage.setItem("fm-vista",v);pg=localStorage.getItem("fm-pg-"+v)||Object.keys(VISTE[v])[0]}
-  colori();R.hidden=false;root.classList.add("fm-aperta");disegna();requestAnimationFrame(()=>requestAnimationFrame(()=>R.classList.add("aperto")));FM.sync()}
- function chiudi(){R.classList.remove("aperto");root.classList.remove("fm-aperta");FM.chiudiChat();badge();setTimeout(()=>{if(!R.classList.contains("aperto"))R.hidden=true},330);if(location.hash==="#family")history.replaceState(null,"",location.pathname+location.search)}
- function scorri(dir){const c=$f("fmCorpo");c.classList.remove("dx","sx");void c.offsetWidth;c.classList.add(dir)}
- $f("fmBtn").onclick=()=>apri("marco");$f("fmVt").onclick=chiudi;$f("fmVr").onclick=()=>{if(vista!=="regia"){cambiaVista("regia");scorri("dx")}};$f("fmVm").onclick=()=>{if(vista!=="marco"){cambiaVista("marco");scorri("sx")}};
- (function(){let x0=0,y0=0,ok=false;const C=$f("fmCorpo");
-  C.addEventListener("touchstart",e=>{ok=!e.target.closest("input,textarea,select,.vista,video,.thread,.pager,.pgt");x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
-  C.addEventListener("touchend",e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)<70||Math.abs(dy)>50)return;
-   if(dx<0&&vista==="marco"){cambiaVista("regia");scorri("dx")}else if(dx>0&&vista==="regia"){cambiaVista("marco");scorri("sx")}else if(dx>0&&vista==="marco")chiudi()},{passive:true})})();
- /* da Muoviti: scorrendo oltre l'ultima pagina (Tram 3) si entra in Marco */
+ function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length;
+  const a=$f("fmN"),b=$f("fmNr");a.hidden=!n;a.textContent=n>99?"99+":String(n);b.hidden=!r;b.textContent=r>99?"99+":String(r);if(FM.badgeOk())FM.pallino(n+r);return n}
+ function disegna(){T.hidden=false;root.classList.add("con-tab");
+  T.querySelectorAll("button").forEach(b=>{b.classList.toggle("on",b.dataset.t===tab);b.setAttribute("aria-current",b.dataset.t===tab?"page":"false")});
+  if(tab==="muoviti"){R.hidden=true;root.classList.remove("fm-aperta");FM.chiudiChat();return badge()}
+  R.hidden=false;root.classList.add("fm-aperta");R.classList.toggle("regia",tab==="regia");FM.setVista(tab==="regia"?"regia":"marco");
+  const P=pagine();if(!P[sub])sub=Object.keys(P)[0];
+  const ks=Object.keys(P);$f("fmChips").innerHTML=ks.length>1?ks.map(k=>`<button type="button" role="tab" data-k="${k}" class="${k===sub?"on":""}" aria-selected="${k===sub}">${E(P[k][0])}${tab==="regia"&&k==="richieste"&&!$f("fmNr").hidden?`<em>${E($f("fmNr").textContent)}</em>`:""}</button>`).join(""):"";
+  $f("fmTit").textContent=sub===Object.keys(P)[0]||ks.length<2?TIT[tab]:P[sub][0].replace(/^\S+\s/,"");
+  const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});const c=$f("fmCorpo");c.onclick=null;c.onchange=null;c.oninput=null;P[sub][1](c);badge()}
+ function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione()}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
+  if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
+ function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
+ T.onclick=e=>{const b=e.target.closest("button");if(b){if(b.dataset.t===tab&&tab!=="muoviti"&&sub!==Object.keys(pagine())[0]){vaiSub(Object.keys(pagine())[0]);return}vaiTab(b.dataset.t)}};
+ $f("fmChips").onclick=e=>{const b=e.target.closest("button");if(b)vaiSub(b.dataset.k)};
+ /* da Muoviti: scorrendo oltre l'ultima pagina (Tram 3) si arriva a Oggi */
  (function(){const pgr=document.getElementById("pager");if(!pgr)return;let x0=0,y0=0,inFondo=false;
   pgr.addEventListener("touchstart",e=>{inFondo=pgr.scrollLeft>=pgr.scrollWidth-pgr.clientWidth-4;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
-  pgr.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(inFondo&&dx<-70&&Math.abs(dy)<50)apri("marco")},{passive:true})})();
- $f("fmNav").onclick=e=>{const b=e.target.closest("button");if(b)vai(b.dataset.k)};
- addEventListener("fm-sync",()=>{if(!scrive()&&!R.querySelector(".vista")&&pg!=="foto"&&!(FM.SEZIONI[pg]&&FM.sezioneAperta()))disegna();else badge()});
+  pgr.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(inFondo&&dx<-70&&Math.abs(dy)<50)vaiTab("oggi")},{passive:true})})();
+ addEventListener("fm-sync",()=>{if(tab!=="muoviti"&&!scrive()&&!R.querySelector(".vista")&&sub!=="foto"&&!(FM.SEZIONI[sub]&&FM.sezioneAperta()))disegna();else badge()});
  try{FM.setCatalogo(JSON.parse(localStorage.getItem("fm-catalogo")||"[]"))}catch(e){}
- catalogo().then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(!scrive())disegna()}).catch(()=>{});
- addEventListener("hashchange",()=>{if(location.hash==="#family")apri()});
- if(location.hash==="#family")apri();badge();colori();
- document.addEventListener("visibilitychange",()=>{if(document.hidden)badge()});
- /* su iPad (schermo largo) Family resta aperta accanto a Muoviti */
- if(!R.classList.contains("aperto")&&matchMedia("(min-width:1000px)").matches&&FM.cfg()&&localStorage.getItem("fm-ipad")!=="chiuso")apri();
- $f("fmVt").addEventListener("click",()=>{if(matchMedia("(min-width:1000px)").matches)localStorage.setItem("fm-ipad","chiuso")});
- $f("fmBtn").addEventListener("click",()=>localStorage.removeItem("fm-ipad"));
+ catalogo().then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(tab!=="muoviti"&&!scrive())disegna()}).catch(()=>{});
+ addEventListener("hashchange",()=>{if(location.hash==="#family")vaiTab("oggi")});
+ if(location.hash==="#family")tab="oggi";
+ disegna();if(tab!=="muoviti")FM.sync();
+ /* il tram di Oggi resta aggiornato */
+ setInterval(()=>{if(tab==="oggi"&&sub==="oggi"&&!document.hidden){const b=R.querySelector(".oggi-tram");if(b)b.outerHTML=tramHtml()}},20000);
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)badge();else if(tab==="oggi"&&sub==="oggi")disegna()});
 })();
 </script></body></html>

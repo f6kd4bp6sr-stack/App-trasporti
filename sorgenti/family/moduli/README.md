@@ -33,6 +33,11 @@ Il campo `per` del catalogo accende l'ampliamento di partenza per quelle lettere
 - Ogni telefono scrive solo i propri dati: per le cose condivise si uniscono i dati di tutti (vince il più recente).
 - Testo breve e in italiano; per l'ingresso semplificato (`P.semplice`) pulsanti grandi e poche parole.
 
+## Aiuti comuni del motore
+`FM.id()` (identificativo casuale), `FM.iso(d)` (data locale `AAAA-MM-GG`), `FM.giornoLabel("AAAA-MM-GG")` («Oggi, lunedì 6 dic»), `FM.GIORNI_DOM` (settimana da domenica), `FM.MESI`, `FM.MESI3`.
+Ogni modulo tiene una riserva propria (`const iso = FM.iso || (…)`), perché un telefono può avere ancora un motore vecchio in cache. Gli elenchi dei giorni restano nel modulo quando partono dal lunedì o hanno abbreviazioni diverse.
+Facoltativo: `riassunto()` nella definizione del modulo restituisce una riga per i riquadri di «Oggi» nella Regia.
+
 ## Un ampliamento nuovo
 1. Copia `_modello/` in una cartella con l'id nuovo (lettere minuscole, es. `compleanni/`).
 2. Scrivi `modulo.js` (vedi il modello) e `LEGGIMI.md`.

@@ -411,6 +411,10 @@
 
   /* ---------- cena di famiglia ---------- */
   const GIORNI = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"], MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  /* aiuti comuni per gli ampliamenti (i moduli tengono comunque una riserva propria, per i motori non ancora aggiornati) */
+  const MESI3 = MESI.map(x => x.slice(0, 3));
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const giornoLabel = s => { const d = new Date(s + "T00:00"), o = new Date(); o.setHours(0, 0, 0, 0); const n = Math.round((d - o) / 864e5); return (n === 0 ? "Oggi, " : n === 1 ? "Domani, " : "") + GIORNI[d.getDay()] + " " + d.getDate() + " " + MESI3[d.getMonth()]; };
   const quandoTxt = q => { const d = new Date(q); return isNaN(d) ? esc(q) : `${GIORNI[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   const RS = { si: "✅ Ci sono", forse: "❔ Forse", no: "❌ Non posso" };
   function uiCena(el) {
@@ -635,7 +639,7 @@
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    uso, osservaPieghe, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
+    uso, osservaPieghe, id, iso, giornoLabel, GIORNI_DOM: GIORNI.slice(), MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), risposteCena, ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };

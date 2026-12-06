@@ -25,7 +25,7 @@
       };
       el.onclick = e => {
         const a = e.target.closest("[data-a]"), m = mie();
-        if (a && a.dataset.a === "add") { const x = el.querySelector("#lsX").value.trim(); if (!x) return; m.voci.push({ id: Math.random().toString(36).slice(2, 10), t: Date.now(), x }); m.voci = m.voci.slice(-200); FM.salvaModulo(ID, m); disegna(); el.querySelector("#lsX").focus(); return; }
+        if (a && a.dataset.a === "add") { const x = el.querySelector("#lsX").value.trim(); if (!x) return; m.voci.push({ id: (FM.id ? FM.id() : Math.random().toString(36).slice(2, 10)), t: Date.now(), x }); m.voci = m.voci.slice(-200); FM.salvaModulo(ID, m); disegna(); el.querySelector("#lsX").focus(); return; }
         if (a && a.dataset.a === "nascondi") { m.nascondi = !m.nascondi; FM.salvaModulo(ID, m); disegna(); return; }
         const d = e.target.closest("[data-del]"); if (d) { m.voci = m.voci.filter(v => v.id !== d.dataset.del); FM.salvaModulo(ID, m); disegna(); }
       };

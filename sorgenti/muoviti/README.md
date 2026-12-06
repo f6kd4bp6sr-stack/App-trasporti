@@ -19,8 +19,15 @@ Web app per iPhone (GitHub Pages): https://f6kd4bp6sr-stack.github.io/mie-app/mu
 ## Apertura con Face ID
 Impostazioni → «Apertura con Face ID»: passkey del telefono (WebAuthn, nessun server) + codice di riserva 4–8 cifre. Si riblocca dopo 5 minuti fuori dall'app. Protegge l'apertura, non cifra i dati (la pagina resta pubblica su GitHub Pages).
 
-## Family · Regia
-Il pulsante 👪 nell'intestazione (o l'indirizzo `#family`) apre la Regia di Family a schermo intero; le pagine di Muoviti non cambiano. Motore comune: `sorgenti/family/motore.js`, copiato da `pubblica.py` in `muoviti/family-motore.js` insieme al generatore di QR (`family-qr.js`). Dettagli in [`sorgenti/family/README.md`](../family/README.md).
+## Family dentro Muoviti
+Una barra in basso unica per tutta l'app: 🏠 **Oggi** · 🚋 **Muoviti** · 💬 **Messaggi** · 🧭 **Regia**.
+
+- **Oggi**: in alto il prossimo tram 10 dai dati di Muoviti (`window.MUOVITI_PROSSIMO`, sola lettura), sotto i riquadri toccabili: messaggi non letti, prossima cena e presenti, Noi due e l'angolo (riassunti dei moduli), ultimo check-in, foto, Regia (richieste nuove, attivi oggi). Le chip in alto portano a Foto, Cena, Check-in e alle sezioni.
+- **Muoviti**: le pagine di sempre, intatte.
+- **Messaggi**: le chat di Marco (vista «solo ciò che lo riguarda»).
+- **Regia**: vede tutto; pagine come chip in alto (Bacheca, Messaggi di tutti, Richieste, Statistiche, Moduli, Collegamenti).
+
+L'indirizzo `#family` apre Oggi; scorrendo oltre l'ultima pagina di Muoviti si arriva a Oggi. Su iPad la stessa app in versione larga (riquadri su più colonne). Memoria della Regia: spazio «r». Motore comune: `sorgenti/family/motore.js`, copiato qui come `family-motore.js`.
 
 ## iPad
 Si installa allo stesso modo (Safari → Condividi → «Aggiungi alla schermata Home»). Su schermi larghi (iPad in orizzontale) Family resta aperta a destra accanto a Muoviti. Per avere Regia anche sull'iPad: Collegamenti → «Codice di riserva di Regia» sull'iPhone, poi sull'iPad «Ripristina Regia»; i due dispositivi uniscono i dati prima di ogni invio.

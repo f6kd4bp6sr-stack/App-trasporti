@@ -9,7 +9,7 @@
     { id: "aerea", nome: "Ginnastica aerea", icona: "🤸", g: [], voci: ["Body", "Leggings", "Elastici per capelli", "Borraccia", "Asciugamano"] },
     { id: "nuoto", nome: "Nuoto", icona: "🏊", g: [], voci: ["Costume", "Cuffia", "Occhialini", "Accappatoio", "Ciabatte", "Shampoo", "Pettine"] }
   ];
-  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const iso = FM.iso || (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
   const mie = () => Object.assign({ liste: {}, sp: {} }, FM.datiModulo(ID));
   function stato() { // liste e spunte di tutti i partecipanti: vince la modifica più recente
     const amm = FM.partecipanti(ID), T = FM.datiModuloTutti(ID), L = {}, S = {};
@@ -22,6 +22,9 @@
   const salvaLista = l => { const m = mie(); m.liste[l.id] = Object.assign({}, l, { t: Date.now() }); FM.salvaModulo(ID, m); };
   FM.registra({
     id: ID, nome: "Zaino pronto", icona: "🎒",
+    riassunto() { const o = new Date(), k = iso(o), { liste, sp } = stato(), oggi = liste.filter(l => l.g.includes(o.getDay())); if (!oggi.length) return "oggi niente zaino";
+      const tot = oggi.reduce((s, l) => s + l.voci.length, 0), ok = oggi.reduce((s, l) => s + l.voci.filter(v => sp[k + "|" + l.id + "|" + v] && sp[k + "|" + l.id + "|" + v].s).length, 0);
+      return ok >= tot ? "zaino pronto ✓" : "zaino " + ok + "/" + tot; },
     pagina(el) {
       let modifica = null, aperta = null;
       const card = (l, data, titolo) => { const { sp } = stato(), k = v => data + "|" + l.id + "|" + v, fatti = l.voci.filter(v => sp[k(v)] && sp[k(v)].s).length, pronto = l.voci.length && fatti === l.voci.length;
@@ -30,7 +33,7 @@
           ${pronto ? `<p style="color:#2fb350;font-size:20px;font-weight:700;text-align:center;margin:10px 0 2px">Zaino pronto! ⭐</p>` : ""}</div>`; };
       const disegna = () => {
         const { liste } = stato(), oggi = new Date(), dom = new Date(); dom.setDate(dom.getDate() + 1);
-        if (modifica) { const l = liste.find(x => x.id === modifica) || { id: "l" + Math.random().toString(36).slice(2, 8), nome: "", icona: "🎒", g: [], voci: [] };
+        if (modifica) { const l = liste.find(x => x.id === modifica) || { id: "l" + (FM.id ? FM.id() : Math.random().toString(36).slice(2, 8)), nome: "", icona: "🎒", g: [], voci: [] };
           el.innerHTML = `<button class="back" data-a="fine">‹ Zaino pronto</button><div class="card"><h3>${l.nome ? "Cambia la lista" : "Nuova lista"}</h3>
             <input id="zN" maxlength="30" placeholder="Attività (es. Nuoto)" value="${FM.esc(l.nome)}"><input id="zI" maxlength="4" placeholder="Icona (emoji)" value="${FM.esc(l.icona)}" style="margin-top:8px">
             <p class="q">In quali giorni</p><div class="opz">${[1, 2, 3, 4, 5, 6, 0].map(g => `<button type="button" data-g="${g}" aria-pressed="${l.g.includes(g)}">${GG[g]}</button>`).join("")}</div>

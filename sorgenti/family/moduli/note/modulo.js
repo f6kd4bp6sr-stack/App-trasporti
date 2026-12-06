@@ -13,6 +13,8 @@
   const quando = s => { if (!s) return ""; const d = new Date(s); return d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" }) + " " + d.toTimeString().slice(0, 5); };
   FM.registra({
     id: ID, nome: "Note e promemoria", icona: "📝",
+    riassunto() { const fine = new Date(); fine.setHours(23, 59, 0, 0); const lim = new Date(fine.getTime() - fine.getTimezoneOffset() * 6e4).toISOString().slice(0, 16), n = tutte().filter(x => !x.fatta && x.q && x.q <= lim).length, aperte = tutte().filter(x => !x.fatta).length;
+      return n ? n + (n === 1 ? " nota per oggi" : " note per oggi") : aperte ? aperte + " note aperte" : "nessuna nota"; },
     pagina(el) {
       const disegna = () => {
         const ora = new Date().toISOString().slice(0, 16), fine = new Date(); fine.setHours(23, 59, 0, 0); const fineOggi = new Date(fine.getTime() - fine.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
@@ -30,7 +32,7 @@
       };
       el.onclick = e => {
         const m = mie();
-        if (e.target.closest('[data-a="add"]')) { const x = el.querySelector("#ntX").value.trim(); if (!x) return; m.voci.push({ id: Math.random().toString(36).slice(2, 10), t: Date.now(), x, q: el.querySelector("#ntQ").value || "" }); m.voci = m.voci.slice(-300); FM.salvaModulo(ID, m); disegna(); return; }
+        if (e.target.closest('[data-a="add"]')) { const x = el.querySelector("#ntX").value.trim(); if (!x) return; m.voci.push({ id: (FM.id ? FM.id() : Math.random().toString(36).slice(2, 10)), t: Date.now(), x, q: el.querySelector("#ntQ").value || "" }); m.voci = m.voci.slice(-300); FM.salvaModulo(ID, m); disegna(); return; }
         const d = e.target.closest("[data-del]"); if (d) { m.voci = m.voci.filter(x => x.id !== d.dataset.del); FM.salvaModulo(ID, m); disegna(); }
       };
       el.onchange = e => { const c = e.target.closest("[data-v]"); if (!c) return; const m = mie(); m.st[c.dataset.v] = { s: c.checked, t: Date.now() }; FM.salvaModulo(ID, m); disegna(); };

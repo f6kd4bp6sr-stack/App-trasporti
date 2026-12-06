@@ -16,6 +16,7 @@
   const destinatari = () => FM.CODICI.filter(c => !FM.partecipanti(ID).includes(c)).map(FM.nome).concat(["Altro"]);
   FM.registra({
     id: ID, nome: "Regali", icona: "🎁",
+    riassunto() { const n = tutte().filter(x => x.s === "idea").length; return n ? "regali: " + n + " da comprare" : "regali: tutto comprato"; },
     pagina(el) {
       let filtro = "Natale " + new Date().getFullYear();
       const disegna = () => {
@@ -39,7 +40,7 @@
         if (s) { const att = tutte().find(x => x.id === s.dataset.s), ord = Object.keys(STATI), nx = ord[(ord.indexOf(att ? att.s : "idea") + 1) % ord.length]; m.st[s.dataset.s] = { s: nx, t: Date.now() }; FM.salvaModulo(ID, m); disegna(); return; }
         const d = e.target.closest("[data-del]"); if (d) { if (!confirm("Togliere questo regalo?")) return; m.voci = m.voci.filter(x => x.id !== d.dataset.del); FM.salvaModulo(ID, m); disegna(); return; }
         if (e.target.closest('[data-a="add"]')) { const x = el.querySelector("#rgX").value.trim(); if (!x) return;
-          m.voci.push({ id: Math.random().toString(36).slice(2, 10), t: Date.now(), o: filtro, per: el.querySelector("#rgP").value, x, p: num(el.querySelector("#rgPr").value), da: el.querySelector("#rgD").value, n: el.querySelector("#rgN").value.trim() });
+          m.voci.push({ id: (FM.id ? FM.id() : Math.random().toString(36).slice(2, 10)), t: Date.now(), o: filtro, per: el.querySelector("#rgP").value, x, p: num(el.querySelector("#rgPr").value), da: el.querySelector("#rgD").value, n: el.querySelector("#rgN").value.trim() });
           m.voci = m.voci.slice(-300); FM.salvaModulo(ID, m); disegna(); }
       };
       disegna();

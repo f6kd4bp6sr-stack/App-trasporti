@@ -7,7 +7,7 @@
   const MODELLI = [{ n: "Mattina", da: "06:00", a: "14:00" }, { n: "Pomeriggio", da: "14:00", a: "22:00" }, { n: "Notte", da: "22:00", a: "06:00" }, { n: "Giornata", da: "09:00", a: "18:00", p: 60 }];
   const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
   const GG = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], GGL = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
-  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const iso = FM.iso || (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
   const min = h => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(h || "")); return m ? +m[1] * 60 + +m[2] : null; };
   const durata = t => { if (!t || t.tipo !== "lavoro") return 0; const a = min(t.da), b = min(t.a); if (a == null || b == null) return 0; let d = b - a; if (d <= 0) d += 1440; return Math.max(0, d - (+t.p || 0)); };
   const hh = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h + " h" + (r ? " " + String(r).padStart(2, "0") : ""); };
@@ -54,7 +54,7 @@
         const a = e.target.closest("[data-a]"); if (!a) return;
         if (a.dataset.a === "prima") { mese = new Date(mese.getFullYear(), mese.getMonth() - 1, 1); disegna(); }
         if (a.dataset.a === "dopo") { mese = new Date(mese.getFullYear(), mese.getMonth() + 1, 1); disegna(); }
-        if (a.dataset.a === "evento") { const x = el.querySelector("#evX").value.trim(); if (!x) return; aggiorna(d => { d.eventi.push({ id: Math.random().toString(36).slice(2, 10), d: sel, h: el.querySelector("#evH").value, x }); d.eventi = d.eventi.slice(-600); }); }
+        if (a.dataset.a === "evento") { const x = el.querySelector("#evX").value.trim(); if (!x) return; aggiorna(d => { d.eventi.push({ id: (FM.id ? FM.id() : Math.random().toString(36).slice(2, 10)), d: sel, h: el.querySelector("#evH").value, x }); d.eventi = d.eventi.slice(-600); }); }
         if (a.dataset.a === "ripeti") { aggiorna(d => { const s = new Date(sel + "T00:00"), lun = new Date(s); lun.setDate(s.getDate() - (s.getDay() + 6) % 7);
           for (let i = 0; i < 7; i++) { const x = new Date(lun); x.setDate(lun.getDate() + i); const y = new Date(x); y.setDate(x.getDate() + 7); const t = d.turni[iso(x)]; if (t) d.turni[iso(y)] = Object.assign({}, t); } }); }
         if (a.dataset.a === "manda") { const x = el.querySelector("#tuQ").value.trim(); if (!x) return; FM.richiesta("[Calendario e turni] " + x); aggiorna(d => { d.chiesto = Date.now(); }); }

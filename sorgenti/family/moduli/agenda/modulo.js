@@ -5,7 +5,7 @@
   const ID = "agenda", GG = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"], GGL = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
   const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   const mie = () => Object.assign({ voci: [], chi: {} }, FM.datiModulo(ID));
-  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const iso = FM.iso || (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
   function tutte() {
     const amm = FM.partecipanti(ID), T = FM.datiModuloTutti(ID), v = [], chi = {};
     for (const [k, d] of Object.entries(T)) { if (!amm.includes(k)) continue;
@@ -22,7 +22,7 @@
     });
     return out.sort((p, q) => (p.d + p.h) < (q.d + q.h) ? -1 : 1);
   }
-  const giorno = s => { const d = new Date(s + "T00:00"), o = new Date(); o.setHours(0, 0, 0, 0); const n = Math.round((d - o) / 864e5); return (n === 0 ? "Oggi, " : n === 1 ? "Domani, " : "") + GGL[d.getDay()] + " " + d.getDate() + " " + MESI[d.getMonth()]; };
+  const giorno = FM.giornoLabel || (s => { const d = new Date(s + "T00:00"), o = new Date(); o.setHours(0, 0, 0, 0); const n = Math.round((d - o) / 864e5); return (n === 0 ? "Oggi, " : n === 1 ? "Domani, " : "") + GGL[d.getDay()] + " " + d.getDate() + " " + MESI[d.getMonth()]; });
   FM.registra({
     id: ID, nome: "Agenda di coppia", icona: "📅",
     pagina(el) {
@@ -46,7 +46,7 @@
           m.chi[k] = { c: nx, t: Date.now() }; FM.salvaModulo(ID, m); disegna(); return; }
         const d = e.target.closest("[data-del]"); if (d) { if (!confirm("Togliere questo impegno (e le sue ripetizioni)?")) return; m.voci = m.voci.filter(x => x.id !== d.dataset.del); FM.salvaModulo(ID, m); disegna(); return; }
         if (e.target.closest('[data-a="add"]')) { const x = el.querySelector("#agX").value.trim(), dt = el.querySelector("#agD").value; if (!x || !dt) return; const sett = el.querySelector("#agS").checked;
-          m.voci.push({ id: Math.random().toString(36).slice(2, 10), t: Date.now(), x, d: dt, h: el.querySelector("#agH").value, w: el.querySelector("#agW").value.trim(), c: el.querySelector("#agC").value, n: el.querySelector("#agN").value.trim(), sett, g: new Date(dt + "T00:00").getDay() });
+          m.voci.push({ id: (FM.id ? FM.id() : Math.random().toString(36).slice(2, 10)), t: Date.now(), x, d: dt, h: el.querySelector("#agH").value, w: el.querySelector("#agW").value.trim(), c: el.querySelector("#agC").value, n: el.querySelector("#agN").value.trim(), sett, g: new Date(dt + "T00:00").getDay() });
           m.voci = m.voci.slice(-300); FM.salvaModulo(ID, m); disegna(); }
       };
       disegna();
