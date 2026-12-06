@@ -3,10 +3,11 @@
   "id": "lista",
   "nome": "Lista condivisa",
   "icona": "🛒",
-  "descrizione": "Spesa, regali e cose da fare in comune",
+  "descrizione": "Spesa, regali e cose da fare, solo tra Marco e chi ce l'ha",
   "stato": "in prova",
   "per": [
    "a"
-  ]
+  ],
+  "sezione": "noi"
  }
 ]

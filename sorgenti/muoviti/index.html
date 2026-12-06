@@ -770,17 +770,22 @@ setInterval(checkVer,30*60000);
 (function(){if(!window.FM)return;
  const $f=id=>document.getElementById(id),R=$f("fmRegia"),root=document.documentElement;
  const P={bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],foto:["📷","Foto",el=>FM.ui.foto(el)],cena:["🍝","Cena",el=>FM.ui.cena(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],ampliamenti:["🧩","Ampliamenti",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗","Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]};const BREVE={ampliamenti:"Moduli",collega:"Collega"};
- let pg=localStorage.getItem("fm-regia-pg")||"bacheca";if(!P[pg])pg="bacheca";
+ FM.setBaseModuli("../family/moduli/");
+ const voci=()=>{const o={};Object.keys(P).forEach(k=>{o[k]=P[k];if(k==="cena")Object.keys(FM.SEZIONI).forEach(s=>{if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i,FM.SEZIONI[s].n,el=>FM.ui.sezione(el,s,t=>{$f("fmTit").textContent=t})]})});return o};
+ let pg=localStorage.getItem("fm-regia-pg")||"bacheca";
  const scrive=()=>{const a=document.activeElement;return a&&R.contains(a)&&/TEXTAREA|INPUT/.test(a.tagName)};
  function badge(){const n=FM.nonLetti()+FM.richieste().filter(r=>!r.ris).length,e=$f("fmN");e.hidden=!n;e.textContent=n>99?"99+":String(n);return n}
  function disegna(){if(R.hidden)return badge();const nm=FM.nonLetti(),nr=FM.richieste().filter(r=>!r.ris).length;
-  $f("fmNav").innerHTML=Object.keys(P).map(k=>`<button type="button" data-k="${k}" class="${k===pg?"on":""}"><span>${P[k][0]}</span>${BREVE[k]||P[k][1]}${k==="messaggi"&&nm?`<em>${nm}</em>`:k==="richieste"&&nr?`<em>${nr}</em>`:""}</button>`).join("");
-  $f("fmTit").textContent=pg==="bacheca"?"Family":P[pg][1];P[pg][2]($f("fmCorpo"));badge()}
+  const V=voci();if(!V[pg])pg="bacheca";
+  $f("fmNav").innerHTML=Object.keys(V).map(k=>`<button type="button" data-k="${k}" class="${k===pg?"on":""}"><span>${V[k][0]}</span>${BREVE[k]||V[k][1]}${k==="messaggi"&&nm?`<em>${nm}</em>`:k==="richieste"&&nr?`<em>${nr}</em>`:""}</button>`).join("");
+  $f("fmTit").textContent=pg==="bacheca"?"Family":V[pg][1];V[pg][2]($f("fmCorpo"));badge()}
  function apri(){R.hidden=false;root.classList.add("fm-aperta");disegna();FM.sync()}
  function chiudi(){R.hidden=true;root.classList.remove("fm-aperta");FM.chiudiChat();badge();if(location.hash==="#family")history.replaceState(null,"",location.pathname+location.search)}
  $f("fmBtn").onclick=apri;$f("fmChiudi").onclick=chiudi;
- $f("fmNav").onclick=e=>{const b=e.target.closest("button");if(!b)return;pg=b.dataset.k;localStorage.setItem("fm-regia-pg",pg);if(pg!=="messaggi")FM.chiudiChat();disegna();R.scrollTop=0};
- addEventListener("fm-sync",()=>{if(!scrive()&&!R.querySelector(".vista")&&pg!=="foto")disegna();else badge()});
+ $f("fmNav").onclick=e=>{const b=e.target.closest("button");if(!b)return;pg=b.dataset.k;localStorage.setItem("fm-regia-pg",pg);if(pg!=="messaggi")FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0};
+ addEventListener("fm-sync",()=>{if(!scrive()&&!R.querySelector(".vista")&&pg!=="foto"&&!(FM.SEZIONI[pg]&&FM.sezioneAperta()))disegna();else badge()});
+ fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(!scrive())disegna()}).catch(()=>{});
+ try{FM.setCatalogo(JSON.parse(localStorage.getItem("fm-catalogo")||"[]"))}catch(e){}
  addEventListener("hashchange",()=>{if(location.hash==="#family")apri()});
  if(location.hash==="#family")apri();badge();
 })();

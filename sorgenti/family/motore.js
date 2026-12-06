@@ -397,11 +397,41 @@
   function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
   function salvaModulo(mid, v) { mio.mod[mid] = v; salvaMio(); avvisa(); presto(); }
   function datiModuloTutti(mid) { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.mod && d.mod[mid]) o[k] = d.mod[mid]; return o; }
+  /* sezioni degli ampliamenti: «noi» (💞 Noi due, solo tra Marco e chi ha il modulo acceso) e «altro» */
+  const SEZIONI = { noi: { i: "💞", n: "Noi due" }, altro: { i: "🧩", n: "Altro" } };
+  const sezioneDi = mid => ((CATALOGO.find(x => x.id === mid) || {}).sezione) || "altro";
+  const compagni = mid => CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid));
+  const partecipanti = mid => ["r"].concat(compagni(mid));
+  function idsSezione(sez) {
+    if (io() === "r") return CATALOGO.filter(x => sezioneDi(x.id) === sez && compagni(x.id).length).map(x => x.id);
+    return moduliAttivi(io()).filter(mid => sezioneDi(mid) === sez);
+  }
+  let BASE_MODULI = "../moduli/"; const caricati = {}; let sezAperta = null;
+  function caricaModulo(mid) {
+    if (MODULI[mid]) return Promise.resolve(); if (caricati[mid]) return caricati[mid];
+    return caricati[mid] = new Promise(ok => { const sc = document.createElement("script"); sc.src = BASE_MODULI + encodeURIComponent(mid) + ".js?v=" + encodeURIComponent(window.FM_VER || ""); sc.onload = ok; sc.onerror = () => { delete caricati[mid]; ok(); }; document.head.appendChild(sc); });
+  }
+  function uiSezione(el, sez, titolo) {
+    stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
+    Promise.all(ids.map(caricaModulo)).then(() => {
+      if (sezAperta && MODULI[sezAperta] && ids.includes(sezAperta)) {
+        el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(S.n)}</button><div id="fmMod"></div>`;
+        el.querySelector('[data-a="indietro"]').onclick = () => { sezAperta = null; uiSezione(el, sez, titolo); };
+        tit(MODULI[sezAperta].nome); MODULI[sezAperta].pagina(el.querySelector("#fmMod")); return;
+      }
+      sezAperta = null; tit(S.n);
+      const altri = sez === "noi" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== io()) : [];
+      el.innerHTML = (sez === "noi" ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Solo tu e ${esc(altri.map(nome).join(", "))}</b><small>gli altri non la vedono</small></div></div></div>` : "") +
+        (ids.length ? ids.map(mid => { const m = MODULI[mid]; return m ? `<div class="card" data-mod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
+      el.onclick = e => { const c = e.target.closest("[data-mod]"); if (c) { sezAperta = c.dataset.mod; uiSezione(el, sez, titolo); } };
+    });
+  }
+
   function uiAmpliamenti(el, catalogo) {
     stile(); el.classList.add("fm");
     const cat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(cat);
     el.innerHTML = `<div class="card"><h3>Ampliamenti</h3><p>Ogni ampliamento è una cartella in <b>sorgenti/family/moduli/</b>. Qui decidi chi lo vede: si accende sul telefono alla prossima sincronizzazione.</p></div>` +
-      (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div><span class="tag">${esc(m.stato || "pronto")}</span></div>
+      (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div><span class="tag">${esc((m.sezione === "noi" ? "💞 noi due · " : "") + (m.stato || "pronto"))}</span></div>
         <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button></div></div>`).join("")
         : `<div class="card"><p>Nessun ampliamento nel catalogo.</p></div>`) +
       `<p class="mut" style="margin:8px 4px">Per un ampliamento nuovo: approva la richiesta, poi «Copia per Claude». Il modello di partenza è sorgenti/family/moduli/_modello.</p>`;
@@ -491,8 +521,8 @@
   }
 
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
-    registra, moduli: MODULI, moduliAttivi, setCatalogo, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
+    registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
-    ui: { ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
+    ui: { sezione: uiSezione, ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();

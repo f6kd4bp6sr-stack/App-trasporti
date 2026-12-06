@@ -342,31 +342,13 @@ const PAGINE = {
   foto: { i: "📷", n: "Foto", f: el => FM.ui.foto(el) },
   cena: { i: "🍝", n: "Cena", f: el => FM.ui.cena(el) }
 };
-/* ---------- ampliamenti accesi da Regia (cartelle sorgenti/family/moduli) ---------- */
-let modAperto = null;
-const caricati = {};
-function caricaModulo(id) {
-  if (FM.moduli[id] || caricati[id]) return caricati[id] || Promise.resolve();
-  return caricati[id] = new Promise(ok => { const s = document.createElement("script"); s.src = "../moduli/" + encodeURIComponent(id) + ".js?v=" + VER; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
-}
-function uiAltro(el) {
-  const ids = FM.moduliAttivi(P.code);
-  Promise.all(ids.map(caricaModulo)).then(() => {
-    if (pagina !== "altro") return;
-    if (modAperto && FM.moduli[modAperto] && ids.includes(modAperto)) {
-      el.innerHTML = `<button class="back" data-a="indietro">‹ Altro</button><div id="mod"></div>`;
-      el.querySelector('[data-a="indietro"]').onclick = () => { modAperto = null; uiAltro(el); };
-      $("titolo").textContent = FM.moduli[modAperto].nome; FM.moduli[modAperto].pagina(el.querySelector("#mod")); return;
-    }
-    modAperto = null; $("titolo").textContent = "Altro";
-    el.innerHTML = ids.length ? ids.map(id => { const m = FM.moduli[id]; return m ? `<div class="card" data-mod="${ESC(id)}" style="cursor:pointer"><h3>${ESC(m.icona || "🧩")} ${ESC(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`;
-    el.onclick = e => { const c = e.target.closest("[data-mod]"); if (c) { modAperto = c.dataset.mod; uiAltro(el); } };
-  });
-}
+/* ---------- ampliamenti accesi da Regia: sezioni 💞 Noi due e 🧩 Altro (motore comune) ---------- */
+const sezioniAttive = () => Object.keys(FM.SEZIONI).filter(k => FM.idsSezione(k).length);
+const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: FM.SEZIONI[k].n, f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
 const NASCOSTE = { checkin: { n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { n: "Idee", f: el => FM.ui.richieste(el) }, imp: { n: "Family", f: uiImpostazioni } };
 let pagina = L.get("pagina", null) || pref().inizio || "casa";
 pgT = L.get("pgT", 0);
-function apri(k) { if (k !== "messaggi") FM.chiudiChat(); if (k !== "altro") modAperto = null; pagina = PAGINE[k] || NASCOSTE[k] || (k === "altro" && FM.moduliAttivi(P.code).length) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
+function apri(k) { if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
 function render() {
   const el = $("main"), fine = L.get("passo", 0) >= PASSI.length && FM.cfg();
   if (!standalone && !L.get("browserOk", false)) {
@@ -377,8 +359,8 @@ function render() {
   el.onchange = null; el.onclick = null;
   if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; return wizard(el); }
   $("nav").hidden = false;
-  const conAltro = FM.moduliAttivi(P.code).length > 0, VOCI = Object.assign({}, PAGINE, conAltro ? { altro: { i: "🧩", n: "Altro", f: uiAltro } } : {});
-  if (pagina === "altro" && !conAltro) pagina = "casa";
+  const VOCI = Object.assign({}, PAGINE, vociSezioni());
+  if (FM.SEZIONI[pagina] && !VOCI[pagina]) pagina = "casa";
   const pg = VOCI[pagina] || NASCOSTE[pagina] || PAGINE.casa;
   $("titolo").textContent = pg.n;
   const n = FM.nonLetti();
@@ -392,11 +374,11 @@ $("imp").onclick = () => apri("imp");
 (function () { let x0 = 0, y0 = 0, ok = false;
   $("main").addEventListener("touchstart", e => { const t = e.target; ok = !(t.closest(".pager,.pgt,input,textarea,.vista,video,.thread")) && L.get("passo", 0) >= PASSI.length; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   $("main").addEventListener("touchend", e => { if (!ok) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) < 70 || Math.abs(dy) > 50) return;
-    const ks = Object.keys(PAGINE).concat(FM.moduliAttivi(P.code).length ? ["altro"] : []), i = ks.indexOf(pagina); if (i < 0) return; const j = i + (dx < 0 ? 1 : -1); if (j >= 0 && j < ks.length) apri(ks[j]); }, { passive: true });
+    const ks = Object.keys(PAGINE).concat(sezioniAttive()), i = ks.indexOf(pagina); if (i < 0) return; const j = i + (dx < 0 ? 1 : -1); if (j >= 0 && j < ks.length) apri(ks[j]); }, { passive: true });
 })();
 
 const scrive = () => { const a = document.activeElement; return a && /TEXTAREA|INPUT/.test(a.tagName); };
-window.addEventListener("fm-sync", () => { if (scrive() || document.querySelector(".vista")) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && pagina !== "foto" && !(pagina === "altro" && modAperto)) render(); applica(); });
+window.addEventListener("fm-sync", () => { if (scrive() || document.querySelector(".vista")) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && pagina !== "foto" && !(FM.SEZIONI[pagina] && FM.sezioneAperta())) render(); applica(); });
 setInterval(() => { if (document.hidden) return; if (pagina === "trasporti" || pagina === "casa") caricaLive($("main")); }, 30000);
 /* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */
 FM.setCatalogo(L.get("catalogo", []));

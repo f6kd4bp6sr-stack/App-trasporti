@@ -12,6 +12,9 @@ sorgenti/family/moduli/
 
 `pubblica.py` copia ogni `<id>/modulo.js` in `family/moduli/<id>.js` e il catalogo in `family/moduli/catalogo.json`, controlla la sintassi e che ogni voce del catalogo abbia la sua cartella.
 
+## Sezioni
+`"sezione": "noi"` mette l'ampliamento nella sezione 💞 **Noi due**: la vedono solo Marco (in Regia) e i membri che ce l'hanno accesa; i dati si leggono solo tra loro (`FM.partecipanti(id)`). Senza sezione va in 🧩 **Altro**.
+
 ## Accensione
 Il campo `per` del catalogo accende l'ampliamento di partenza per quelle lettere (es. `"per": ["a"]`). Appena Regia tocca un membro in «Moduli», vale la scelta di Regia per quel membro.
 
