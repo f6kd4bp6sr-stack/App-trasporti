@@ -13,7 +13,7 @@ JSQR = R / "licenze/jsqr.js"
 MEMBRI = [  # lettera dell'ingresso, linee GTT già pronte, colore, versione semplificata (nessun nome: l'abbinamento è solo in Regia)
     {"code": "a", "linee": [{"lin": "3", "pal": []}], "colore": "#d9534f"},
     {"code": "b", "linee": ["4"], "colore": "#2e86de"},
-    {"code": "c", "linee": [], "posti": [], "colore": "#1e9e5a"},
+    {"code": "c", "linee": [{"lin": "4", "pal": []}], "discese": {}, "posti": [], "colore": "#1e9e5a"},
     {"code": "d", "linee": ["13"], "colore": "#8e44ad"},
     {"code": "e", "linee": [{"lin": "10", "pal": []}, {"lin": "60", "pal": []}], "colore": "#ff5fa2"},
 ]
@@ -75,14 +75,17 @@ def main():
     motore = (SRC / "motore.js").read_text(encoding="utf-8")
     controlla_js(motore, "motore.js")
     mods = b"".join(f.read_bytes() for f in sorted((SRC / "moduli").rglob("*")) if f.is_file())
-    ver = hashlib.sha1(html.encode() + motore.encode() + mods + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
+    perc = json.loads((SRC / "percorsi.json").read_text(encoding="utf-8"))  # elenchi delle fermate GTT per la simulazione del viaggio
+    ver = hashlib.sha1(html.encode() + motore.encode() + mods + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
     # la vecchia Regia della Fase 0 (family/index.html, sw.js) non esiste più: Regia è dentro Muoviti
     for f in ("index.html", "sw.js", "manifest.webmanifest", "version.json", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"):
         (OUT / f).unlink(missing_ok=True)
     for m in MEMBRI:
         p = dict(m, ruolo="membro", titolo="Family")
+        mie = [l if isinstance(l, str) else l["lin"] for l in m.get("linee", [])]
+        p["percorsi"] = {l: perc[l] for l in mie if l in perc}
         d = OUT / m["code"]; d.mkdir(parents=True, exist_ok=True)
-        pagina = html.replace("__VER__", ver).replace("__COLORE__", p["colore"]).replace("__PROFILO__", json.dumps(p, ensure_ascii=False))
+        pagina = html.replace("__VER__", ver).replace("__COLORE__", p["colore"]).replace("__PROFILO__", json.dumps(p, ensure_ascii=False).replace("</", "<\\/"))
         (d / "index.html").write_text(pagina, encoding="utf-8")
         (d / "motore.js").write_text(motore, encoding="utf-8")
         shutil.copyfile(JSQR, d / "jsqr.js"); shutil.copyfile(R / "licenze/LICENSE-jsQR.txt", d / "LICENSE-jsQR.txt")
