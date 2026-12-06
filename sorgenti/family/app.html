@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="__TITOLO__">
+<meta name="theme-color" content="__COLORE__">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>__TITOLO__</title>
+<style>
+:root{--c:__COLORE__;--bg:#f6f4f0;--card:#fff;--ink:#1c1c1e;--quiet:#6e6e73;--line:#e3e0da;--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--quiet:#98989f;--line:#2c2c2e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;padding:calc(var(--safe-t) + 10px) 18px 10px;background:var(--bg);display:flex;align-items:center;gap:10px}
+header .dot{width:30px;height:30px;border-radius:9px;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px}
+header h1{font-size:22px;margin:0;flex:1}
+header .ver{font-size:12px;color:var(--quiet)}
+main{padding:4px 16px calc(var(--safe-b) + 96px)}
+.page{display:none}.page.on{display:block}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--quiet);margin:22px 4px 8px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 12px;border:1px solid var(--line)}
+.card h3{margin:0 0 4px;font-size:17px}
+.card p{margin:4px 0;color:var(--quiet);font-size:15px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .sw{width:14px;height:14px;border-radius:50%;flex:none}
+.row .t{flex:1}.row .t small{display:block;color:var(--quiet);font-size:13px}
+.tag{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--line);color:var(--quiet);white-space:nowrap}
+.tag.ok{background:color-mix(in srgb,#34c759 22%,transparent);color:#1f8f3a}
+.tag.go{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.btn{display:block;width:100%;text-align:center;padding:13px;border-radius:12px;border:0;background:var(--c);color:#fff;font:600 17px -apple-system,system-ui,sans-serif;text-decoration:none;margin-top:10px}
+.btn.alt{background:var(--line);color:var(--ink)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;padding:6px 4px calc(var(--safe-b) + 6px);background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+nav button{flex:1;border:0;background:none;color:var(--quiet);font:500 10.5px -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
+nav button span{font-size:22px;line-height:1}
+nav button.on{color:var(--c)}
+.semplice{font-size:19px}.semplice nav button{font-size:12px}.semplice nav button span{font-size:28px}
+.install{display:none}.browser .install{display:block}
+</style>
+</head>
+<body>
+<header><div class="dot" id="dot">F</div><h1 id="titolo">__TITOLO__</h1><div class="ver" id="ver"></div></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<script>
+"use strict";
+/* Family — guscio comune. Il profilo di questa cartella arriva da pubblica.py; nessun dato personale nel codice:
+   nomi, chiavi e messaggi arrivano solo con il collegamento (QR) e restano sul telefono o viaggiano cifrati. */
+const VER = "__VER__";
+const P = __PROFILO__;
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("fm-" + P.code + "-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("fm-" + P.code + "-" + k, JSON.stringify(v)); } catch (e) {} }
+};
+const standalone = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+if (!standalone) document.body.classList.add("browser");
+if (P.semplice) document.body.classList.add("semplice");
+$("dot").textContent = P.ruolo === "regia" ? "R" : "F";
+$("ver").textContent = "v " + VER.slice(0, 6);
+
+const card = (titolo, testo, extra) => `<div class="card"><h3>${titolo}</h3><p>${testo}</p>${extra || ""}</div>`;
+const INSTALL = card("Installa sull'iPhone", "Safari → Condividi → «Aggiungi alla schermata Home». Poi apri Family dall'icona.").replace('class="card"', 'class="card install"');
+
+/* ---------- pagine di Regia ---------- */
+const MEMBRI = P.membri || [];
+const REGIA = {
+  bacheca: { icona: "🏠", nome: "Bacheca", html: () => INSTALL + `<h2>La famiglia</h2><div class="card">` +
+    MEMBRI.map(m => `<div class="row"><div class="sw" style="background:${m.colore}"></div><div class="t">Ingresso ${m.code.toUpperCase()}<small>${store.get("nome-" + m.code, "nome da impostare al collegamento")}</small></div><span class="tag">non collegato</span></div>`).join("") +
+    `</div>` + card("Fase 0 completata", "Struttura, pubblicazione e aggiornamento automatico pronti. Messaggi e collegamenti arrivano nella Fase 1.") },
+  messaggi: { icona: "💬", nome: "Messaggi", html: () => card("Messaggi di famiglia", "Chat di famiglia e chat con ciascuno, cifrate. In costruzione nella Fase 1.") },
+  profili: { icona: "👥", nome: "Profili", html: () => `<h2>Ingressi</h2><div class="card">` +
+    MEMBRI.map(m => `<div class="row"><div class="sw" style="background:${m.colore}"></div><div class="t">Ingresso ${m.code.toUpperCase()}<small>${m.semplice ? "versione semplificata · " : ""}cartella family/${m.code}/</small></div><span class="tag">moduli base</span></div>`).join("") +
+    `</div><p style="color:var(--quiet);font-size:14px;margin:0 4px">I nomi si associano agli ingressi solo su questo telefono, al momento del collegamento.</p>` },
+  richieste: { icona: "📥", nome: "Richieste", html: () => card("Nessuna richiesta", "Qui arriveranno interessi, tratte e idee di ciascuno, con lo stato: nuova, approvata, in costruzione, pubblicata, rifiutata.") },
+  marco: { icona: "🧭", nome: "Marco", html: () =>
+    `<h2>I miei spostamenti</h2>` + card("Muoviti", "Tram 10, 60 + 10 e tram 3 con passaggi in tempo reale. Per ora resta l'app di sempre; nella Fase 1 entra qui con le impostazioni importate.", `<a class="btn" href="../muoviti/">Apri Muoviti</a>`) +
+    `<h2>Migrazione</h2><div class="card">` +
+    [["Muoviti → sezione Marco", "Fase 1", ""], ["Esporta impostazioni da Muoviti (casa, giorni, corse)", "Fase 1", ""], ["Regia come app di Marco", "fatto", "ok"]]
+      .map(r => `<div class="row"><div class="t">${r[0]}</div><span class="tag ${r[2]}">${r[1]}</span></div>`).join("") + `</div>` +
+    `<h2>Sviluppo</h2><div class="card">` +
+    [["Fase 0 — Fondamenta", "fatto", "ok"], ["Fase 1 — Motore e Regia", "9–14 dic", "go"], ["Fase 2 — Le cinque app", "15–20 dic", ""], ["Fase 3 — Collaudo e QR", "21–24 dic", ""], ["Fase 4 — Natale e moduli", "dal 25 dic", ""]]
+      .map(r => `<div class="row"><div class="t">${r[0]}</div><span class="tag ${r[2]}">${r[1]}</span></div>`).join("") + `</div>` },
+  versioni: { icona: "🔄", nome: "Versioni", html: () => card("Versione pubblicata", "Questa Regia: " + VER + ". Le versioni installate sui telefoni compariranno qui dopo il collegamento.", `<button class="btn alt" onclick="controlla(true)">Controlla aggiornamenti</button>`) }
+};
+
+/* ---------- pagine dei membri ---------- */
+const MEMBRO = {
+  casa: { icona: "🏠", nome: "Family", html: () => INSTALL + card("Family è in preparazione", "Il regalo si apre a Natale: qui arriveranno i messaggi della famiglia.") },
+  messaggi: { icona: "💬", nome: "Messaggi", html: () => card("Messaggi", "Presto qui.") },
+  checkin: { icona: "📍", nome: "Check-in", html: () => card("Check-in", "«Parto», «Sono arrivato», «Tutto ok» con un tocco. Presto qui.") },
+  trasporti: { icona: "🚋", nome: "Trasporti", html: () => card("Trasporti", "Le tue tratte, con i passaggi in tempo reale. Le sceglierai tu al primo avvio.") },
+  richieste: { icona: "💡", nome: "Idee", html: () => card("Le mie richieste", "Scrivi cosa vorresti trovare in Family. Presto qui.") }
+};
+
+const PAGINE = P.ruolo === "regia" ? REGIA : MEMBRO;
+function apri(k) {
+  if (!PAGINE[k]) k = Object.keys(PAGINE)[0];
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+  $("main").innerHTML = `<section class="page on">${PAGINE[k].html()}</section>`;
+  $("titolo").textContent = k === Object.keys(PAGINE)[0] ? P.titolo : PAGINE[k].nome;
+  store.set("pagina", k); scrollTo(0, 0);
+}
+$("nav").innerHTML = Object.keys(PAGINE).map(k => `<button data-k="${k}"><span>${PAGINE[k].icona}</span>${PAGINE[k].nome}</button>`).join("");
+$("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) apri(b.dataset.k); });
+apri(store.get("pagina", Object.keys(PAGINE)[0]));
+
+/* ---------- aggiornamento automatico: una ricarica per versione e per sessione ---------- */
+async function controlla(manuale) {
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const v = (await r.json()).v;
+    if (v && v !== VER) {
+      const k = "fm-rl-" + P.code + "-" + v; let n = 0;
+      try { n = +sessionStorage.getItem(k) || 0; } catch (e) {}
+      if (n < 1 || manuale) { try { sessionStorage.setItem(k, String(n + 1)); } catch (e) {} location.reload(); }
+    } else if (manuale) alert("Family è aggiornata.");
+  } catch (e) {}
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+controlla(false);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) controlla(false); });
+</script>
+</body>
+</html>
