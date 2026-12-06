@@ -778,6 +778,7 @@ setInterval(checkVer,30*60000);
 (function(){if(!window.FM)return;
  const $f=id=>document.getElementById(id),R=$f("fmRegia"),root=document.documentElement;
  FM.setBaseModuli("../family/moduli/");
+ FM.osservaPieghe($f("fmCorpo"));
  const catalogo=()=>fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json());
  function casaMarco(el){FM.ui.stile();el.classList.add("fm");const c=FM.prossimaCena(),n=FM.nonLetti(),noi=FM.idsSezione("noi").length;
   el.innerHTML=`<div class="card" data-go="messaggi" style="cursor:pointer"><h3>💬 Messaggi</h3><p>${n?n+" da leggere":"Nessun messaggio nuovo"}</p></div>`+

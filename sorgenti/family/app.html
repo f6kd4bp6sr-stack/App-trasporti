@@ -390,6 +390,7 @@ function render() {
   $("nav").innerHTML = Object.keys(VOCI).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(VOCI[k].i)}</span>${ESC(VOCI[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
   pg.f(el);
 }
+FM.osservaPieghe($("main"));
 $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) apri(b.dataset.k); });
 $("imp").onclick = () => apri("imp");
 

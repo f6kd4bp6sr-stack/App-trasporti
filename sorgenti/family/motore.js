@@ -324,7 +324,25 @@
 .fm .vista img{max-width:100%;max-height:72vh;object-fit:contain;border-radius:8px;align-self:center}.fm .vista p{color:#ddd;text-align:center}
 .fm .cena{border-left:4px solid var(--a)}.fm .rsvp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .fm .scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fm .scelte button{padding:10px 4px;font-size:15px}
+.fm h2[data-pieg]{cursor:pointer;display:flex;align-items:center;gap:6px;-webkit-user-select:none;user-select:none}.fm h2[data-pieg]::after{content:"▾";font-size:14px;transition:transform .2s}.fm h2[data-pieg].chiuso::after{transform:rotate(-90deg)}
 .fm .file{position:relative;overflow:hidden}.fm .file input{position:absolute;inset:0;opacity:0;font-size:0}`;
+  /* sezioni che si aprono e si chiudono toccando il titolo (h2); lo stato resta ricordato su questo telefono.
+     I moduli per inserire (proponi, aggiungi, nuovo) e le parti di archivio partono chiusi. */
+  const CHIUSE_DI_PARTENZA = /^(proponi|aggiungi|nuov|cene passate|fatte di recente|le attività|tutte le liste|interessi e tratte|sicurezza|versioni|ultimi check-in|check-in)/i;
+  function pieghe(root) {
+    const stato = jget(K("pieghe"), {});
+    root.querySelectorAll("h2").forEach(h => {
+      if (h.dataset.pieg) return; h.dataset.pieg = "1"; h.setAttribute("role", "button"); h.tabIndex = 0;
+      const chiave = h.textContent.trim().replace(/\s+\d.*$/, "").toLowerCase(), parte = [];
+      for (let n = h.nextElementSibling; n && n.tagName !== "H2"; n = n.nextElementSibling) parte.push(n);
+      if (!parte.length) return;
+      const imposta = chiuso => { h.classList.toggle("chiuso", chiuso); h.setAttribute("aria-expanded", String(!chiuso)); parte.forEach(n => { n.hidden = chiuso; }); };
+      imposta(chiave in stato ? !!stato[chiave] : CHIUSE_DI_PARTENZA.test(chiave));
+      const cambia = () => { const c = !h.classList.contains("chiuso"); imposta(c); const st = jget(K("pieghe"), {}); st[chiave] = c; jset(K("pieghe"), st); };
+      h.addEventListener("click", cambia); h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cambia(); } });
+    });
+  }
+  function osservaPieghe(root) { pieghe(root); let t = null; new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => pieghe(root), 30); }).observe(root, { childList: true, subtree: true }); }
   function stile() { if (document.getElementById("fm-css")) return; const s = document.createElement("style"); s.id = "fm-css"; s.textContent = css; document.head.appendChild(s); }
 
   /* ---------- interfaccia comune ---------- */
@@ -617,7 +635,7 @@
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    uso, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
+    uso, osservaPieghe, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };
