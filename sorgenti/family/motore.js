@@ -19,8 +19,8 @@
   function idb(val) { // seconda copia del collegamento, se localStorage si svuota
     return new Promise(res => {
       try {
-        const q = indexedDB.open("family", 1);
-        q.onupgradeneeded = () => q.result.createObjectStore("kv");
+        const q = indexedDB.open("family", 2);
+        q.onupgradeneeded = () => { ["kv", "foto"].forEach(n => { if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n); }); };
         q.onsuccess = () => { try {
           const t = q.result.transaction("kv", val === undefined ? "readonly" : "readwrite"), st = t.objectStore("kv");
           const r = val === undefined ? st.get("cfg") : val === null ? st.delete("cfg") : st.put(val, "cfg");
@@ -32,10 +32,18 @@
   }
   const cfg = () => jget(CFG, null);
   function setCfg(c) { if (c) jset(CFG, c); else { try { localStorage.removeItem(CFG); } catch (e) {} } idb(c ? JSON.stringify(c) : null); }
+  function fotoCache(nome, val) { // copia decifrata delle foto dell'album, solo su questo telefono
+    return new Promise(res => { try { const q = indexedDB.open("family", 2);
+      q.onupgradeneeded = () => { ["kv", "foto"].forEach(n => { if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n); }); };
+      q.onsuccess = () => { try { const t = q.result.transaction("foto", val === undefined ? "readonly" : "readwrite"), st = t.objectStore("foto");
+        const r = val === undefined ? st.get(nome) : val === null ? st.delete(nome) : st.put(val, nome); r.onsuccess = () => res(val === undefined ? r.result : true); r.onerror = () => res(null); } catch (e) { res(null); } };
+      q.onerror = () => res(null); } catch (e) { res(null); } });
+  }
   async function ripristina() { try { if (!localStorage.getItem(CFG)) { const v = await idb(); if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {} });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "" });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
+  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {};
   let tutti = jget(TUTTI, {});
   const salvaMio = () => jset(MIO, mio);
 
@@ -96,7 +104,8 @@
         }
         if (nuovi[c.me] && !mio.at) { mio = Object.assign(vuoto(c.me), nuovi[c.me]); salvaMio(); } // telefono nuovo: riprende i propri dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
-        mio.ver = window.FM_VER || ""; const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver]);
+        mio.ver = window.FM_VER || ""; if (c.me === "r" && !mio.album) { try { const a = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "leggimi.txt": { content: "-" } } }) }, c.token); mio.album = a.id; salvaMio(); } catch (e) {} }
+        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album]);
         if (h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
           mio.at = Date.now(); salvaMio();
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: await cifra(mio, c.key) } } }) }, c.token);
@@ -122,6 +131,53 @@
   function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
   function profilo(p) { mio.prof = Object.assign({}, mio.prof, p, { t: Date.now() }); salvaMio(); avvisa(); presto(); }
   function rispondi(rid, stato, testo) { mio.ris[rid] = { s: stato, r: String(testo || "").slice(0, 1000), t: Date.now() }; salvaMio(); avvisa(); presto(); }
+
+  /* cene di famiglia: la proposta sta nel file di chi la fa, le risposte nel file di ciascuno */
+  function nuovaCena(quando, dove, nota) { if (!quando) return; mio.cene.push({ id: id(), t: Date.now(), q: String(quando), d: String(dove || "").slice(0, 80), x: String(nota || "").slice(0, 300) }); mio.cene = mio.cene.slice(-40); salvaMio(); avvisa(); presto(); }
+  function annullaCena(cid) { mio.cene = mio.cene.filter(x => x.id !== cid); salvaMio(); avvisa(); presto(); }
+  function rispondiCena(cid, stato, porto) { mio.rsvp[cid] = { s: stato, p: String(porto || "").slice(0, 80), t: Date.now() }; salvaMio(); avvisa(); presto(); }
+  function cene() { const out = []; for (const [da, d] of Object.entries(tutto())) (d.cene || []).forEach(x => out.push(Object.assign({ da }, x))); return out.sort((a, b) => a.q < b.q ? -1 : 1); }
+  const risposteCena = cid => { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.rsvp && d.rsvp[cid]) o[k] = d.rsvp[cid]; return o; };
+
+  /* foto: ridotte e compresse sul telefono prima di tutto */
+  function riduci(file, lato, qualita) {
+    return new Promise((ok, no) => { const u = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { const k = Math.min(1, lato / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", qualita || 0.72)); };
+      img.onerror = () => { URL.revokeObjectURL(u); no(new Error("immagine non leggibile")); }; img.src = u; });
+  }
+  async function fotoProfilo(file) { const d = await riduci(file, 200, 0.8); profilo({ foto: d }); }
+  function quadrata(file) { // ritaglio centrale per la foto profilo
+    return new Promise((ok, no) => { const u = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { const l = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement("canvas"); cv.width = cv.height = 200;
+        cv.getContext("2d").drawImage(img, (img.naturalWidth - l) / 2, (img.naturalHeight - l) / 2, l, l, 0, 0, 200, 200); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.8)); };
+      img.onerror = () => { URL.revokeObjectURL(u); no(new Error("immagine non leggibile")); }; img.src = u; });
+  }
+  async function impostaFotoProfilo(file) { profilo({ foto: await quadrata(file) }); }
+  const albumId = () => io() === "r" ? mio.album : ((tutti.r || {}).album || "");
+  let ALBUM = [];
+  async function caricaAlbum() {
+    const c = cfg(), aid = albumId(); if (!c || !aid) return ALBUM = [];
+    const g = await gh("/gists/" + aid, null, c.token), out = [];
+    for (const [fn, f] of Object.entries(g.files || {})) {
+      const m = /^([a-z])-([A-Za-z0-9_-]+)\.fmf$/.exec(fn); if (!m) continue;
+      let o = await fotoCache(fn);
+      if (!o) { try { let txt = f.content; if (f.truncated && f.raw_url) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text(); o = await decifra(txt, c.key); fotoCache(fn, o); } catch (e) { continue; } }
+      out.push(Object.assign({ fn, da: m[1] }, o));
+    }
+    return ALBUM = out.sort((a, b) => b.t - a.t);
+  }
+  async function condividiFoto(file, didascalia) {
+    const c = cfg(), aid = albumId(); if (!c || !aid) throw new Error("album non ancora pronto: riprova tra un minuto");
+    const o = { t: Date.now(), x: String(didascalia || "").slice(0, 200), img: await riduci(file, 1280, 0.72) }, fn = c.me + "-" + id() + ".fmf";
+    await gh("/gists/" + aid, { method: "PATCH", body: JSON.stringify({ files: { [fn]: { content: await cifra(o, c.key) } } }) }, c.token);
+    fotoCache(fn, o); ALBUM.unshift(Object.assign({ fn, da: c.me }, o));
+  }
+  async function eliminaFoto(fn) {
+    const c = cfg(), aid = albumId(); if (!c || !aid) return;
+    await gh("/gists/" + aid, { method: "PATCH", body: JSON.stringify({ files: { [fn]: null } }) }, c.token);
+    fotoCache(fn, null); ALBUM = ALBUM.filter(x => x.fn !== fn);
+  }
 
   /* tutti i dati, propri compresi */
   const tutto = () => Object.assign({}, tutti, io() ? { [io()]: mio } : {});
@@ -172,7 +228,8 @@
     const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(mio, key) } } }) }, token);
     const vecchio = cfg();
     setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() });
-    if (vecchio && vecchio.gist && vecchio.gist !== g.id && vecchio.token) { try { await gh("/gists/" + vecchio.gist, { method: "DELETE" }, vecchio.token); } catch (e) {} }
+    if (vecchio && vecchio.gist && vecchio.gist !== g.id && vecchio.token) { try { await gh("/gists/" + vecchio.gist, { method: "DELETE" }, vecchio.token); } catch (e) {} if (mio.album) { try { await gh("/gists/" + mio.album, { method: "DELETE" }, vecchio.token); } catch (e) {} } }
+    mio.album = ""; salvaMio();
     ultimoPush = ""; return sync();
   }
   function scollega() { setCfg(null); try { [MIO, TUTTI, LETTI, "fm-hash"].forEach(k => localStorage.removeItem(k)); } catch (e) {} mio = vuoto(""); tutti = {}; avvisa(); }
@@ -203,11 +260,19 @@
 .fm .back{background:none;color:var(--a);padding:6px 0;font-size:16px}
 .fm video{width:100%;border-radius:12px;background:#000}
 .fm .chips{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin:0}.fm .chips label{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;border:1px solid var(--fm-line,#e3e0da);font-size:15px}
-.fm .chips input{width:auto;margin:0}`;
+.fm .chips input{width:auto;margin:0}
+.fm img.fm-av{object-fit:cover;padding:0}
+.fm .griglia{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.fm .griglia button{padding:0;border-radius:8px;overflow:hidden;aspect-ratio:1;background:var(--fm-line,#e3e0da)}.fm .griglia img{width:100%;height:100%;object-fit:cover;display:block}
+.fm .vista{position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.94);display:flex;flex-direction:column;justify-content:center;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);color:#fff}
+.fm .vista img{max-width:100%;max-height:72vh;object-fit:contain;border-radius:8px;align-self:center}.fm .vista p{color:#ddd;text-align:center}
+.fm .cena{border-left:4px solid var(--a)}.fm .rsvp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fm .scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fm .scelte button{padding:10px 4px;font-size:15px}
+.fm .file{position:relative;overflow:hidden}.fm .file input{position:absolute;inset:0;opacity:0;font-size:0}`;
   function stile() { if (document.getElementById("fm-css")) return; const s = document.createElement("style"); s.id = "fm-css"; s.textContent = css; document.head.appendChild(s); }
 
   /* ---------- interfaccia comune ---------- */
-  const av = c => `<div class="fm-av" style="background:${COLORI[c] || "#888"}">${esc(c === "tutti" ? "F" : (nome(c).startsWith("Ingresso ") ? String(c).toUpperCase() : nome(c)[0] || "?"))}</div>`;
+  const fotoDi = c => { const d = tutto()[c]; return d && d.prof && typeof d.prof.foto === "string" && d.prof.foto.startsWith("data:image/") ? d.prof.foto : ""; };
+  const av = c => fotoDi(c) ? `<img class="fm-av" alt="" src="${fotoDi(c)}">` : `<div class="fm-av" style="background:${COLORI[c] || "#888"}">${esc(c === "tutti" ? "F" : (nome(c).startsWith("Ingresso ") ? String(c).toUpperCase() : nome(c)[0] || "?"))}</div>`;
   const avChat = k => k === "tutti" ? `<div class="fm-av" style="background:var(--a)">👪</div>` : av(destinatario(k) || k.split("-")[0]);
   function statoHtml() {
     const s = STATO.fase === "ok" ? `<span class="tag ok">sincronizzato ${ora(STATO.ts)}</span>` : STATO.fase === "errore" ? `<span class="tag ko">${esc(STATO.err)}</span>` : STATO.fase === "scollegato" ? `<span class="tag">non collegato</span>` : `<span class="tag">…</span>`;
@@ -267,6 +332,53 @@
     el.onclick = e => { if (e.target.closest('[data-a="rq"]')) { richiesta(el.querySelector("#fmRq").value); uiRichieste(el); } };
   }
 
+  /* ---------- cena di famiglia ---------- */
+  const GIORNI = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"], MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  const quandoTxt = q => { const d = new Date(q); return isNaN(d) ? esc(q) : `${GIORNI[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const RS = { si: "✅ Ci sono", forse: "❔ Forse", no: "❌ Non posso" };
+  function uiCena(el) {
+    stile(); el.classList.add("fm");
+    const ora0 = new Date(Date.now() - 6 * 3600000).toISOString().slice(0, 16), tutte = cene(), prossime = tutte.filter(x => new Date(x.q) >= new Date(ora0)), passate = tutte.filter(x => new Date(x.q) < new Date(ora0)).slice(-3).reverse();
+    const scheda = (x, vecchia) => { const r = risposteCena(x.id), mia = r[io()] || {}, presenti = CODICI.filter(k => r[k] && r[k].s === "si").length;
+      return `<div class="card cena"><h3>🍝 ${quandoTxt(x.q)}</h3><p>${x.d ? "📍 " + esc(x.d) + " · " : ""}proposta da ${esc(nome(x.da))}${presenti ? " · " + presenti + " presenti" : ""}</p>${x.x ? `<p style="color:inherit">${esc(x.x)}</p>` : ""}
+        <div class="rsvp">${CODICI.filter(k => k === "r" || tutto()[k]).map(k => `<span class="tag ${r[k] ? (r[k].s === "si" ? "ok" : r[k].s === "no" ? "ko" : "acc") : ""}">${esc(nome(k))}${r[k] ? " " + (r[k].s === "si" ? "✓" : r[k].s === "no" ? "✗" : "?") + (r[k].p ? " · porta " + esc(r[k].p) : "") : ""}</span>`).join("")}</div>
+        ${vecchia ? "" : `<div class="scelte">${Object.keys(RS).map(s => `<button class="${mia.s === s ? "" : "alt"}" data-rs="${s}" data-c="${esc(x.id)}">${RS[s]}</button>`).join("")}</div><input data-porto="${esc(x.id)}" placeholder="Porto io… (dolce, vino, pane)" value="${esc(mia.p || "")}" maxlength="80" style="margin-top:8px">`}
+        ${x.da === io() && !vecchia ? `<button class="mini alt" data-ann="${esc(x.id)}" style="margin-top:8px">Annulla la cena</button>` : ""}</div>`; };
+    el.innerHTML = (prossime.length ? prossime.map(x => scheda(x, false)).join("") : `<div class="card"><h3>Nessuna cena in programma</h3><p>Proponi tu la prossima: tutti vedono la data e rispondono.</p></div>`) +
+      `<h2>Proponi una cena</h2><div class="card"><input type="datetime-local" id="fmCq" value="${new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 11)}20:00"><input id="fmCd" placeholder="Dove (es. a casa, in pizzeria)" maxlength="80" style="margin-top:8px"><input id="fmCx" placeholder="Nota (es. festeggiamo Fabiana!)" maxlength="300" style="margin-top:8px"><button class="w" data-a="cena">Proponi</button></div>` +
+      (passate.length ? `<h2>Cene passate</h2>` + passate.map(x => scheda(x, true)).join("") : "");
+    el.onclick = e => {
+      const b = e.target.closest("[data-rs]"); if (b) { const inp = el.querySelector(`[data-porto="${CSS.escape(b.dataset.c)}"]`); rispondiCena(b.dataset.c, b.dataset.rs, inp ? inp.value : ""); uiCena(el); return; }
+      const a = e.target.closest("[data-ann]"); if (a) { if (confirm("Annullare questa cena per tutti?")) { annullaCena(a.dataset.ann); uiCena(el); } return; }
+      if (e.target.closest('[data-a="cena"]')) { nuovaCena(el.querySelector("#fmCq").value, el.querySelector("#fmCd").value, el.querySelector("#fmCx").value); uiCena(el); }
+    };
+    el.onchange = e => { const i = e.target.closest("[data-porto]"); if (i) { const v = (mio.rsvp[i.dataset.porto] || {}).s; if (v) rispondiCena(i.dataset.porto, v, i.value); } };
+  }
+  const prossimaCena = () => cene().find(x => new Date(x.q) >= new Date(Date.now() - 6 * 3600000)) || null;
+
+  /* ---------- foto ---------- */
+  let albumCaricato = false;
+  function uiFoto(el) {
+    stile(); el.classList.add("fm");
+    const griglia = () => ALBUM.length ? `<div class="griglia">${ALBUM.map((f, i) => `<button data-i="${i}" aria-label="Foto di ${esc(nome(f.da))}"><img src="${f.img}" alt="" loading="lazy"></button>`).join("")}</div>` : `<p class="mut">Ancora nessuna foto. Condividi la prima!</p>`;
+    el.innerHTML = `<div class="card"><div class="row">${av(io())}<div class="t">La mia foto<small>quella che vedono gli altri accanto al tuo nome</small></div><label class="btn mini file">Cambia<input type="file" accept="image/*" id="fmPf"></label></div></div>
+      <div class="card"><h3>Condividi una foto</h3><input id="fmFx" placeholder="Didascalia (facoltativa)" maxlength="200"><label class="btn w file" style="display:block;margin-top:8px">📷 Scegli o scatta una foto<input type="file" accept="image/*" id="fmFf"></label><p id="fmFe" class="mut"></p></div>
+      <h2>Album di famiglia</h2><div id="fmGr">${albumCaricato ? griglia() : `<p class="mut">Carico l'album…</p>`}</div>`;
+    const gr = () => { const g = el.querySelector("#fmGr"); if (g) g.innerHTML = griglia(); };
+    if (!albumCaricato) caricaAlbum().then(() => { albumCaricato = true; gr(); }).catch(x => { const g = el.querySelector("#fmGr"); if (g) g.innerHTML = `<p class="mut">Album non raggiungibile: ${esc(x.message)}</p>`; });
+    el.onchange = async e => {
+      if (e.target.id === "fmPf" && e.target.files[0]) { await impostaFotoProfilo(e.target.files[0]); uiFoto(el); }
+      if (e.target.id === "fmFf" && e.target.files[0]) { const er = el.querySelector("#fmFe"); er.textContent = "Cifro e invio la foto…";
+        try { await condividiFoto(e.target.files[0], el.querySelector("#fmFx").value); albumCaricato = true; uiFoto(el); } catch (x) { er.textContent = "Non riuscito: " + x.message; } }
+    };
+    el.onclick = async e => {
+      const b = e.target.closest("[data-i]"); if (b) { const f = ALBUM[+b.dataset.i]; if (!f) return; const v = document.createElement("div"); v.className = "vista";
+        v.innerHTML = `<img src="${f.img}" alt=""><p>${esc(f.x || "")}</p><p>${esc(nome(f.da))} · ${ora(f.t)}</p>${f.da === io() || io() === "r" ? `<button class="alt" data-del="1">Elimina</button>` : ""}<button data-chiudi="1" style="margin-top:8px">Chiudi</button>`;
+        v.onclick = async ev => { if (ev.target.closest("[data-del]")) { if (!confirm("Eliminare la foto per tutti?")) return; try { await eliminaFoto(f.fn); } catch (x) {} v.remove(); gr(); return; } if (ev.target.closest("[data-chiudi]") || ev.target === v) v.remove(); };
+        el.appendChild(v); }
+    };
+  }
+
   /* ---------- solo Regia ---------- */
   function uiBacheca(el) {
     stile(); el.classList.add("fm");
@@ -275,7 +387,9 @@
     const ultCk = {}; ultimiCheckin(200).forEach(x => { if (!ultCk[x.da]) ultCk[x.da] = x; });
     el.innerHTML = statoHtml() + `<div class="card">` + CODICI.filter(k => k !== "r").map(k => { const d = dati[k], ck = ultCk[k], rqN = d ? (d.rq || []).filter(r => !risDi(r.id)).length : 0;
       return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${d ? "visto " + ora(d.at) + (ck ? " · " + esc(CK[ck.k] || ck.k) + " " + ora(ck.t) : "") : "non collegato"}</small></div>${rqN ? `<span class="tag acc">${rqN} idee</span>` : d ? `<span class="tag ok">attivo</span>` : `<span class="tag">—</span>`}</div>`; }).join("") + `</div>` +
-      `<h2>Ultimi check-in</h2><div class="card">${ultimiCheckin(5).map(ckRiga).join("") || `<p class="mut">Nessuno.</p>`}</div>`;
+      (prossimaCena() ? `<h2>Prossima cena</h2><div class="card cena"><h3>🍝 ${quandoTxt(prossimaCena().q)}</h3><p>${Object.values(risposteCena(prossimaCena().id)).filter(r => r.s === "si").length} presenti</p></div>` : "") +
+      `<h2>Check-in</h2><div id="fmCkBox"></div>`;
+    const box = el.querySelector("#fmCkBox"); uiCheckin(box); box.classList.remove("fm");
   }
   function uiRichiesteRegia(el) {
     stile(); el.classList.add("fm");
@@ -287,7 +401,9 @@
       `<h2>Interessi e tratte</h2>` + (prof.length ? prof.map(k => { const p = tutti[k].prof; return `<div class="card"><div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>aggiornato ${ora(p.t)}</small></div></div>
         ${p.interessi && p.interessi.length ? `<p><b>Interessi:</b> ${p.interessi.map(esc).join(", ")}</p>` : ""}
         ${p.tratte && p.tratte.length ? `<p><b>Tratte:</b> ${p.tratte.map(t => esc(t.n || "") + " (" + (t.pal ? "palina " + esc(t.pal) + (t.lin ? " linea " + esc(t.lin) : "") : esc(t.ind || "")) + ")").join("; ")}</p>` : ""}
-        ${p.idea ? `<p><b>Cosa vorrebbe:</b> ${esc(p.idea)}</p>` : ""}</div>`; }).join("") : `<div class="card"><p>Nessun profilo ancora: arrivano con il primo avvio di ciascuno.</p></div>`);
+        ${p.idea ? `<p><b>Cosa vorrebbe:</b> ${esc(p.idea)}</p>` : ""}
+        ${p.linee && p.linee.length ? `<p><b>Linee:</b> ${p.linee.map(l => esc(l.lin) + (l.pal && l.pal.filter(Boolean).length ? " (paline " + l.pal.filter(Boolean).map(esc).join(", ") + ")" : "")).join("; ")}</p>` : ""}
+        ${p.pref ? `<p><b>Aspetto e uso:</b> ${Object.entries(p.pref).map(([k, v]) => esc(k) + ": " + esc(Array.isArray(v) ? v.join(", ") : v)).join(" · ")}</p>` : ""}</div>`; }).join("") : `<div class="card"><p>Nessun profilo ancora: arrivano con il primo avvio di ciascuno.</p></div>`);
     el.onclick = async e => {
       const b = e.target.closest("[data-s]"); if (b) { const inp = el.querySelector(`[data-rr="${CSS.escape(b.dataset.id)}"]`); rispondi(b.dataset.id, b.dataset.s, inp ? inp.value : ""); uiRichiesteRegia(el); return; }
       const c = e.target.closest("[data-claude]"); if (!c) return;
@@ -304,16 +420,19 @@
     stile(); el.classList.add("fm");
     const c = cfg();
     if (!c || !c.gist) {
-      el.innerHTML = `<div class="card"><h3>Crea lo spazio di famiglia</h3><p>Serve la chiave (token) dell'account GitHub <b>dedicato a Family</b>, con il solo permesso «gist». Non usare la chiave dell'account delle tue app.</p><input id="fmTok" type="password" autocomplete="off" placeholder="ghp_… oppure github_pat_…"><button class="w" data-a="crea">Crea lo spazio cifrato</button><p id="fmErr" class="mut"></p></div>`;
+      el.innerHTML = `<div class="card"><h3>Crea lo spazio di famiglia</h3><p>1. Su GitHub entra con l'account <b>dedicato a Family</b> (non quello delle tue app).</p><p>2. Tocca qui: la chiave è già impostata con il solo permesso «gist» e senza scadenza da scegliere tu.</p><a class="btn" style="display:block;margin:8px 0" href="https://github.com/settings/tokens/new?scopes=gist&description=Family" target="_blank" rel="noopener">Crea la chiave su GitHub ↗</a><p>3. Copia la chiave (inizia con ghp_) e incollala qui. Al resto pensa Regia: spazio cifrato, album e codici per tutti.</p><input id="fmTok" type="password" autocomplete="off" placeholder="ghp_… oppure github_pat_…"><button class="w" data-a="crea">Crea lo spazio cifrato</button><p id="fmErr" class="mut"></p></div>`;
       el.onclick = async e => { if (!e.target.closest('[data-a="crea"]')) return; const er = el.querySelector("#fmErr"); er.textContent = "Creo lo spazio…";
         try { await creaSpazio(el.querySelector("#fmTok").value); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
       return;
     }
-    el.innerHTML = statoHtml() + `<div class="card"><h3>Spazio di famiglia attivo</h3><p>Account ${esc(c.account || "")}. I dati su GitHub sono cifrati: senza codice di collegamento sono illeggibili.</p></div><h2>Membri</h2>` +
+    el.innerHTML = statoHtml() + `<div class="card"><h3>Spazio di famiglia attivo</h3><p>Account ${esc(c.account || "")}. Album ${mio.album ? "pronto" : "in creazione"}. I dati su GitHub sono cifrati: senza codice di collegamento sono illeggibili.</p></div>
+      <div class="card"><div class="row">${av("r")}<div class="t">La mia foto<small>accanto al nome di Marco</small></div><label class="btn mini file">Cambia<input type="file" accept="image/*" id="fmPf"></label></div></div><h2>Membri</h2>` +
       CODICI.filter(k => k !== "r").map(k => `<div class="card"><div class="row">${av(k)}<div class="t">Ingresso ${k.toUpperCase()}<small>${tutti[k] ? "collegato · versione " + esc((tutti[k].ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
         <input data-nome="${k}" placeholder="Nome visualizzato" value="${esc(mio.nomi[k] || "")}" maxlength="30">
         <button class="w alt" data-qr="${k}">Mostra codice di collegamento</button><div data-out="${k}"></div></div>`).join("") +
-      `<h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div>`;
+      `<h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div><h2>Versioni</h2><div id="fmVer"></div>`;
+    uiVersioni(el.querySelector("#fmVer"), "Regia " + String(window.FM_VER || "").slice(0, 6)); el.querySelector("#fmVer").classList.remove("fm");
+    el.onchange = async e => { if (e.target.id === "fmPf" && e.target.files[0]) { await impostaFotoProfilo(e.target.files[0]); uiCollegamenti(el, qrcode); } };
     el.oninput = e => { const n = e.target.closest("[data-nome]"); if (n) { mio.nomi[n.dataset.nome] = n.value.trim(); salvaMio(); presto(); } };
     el.onclick = async e => {
       const q = e.target.closest("[data-qr]");
@@ -332,7 +451,7 @@
   }
 
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
-    invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste,
-    ui: { messaggi: uiMessaggi, checkin: uiCheckin, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
+    invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
+    ui: { messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();

@@ -11,12 +11,12 @@ R = pathlib.Path(__file__).resolve().parents[2]
 SRC, OUT = R / "sorgenti/family", R / "family"
 JSQR = R / "licenze/jsqr.js"
 
-MEMBRI = [  # lettera dell'ingresso, colore, versione semplificata
-    {"code": "a", "colore": "#d9534f"},
-    {"code": "b", "colore": "#2e86de"},
-    {"code": "c", "colore": "#1e9e5a"},
-    {"code": "d", "colore": "#8e44ad"},
-    {"code": "e", "colore": "#ff5fa2", "semplice": True},
+MEMBRI = [  # lettera dell'ingresso, linee GTT già pronte, colore, versione semplificata
+    {"code": "a", "linee": ["3"], "colore": "#d9534f"},
+    {"code": "b", "linee": [], "colore": "#2e86de"},
+    {"code": "c", "linee": ["13"], "colore": "#1e9e5a"},
+    {"code": "d", "linee": ["10", "60"], "colore": "#8e44ad"},
+    {"code": "e", "linee": ["4"], "colore": "#ff5fa2", "semplice": True},
 ]
 
 def icona_svg(colore, lettera=""):

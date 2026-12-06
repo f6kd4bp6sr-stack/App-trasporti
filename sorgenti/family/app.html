@@ -15,7 +15,9 @@
 <title>Family</title>
 <style>
 :root{--c:__COLORE__;--fm-acc:__COLORE__;--fm-bg:#f6f4f0;--fm-card:#fff;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e0da}
-@media (prefers-color-scheme:dark){:root{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}}
+@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]){--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}}
+:root[data-tema=scuro]{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}
+:root[data-tema=chiaro]{color-scheme:light}:root[data-tema=scuro]{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--fm-bg);color:var(--fm-ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 header{position:sticky;top:0;z-index:2;padding:calc(env(safe-area-inset-top) + 10px) 18px 8px;background:var(--fm-bg);display:flex;align-items:center;gap:10px}
@@ -33,6 +35,18 @@ nav[hidden]{display:none}
 .passi{display:flex;gap:6px;margin:10px 4px}.passi i{flex:1;height:4px;border-radius:2px;background:var(--fm-line)}.passi i.on{background:var(--c)}
 .pass{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--fm-line)}.pass:first-child{border-top:0}
 .pass b{font:700 22px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}.rt{color:#2fb350;font-size:12px;vertical-align:super}
+/* trasporti a pagine, come Muoviti */
+.pgt{display:flex;gap:6px;overflow-x:auto;margin:4px 0 10px;scrollbar-width:none}.pgt::-webkit-scrollbar{display:none}
+.fm .pgt button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--fm-line);background:none;color:var(--fm-mut);font:600 15px -apple-system,system-ui,sans-serif}
+.fm .pgt button[aria-selected=true]{background:var(--c);border-color:var(--c);color:#fff}
+.pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:flex-start}.pager::-webkit-scrollbar{display:none}
+.pager>.pg{flex:0 0 100%;scroll-snap-align:start;min-width:0;padding:0 1px}
+.linea{display:inline-grid;place-items:center;min-width:44px;height:36px;padding:0 8px;border-radius:8px;background:var(--c);color:#fff;font:700 20px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}
+.ferm{border-top:1px solid var(--fm-line);padding-top:10px;margin-top:10px}.ferm:first-of-type{border-top:0;margin-top:0}
+.prossimo{font:700 44px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c)}
+.sw8{display:flex;flex-wrap:wrap;gap:10px}.fm .sw8 button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0}.fm .sw8 button[aria-pressed=true]{border-color:var(--fm-ink)}
+.opz{display:flex;flex-wrap:wrap;gap:8px}.fm .opz button{background:var(--fm-line);color:var(--fm-ink);padding:10px 14px;font-size:15px}.fm .opz button[aria-pressed=true]{background:var(--c);color:#fff}
+.q{margin:14px 0 6px;font-weight:600}
 html.locked body>*:not(#lockScr){visibility:hidden!important}
 #lockScr{position:fixed;inset:0;z-index:99;display:none;place-items:center;background:var(--fm-bg);padding:24px}
 html.locked #lockScr{display:grid}
@@ -93,11 +107,24 @@ const Lock = (function () {
 <script src="motore.js"></script>
 <script>
 "use strict";
-$("dot").textContent = "F"; FM.ui.stile();
+FM.ui.stile();
+const ESC = FM.esc;
+
+/* ---------- preferenze di aspetto (dal questionario del primo avvio) ---------- */
+const COLORI8 = [P.colore, "#d9534f", "#ff7a33", "#f5b700", "#1e9e5a", "#2e86de", "#8e44ad", "#ff5fa2", "#555555"];
+const pref = () => Object.assign({ tema: "auto", testo: "normale", colore: P.colore, inizio: "casa", evidenza: ["mezzi", "messaggi", "cena", "checkin", "idee"] }, (FM.mio().prof || {}).pref || {}, L.get("pref-prova", null) || {});
+function applica(p) {
+  p = p || pref(); const r = document.documentElement;
+  if (p.tema === "auto") delete r.dataset.tema; else r.dataset.tema = p.tema;
+  r.style.setProperty("--c", p.colore || P.colore); r.style.setProperty("--fm-acc", p.colore || P.colore);
+  document.body.style.zoom = p.testo === "molto grande" ? "1.25" : p.testo === "grande" ? "1.12" : P.semplice ? "1.06" : "1";
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = p.colore || P.colore;
+}
+applica();
 
 /* ---------- Trasporti: lo stesso motore di Muoviti (tempo reale GTT, ripiego GPA) ---------- */
 const RTS = {};
-const conLimite = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms || 5000))]);
+const conLimite = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms || 6000))]);
 const hm = x => { const m = /^(\d{1,2}):(\d{2})/.exec(String(x || "")); return m && +m[1] < 30 && +m[2] < 60 ? (+m[1]) * 60 + (+m[2]) : null; };
 const nowF = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
 const inGiornata = m => m < nowF() - 180 ? m + 1440 : m;
@@ -107,71 +134,133 @@ function daGTT(j, lin) { if (!Array.isArray(j)) throw 0; const o = [];
     String(x.Passaggi || "").split(";").map(t => t.trim()).filter(Boolean).forEach(t => { const m = hm(t); if (m != null) o.push({ m: inGiornata(m), rt: rt.has(t), l: String(x.Linea) }); });
     rt.forEach(t => { const m = hm(t); if (m != null && !o.some(e => e.m === inGiornata(m) && e.l === String(x.Linea))) o.push({ m: inGiornata(m), rt: true, l: String(x.Linea) }); }); }); return o; }
 function daGPA(j, lin) { if (!Array.isArray(j)) throw 0; return j.filter(x => x && (!lin || String(x.line) === lin)).map(x => ({ m: inGiornata(hm(x.hour)), rt: !!x.realtime, l: String(x.line) })).filter(x => Number.isFinite(x.m)); }
-async function loadRT(pal, lin) { const k = pal + "|" + (lin || ""), r = RTS[k] || (RTS[k] = { t: [], ts: 0 });
-  if (r.next && Date.now() < r.next) return r;
-  const prova = [[`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`, daGTT], [`https://gpa.madbob.org/query.php?stop=${encodeURIComponent(pal)}`, daGPA]];
-  for (const [url, fn] of prova) { try { const j = await conLimite(fetch(url, { cache: "no-store" }).then(x => { if (!x.ok) throw 0; return x.json(); }));
-    r.t = fn(j, lin).filter(e => e.m >= nowF() - 1).sort((a, b) => a.m - b.m).slice(0, 6); r.ts = Date.now(); r.next = Date.now() + 25000; return r; } catch (e) {} }
-  r.next = Date.now() + 120000; return r; }
-const tratte = () => (FM.mio().prof && FM.mio().prof.tratte) || [];
-function salvaTratte(t) { FM.profilo({ tratte: t }); }
-function formTratta(id) {
-  return `<div class="card"><h3>Aggiungi una tratta</h3><input id="${id}n" placeholder="Nome (es. Casa → Università)" maxlength="40">
-  <div class="chips" style="margin:8px 0"><label><input type="radio" name="${id}t" value="pal" checked> Fermata GTT</label><label><input type="radio" name="${id}t" value="ind"> Indirizzo</label></div>
-  <input id="${id}p" placeholder="Numero palina (scritto sulla fermata) o indirizzo" maxlength="80"><input id="${id}l" placeholder="Linea (facoltativa, es. 4)" maxlength="6" style="margin-top:8px">
-  <button class="w" data-add="${id}">Aggiungi</button></div>`;
+async function loadRT(pal, lin, forza) {
+  const k = pal + "|" + (lin || ""), r = RTS[k] || (RTS[k] = { t: [], ts: 0 });
+  if (!forza && r.next && Date.now() < r.next) return r;
+  const prova = [["GTT", `https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`, daGTT], ["GPA", `https://gpa.madbob.org/query.php?stop=${encodeURIComponent(pal)}`, daGPA]];
+  for (const [src, url, fn] of prova) { try { const j = await conLimite(fetch(url, { cache: "no-store" }).then(x => { if (!x.ok) throw 0; return x.json(); }));
+    r.t = fn(j, lin).filter(e => e.m >= nowF() - 1).sort((a, b) => a.m - b.m).slice(0, 5); r.ts = Date.now(); r.src = src; r.err = ""; r.next = Date.now() + 25000; return r; } catch (e) {} }
+  r.err = "GTT non risponde"; r.next = Date.now() + 120000; return r;
 }
-function leggiTratta(root, id) {
-  const tipo = (root.querySelector(`input[name="${id}t"]:checked`) || {}).value, p = root.querySelector("#" + id + "p").value.trim(), n = root.querySelector("#" + id + "n").value.trim(), l = root.querySelector("#" + id + "l").value.trim().replace(/[^0-9A-Za-z]/g, "");
-  if (!p) return null;
-  return tipo === "pal" ? { n: n || "Fermata " + p.replace(/\D/g, ""), pal: p.replace(/\D/g, ""), lin: l } : { n: n || p, ind: p };
+const lineeDefault = () => (P.linee || []).map(l => ({ lin: l, pal: ["", ""] }));
+const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) ? p.linee : lineeDefault(); };
+const salvaLinee = v => FM.profilo({ linee: v });
+const posti = () => ((FM.mio().prof || {}).tratte || []).filter(x => x.ind);
+const ETI = ["Andata", "Ritorno"];
+const tra = m => { const d = Math.round(m - nowF()); return d <= 0 ? "ora" : d <= 90 ? "tra " + d + "′" : ""; };
+function liveHtml(pal, lin) {
+  const r = RTS[pal + "|" + lin]; if (!r || !r.ts) return `<p class="mut">${r && r.err ? ESC(r.err) + ": riprova con «Chiedi a GTT»." : "Chiedo i passaggi a GTT…"}</p>`;
+  if (!r.t.length) return `<p class="mut">Nessun passaggio nelle prossime ore.</p>`;
+  const [p1, ...altri] = r.t;
+  return `<div class="row"><div class="t"><span class="prossimo">${m2s(p1.m)}</span>${p1.rt ? '<i class="rt">● reale</i>' : '<i class="mut" style="font-style:normal;font-size:12px"> programmato</i>'}<small>${tra(p1.m)}</small></div></div>` +
+    altri.map(e => `<div class="pass"><span>${tra(e.m)}</span><b>${m2s(e.m)}${e.rt ? '<i class="rt">●</i>' : ""}</b></div>`).join("") +
+    `<p class="mut" style="font-size:12px">aggiornato ${FM.ora(r.ts)} · ${ESC(r.src)}</p>`;
 }
+let pgT = 0;
 function uiTrasporti(el) {
-  const t = tratte();
-  el.innerHTML = (t.length ? t.map((x, i) => `<div class="card"><div class="row"><div class="t"><b>${FM.esc(x.n)}</b><small>${x.pal ? "palina " + FM.esc(x.pal) + (x.lin ? " · linea " + FM.esc(x.lin) : " · tutte le linee") : FM.esc(x.ind)}</small></div><button class="mini alt" data-del="${i}">Togli</button></div>` +
-      (x.pal ? `<div data-rt="${i}"><p class="mut">Carico i passaggi…</p></div><a class="tag acc" href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(x.pal)}">Verifica su GTT ↗</a>`
-             : `<a class="btn" style="display:block;margin-top:6px" href="https://maps.apple.com/?daddr=${encodeURIComponent(x.ind)}&dirflg=r">Percorso con i mezzi</a>`) + `</div>`).join("")
-    : `<div class="card"><h3>Nessuna tratta</h3><p>Aggiungi le fermate che usi: vedrai i passaggi in tempo reale, come in Muoviti.</p></div>`) + formTratta("tr");
-  el.onclick = e => {
-    const d = e.target.closest("[data-del]"); if (d) { const n = tratte().slice(); n.splice(+d.dataset.del, 1); salvaTratte(n); uiTrasporti(el); return; }
-    if (e.target.closest('[data-add="tr"]')) { const x = leggiTratta(el, "tr"); if (x) { salvaTratte(tratte().concat([x])); uiTrasporti(el); } }
+  const L0 = linee(), pagine = L0.length + 1;
+  pgT = Math.min(pgT, pagine - 1);
+  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => `<button role="tab" data-p="${i}" aria-selected="${i === pgT}">🚋 ${ESC(l.lin)}</button>`).join("")}<button role="tab" data-p="${L0.length}" aria-selected="${pgT === L0.length}">＋ Posti</button></div>
+  <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div><button class="mini" data-gtt="${i}">🔄 Chiedi a GTT</button></div></div>` +
+    [0, 1].map(j => { const pal = (l.pal || [])[j] || "";
+      return `<div class="card">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div><div data-live="${ESC(pal)}|${ESC(l.lin)}">${liveHtml(pal, l.lin)}</div><a class="tag acc" href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(pal)}">Verifica su GTT ↗</a>`
+        : `<b>${ETI[j]}</b><p>Scrivi il numero della palina dove prendi il ${ESC(l.lin)} (è sulla fermata).</p><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951"><button class="w" data-salva="${i}-${j}">Salva la fermata</button>`}</div>`; }).join("") +
+    `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`).join("") +
+  `<div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div>
+    <div class="card"><h3>I miei posti</h3><p>Indirizzi che usi spesso: un tocco apre il percorso con i mezzi.</p>${posti().map((x, i) => `<div class="row"><div class="t">${ESC(x.n)}<small>${ESC(x.ind)}</small></div><a class="btn mini" href="https://maps.apple.com/?daddr=${encodeURIComponent(x.ind)}&dirflg=r">Vai</a><button class="mini alt" data-togliposto="${i}">✕</button></div>`).join("")}
+    <input id="pN" placeholder="Nome (es. Palestra)" maxlength="40" style="margin-top:8px"><input id="pI" placeholder="Indirizzo" maxlength="80" style="margin-top:8px"><button class="w" data-a="posto">Aggiungi il posto</button></div></div></div>`;
+  const pg = el.querySelector("#pager"), tabs = [...el.querySelectorAll(".pgt button")];
+  const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); const t = tabs[i]; if (t) t.scrollIntoView({ inline: "nearest", block: "nearest" }); };
+  requestAnimationFrame(() => { pg.scrollLeft = pgT * pg.clientWidth; });
+  let tm; pg.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => set(Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth))), 80); }, { passive: true });
+  el.onclick = async e => {
+    const t = e.target.closest(".pgt button"); if (t) { const i = +t.dataset.p; pg.scrollTo({ left: i * pg.clientWidth, behavior: "smooth" }); set(i); return; }
+    const g = e.target.closest("[data-gtt]"); if (g) { const l = linee()[+g.dataset.gtt]; g.textContent = "…"; await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))); g.textContent = "✓ Aggiornato"; aggiornaLive(el); setTimeout(() => { g.textContent = "🔄 Chiedi a GTT"; }, 2500); return; }
+    const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) return; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); caricaLive(el); return; }
+    const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal[j] = ""; salvaLinee(L1); uiTrasporti(el); return; }
+    const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(); L1.splice(+tl.dataset.toglilinea, 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
+    const tp = e.target.closest("[data-togliposto]"); if (tp) { const P1 = posti().slice(); P1.splice(+tp.dataset.togliposto, 1); FM.profilo({ tratte: P1 }); uiTrasporti(el); return; }
+    const a = e.target.closest("[data-a]"); if (!a) return;
+    if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, ""); if (!v) return; salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
+    if (a.dataset.a === "posto") { const n = el.querySelector("#pN").value.trim(), ind = el.querySelector("#pI").value.trim(); if (!ind) return; FM.profilo({ tratte: posti().concat([{ n: n || ind, ind }]) }); uiTrasporti(el); }
   };
-  t.forEach((x, i) => { if (!x.pal) return; loadRT(x.pal, x.lin).then(r => { const box = el.querySelector(`[data-rt="${i}"]`); if (!box) return;
-    box.innerHTML = r.t.length ? r.t.map(e => { const tra = Math.round(e.m - nowF()); return `<div class="pass"><span>${x.lin ? "" : "linea " + FM.esc(e.l) + " · "}${tra <= 0 ? "ora" : tra <= 90 ? "tra " + tra + "′" : ""}</span><b>${m2s(e.m)}${e.rt ? '<i class="rt">●</i>' : ""}</b></div>`; }).join("") : `<p class="mut">Nessun passaggio disponibile ora.</p>`; }); });
+  caricaLive(el);
 }
+function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l); }); }
+function caricaLive(el, forza) { const ks = [...el.querySelectorAll("[data-live]")].map(b => b.dataset.live); return Promise.all(ks.map(k => { const [p, l] = k.split("|"); return loadRT(p, l, forza); })).then(() => aggiornaLive(el)); }
 
 /* ---------- primo avvio ---------- */
 const INTERESSI = P.semplice ? ["Pattinaggio", "Ginnastica", "Nuoto", "Disegno", "Musica", "Cartoni e serie", "Giochi", "Animali", "Storie", "Cucinare"]
-  : ["Sport", "Musica", "Film e serie", "Viaggi", "Cucina", "Studio", "Lavoro", "Soldi e risparmio", "Giochi", "Salute e allenamento", "Tecnologia", "Libri"];
-const PASSI = ["benvenuto", "collega", "interessi", "tratte", "idea"];
+  : ["Sport", "Musica", "Film e serie", "Viaggi", "Cucina", "Studio", "Lavoro", "Soldi e risparmio", "Giochi", "Salute e allenamento", "Tecnologia", "Libri", "Foto"];
+const PASSI = ["benvenuto", "collega", "foto", "aspetto", "interessi", "linee", "idea"];
+const opz = (nome, valori, scelto, multi, etichette) => `<div class="opz" data-opz="${nome}" data-multi="${multi ? 1 : ""}">${valori.map(v => `<button type="button" data-v="${ESC(v)}" aria-pressed="${multi ? (scelto || []).includes(v) : scelto === v}">${ESC((etichette || {})[v] || v)}</button>`).join("")}</div>`;
+const PAGNOMI = { casa: "Family", messaggi: "Messaggi", trasporti: "Trasporti", foto: "Foto", cena: "Cena" };
+const EVID = { mezzi: "Prossimo mezzo", messaggi: "Messaggi", cena: "Prossima cena", checkin: "Check-in", idee: "Le mie idee" };
 function wizard(el) {
   const p = L.get("passo", 0), passo = PASSI[p];
   const barra = `<div class="passi">${PASSI.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>`;
-  const avanti = () => { L.set("passo", p + 1); render(); };
+  const avanti = () => { L.set("passo", p + 1); render(); scrollTo(0, 0); };
+  const papa = P.semplice ? "papà" : "Marco";
   if (passo === "benvenuto") {
     el.innerHTML = barra + `<p class="big">${P.semplice ? "Ciao! Questa è la tua Family 🎁" : "Benvenuto in Family 🎁"}</p>
-      <div class="card"><p style="color:inherit">${P.semplice ? "Qui puoi scrivere a papà e a tutta la famiglia, dire quando parti e quando arrivi, e chiedere cose nuove per la tua app." : "Un regalo di Natale di Marco: messaggi di famiglia, check-in, trasporti e un'app che cresce con le tue idee."}</p></div>
-      <div class="card"><h3>Cosa vede Regia</h3><p>${P.semplice ? "Papà, dalla sua app, può leggere tutti i messaggi di Family e vedere i check-in e le tue idee." : "Marco, dalla sua app di Regia, può leggere tutti i messaggi di Family, comprese le conversazioni tra voi, e vede check-in, tratte e idee. Nessun altro: i dati viaggiano cifrati e su internet restano illeggibili."}</p></div>
+      <div class="card"><p style="color:inherit">${P.semplice ? "Qui puoi scrivere a papà e a tutta la famiglia, vedere le foto, rispondere per la cena, sapere quando passa il tuo tram e chiedere cose nuove per la tua app." : "Un regalo di Natale di Marco: messaggi di famiglia, foto condivise, la cena di famiglia, i tuoi mezzi GTT in tempo reale e un'app che cresce con le tue idee."}</p></div>
+      <div class="card"><h3>Cosa vede Regia</h3><p>${P.semplice ? "Papà, dalla sua app, può leggere tutti i messaggi di Family e vedere le foto, i check-in e le tue idee." : "Marco, dalla sua app di Regia, può leggere tutti i messaggi di Family, comprese le conversazioni tra voi, e vede foto, check-in, linee, preferenze e idee. Nessun altro: i dati viaggiano cifrati e su internet restano illeggibili."}</p></div>
       <button class="w" data-a="ok">${P.semplice ? "Ho capito, entro!" : "Ho letto e accetto, entro"}</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
   } else if (passo === "collega") {
-    el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra ${P.semplice ? "papà" : "Marco"} dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
+    el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra ${papa} dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
       <textarea id="cod" placeholder="FM1:…" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p></div>`;
     const usa = async s => { const er = el.querySelector("#err"); er.textContent = "Mi collego…"; try { await FM.collega(s, P.code); if (FM.stato.fase !== "ok") throw new Error(FM.stato.err || "collegamento non riuscito"); avanti(); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
     el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
+  } else if (passo === "foto") {
+    const f = FM.fotoDi(P.code);
+    el.innerHTML = barra + `<p class="big">La tua foto</p><div class="card" style="text-align:center">${f ? `<img src="${f}" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">` : `<div style="width:120px;height:120px;border-radius:50%;background:var(--c);margin:0 auto;display:grid;place-items:center;color:#fff;font-size:48px">🙂</div>`}
+      <p>La vedranno gli altri accanto al tuo nome, nei messaggi e nella cena.</p><label class="btn w file" style="display:block">📷 ${f ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="pf"></label></div><button class="w ${f ? "" : "alt"}" data-a="ok">${f ? "Avanti" : "Salta per ora"}</button>`;
+    el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { const ff = e.target.files[0]; try { await fotoProfiloLocale(ff); } catch (x) {} wizard(el); } };
+    el.onclick = e => { if (e.target.closest('[data-a="ok"]')) avanti(); };
+  } else if (passo === "aspetto") {
+    const v = Object.assign(pref(), L.get("pref-prova", {}));
+    el.innerHTML = barra + `<p class="big">${P.semplice ? "Come la vuoi?" : "Com'è la tua Family?"}</p><p class="mut" style="margin:0 4px">Un piccolo questionario: cambia subito l'aspetto e aiuta ${papa} a costruire l'app su misura.</p>
+      <div class="card"><p class="q">Colore</p><div class="sw8">${COLORI8.map(c => `<button type="button" data-col="${c}" style="background:${c}" aria-pressed="${v.colore === c}" aria-label="colore"></button>`).join("")}</div>
+      <p class="q">Sfondo</p>${opz("tema", ["auto", "chiaro", "scuro"], v.tema, false, { auto: "come l'iPhone", chiaro: "chiaro", scuro: "scuro" })}
+      <p class="q">Grandezza del testo</p>${opz("testo", ["normale", "grande", "molto grande"], v.testo)}
+      <p class="q">Quando apro Family voglio vedere</p>${opz("inizio", Object.keys(PAGNOMI), v.inizio, false, PAGNOMI)}
+      <p class="q">In primo piano nella mia home</p>${opz("evidenza", Object.keys(EVID), v.evidenza, true, EVID)}
+      <p class="q">La userò</p>${opz("uso", ["ogni giorno", "qualche volta a settimana", "ogni tanto"], v.uso)}
+      <p class="q">La vorrei</p>${opz("stile", P.semplice ? ["colorata", "divertente", "semplice", "con animali"] : ["semplice", "ordinata", "colorata", "elegante", "divertente"], v.stile, true)}
+      <p class="q">Avvisi</p>${opz("avvisi", ["mi piacerebbero le notifiche", "va bene così"], v.avvisi)}</div>
+      <button class="w" data-a="ok">Avanti</button>`;
+    const prova = () => L.get("pref-prova", {}) || {};
+    const setp = (k, val) => { const o = Object.assign(prova(), { [k]: val }); L.set("pref-prova", o); applica(Object.assign(pref(), o)); };
+    el.onclick = e => {
+      const c = e.target.closest("[data-col]"); if (c) { setp("colore", c.dataset.col); el.querySelectorAll("[data-col]").forEach(b => b.setAttribute("aria-pressed", b === c)); return; }
+      const b = e.target.closest(".opz button"); if (b) { const box = b.parentElement, k = box.dataset.opz;
+        if (box.dataset.multi) { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); setp(k, [...box.querySelectorAll('[aria-pressed="true"]')].map(x => x.dataset.v)); }
+        else { box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); setp(k, b.dataset.v); } return; }
+      if (e.target.closest('[data-a="ok"]')) { const fin = Object.assign({}, pref(), prova()); FM.profilo({ pref: fin }); L.set("pref-prova", null); L.set("pagina", fin.inizio || "casa"); pagina = fin.inizio || "casa"; applica(fin); if (L.get("rifai", 0)) { L.set("rifai", 0); L.set("passo", PASSI.length); render(); } else avanti(); }
+    };
   } else if (passo === "interessi") {
     const scelti = (FM.mio().prof.interessi || []);
-    el.innerHTML = barra + `<p class="big">${P.semplice ? "Cosa ti piace?" : "I tuoi interessi"}</p><div class="card"><p>Tocca quelli che ti somigliano: Family crescerà da qui.</p><div class="chips" style="margin-top:8px">${INTERESSI.map(x => `<label><input type="checkbox" value="${FM.esc(x)}" ${scelti.includes(x) ? "checked" : ""}> ${FM.esc(x)}</label>`).join("")}</div>
+    el.innerHTML = barra + `<p class="big">${P.semplice ? "Cosa ti piace?" : "I tuoi interessi"}</p><div class="card"><p>Tocca quelli che ti somigliano: Family crescerà da qui.</p><div class="chips" style="margin-top:8px">${INTERESSI.map(x => `<label><input type="checkbox" value="${ESC(x)}" ${scelti.includes(x) ? "checked" : ""}> ${ESC(x)}</label>`).join("")}</div>
       <input id="altro" placeholder="Altro (facoltativo)" maxlength="60" style="margin-top:10px"></div><button class="w" data-a="ok">Avanti</button>`;
     el.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const v = [...el.querySelectorAll(".chips input:checked")].map(x => x.value); const a = el.querySelector("#altro").value.trim(); if (a) v.push(a); FM.profilo({ interessi: v }); avanti(); };
-  } else if (passo === "tratte") {
-    el.innerHTML = barra + `<p class="big">${P.semplice ? "Dove vai di solito?" : "Le tue tratte"}</p><div class="card"><p>Le fermate o i posti che usi più spesso: casa, ${P.semplice ? "scuola, allenamenti" : "studio, lavoro, palestra"}. Puoi cambiarle quando vuoi in Trasporti.</p>
-      ${tratte().map(x => `<div class="row"><div class="t">${FM.esc(x.n)}<small>${x.pal ? "palina " + FM.esc(x.pal) : FM.esc(x.ind)}</small></div></div>`).join("")}</div>${formTratta("wz")}<button class="w" data-a="ok">Avanti</button>`;
-    el.onclick = e => { if (e.target.closest('[data-add="wz"]')) { const x = leggiTratta(el, "wz"); if (x) { salvaTratte(tratte().concat([x])); wizard(el); } return; } if (e.target.closest('[data-a="ok"]')) avanti(); };
+  } else if (passo === "linee") {
+    const L0 = linee();
+    el.innerHTML = barra + `<p class="big">${P.semplice ? "Il tuo tram" : "I tuoi mezzi GTT"}</p><div class="card"><p>${L0.length ? "Le tue linee sono già pronte. Se sai il numero della palina (è scritto sulla fermata) scrivilo: vedrai i passaggi in tempo reale. Se non lo sai, lo aggiungi dopo in Trasporti." : "Aggiungi le linee che usi: vedrai i passaggi in tempo reale."}</p></div>` +
+      L0.map((l, i) => `<div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}</div></div>${[0, 1].map(j => `<input data-wp="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="Palina ${ETI[j].toLowerCase()} (facoltativa)" value="${ESC((l.pal || [])[j] || "")}" style="margin-top:8px">`).join("")}</div>`).join("") +
+      `<div class="card"><input id="wl" maxlength="4" placeholder="Un'altra linea? (numero)"><button class="w alt" data-a="add">Aggiungi la linea</button></div><button class="w" data-a="ok">Avanti</button>`;
+    const leggi = () => { const L1 = JSON.parse(JSON.stringify(linee())); el.querySelectorAll("[data-wp]").forEach(inp => { const [i, j] = inp.dataset.wp.split("-").map(Number); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = inp.value.replace(/\D/g, ""); }); return L1; };
+    el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return;
+      if (a.dataset.a === "add") { const v = el.querySelector("#wl").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, ""); if (v) { salvaLinee(leggi().concat([{ lin: v, pal: ["", ""] }])); wizard(el); } }
+      if (a.dataset.a === "ok") { salvaLinee(leggi()); avanti(); } };
   } else {
-    el.innerHTML = barra + `<p class="big">${P.semplice ? "Cosa vorresti nella tua app?" : "Cosa vorresti trovare in Family?"}</p><div class="card"><p>Scrivilo liberamente: arriva a ${P.semplice ? "papà" : "Marco"}, che lo costruisce.</p><textarea id="idea" maxlength="1500"></textarea></div><button class="w" data-a="ok">Fatto!</button>`;
-    el.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const idea = el.querySelector("#idea").value.trim(); FM.profilo({ idea, pronto: Date.now() }); if (idea) FM.richiesta(idea); L.set("passo", PASSI.length); render(); };
+    el.innerHTML = barra + `<p class="big">${P.semplice ? "Cosa vorresti nella tua app?" : "Cosa vorresti trovare in Family?"}</p><div class="card"><p>Scrivilo liberamente: arriva a ${papa}, che lo costruisce.</p><textarea id="idea" maxlength="1500"></textarea></div><button class="w" data-a="ok">Fatto!</button>`;
+    el.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const idea = el.querySelector("#idea").value.trim(); FM.profilo({ idea, pronto: Date.now() }); if (idea) FM.richiesta(idea); L.set("passo", PASSI.length); pagina = pref().inizio || "casa"; render(); };
   }
+}
+async function fotoProfiloLocale(file) { // ritaglio quadrato 200 px
+  const d = await new Promise((ok, no) => { const u = URL.createObjectURL(file), img = new Image(); img.onload = () => { const l = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement("canvas"); cv.width = cv.height = 200; cv.getContext("2d").drawImage(img, (img.naturalWidth - l) / 2, (img.naturalHeight - l) / 2, l, l, 0, 0, 200, 200); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.8)); }; img.onerror = no; img.src = u; });
+  FM.profilo({ foto: d });
 }
 
 /* lettura del QR con la fotocamera (jsQR caricato solo quando serve) */
@@ -193,34 +282,46 @@ function scan(box, usa) {
 
 /* ---------- pagine ---------- */
 function uiCasa(el) {
-  const ck = FM.mio().ck.slice(-1)[0];
-  el.innerHTML = `<p class="big">Ciao${FM.nome(P.code).startsWith("Ingresso") ? "" : " " + FM.esc(FM.nome(P.code))}!</p>` +
-    `<div class="card"><h3>Come stai?</h3><div class="ck" style="margin-top:8px"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>${ck ? `<p>Ultimo check-in: ${FM.ora(ck.t)}</p>` : ""}</div>` +
-    `<div class="card" data-go="messaggi" style="cursor:pointer"><h3>💬 Messaggi</h3><p>${FM.nonLetti() ? FM.nonLetti() + " da leggere" : "Nessun messaggio nuovo"}</p></div>` +
-    (tratte().length ? `<div class="card" data-go="trasporti" style="cursor:pointer"><h3>🚋 ${FM.esc(tratte()[0].n)}</h3><p>Tocca per i passaggi in tempo reale</p></div>` : "") +
-    `<div class="card" data-go="idee" style="cursor:pointer"><h3>💡 Le mie idee</h3><p>Chiedi una funzione nuova per Family</p></div>`;
-  el.onclick = e => { const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) apri(g.dataset.go); };
+  const ev = pref().evidenza || [], f = FM.fotoDi(P.code), nm = FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code);
+  const ck = FM.mio().ck.slice(-1)[0], cena = FM.prossimaCena(), l0 = linee().find(l => (l.pal || []).some(Boolean));
+  const card = {
+    checkin: `<div class="card"><h3>Come stai?</h3><div class="ck" style="margin-top:8px"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div><p>${ck ? "Ultimo check-in: " + FM.ora(ck.t) + " · " : ""}<a href="#" data-go="checkin" style="color:var(--c)">tutti i check-in</a></p></div>`,
+    messaggi: `<div class="card" data-go="messaggi" style="cursor:pointer"><h3>💬 Messaggi</h3><p>${FM.nonLetti() ? FM.nonLetti() + " da leggere" : "Nessun messaggio nuovo"}</p></div>`,
+    cena: `<div class="card cena" data-go="cena" style="cursor:pointer"><h3>🍝 ${cena ? FM.quandoTxt(cena.q) : "Cena di famiglia"}</h3><p>${cena ? (cena.d ? ESC(cena.d) + " · " : "") + "tocca per rispondere" : "Nessuna cena in programma: proponila tu"}</p></div>`,
+    mezzi: l0 ? `<div class="card" data-go="trasporti" style="cursor:pointer"><div class="row"><span class="linea">${ESC(l0.lin)}</span><div class="t">${ETI[l0.pal[0] ? 0 : 1]} · palina ${ESC(l0.pal[0] || l0.pal[1])}</div></div><div data-live="${ESC(l0.pal[0] || l0.pal[1])}|${ESC(l0.lin)}">${liveHtml(l0.pal[0] || l0.pal[1], l0.lin)}</div></div>`
+      : `<div class="card" data-go="trasporti" style="cursor:pointer"><h3>🚋 Trasporti</h3><p>Aggiungi la tua fermata per vedere i passaggi in tempo reale.</p></div>`,
+    idee: `<div class="card" data-go="idee" style="cursor:pointer"><h3>💡 Le mie idee</h3><p>Chiedi una funzione nuova per Family</p></div>`
+  };
+  const ordine = ev.concat(Object.keys(card).filter(k => !ev.includes(k)));
+  el.innerHTML = `<div class="row" style="border:0;margin:10px 0">${f ? `<img src="${f}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<p class="big" style="margin:0">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + ordine.map(k => card[k]).join("");
+  el.onclick = e => { const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); apri(g.dataset.go); } };
+  caricaLive(el);
 }
 function uiImpostazioni(el) {
   const c = FM.cfg(), lk = Lock.cfg();
-  el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
-    <div class="card"><h3>Collegamento</h3><p>${c ? "Collegato all'ingresso " + P.code.toUpperCase() + "." : "Non collegato."} Versione ${VER.slice(0, 6)}.</p><button class="w alt" data-a="ricollega">Ricollega con un nuovo codice</button></div>
-    <div class="card"><h3>Profilo</h3><button class="w alt" data-a="profilo">Rifai interessi e tratte</button></div>`;
+  el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Aspetto</h3><p>Colore, sfondo, testo e pagina iniziale.</p><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
+    <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
+    <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
+    <div class="card"><h3>Collegamento</h3><p>${c ? "Collegato all'ingresso " + P.code.toUpperCase() + "." : "Non collegato."} Versione ${VER.slice(0, 6)}.</p><button class="w alt" data-a="ricollega">Ricollega con un nuovo codice</button><button class="w alt" data-a="profilo">Rifai foto, interessi e linee</button></div>`;
   el.onclick = async e => { const a = e.target.closest("[data-a]"); if (!a) return;
     if (a.dataset.a === "on") { try { await Lock.on(el.querySelector("#pin").value.trim()); uiImpostazioni(el); } catch (x) { el.querySelector("#err").textContent = x.message || "Face ID non disponibile"; } }
     if (a.dataset.a === "off") { Lock.off(); uiImpostazioni(el); }
+    if (a.dataset.a === "idee") apri("idee");
+    if (a.dataset.a === "aspetto") { L.set("passo", PASSI.indexOf("aspetto")); L.set("rifai", 1); render(); }
     if (a.dataset.a === "ricollega") { L.set("passo", 1); render(); }
     if (a.dataset.a === "profilo") { L.set("passo", 2); render(); } };
 }
 const PAGINE = {
   casa: { i: "🏠", n: "Family", f: uiCasa },
   messaggi: { i: "💬", n: "Messaggi", f: el => FM.ui.messaggi(el) },
-  checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) },
   trasporti: { i: "🚋", n: "Trasporti", f: uiTrasporti },
-  idee: { i: "💡", n: "Idee", f: el => FM.ui.richieste(el) }
+  foto: { i: "📷", n: "Foto", f: el => FM.ui.foto(el) },
+  cena: { i: "🍝", n: "Cena", f: el => FM.ui.cena(el) }
 };
-let pagina = L.get("pagina", "casa");
-function apri(k) { if (k !== "messaggi") FM.chiudiChat(); pagina = PAGINE[k] || k === "imp" ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
+const NASCOSTE = { checkin: { n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { n: "Idee", f: el => FM.ui.richieste(el) }, imp: { n: "Family", f: uiImpostazioni } };
+let pagina = L.get("pagina", null) || pref().inizio || "casa";
+pgT = L.get("pgT", 0);
+function apri(k) { if (k !== "messaggi") FM.chiudiChat(); pagina = PAGINE[k] || NASCOSTE[k] ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
 function render() {
   const el = $("main"), fine = L.get("passo", 0) >= PASSI.length && FM.cfg();
   if (!standalone && !L.get("browserOk", false)) {
@@ -228,25 +329,35 @@ function render() {
     el.innerHTML = `<p class="big">Installa Family</p><div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari.<br>2. Scegli <b>«Aggiungi alla schermata Home»</b>.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="b"]')) { L.set("browserOk", true); render(); } }; return;
   }
+  el.onchange = null;
   if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; return wizard(el); }
   $("nav").hidden = false;
-  $("titolo").textContent = pagina === "imp" ? "Family" : PAGINE[pagina].n;
+  const pg = PAGINE[pagina] || NASCOSTE[pagina] || PAGINE.casa;
+  $("titolo").textContent = pg.n;
   const n = FM.nonLetti();
   $("nav").innerHTML = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${PAGINE[k].i}</span>${PAGINE[k].n}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
-  (pagina === "imp" ? uiImpostazioni : PAGINE[pagina].f)(el);
+  pg.f(el);
 }
 $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) apri(b.dataset.k); });
 $("imp").onclick = () => apri("imp");
-window.addEventListener("fm-sync", () => { const a = document.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName)) return; if (L.get("passo", 0) >= PASSI.length) render(); });
-setInterval(() => { if (!document.hidden && pagina === "trasporti" && !(document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName))) render(); }, 30000);
+
+/* scorrimento laterale tra le sezioni, come le pagine di Muoviti (non dentro i Trasporti, che scorrono già da soli) */
+(function () { let x0 = 0, y0 = 0, ok = false;
+  $("main").addEventListener("touchstart", e => { const t = e.target; ok = !(t.closest(".pager,.pgt,input,textarea,.vista,video,.thread")) && L.get("passo", 0) >= PASSI.length; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $("main").addEventListener("touchend", e => { if (!ok) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) < 70 || Math.abs(dy) > 50) return;
+    const ks = Object.keys(PAGINE), i = ks.indexOf(pagina); if (i < 0) return; const j = i + (dx < 0 ? 1 : -1); if (j >= 0 && j < ks.length) apri(ks[j]); }, { passive: true });
+})();
+
+const scrive = () => { const a = document.activeElement; return a && /TEXTAREA|INPUT/.test(a.tagName); };
+window.addEventListener("fm-sync", () => { if (scrive() || document.querySelector(".vista")) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && pagina !== "foto") render(); applica(); });
+setInterval(() => { if (document.hidden) return; if (pagina === "trasporti" || pagina === "casa") caricaLive($("main")); }, 30000);
 render();
 
 /* ---------- aggiornamento automatico: una ricarica per versione e per sessione ---------- */
 async function controlla() {
   try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()).v;
     if (v && v !== VER) { const k = "fm-rl-" + P.code + "-" + v; let n = 0; try { n = +sessionStorage.getItem(k) || 0; } catch (e) {}
-      const scrive = document.activeElement && /TEXTAREA|INPUT/.test(document.activeElement.tagName);
-      if (n < 1 && !scrive) { try { sessionStorage.setItem(k, "1"); } catch (e) {} location.reload(); } } } catch (e) {}
+      if (n < 1 && !scrive() && !document.querySelector(".vista")) { try { sessionStorage.setItem(k, "1"); } catch (e) {} location.reload(); } } } catch (e) {}
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 controlla(); document.addEventListener("visibilitychange", () => { if (!document.hidden) controlla(); });

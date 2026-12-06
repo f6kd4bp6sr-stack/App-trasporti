@@ -769,7 +769,7 @@ setInterval(checkVer,30*60000);
 /* Family · Regia. Muoviti resta com'è; Family si apre con 👪 (o con l'indirizzo #family). Il motore comune è sorgenti/family/motore.js. */
 (function(){if(!window.FM)return;
  const $f=id=>document.getElementById(id),R=$f("fmRegia"),root=document.documentElement;
- const P={bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],checkin:["📍","Check-in",el=>FM.ui.checkin(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],collega:["🔗","Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)],versioni:["🔄","Versioni",el=>{FM.ui.versioni(el,"Regia "+(window.FM_VER||"").slice(0,6));fetch("../family/a/version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{const c=el.querySelector(".card p");if(c)c.textContent="Regia "+(window.FM_VER||"").slice(0,6)+" · ingressi "+String(v.v).slice(0,6)}).catch(()=>{})}]};
+ const P={bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],foto:["📷","Foto",el=>FM.ui.foto(el)],cena:["🍝","Cena",el=>FM.ui.cena(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],collega:["🔗","Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]};
  let pg=localStorage.getItem("fm-regia-pg")||"bacheca";if(!P[pg])pg="bacheca";
  const scrive=()=>{const a=document.activeElement;return a&&R.contains(a)&&/TEXTAREA|INPUT/.test(a.tagName)};
  function badge(){const n=FM.nonLetti()+FM.richieste().filter(r=>!r.ris).length,e=$f("fmN");e.hidden=!n;e.textContent=n>99?"99+":String(n);return n}
@@ -780,7 +780,7 @@ setInterval(checkVer,30*60000);
  function chiudi(){R.hidden=true;root.classList.remove("fm-aperta");FM.chiudiChat();badge();if(location.hash==="#family")history.replaceState(null,"",location.pathname+location.search)}
  $f("fmBtn").onclick=apri;$f("fmChiudi").onclick=chiudi;
  $f("fmNav").onclick=e=>{const b=e.target.closest("button");if(!b)return;pg=b.dataset.k;localStorage.setItem("fm-regia-pg",pg);if(pg!=="messaggi")FM.chiudiChat();disegna();R.scrollTop=0};
- addEventListener("fm-sync",()=>{if(!scrive())disegna();else badge()});
+ addEventListener("fm-sync",()=>{if(!scrive()&&!R.querySelector(".vista")&&pg!=="foto")disegna();else badge()});
  addEventListener("hashchange",()=>{if(location.hash==="#family")apri()});
  if(location.hash==="#family")apri();badge();
 })();
