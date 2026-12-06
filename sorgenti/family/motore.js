@@ -139,20 +139,30 @@
           return verifica(txt, sig, nota);
         };
         const ordine = [c.me].concat(c.me === "r" ? [] : ["r"]).concat(Object.keys(testi).filter(L => L !== c.me && L !== "r"));
+        /* per ogni lettera l'ora dell'ultimo file buono: un file firmato ma più vecchio (rimesso al suo posto da chi ha la chiave GitHub)
+           non cancella i dati più recenti; 10 minuti di margine per gli orologi un po' indietro */
+        const visti = OGG(jget(K("visti"), {})), MARGINE = 10 * 60000; let proprioScartato = false;
         for (const L of ordine) { if (!testi[L]) continue;
-          if (L === c.me && c.me === "r" && c.firma && c.firma.pub) { const sig = (F["r.sig"] || {}).content; if (!sig || !(await verifica(testi[L], sig, c.firma.pub))) { STATO.scartati[L] = Date.now(); continue; } }
+          if (L === c.me && c.me === "r" && c.firma && c.firma.pub) { const sig = (F["r.sig"] || {}).content; if (!sig || !(await verifica(testi[L], sig, c.firma.pub))) { STATO.scartati[L] = Date.now(); proprioScartato = true; continue; } }
           if (L !== c.me && !(await fidato(L))) { if (tutti[L]) nuovi[L] = tutti[L]; STATO.scartati[L] = Date.now(); continue; }
-          try { nuovi[L] = pulisci(await decifra(testi[L], c.key)); if (!nuovi[L]) { delete nuovi[L]; continue; } delete STATO.scartati[L]; } catch (e) { if (L === c.me) proprioIllegibile = true; }
+          try { const d = pulisci(await decifra(testi[L], c.key)); if (!d) continue;
+            if (L !== c.me) { const at = typeof d.at === "number" ? d.at : 0, prima = typeof visti[L] === "number" ? visti[L] : 0;
+              if (at && prima && at < prima - MARGINE) { if (tutti[L]) nuovi[L] = tutti[L]; STATO.scartati[L] = Date.now(); continue; }
+              if (at > prima) visti[L] = Math.min(at, Date.now() + 5 * 60000); }
+            nuovi[L] = d; delete STATO.scartati[L]; } catch (e) { if (L === c.me) proprioIllegibile = true; }
         }
+        for (const L of Object.keys(tutti)) if (L !== c.me && !nuovi[L] && CODICI.includes(L)) nuovi[L] = tutti[L]; // file sparito o illeggibile: resta l'ultima copia buona
+        jset(K("visti"), visti);
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
+        const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
         const impronta = x => JSON.stringify([x.msgs, x.ck, x.rq, x.prof, x.ris, x.nomi, x.cene, x.rsvp, x.album, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT]);
         if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) > jget(K("visto"), 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || ""; if (c.me === "r" && !mio.album) { try { const a = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "leggimi.txt": { content: "-" } } }) }, c.token); mio.album = a.id; salvaMio(); } catch (e) {} }
         const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT]);
         if (uguale) { ultimoPush = h; jset(K("hash"), h); } // stessi dati dell'altro dispositivo: niente da rimandare
-        if (unito || h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
+        if (unito || indietro || h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
           mio.at = Date.now(); mio.w = DEV; salvaMio();
           const testo = await cifra(mio, c.key), fz = await firma(testo);
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);

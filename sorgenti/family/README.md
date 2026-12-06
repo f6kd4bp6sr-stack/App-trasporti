@@ -12,6 +12,9 @@ Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si
 ## Come funziona
 - **App indipendenti**: ogni app ha la sua memoria sul telefono (chiavi `fm-<lettera>-…`, IndexedDB `family-<lettera>`; Regia `fm-r-…`), così due app aperte nello stesso Safari non si toccano. Le versioni precedenti (memoria comune `fm-…`) vengono spostate da sole.
 - **Firme**: ogni app firma il proprio file (ECDSA P-256, chiave che resta sul telefono; file `<lettera>.sig` e `<lettera>.pub`). Un file con firma sbagliata viene scartato e restano i dati precedenti. La chiave di Regia arriva col link di installazione (o alla prima lettura); quelle dei membri sono nell'elenco firmato di Regia, che le registra alla prima lettura e chiede conferma se una cambia (telefono nuovo). Il codice di riserva di Regia porta anche la sua chiave di firma (per l'iPad).
+- **File vecchi e file spariti**: ogni app ricorda, per ogni lettera, l'ora dell'ultimo file buono (`fm-<ns>-visti`). Un file firmato ma più vecchio
+  di oltre 10 minuti (rimesso al suo posto da chi ha la chiave GitHub) viene scartato e restano i dati recenti; il proprietario, se trova il suo file
+  più vecchio di quello che ha scritto, lo riscrive subito. Se un file sparisce o non si legge, resta l'ultima copia buona (anche quello di Regia).
 - **Spazio di famiglia**: un gist segreto dell'**account GitHub dedicato a Family** (mai l'account di questa repository). Regia lo crea in «Collegamenti» con una chiave che ha il solo permesso *gist*; il pulsante «Crea la chiave su GitHub» apre la pagina già impostata (`scopes=gist`).
 - **Album**: un secondo gist segreto creato da Regia; una foto per file (`<lettera>-<id>.fmf`), ridotta a 1280 px e cifrata sul telefono; copia decifrata in IndexedDB (`family` → `foto`). Si scarica solo aprendo la pagina Foto.
 - **Un file per telefono**: ognuno scrive solo `<lettera>.fm` (Regia `r.fm`) e legge gli altri, quindi niente conflitti.

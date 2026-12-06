@@ -149,7 +149,8 @@ const ESC = FM.esc;
    In Safari si toglie il manifest, così «Aggiungi alla schermata Home» salva l'indirizzo con il codice
    e l'app sulla Home si collega da sola alla prima apertura. Il codice dopo # non arriva mai al server. */
 (function () {
-  const m = /FM1:[A-Za-z0-9_-]+/.exec(decodeURIComponent(location.hash || "")); if (!m) return;
+  let h = location.hash || ""; try { h = decodeURIComponent(h); } catch (e) {} // un link rovinato non deve bloccare l'avvio
+  const m = /FM1:[A-Za-z0-9_-]+/.exec(h); if (!m) return;
   if (!FM.cfg()) L.set("codice", m[0]);
   if (standalone) history.replaceState(null, "", location.pathname);
   else { const mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.remove(); }
