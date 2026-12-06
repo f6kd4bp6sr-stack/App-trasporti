@@ -166,8 +166,10 @@
       <p class="mut" style="font-size:12px">Il percorso (cambi, tratti a piedi, orari) lo calcola Mappe. Se «Da» è vuoto parte da dove sei. Per partire più tardi, in Mappe tocca «Parti ora» e scegli l'orario.</p>`;
   }
   function sezAgenzie() {
-    const A = [["🚋", "GTT Servizio Urbano", "Bus e tram di Torino e cintura: linee e orari", "https://www.gtt.to.it/cms/percorari/urbano"], ["🚇", "Metropolitana", "Linea 1 Fermi – Bengasi: orari e avvisi", "https://www.gtt.to.it/cms/linee-e-orari/torino-e-cintura/urbana/240-metropolitana"],
-      ["🚌", "GTT Servizio Extraurbano", "Linee della città metropolitana", "https://www.gtt.to.it/cms/percorari/extraurbano"], ["⚠️", "Avvisi e informazioni di servizio", "Deviazioni, lavori, scioperi", "https://www.gtt.to.it/cms/avvisi-e-informazioni-di-servizio/torino-e-cintura"], ["🏢", "Sito GTT", "Ferrovie, servizi turistici, biglietti", "https://www.gtt.to.it"]];
+    /* le quattro agenzie come in agency.txt del GTFS GTT */
+    const A = [["🚌", "GTT Servizio Extraurbano", "Linee della città metropolitana", "https://www.gtt.to.it/cms/percorari/extraurbano"], ["🚆", "GTT Servizio Ferroviario", "Ferrovie GTT", "https://www.gtt.to.it/cms/percorari/ferrovie"],
+      ["🚋", "GTT Servizi Turistici", "Tram storici e servizi turistici", "https://www.gtt.to.it/cms/turismo"], ["🚍", "GTT Servizio Urbano", "Bus, tram e metro di Torino e cintura", "https://www.gtt.to.it/cms/percorari/urbano"],
+      ["⚠️", "Avvisi e informazioni di servizio", "Deviazioni, lavori, scioperi", "https://www.gtt.to.it/cms/avvisi-e-informazioni-di-servizio/torino-e-cintura"], ["📞", "Numero verde GTT", "800 019 152", "tel:800019152"]];
     return A.map(x => `<a class="vc-ag" href="${x[3]}"><span>${x[0]}</span><div><b>${esc(x[1])}</b><small>${esc(x[2])}</small></div><i>›</i></a>`).join("");
   }
   function sezGestione() {
