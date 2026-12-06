@@ -3,7 +3,6 @@
 Uso: python3 sorgenti/family/pubblica.py   (poi python3 sorgenti/muoviti/pubblica.py: Regia vive dentro Muoviti)
 Scrive, con la stessa versione per tutti:
   family/a/ … family/e/   un ingresso per ogni membro: index.html, motore.js, jsqr.js, sw.js, version.json, manifest, icone
-  family/                 rimando a Regia, che da questa fase è dentro Muoviti (muoviti/#family)
 Nessun nome nel codice pubblico: l'abbinamento lettera ↔ persona esiste solo nel file cifrato di Regia."""
 import hashlib, json, pathlib, re, shutil, subprocess, sys, tempfile
 
@@ -59,14 +58,6 @@ self.addEventListener('fetch', e => {{
 }});
 """
 
-RIMANDO = """<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Regia</title>
-<meta http-equiv="refresh" content="0; url=../muoviti/#family"></head>
-<body style="font:17px -apple-system,system-ui,sans-serif;padding:24px">Regia è dentro Muoviti: <a href="../muoviti/#family">apri Muoviti</a>.
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>{if(new URL(r.scope).pathname.endsWith("/family/"))r.unregister()}));location.replace("../muoviti/#family");</script></body></html>
-"""
-SW_VIA = "// Regia è passata dentro Muoviti: questo service worker si toglie da solo.\nself.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('family-r-')).map(k => caches.delete(k)))).then(() => self.registration.unregister())));\n"
-
 def controlla_js(testo, dove):
     if not shutil.which("node"): return
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as t:
@@ -80,11 +71,9 @@ def main():
     controlla_js(motore, "motore.js")
     mods = b"".join(f.read_bytes() for f in sorted((SRC / "moduli").rglob("*")) if f.is_file())
     ver = hashlib.sha1(html.encode() + motore.encode() + mods + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
-    # Regia: rimando a Muoviti, si tolgono i file della Fase 0
-    for f in ("manifest.webmanifest", "version.json", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"):
+    # la vecchia Regia della Fase 0 (family/index.html, sw.js) non esiste più: Regia è dentro Muoviti
+    for f in ("index.html", "sw.js", "manifest.webmanifest", "version.json", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"):
         (OUT / f).unlink(missing_ok=True)
-    (OUT / "index.html").write_text(RIMANDO, encoding="utf-8")
-    (OUT / "sw.js").write_text(SW_VIA, encoding="utf-8")
     for m in MEMBRI:
         p = dict(m, ruolo="membro", titolo="Family")
         d = OUT / m["code"]; d.mkdir(parents=True, exist_ok=True)

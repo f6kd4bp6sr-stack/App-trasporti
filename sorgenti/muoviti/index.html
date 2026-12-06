@@ -770,6 +770,7 @@ setInterval(checkVer,30*60000);
 }</script>
 <div id="fmRegia" hidden role="dialog" aria-label="Family, Regia"><div class="fh"><div class="fv" role="tablist" aria-label="Pagine: scorri da destra verso sinistra"><button type="button" id="fmVt" aria-pressed="false">🚋 Muoviti</button><button type="button" id="fmVm" aria-pressed="false">🙂 Marco</button><button type="button" id="fmVr" aria-pressed="true">🧭 Regia</button></div><h2 id="fmTit">Family</h2></div><div class="fb" id="fmCorpo"></div><nav id="fmNav"></nav></div>
 <script src="family-qr.js"></script>
+<script>window.FM_NS="r"</script>
 <script src="family-motore.js?v=__VER__"></script>
 <script>
 /* Family dentro Muoviti, due viste: 🧭 Regia vede tutto (supervisione, richieste, ampliamenti, collegamenti),
@@ -786,7 +787,7 @@ setInterval(checkVer,30*60000);
   FM.ui.checkin(el.querySelector("#fmCkM"));
   el.onclick=async e=>{const g=e.target.closest("[data-go]");if(g){vai(g.dataset.go);return}if(e.target.closest("[data-pallino]")){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}}}}
  const VISTE={
-  regia:{bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],ampliamenti:["🧩","Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗","Collega",el=>FM.ui.collegamenti(el,window.qrcode)]},
+  regia:{bacheca:["🏠","Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],richieste:["📥","Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊","Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩","Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗","Collega",el=>FM.ui.collegamenti(el,window.qrcode)]},
   marco:{casa:["🙂","Marco",casaMarco],messaggi:["💬","Messaggi",el=>FM.ui.messaggi(el)],foto:["📷","Foto",el=>FM.ui.foto(el)],cena:["🍝","Cena",el=>FM.ui.cena(el)]}};
  const TITOLI={bacheca:"Regia · tutta la famiglia",ampliamenti:"Ampliamenti",collega:"Collegamenti",casa:"Marco · le mie cose"};
  let vista=localStorage.getItem("fm-vista")==="marco"?"marco":"regia";FM.setVista(vista);

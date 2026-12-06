@@ -6,11 +6,12 @@ Web app per iPhone (GitHub Pages) che mette in comunicazione la famiglia. **Regi
 |---|---|---|
 | 🧭 Regia / 🙂 Marco (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/#family | tre pagine affiancate da scorrere da destra verso sinistra, **🚋 Muoviti | 🙂 Marco | 🧭 Regia** (da Muoviti si entra con 👪 o scorrendo oltre il Tram 3), ciascuna con il suo colore: **Regia** (oro) vede tutto (Bacheca, Messaggi di tutti, Richieste, Moduli, Collegamenti); **Marco** (azzurro) vede solo ciò che lo riguarda (Messaggi a tutti e a lui, Foto, Cena, 💞 Noi due, check-in). Muoviti resta com'è |
 | Ingressi A–E | https://f6kd4bp6sr-stack.github.io/mie-app/family/a/ … `/e/` | icona e colore propri; `b` in versione semplificata |
-| `family/` | rimando a Regia | il service worker della Fase 0 si toglie da solo |
 
 Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si apre dall'icona (le app sulla Home hanno memoria separata da Safari).
 
 ## Come funziona
+- **App indipendenti**: ogni app ha la sua memoria sul telefono (chiavi `fm-<lettera>-…`, IndexedDB `family-<lettera>`; Regia `fm-r-…`), così due app aperte nello stesso Safari non si toccano. Le versioni precedenti (memoria comune `fm-…`) vengono spostate da sole.
+- **Firme**: ogni app firma il proprio file (ECDSA P-256, chiave che resta sul telefono; file `<lettera>.sig` e `<lettera>.pub`). Un file con firma sbagliata viene scartato e restano i dati precedenti. La chiave di Regia arriva col link di installazione (o alla prima lettura); quelle dei membri sono nell'elenco firmato di Regia, che le registra alla prima lettura e chiede conferma se una cambia (telefono nuovo). Il codice di riserva di Regia porta anche la sua chiave di firma (per l'iPad).
 - **Spazio di famiglia**: un gist segreto dell'**account GitHub dedicato a Family** (mai l'account di questa repository). Regia lo crea in «Collegamenti» con una chiave che ha il solo permesso *gist*; il pulsante «Crea la chiave su GitHub» apre la pagina già impostata (`scopes=gist`).
 - **Album**: un secondo gist segreto creato da Regia; una foto per file (`<lettera>-<id>.fmf`), ridotta a 1280 px e cifrata sul telefono; copia decifrata in IndexedDB (`family` → `foto`). Si scarica solo aprendo la pagina Foto.
 - **Un file per telefono**: ognuno scrive solo `<lettera>.fm` (Regia `r.fm`) e legge gli altri, quindi niente conflitti.
@@ -23,7 +24,14 @@ Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si
 ## Installazione con il link personale
 In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `…/family/<lettera>/#FM1:…`. Si inquadra con la Fotocamera (o si apre il link in Safari), poi Condividi → «Aggiungi alla schermata Home». Con il codice nell'indirizzo la pagina toglie il manifest, così l'icona sulla Home conserva l'indirizzo completo e l'app si collega da sola alla prima apertura (poi lo ripulisce). Se il codice non arrivasse, l'app chiede di inquadrare il QR o incollare il codice. Il codice dopo `#` non arriva mai al server, ma contiene la chiave di famiglia: va dato solo alla persona.
 
+## Statistiche (Regia → 📊)
+Ogni app registra nel proprio file aperture per giorno e sezioni visitate (ultimi 90 giorni). Regia mostra per ciascuno: attività degli ultimi 14 giorni, aperture a 7 e 30 giorni, giorni attivi, messaggi e check-in della settimana, idee, sezioni più usate, versione. Il benvenuto lo dichiara.
+
+## Sfondo
+Oltre al colore, una foto di sfondo (questionario, Impostazioni, o proposta una volta a installazione finita anche a chi aveva già installato): ridotta e salvata solo sul telefono.
+
 ## Pallino sull'icona
+A installazione finita (e una volta anche a chi aveva già installato) compare «Attiva il pallino»: su iPhone il numero sull'icona richiede il permesso notifiche, che iOS non permette di saltare.
 Impostazioni (ingressi) e home di Marco (Muoviti) → «Attiva il pallino»: con il permesso notifiche l'icona mostra il numero delle novità (messaggi da leggere, cene senza risposta; per Marco anche le richieste nuove). Si aggiorna quando l'app viene aperta o chiusa: senza un servizio di notifiche push non cambia ad app chiusa.
 
 ## Più dispositivi con la stessa lettera

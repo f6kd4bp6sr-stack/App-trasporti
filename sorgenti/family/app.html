@@ -50,6 +50,9 @@ nav[hidden]{display:none}
 .foglio{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
 .foglio>div{width:100%;max-width:640px;margin:0 auto;background:var(--fm-bg);border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);animation:sale .25s ease-out}
 @keyframes sale{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
+#sfondo{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;display:none}
+#sfondo.on{display:block}#sfondo.on::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--fm-bg) 55%,transparent)}
+html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transparent}html.con-sfondo header{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--fm-bg) 60%,transparent)}
 html.locked body>*:not(#lockScr){visibility:hidden!important}
 #lockScr{position:fixed;inset:0;z-index:99;display:none;place-items:center;background:var(--fm-bg);padding:24px}
 html.locked #lockScr{display:grid}
@@ -61,6 +64,7 @@ html.locked #lockScr{display:grid}
 </style>
 </head>
 <body>
+<div id="sfondo" aria-hidden="true"></div>
 <div id="lockScr"><div class="lk"><h1>Family</h1><p id="lkMsg">Sblocca con Face ID.</p><button id="lkGo">Sblocca con Face ID</button>
 <div id="lkPinBox" hidden><input id="lkPin" type="password" inputmode="numeric" maxlength="8" placeholder="codice"><p id="lkErr"></p><button id="lkPinGo">Entra</button></div><button class="alt" id="lkAlt">Usa il codice</button></div></div>
 <header><div class="dot" id="dot">F</div><h1 id="titolo">Family</h1><button id="imp" aria-label="Impostazioni">⚙️</button></header>
@@ -71,6 +75,7 @@ html.locked #lockScr{display:grid}
 /* Family — ingresso di un membro. Profilo della cartella da pubblica.py; nessun dato personale nel codice. */
 const VER = "__VER__"; window.FM_VER = VER;
 const P = __PROFILO__;
+window.FM_NS = P.code; // memoria propria di questo ingresso: non tocca le altre app né Regia
 const $ = id => document.getElementById(id);
 const L = { get(k, d) { try { const v = localStorage.getItem("fm-" + P.code + "-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
             set(k, v) { try { localStorage.setItem("fm-" + P.code + "-" + k, JSON.stringify(v)); } catch (e) {} } };
@@ -126,6 +131,11 @@ const ESC = FM.esc;
 /* ---------- preferenze di aspetto (dal questionario del primo avvio) ---------- */
 const COLORI8 = [P.colore, "#d9534f", "#ff7a33", "#f5b700", "#1e9e5a", "#2e86de", "#8e44ad", "#ff5fa2", "#555555"];
 const pref = () => Object.assign({ tema: "auto", testo: "normale", colore: P.colore, inizio: "casa", evidenza: ["mezzi", "messaggi", "cena", "checkin", "idee"] }, (FM.mio().prof || {}).pref || {}, L.get("pref-prova", null) || {});
+/* foto di sfondo: resta solo su questo telefono (ridotta), oltre al colore scelto */
+function applicaSfondo() { const f = L.get("sfondo", ""), el = $("sfondo"); const ok = typeof f === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f);
+  el.style.backgroundImage = ok ? "url(" + f + ")" : ""; el.classList.toggle("on", ok); document.documentElement.classList.toggle("con-sfondo", ok); }
+async function scegliSfondo(file) { const d = await new Promise((ok, no) => { const u = URL.createObjectURL(file), img = new Image(); img.onload = () => { const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.6)); }; img.onerror = no; img.src = u; });
+  L.set("sfondo", d); applicaSfondo(); }
 function applica(p) {
   p = p || pref(); const r = document.documentElement;
   if (p.tema === "auto") delete r.dataset.tema; else r.dataset.tema = p.tema;
@@ -133,7 +143,7 @@ function applica(p) {
   document.body.style.zoom = p.testo === "molto grande" ? "1.25" : p.testo === "grande" ? "1.12" : P.semplice ? "1.06" : "1";
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = p.colore || P.colore;
 }
-applica();
+applica(); applicaSfondo();
 
 /* ---------- Trasporti: lo stesso motore di Muoviti (tempo reale GTT, ripiego GPA) ---------- */
 const RTS = {};
@@ -227,7 +237,7 @@ function wizard(el) {
   if (passo === "benvenuto") {
     el.innerHTML = barra + `<p class="big">${P.semplice ? "Ciao! Questa è la tua Family 🎁" : "Benvenuto in Family 🎁"}</p>
       <div class="card"><p style="color:inherit">${P.semplice ? "Qui puoi scrivere a papà e a tutta la famiglia, vedere le foto, rispondere per la cena, sapere quando passa il tuo tram e chiedere cose nuove per la tua app." : "Un regalo di Natale di Marco: messaggi di famiglia, foto condivise, la cena di famiglia, i tuoi mezzi GTT in tempo reale e un'app che cresce con le tue idee."}</p></div>
-      <div class="card"><h3>Cosa vede Regia</h3><p>${P.semplice ? "Papà, dalla sua app, può leggere tutti i messaggi di Family e vedere le foto, i check-in e le tue idee." : "Marco, dalla sua app di Regia, può leggere tutti i messaggi di Family, comprese le conversazioni tra voi, e vede foto, check-in, linee, preferenze e idee. Nessun altro: i dati viaggiano cifrati e su internet restano illeggibili."}</p></div>
+      <div class="card"><h3>Cosa vede Regia</h3><p>${P.semplice ? "Papà, dalla sua app, può leggere tutti i messaggi di Family e vedere le foto, i check-in, le tue idee e quanto usi l'app." : "Marco, dalla sua app di Regia, può leggere tutti i messaggi di Family, comprese le conversazioni tra voi, e vede foto, check-in, linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Nessun altro: i dati viaggiano cifrati e su internet restano illeggibili."}</p></div>
       <button class="w" data-a="ok">${P.semplice ? "Ho capito, entro!" : "Ho letto e accetto, entro"}</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
   } else if (passo === "collega") {
@@ -248,6 +258,7 @@ function wizard(el) {
     el.innerHTML = barra + `<p class="big">${P.semplice ? "Come la vuoi?" : "Com'è la tua Family?"}</p><p class="mut" style="margin:0 4px">Un piccolo questionario: cambia subito l'aspetto e aiuta ${papa} a costruire l'app su misura.</p>
       <div class="card"><p class="q">Colore</p><div class="sw8">${COLORI8.map(c => `<button type="button" data-col="${c}" style="background:${c}" aria-pressed="${v.colore === c}" aria-label="colore"></button>`).join("")}</div>
       <p class="q">Sfondo</p>${opz("tema", ["auto", "chiaro", "scuro"], v.tema, false, { auto: "come l'iPhone", chiaro: "chiaro", scuro: "scuro" })}
+      <p class="q">Foto di sfondo (facoltativa)</p><div style="display:flex;gap:8px"><label class="btn mini file">📷 ${L.get("sfondo", "") ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button type="button" class="mini alt" data-a="sfvia">Togli</button>` : ""}</div>
       <p class="q">Grandezza del testo</p>${opz("testo", ["normale", "grande", "molto grande"], v.testo)}
       <p class="q">Quando apro Family voglio vedere</p>${opz("inizio", Object.keys(PAGNOMI), v.inizio, false, PAGNOMI)}
       <p class="q">In primo piano nella mia home</p>${opz("evidenza", Object.keys(EVID), v.evidenza, true, EVID)}
@@ -283,10 +294,7 @@ function wizard(el) {
     el.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const idea = el.querySelector("#idea").value.trim(); FM.profilo({ idea, pronto: Date.now() }); if (idea) FM.richiesta(idea); L.set("idea-giorno", new Date().toDateString()); L.set("passo", PASSI.length); pagina = pref().inizio || "casa"; render(); };
   }
 }
-async function fotoProfiloLocale(file) { // ritaglio quadrato 200 px
-  const d = await new Promise((ok, no) => { const u = URL.createObjectURL(file), img = new Image(); img.onload = () => { const l = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement("canvas"); cv.width = cv.height = 200; cv.getContext("2d").drawImage(img, (img.naturalWidth - l) / 2, (img.naturalHeight - l) / 2, l, l, 0, 0, 200, 200); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.8)); }; img.onerror = no; img.src = u; });
-  FM.profilo({ foto: d });
-}
+async function fotoProfiloLocale(file) { FM.profilo({ foto: await FM.quadrata(file) }); }
 
 /* lettura del QR con la fotocamera (jsQR caricato solo quando serve) */
 function scan(box, usa) {
@@ -323,12 +331,14 @@ function uiCasa(el) {
   el.onclick = e => { const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); apri(g.dataset.go); } };
   caricaLive(el);
 }
+document.addEventListener("change", async e => { if (e.target && e.target.id === "sfF" && e.target.files[0]) { try { await scegliSfondo(e.target.files[0]); } catch (x) {} if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } });
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-a="sfvia"]')) { L.set("sfondo", ""); applicaSfondo(); if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } }, true);
 function uiImpostazioni(el) {
   el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { try { await fotoProfiloLocale(e.target.files[0]); } catch (x) {} uiImpostazioni(el); } };
   const c = FM.cfg(), lk = Lock.cfg();
   const fo = FM.fotoDi(P.code);
   el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${ESC(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
-    <div class="card"><h3>Aspetto</h3><p>Colore, sfondo, testo e pagina iniziale.</p><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
+    <div class="card"><h3>Aspetto</h3><p>Colore, sfondo, testo e pagina iniziale.</p><div style="display:flex;gap:8px;margin:8px 0"><label class="btn mini file">🖼️ ${L.get("sfondo", "") ? "Cambia la foto di sfondo" : "Foto di sfondo"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button class="mini alt" data-a="sfvia">Togli</button>` : ""}</div><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
     <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
     ${FM.puoPallino() ? `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk() ? "Attivo: sull'icona compare il numero delle novità (messaggi da leggere, cene a cui rispondere). Si aggiorna ogni volta che apri o chiudi Family." : "Mostra sull'icona di Family il numero delle novità. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk() ? "" : `<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>` : ""}
     <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
@@ -356,7 +366,7 @@ const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: F
 const NASCOSTE = { checkin: { n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { n: "Idee", f: el => FM.ui.richieste(el) }, imp: { n: "Family", f: uiImpostazioni } };
 let pagina = L.get("pagina", null) || pref().inizio || "casa";
 pgT = L.get("pgT", 0);
-function apri(k) { if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
+function apri(k) { if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
 function render() {
   const el = $("main"), fine = L.get("passo", 0) >= PASSI.length && FM.cfg();
   if (!standalone && !L.get("browserOk", false)) {
@@ -416,8 +426,29 @@ function chiediIdea() {
     f.remove(); };
   document.body.appendChild(f);
 }
-setTimeout(chiediIdea, 1200);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(chiediIdea, 800); });
+/* statistiche d'uso per Regia: un'apertura per ogni volta che l'app torna in primo piano */
+let ultimaApertura = 0;
+function contaApertura() { if (!FM.cfg() || L.get("passo", 0) < PASSI.length || Date.now() - ultimaApertura < 60000) return; ultimaApertura = Date.now(); FM.uso(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) contaApertura(); });
+window.addEventListener("fm-sync", contaApertura);
+/* una volta sola, a installazione finita (anche per chi aveva già installato): pallino sull'icona e foto di sfondo */
+function proposteIniziali() {
+  if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".foglio") || !standalone) return false;
+  const pall = FM.puoPallino() && !FM.badgeOk() && !L.get("chiesto-pallino", 0), sfo = !L.get("chiesto-sfondo", 0);
+  if (!pall && !sfo) return false;
+  const f = document.createElement("div"); f.className = "foglio fm";
+  f.innerHTML = `<div>${pall ? `<p class="big" style="margin:0 0 6px">🔴 Il pallino sull'icona</p><p class="mut" style="margin:0 0 10px">Sull'icona di Family compare il numero delle novità. L'iPhone chiederà «Consenti notifiche»: tocca Consenti.</p><button class="w" data-a="pall">Attiva il pallino</button>` : ""}
+    ${sfo ? `<p class="${pall ? "q" : "big"}" style="margin:${pall ? "16px" : "0"} 0 6px">🖼️ Una tua foto come sfondo</p><p class="mut" style="margin:0 0 10px">Oltre al colore puoi mettere una foto: resta solo sul tuo telefono.</p><label class="btn w file" style="display:block">📷 Scegli una foto<input type="file" accept="image/*" id="sfP"></label>` : ""}
+    <button class="w alt" data-a="dopo">Più tardi</button></div>`;
+  const chiudi = () => { L.set("chiesto-pallino", 1); L.set("chiesto-sfondo", 1); f.remove(); };
+  f.onclick = async e => { const b = e.target.closest("[data-a]"); if (!b) return;
+    if (b.dataset.a === "pall") { try { await FM.attivaPallino(); aggiornaPallino(); b.textContent = "✓ Pallino attivo"; b.disabled = true; L.set("chiesto-pallino", 1); } catch (x) { b.textContent = x.message; } return; }
+    chiudi(); };
+  f.onchange = async e => { if (e.target.id === "sfP" && e.target.files[0]) { try { await scegliSfondo(e.target.files[0]); } catch (x) {} L.set("chiesto-sfondo", 1); if (!pall || FM.badgeOk()) chiudi(); } };
+  document.body.appendChild(f); return true;
+}
+setTimeout(() => { if (!proposteIniziali()) chiediIdea(); }, 1200);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => { if (!proposteIniziali()) chiediIdea(); }, 800); });
 
 /* ---------- aggiornamento automatico: una ricarica per versione e per sessione ---------- */
 async function controlla() {

@@ -8,7 +8,11 @@
 (function () {
   "use strict";
   if (window.FM) return;
-  const API = "https://api.github.com", CFG = "fm-cfg", MIO = "fm-mio", TUTTI = "fm-tutti", LETTI = "fm-letti";
+  /* ogni app ha la sua memoria sul telefono: Regia (Muoviti) «r», gli ingressi la propria lettera.
+     Così un'app aperta nello stesso Safari non può toccare collegamento e dati di un'altra. */
+  const NS = String(window.FM_NS || "").replace(/[^a-z]/g, "").slice(0, 1);
+  const K = k => "fm-" + (NS ? NS + "-" : "") + k, DB = NS ? "family-" + NS : "family";
+  const API = "https://api.github.com", CFG = K("cfg"), MIO = K("mio"), TUTTI = K("tutti"), LETTI = K("letti");
   const CODICI = ["r", "a", "b", "c", "d", "e"];
   const COLORI = { r: "#ff7a33", a: "#d9534f", b: "#2e86de", c: "#1e9e5a", d: "#8e44ad", e: "#ff5fa2" };
   const MAXMSG = 300, MAXCK = 60, MAXRQ = 100;
@@ -16,10 +20,14 @@
   /* ---------- memoria ---------- */
   const jget = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  function idb(val) { // seconda copia del collegamento, se localStorage si svuota
+  (function migra() { // dalla memoria comune delle versioni precedenti a quella di questa app
+    if (!NS) return; try { if (localStorage.getItem(CFG)) return; const v = JSON.parse(localStorage.getItem("fm-cfg") || "null"); if (!v || v.me !== NS) return;
+      ["cfg", "mio", "tutti", "letti", "hash", "visto", "dev"].forEach(k => { const x = localStorage.getItem("fm-" + k); if (x != null) { localStorage.setItem(K(k), x); localStorage.removeItem("fm-" + k); } }); } catch (e) {}
+  })();
+  function idb(val, nomeDb) { // seconda copia del collegamento, se localStorage si svuota
     return new Promise(res => {
       try {
-        const q = indexedDB.open("family", 2);
+        const q = indexedDB.open(nomeDb || DB, 2);
         q.onupgradeneeded = () => { ["kv", "foto"].forEach(n => { if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n); }); };
         q.onsuccess = () => { try {
           const t = q.result.transaction("kv", val === undefined ? "readonly" : "readwrite"), st = t.objectStore("kv");
@@ -33,17 +41,17 @@
   const cfg = () => jget(CFG, null);
   function setCfg(c) { if (c) jset(CFG, c); else { try { localStorage.removeItem(CFG); } catch (e) {} } idb(c ? JSON.stringify(c) : null); }
   function fotoCache(nome, val) { // copia decifrata delle foto dell'album, solo su questo telefono
-    return new Promise(res => { try { const q = indexedDB.open("family", 2);
+    return new Promise(res => { try { const q = indexedDB.open(DB, 2);
       q.onupgradeneeded = () => { ["kv", "foto"].forEach(n => { if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n); }); };
       q.onsuccess = () => { try { const t = q.result.transaction("foto", val === undefined ? "readonly" : "readwrite"), st = t.objectStore("foto");
         const r = val === undefined ? st.get(nome) : val === null ? st.delete(nome) : st.put(val, nome); r.onsuccess = () => res(val === undefined ? r.result : true); r.onerror = () => res(null); } catch (e) { res(null); } };
       q.onerror = () => res(null); } catch (e) { res(null); } });
   }
-  async function ripristina() { try { if (!localStorage.getItem(CFG)) { const v = await idb(); if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
+  async function ripristina() { try { if (!localStorage.getItem(CFG)) { let v = await idb(); if (!v && NS) { const w = await idb(undefined, "family"); try { if (w && JSON.parse(w).me === NS) v = w; } catch (e) {} } if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {}, fotoIniz: {}, via: [] });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, album: "", mod: {}, moduli: {}, fotoIniz: {}, via: [], chiavi: {}, uso: { g: {}, s: {} } });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
-  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.fotoIniz) mio.fotoIniz = {};
+  ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
   let tutti = jget(TUTTI, {});
   const salvaMio = () => jset(MIO, mio);
 
@@ -82,6 +90,19 @@
     return JSON.parse(new TextDecoder().decode(b));
   }
 
+  /* ---------- firma (ECDSA P-256): ogni app firma il proprio file con una chiave che resta sul telefono.
+     Chi legge accetta un file solo se la firma corrisponde alla chiave nota per quella lettera:
+     la chiave di Regia arriva col collegamento (o alla prima lettura), quelle dei membri dall'elenco firmato di Regia. */
+  const EC = { name: "ECDSA", namedCurve: "P-256" }, FIR = { name: "ECDSA", hash: "SHA-256" };
+  async function chiaviFirma() {
+    let c = cfg(); if (c && c.firma && c.firma.priv && c.firma.pub) return c.firma;
+    const kp = await crypto.subtle.generateKey(EC, true, ["sign", "verify"]);
+    const f = { priv: await crypto.subtle.exportKey("jwk", kp.privateKey), pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)) };
+    c = cfg(); if (c) { c.firma = f; setCfg(c); } return f;
+  }
+  async function firma(txt) { const f = await chiaviFirma(), k = await crypto.subtle.importKey("jwk", f.priv, EC, false, ["sign"]); return { sig: b64u(await crypto.subtle.sign(FIR, k, new TextEncoder().encode(txt))), pub: f.pub }; }
+  async function verifica(txt, sig, pub) { try { const k = await crypto.subtle.importKey("raw", unb64u(pub), EC, false, ["verify"]); return await crypto.subtle.verify(FIR, k, unb64u(sig), new TextEncoder().encode(txt)); } catch (e) { return false; } }
+
   /* ---------- GitHub ---------- */
   async function gh(path, opt, token) {
     const r = await fetch(API + path, Object.assign({ cache: "no-store" }, opt || {}, { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }));
@@ -90,9 +111,9 @@
   }
 
   /* ---------- sincronizzazione ---------- */
-  const STATO = { fase: "", ts: 0, err: "" };
-  let inCorso = null, ultimoPush = jget("fm-hash", ""), timer = null;
-  const DEV = jget("fm-dev", "") || (() => { const d = b64u(rnd(6)); jset("fm-dev", d); return d; })();
+  const STATO = { fase: "", ts: 0, err: "", nuoveChiavi: {}, scartati: {} };
+  let inCorso = null, ultimoPush = jget(K("hash"), ""), timer = null;
+  const DEV = jget(K("dev"), "") || (() => { const d = b64u(rnd(6)); jset(K("dev"), d); return d; })();
   const avvisa = () => { try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} };
   function sync() {
     if (inCorso) return inCorso;
@@ -100,22 +121,37 @@
       const c = cfg(); if (!c || !c.token || !c.gist || !c.key) { STATO.fase = "scollegato"; avvisa(); return; }
       if (!mio.c) mio.c = c.me;
       try {
-        const g = await gh("/gists/" + c.gist, null, c.token), nuovi = {}; let proprioIllegibile = false;
-        for (const [fn, f] of Object.entries(g.files || {})) {
-          const m = /^([a-z])\.fm$/.exec(fn); if (!m) continue;
+        const g = await gh("/gists/" + c.gist, null, c.token), F = g.files || {}, nuovi = {}, testi = {}; let proprioIllegibile = false;
+        for (const [fn, f] of Object.entries(F)) {
+          const m = /^([a-z])\.fm$/.exec(fn); if (!m || !CODICI.includes(m[1])) continue;
           let txt = f.content; if (f.truncated && f.raw_url) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text();
-          try { nuovi[m[1]] = await decifra(txt, c.key); } catch (e) { if (m[1] === c.me) proprioIllegibile = true; }
+          testi[m[1]] = txt;
+        }
+        const pin = L => c.me === "r" ? (mio.chiavi || {})[L] : L === "r" ? c.rpub : (((nuovi.r || tutti.r || {}).chiavi || {})[L] || (c.pins || {})[L]);
+        const fidato = async L => { // accetta il file di L solo se firmato dalla chiave nota (o, la prima volta, la registra)
+          const txt = testi[L], sig = (F[L + ".sig"] || {}).content, pub = (F[L + ".pub"] || {}).content, nota = pin(L);
+          if (!sig || !pub) return !nota; // versioni precedenti senza firma: accettate finché non c'è una chiave nota
+          if (!nota) { if (!(await verifica(txt, sig, pub))) return false;
+            const cc = cfg(); if (c.me === "r") { mio.chiavi[L] = pub; salvaMio(); } else if (L === "r") { cc.rpub = pub; setCfg(cc); c.rpub = pub; } else { cc.pins = Object.assign({}, cc.pins, { [L]: pub }); setCfg(cc); c.pins = cc.pins; } return true; }
+          if (nota !== pub) { if (c.me === "r") STATO.nuoveChiavi[L] = pub; return false; }
+          return verifica(txt, sig, nota);
+        };
+        const ordine = [c.me].concat(c.me === "r" ? [] : ["r"]).concat(Object.keys(testi).filter(L => L !== c.me && L !== "r"));
+        for (const L of ordine) { if (!testi[L]) continue;
+          if (L !== c.me && !(await fidato(L))) { if (tutti[L]) nuovi[L] = tutti[L]; STATO.scartati[L] = Date.now(); continue; }
+          try { nuovi[L] = await decifra(testi[L], c.key); delete STATO.scartati[L]; } catch (e) { if (L === c.me) proprioIllegibile = true; }
         }
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false;
-        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) > jget("fm-visto", 0)))) { mio = unisci(rem, mio); salvaMio(); unito = true; } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
+        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) > jget(K("visto"), 0)))) { mio = unisci(rem, mio); salvaMio(); unito = true; } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || ""; if (c.me === "r" && !mio.album) { try { const a = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "leggimi.txt": { content: "-" } } }) }, c.token); mio.album = a.id; salvaMio(); } catch (e) {} }
-        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz, mio.via]);
+        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.ver, mio.cene, mio.rsvp, mio.album, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso]);
         if (unito || h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
           mio.at = Date.now(); mio.w = DEV; salvaMio();
-          await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: await cifra(mio, c.key) } } }) }, c.token);
-          ultimoPush = h; jset("fm-hash", h); jset("fm-visto", mio.at);
+          const testo = await cifra(mio, c.key), fz = await firma(testo);
+          await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);
+          ultimoPush = h; jset(K("hash"), h); jset(K("visto"), mio.at);
         }
         STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
       } catch (e) { STATO.fase = "errore"; STATO.err = e.message || String(e); }
@@ -127,7 +163,7 @@
     const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
     out.via = [...via].slice(-500);
     ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id)) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
-    ["prof", "ris", "nomi", "rsvp", "mod", "moduli", "fotoIniz"].forEach(k => { out[k] = Object.assign({}, remoto[k] || {}, locale[k] || {}); });
+    ["prof", "ris", "nomi", "rsvp", "mod", "moduli", "fotoIniz", "chiavi"].forEach(k => { out[k] = Object.assign({}, remoto[k] || {}, locale[k] || {}); });
     if (!out.album) out.album = locale.album || ""; return out;
   }
   const presto = () => { clearTimeout(timer); timer = setTimeout(sync, 600); };
@@ -159,7 +195,6 @@
         const cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").drawImage(img, 0, 0, w, h); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", qualita || 0.72)); };
       img.onerror = () => { URL.revokeObjectURL(u); no(new Error("immagine non leggibile")); }; img.src = u; });
   }
-  async function fotoProfilo(file) { const d = await riduci(file, 200, 0.8); profilo({ foto: d }); }
   function quadrata(file) { // ritaglio centrale per la foto profilo
     return new Promise((ok, no) => { const u = URL.createObjectURL(file), img = new Image();
       img.onload = () => { const l = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement("canvas"); cv.width = cv.height = 200;
@@ -223,7 +258,9 @@
   /* ---------- collegamento ---------- */
   function codiceCollegamento(c) {
     const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia");
-    return "FM1:" + b64u(new TextEncoder().encode(JSON.stringify({ t: k.token, g: k.gist, k: k.key, c })));
+    const o = { t: k.token, g: k.gist, k: k.key, c };
+    if (k.firma && k.firma.pub) { o.p = k.firma.pub; if (c === "r") o.s = k.firma; } // il codice di riserva di Regia porta anche la sua chiave di firma
+    return "FM1:" + b64u(new TextEncoder().encode(JSON.stringify(o)));
   }
   const linkInstallazione = c => new URL("../family/" + c + "/#" + codiceCollegamento(c), location.href).href;
   function leggiCodice(s) {
@@ -237,7 +274,7 @@
     if (atteso && o.c !== atteso) throw new Error("questo codice è per un altro ingresso di Family");
     const prima = cfg();
     if (prima && prima.me && prima.me !== o.c && !confirm("Su questo telefono Family è già collegata come «" + nome(prima.me) + "». Sostituire il collegamento con «" + nome(o.c) + "»?")) throw new Error("collegamento lasciato com'era");
-    setCfg({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() });
+    setCfg(Object.assign({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() }, o.c !== "r" && o.p ? { rpub: o.p } : {}, o.c === "r" && o.s && o.s.priv ? { firma: o.s } : {}));
     if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }); salvaMio(); }
     return sync();
   }
@@ -247,13 +284,12 @@
     const key = b64u(rnd(32)); mio.c = "r"; mio.at = Date.now(); salvaMio();
     const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(mio, key) } } }) }, token);
     const vecchio = cfg();
-    setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() });
+    setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() }); mio.chiavi = {};
     const via = async id => { for (const t of [token, vecchio && vecchio.token]) { if (!t) continue; try { await gh("/gists/" + id, { method: "DELETE" }, t); return; } catch (e) { if (e.status === 404) return; } } };
     if (vecchio && vecchio.gist && vecchio.gist !== g.id) { await via(vecchio.gist); if (mio.album) await via(mio.album); }
     mio.album = ""; salvaMio();
     ultimoPush = ""; return sync();
   }
-  function scollega() { setCfg(null); try { [MIO, TUTTI, LETTI, "fm-hash"].forEach(k => localStorage.removeItem(k)); } catch (e) {} mio = vuoto(""); tutti = {}; avvisa(); }
 
   /* ---------- stile comune ---------- */
   const css = `
@@ -521,6 +557,7 @@
       CODICI.filter(k => k !== "r").map(k => `<div class="card"><div class="row">${av(k)}<div class="t">Ingresso ${k.toUpperCase()}<small>${tutti[k] ? "collegato · versione " + esc((tutti[k].ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
         <div class="row" style="border:0;padding-top:0"><input data-nome="${k}" placeholder="Nome" value="${esc(mio.nomi[k] || "")}" maxlength="30"><label class="btn mini file">Foto<input type="file" accept="image/*" data-foto="${k}"></label></div>
         ${tutti[k] && tutti[k].prof && (tutti[k].prof.nome || tutti[k].prof.foto) ? `<p class="mut">Ha scelto ${[tutti[k].prof.nome ? "il nome «" + esc(tutti[k].prof.nome) + "»" : "", tutti[k].prof.foto ? "la sua foto" : ""].filter(Boolean).join(" e ")}: vale la sua scelta.</p>` : ""}
+        ${STATO.nuoveChiavi[k] ? `<div class="card" style="border-color:#ff9f0a"><p style="color:inherit">⚠️ Il file di questo ingresso è firmato con una chiave nuova (telefono nuovo o ricollegato?). Finché non la accetti i suoi dati restano quelli di prima.</p><button class="mini" data-accchiave="${k}">Accetta la chiave nuova</button></div>` : ""}
         <button class="w alt" data-qr="${k}">Mostra il link di installazione</button><div data-out="${k}"></div></div>`).join("") +
       `<h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div>
       <div class="card"><h3>Codice di riserva di Regia</h3><p>Serve a ripristinare Regia su questo o su un altro iPhone.</p><button class="w alt" data-a="riserva">Mostra il codice di riserva</button><div id="fmRis"></div></div><h2>Versioni</h2><div id="fmVer"></div>`;
@@ -537,12 +574,35 @@
           <div style="display:flex;gap:6px;margin-top:8px"><button class="mini" data-copia="${k}">Copia il link</button>${navigator.share ? `<button class="mini alt" data-invia="${k}">Invia…</button>` : ""}</div>
           <p class="mut">Il link contiene la chiave di famiglia: mostralo di persona o mandalo solo a lui o lei. Non inviare screenshot del QR in giro.</p>
           <details><summary class="mut">Codice da incollare a mano</summary><p class="code">${esc(cod)}</p></details>`; return; }
+      const ac = e.target.closest("[data-accchiave]"); if (ac) { const k = ac.dataset.accchiave; mio.chiavi[k] = STATO.nuoveChiavi[k]; delete STATO.nuoveChiavi[k]; salvaMio(); await sync(); uiCollegamenti(el, qrcode); return; }
       const cp = e.target.closest("[data-copia]"); if (cp) { try { await navigator.clipboard.writeText(linkInstallazione(cp.dataset.copia)); cp.textContent = "Copiato ✓"; } catch (x) { cp.textContent = "Copia non riuscita"; } return; }
       const iv = e.target.closest("[data-invia]"); if (iv) { try { await navigator.share({ title: "Family", text: "La tua Family: apri in Safari e aggiungi alla schermata Home 🎁", url: linkInstallazione(iv.dataset.invia) }); } catch (x) {} return; }
       const ris = e.target.closest('[data-a="riserva"]'); if (ris) { const o = el.querySelector("#fmRis"); o.innerHTML = `<p class="mut">Conservalo nelle Note protette o nel Portachiavi: se l'iPhone perde i dati di Muoviti, lo incolli in Collegamenti e Regia torna com'era, senza ricollegare nessuno. Non mandarlo a nessuno.</p><p class="code">${esc(codiceCollegamento("r"))}</p>`; return; }
       if (e.target.closest('[data-a="rinnova"]')) { if (!confirm("Rinnovare lo spazio? Tutti dovranno ricollegarsi e le foto dell'album verranno cancellate.")) return; const tok = prompt("Chiave GitHub (anche nuova) dell'account dedicato a Family:"); if (!tok) return;
         const er = el.querySelector("#fmErr"); er.textContent = "Rinnovo…"; try { await creaSpazio(tok); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } }
     };
+  }
+  const giornoIso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  function uso(sezione) { // un'apertura (senza argomento) o una visita a una sezione
+    const u = mio.uso && typeof mio.uso === "object" ? mio.uso : (mio.uso = { g: {}, s: {} }); u.g = u.g || {}; u.s = u.s || {};
+    const k = giornoIso(new Date()); if (sezione) u.s[sezione] = (u.s[sezione] || 0) + 1; else u.g[k] = (u.g[k] || 0) + 1;
+    const giorni = Object.keys(u.g).sort(); giorni.slice(0, Math.max(0, giorni.length - 90)).forEach(x => delete u.g[x]); salvaMio();
+  }
+  function uiStatistiche(el) {
+    stile(); el.classList.add("fm");
+    const membri = CODICI.filter(k => k !== "r"), oggi = new Date(), giorni = [...Array(14)].map((_, i) => { const d = new Date(oggi); d.setDate(d.getDate() - 13 + i); return giornoIso(d); });
+    const dopo = n => Date.now() - n * 864e5, dati = membri.map(k => { const d = tutti[k], u = (d && d.uso) || { g: {}, s: {} }, g = u.g || {};
+      const ultimi = n => Object.keys(g).filter(x => x >= giornoIso(new Date(dopo(n - 1)))), aperture = n => ultimi(n).reduce((s, x) => s + (+g[x] || 0), 0);
+      return { k, d, g, a7: aperture(7), a30: aperture(30), gg30: ultimi(30).length, msg7: d ? (d.msgs || []).filter(m => m.t > dopo(7)).length : 0, ck7: d ? (d.ck || []).filter(m => m.t > dopo(7)).length : 0,
+        idee: d ? (d.rq || []).length : 0, sez: Object.entries(u.s || {}).sort((a, b) => b[1] - a[1]).slice(0, 3) }; });
+    const attiviOggi = dati.filter(x => x.g[giornoIso(oggi)]).length, attivi7 = dati.filter(x => x.a7).length, max = Math.max(1, ...dati.flatMap(x => giorni.map(d => +x.g[d] || 0)));
+    const NS2 = { casa: "Home", messaggi: "Messaggi", trasporti: "Trasporti", foto: "Foto", cena: "Cena", checkin: "Check-in", idee: "Idee", imp: "Impostazioni", noi: "Noi due", angolo: "Angolo", mio: "Per me", altro: "Altro" };
+    const barre = x => `<div style="display:flex;align-items:flex-end;gap:3px;height:44px;margin:8px 0 2px">${giorni.map(d => { const v = +x.g[d] || 0; return `<div title="${d}: ${v}" style="flex:1;height:${Math.max(3, Math.round(v / max * 44))}px;border-radius:3px;background:${v ? "var(--a)" : "var(--fm-line,#e3e0da)"}"></div>`; }).join("")}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:11px"><span>14 giorni fa</span><span>oggi</span></div>`;
+    el.innerHTML = `<div class="card"><h3>📊 La famiglia</h3><p style="color:inherit">Attivi oggi: <b>${attiviOggi}</b> su ${membri.length} · negli ultimi 7 giorni: <b>${attivi7}</b></p><p>Messaggi negli ultimi 7 giorni: ${dati.reduce((s, x) => s + x.msg7, 0) + (mio.msgs || []).filter(m => m.t > dopo(7)).length} · idee ricevute: ${dati.reduce((s, x) => s + x.idee, 0)}</p></div>` +
+      dati.map(x => `<div class="card"><div class="row" style="border:0">${av(x.k)}<div class="t"><b>${esc(nome(x.k))}</b><small>${x.d ? "ultimo invio " + ora(x.d.at) + " · versione " + esc(String(x.d.ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
+        ${x.d ? barre(x) + `<div class="rsvp"><span class="tag">aperture 7 gg: ${x.a7}</span><span class="tag">30 gg: ${x.a30}</span><span class="tag">giorni attivi: ${x.gg30}/30</span><span class="tag">messaggi 7 gg: ${x.msg7}</span><span class="tag">check-in 7 gg: ${x.ck7}</span><span class="tag">idee: ${x.idee}</span></div>
+        ${x.sez.length ? `<p>Più usate: ${x.sez.map(([s2, n]) => esc(NS2[s2] || s2) + " (" + n + ")").join(", ")}</p>` : ""}${STATO.scartati[x.k] ? `<p style="color:#ff9f0a">⚠️ ultimi dati scartati: firma non valida o chiave nuova (vedi Collegamenti)</p>` : ""}` : ""}</div>`).join("") +
+      `<p class="mut" style="margin:6px 4px">Le statistiche arrivano con la sincronizzazione di ciascuno: aperture dell'app e sezioni visitate, niente di più.</p>`;
   }
   function uiVersioni(el, verRegia) {
     stile(); el.classList.add("fm");
@@ -557,8 +617,8 @@
   window.FM = { CODICI, COLORI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
-    invia, checkin, richiesta, profilo, rispondi, collega, leggiCodice, scollega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
-    ui: { sezione: uiSezione, ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
+    uso, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, quadrata,
+    invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, prossimaCena, quandoTxt, caricaAlbum, album: () => ALBUM, fotoDi,
+    ui: { statistiche: uiStatistiche, sezione: uiSezione, ampliamenti: uiAmpliamenti, messaggi: uiMessaggi, checkin: uiCheckin, cena: uiCena, foto: uiFoto, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, versioni: uiVersioni, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();
