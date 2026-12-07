@@ -1039,7 +1039,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  const DIS={oggi:{oggi:"oggi",noi:"noi",angolo:"angolo"},messaggi:{messaggi:"messaggi"},calendario:{calendario:"calendario"},regia:{bacheca:"regia",messaggi:"messaggi",calendario:"calendario",turni:"turni"}};
  /* calendario: la settimana di oggi e il prossimo appuntamento (disegni.js, lo stesso calcolo delle app di tutti) */
  const datiCal=()=>FM_DISEGNI.datiCalendario(FM);
- function disFam(){const d=$f("fmDis");if(!d||!window.FM_DISEGNI)return;const k=tab==="muoviti"?"":((DIS[tab]||{})[sub]||"");let o;try{o=k==="calendario"?datiCal():undefined}catch(x){o=undefined}
+ function disFam(){const d=$f("fmDis");if(!d||!window.FM_DISEGNI)return;const k=tab==="muoviti"?"":((DIS[tab]||{})[sub]||"");let o;try{o=k==="calendario"?datiCal():k==="turni"?FM_DISEGNI.datiTurni(FM):undefined}catch(x){o=undefined}
   const firma=k+"|"+new Date().toDateString()+"|"+(o?JSON.stringify(o):"");if(d.dataset.ora!==firma){d.dataset.ora=firma;d.innerHTML=k?FM_DISEGNI.svg(k,o):""}
   /* Oggi: i riquadri del disegno sono scorciatoie */
   d.onclick=e=>{const g=e.target.closest("[data-vai]");if(g)vaiDa(g.dataset.vai)};d.onkeydown=e=>{const g=e.target.closest&&e.target.closest("[data-vai]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();vaiDa(g.dataset.vai)}};

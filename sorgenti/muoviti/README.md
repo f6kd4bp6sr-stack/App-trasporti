@@ -113,4 +113,6 @@ Linguette: niente pastiglia nera; la pagina aperta prende un colore tenue (tram 
   più corta dello schermo di quanto è alta la barra dell'ora, 59 punti, e sotto iOS non disegna nulla, nemmeno il menu). Rimedio: nell'app
   installata `html` alto 100vh e `body` almeno 100vh (nelle schede di Safari non cambia nulla). In Impostazioni la riga «Misure» mostra
   schermo e pagina (✓ se coincidono).
+- Calendario e Turni si parlano: i turni di «✏️ I miei turni» compaiono nel Calendario (griglia, settimana, elenco, ⚠️ se un
+  appuntamento cade in un turno) e gli appuntamenti di famiglia nei Turni; il disegno dei Turni mostra la settimana vera.
 

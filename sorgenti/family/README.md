@@ -225,3 +225,16 @@ Regia inserisce turni, riposi, ferie e impegni come farebbe chi ha il modulo. Re
 provare il modulo e decidere che cosa cambiare. Se nessuno usa ancora il modulo, Regia parte direttamente dalla prova.
 Mese e giorno scelti restano anche quando la pagina si ridisegna dopo un salvataggio.
 
+## Calendario e turni si parlano (7/12/2026)
+I turni del modulo «Calendario e turni» (dal proprio file; per Regia/Marco «✏️ I miei turni») entrano nel Calendario di famiglia:
+- griglia del mese: sotto il numero l'ora d'inizio del turno (08:00) o 😴 riposo, 🏖️ ferie, 📝 permesso, 🤒 malattia, con una tinta leggera;
+- settimana nel disegno in alto: stesso segno sotto ogni giorno, accanto all'emoji dell'appuntamento;
+- elenco: l'intestazione del giorno dice il turno («Domani, martedì 8 dic · 😴 riposo»); un appuntamento che cade durante un turno
+  di lavoro (anche una notte cominciata il giorno prima) ha «⚠️ A quell'ora sei di turno (14:00–22:00)»; lo stesso avviso compare
+  mentre si sceglie l'ora di un appuntamento nuovo.
+Nel modulo dei turni, al contrario, compaiono gli appuntamenti di famiglia: emoji nelle celle del mese e, nel giorno scelto,
+«In famiglia» con ora e titolo e «⚠️ sei di turno» se si sovrappongono. Il disegno in cima ai Turni mostra la settimana vera
+(M/P/N con l'ora, riposo, ferie, emoji degli appuntamenti, oggi cerchiato); senza turni resta l'esempio animato.
+Funzioni in `motore.js`: `turnoDel(giorno)`, `turnoTesto`, `turnoCorto`, `inTurno("AAAA-MM-GGTHH:MM")`; in `disegni.js`: `datiTurni(FM)`.
+Solo i propri turni: nessuno vede quelli degli altri nel proprio calendario.
+
