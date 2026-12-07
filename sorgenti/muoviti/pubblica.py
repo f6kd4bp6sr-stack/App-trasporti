@@ -16,7 +16,8 @@ shutil.copyfile(R/"licenze/qrcode.js", OUT/"family-qr.js"); shutil.copyfile(R/"l
 shutil.copyfile(R/"sorgenti/family/vicino.js", OUT/"vicino.js")  # «📍 Vicine» (lo stesso file delle app di Family)
 shutil.copyfile(R/"sorgenti/family/disegni.js", OUT/"disegni.js")  # disegni animati delle pagine (gli stessi delle app di famiglia)
 shutil.copyfile(R/"sorgenti/family/festa.js", OUT/"festa.js")  # la piccola festa: 24 dicembre e compleanni
-icons += (OUT/"family-motore.js").read_bytes() + (OUT/"family-qr.js").read_bytes() + (OUT/"vicino.js").read_bytes() + (OUT/"disegni.js").read_bytes() + (OUT/"festa.js").read_bytes()
+shutil.copyfile(R/"sorgenti/family/avvisi.js", OUT/"avvisi.js")  # avvisi GTT (scioperi, interruzioni) letti solo quando servono
+icons += (OUT/"family-motore.js").read_bytes() + (OUT/"family-qr.js").read_bytes() + (OUT/"vicino.js").read_bytes() + (OUT/"disegni.js").read_bytes() + (OUT/"festa.js").read_bytes() + (OUT/"avvisi.js").read_bytes()
 cat = [x for x in json.loads((R/"sorgenti/family/moduli/catalogo.json").read_text(encoding="utf-8")) if not x["id"].startswith("_")]
 icons += json.dumps(cat).encode()
 ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
@@ -32,7 +33,7 @@ ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes()).
 }, ensure_ascii=False, indent=1), encoding="utf-8")
 (OUT/"sw.js").write_text(f"""// Muoviti: funziona anche senza internet. Versione {ver}
 const CACHE = 'muoviti-{ver}';
-const FILES = ['./', './index.html', './family-motore.js', './family-qr.js', './vicino.js', './disegni.js', './festa.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './family-motore.js', './family-qr.js', './vicino.js', './disegni.js', './festa.js', './avvisi.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {{ cache: 'reload' }})))).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('muoviti-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 self.addEventListener('fetch', e => {{
@@ -43,7 +44,7 @@ self.addEventListener('fetch', e => {{
     e.respondWith(fetch(e.request).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put(chiave, cp)); }} return r; }}).catch(() => caches.open(CACHE).then(c => c.match(chiave, {{ ignoreSearch: true }})).then(h => h || Response.error())));
     return; }}
   if (u.origin !== self.location.origin || !u.pathname.includes('/muoviti/')) return; // altri siti e altre app: sempre dalla rete
-  if (/(version|avvisi)\\.json$/.test(u.pathname)) return; // dati che cambiano: sempre dalla rete, mai in cache
+  if (/version\\.json$/.test(u.pathname)) return; // dati che cambiano: sempre dalla rete, mai in cache
   if (/\\/(fermate|strade)\\.json$/.test(u.pathname)) {{ // fermate e vie GTT (cambiano ogni settimana): dalla rete, senza rete l'ultima copia
     e.respondWith(fetch(e.request).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put(u.origin + u.pathname, cp)); }} return r; }}).catch(() => caches.open(CACHE).then(c => c.match(u.origin + u.pathname)).then(h => h || Response.error())));
     return; }}

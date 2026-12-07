@@ -1,7 +1,7 @@
 /* «📍 Vicine» di Muoviti e delle app di Family: fermate vicine e preferite, ricerca, mappa, avvisi, linee col percorso, agenzie, gestione.
    Elenco fermate da muoviti/fermate.json (GTFS GTT, licenza: «GTT S.p.A. – Gruppo Torinese Trasporti», gtt.to.it, uso non commerciale).
    La posizione del telefono resta in memoria su questo telefono: non viene salvata né inviata a nessuno (le distanze si calcolano qui).
-   Uso: VICINO.ui(elemento, { dati: "url di fermate.json", avvisi: () => [...] oppure avvisiUrl: "url di avvisi.json" }); VICINO.aggiorna() */
+   Uso: VICINO.ui(elemento, { dati: "url di fermate.json", avvisi: () => [...] (FM_AVVISI.attivi() o, in Muoviti, i suoi) }); VICINO.aggiorna() */
 (function () {
   if (!window.FM) return;
   const FM = window.FM, esc = FM.esc, viaggioHtml = FM.viaggioHtml;
@@ -94,13 +94,7 @@
     try { return await VIC.stradeIn; } finally { VIC.stradeIn = null; }
   }
   const lineeDi = f => (f[4] || []).map(i => VIC.dati.linee[i]).filter(Boolean);
-    const fineAvv = a => typeof a.a === "number" ? a.a : typeof a.da === "number" ? new Date(a.da).setHours(23, 59, 59, 999) : null;
-  const tIso = v => { const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(String(v || "")); return m ? new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0).getTime() : null; }; // «da»/«a» di avvisi.json, ora di Roma
-  function avvisiDaUrl() { if (!VIC.opz.avvisiUrl || VIC.avvTs > Date.now() - 10 * 60000) return; VIC.avvTs = Date.now();
-    fetch(VIC.opz.avvisiUrl + "?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(v => { VIC.avvL = (v && Array.isArray(v.linee) ? v.linee : []).filter(a => a && typeof a === "object").map(a => ({
-      linee: (Array.isArray(a.linee) ? a.linee : [a.linee]).filter(x => x != null).map(String).slice(0, 8), titolo: String(a.titolo || "").slice(0, 200),
-      url: /^https:\/\/www\.gtt\.to\.it\//.test(String(a.url || "")) ? String(a.url) : "", a: tIso(a.a), da: tIso(a.da) })).filter(a => a.linee.length && a.titolo); rendi("fermate"); }).catch(() => {}); }
-  const avvisiDi = f => { const nomi = lineeDi(f).map(l => nl(l[0])); let L = []; try { L = typeof VIC.opz.avvisi === "function" ? VIC.opz.avvisi() || [] : (VIC.avvL || []).filter(a => { const t = fineAvv(a); return t == null || t >= Date.now(); }); } catch (e) {} return L.filter(a => a && Array.isArray(a.linee) && a.linee.some(l => nomi.includes(nl(l)))); };
+  const avvisiDi = f => { const nomi = lineeDi(f).map(l => nl(l[0])); let L = []; try { L = typeof VIC.opz.avvisi === "function" ? VIC.opz.avvisi() || [] : []; } catch (e) {} return L.filter(a => a && Array.isArray(a.linee) && (a.linee.includes("*") || a.linee.some(l => nomi.includes(nl(l))))); };
   function posizione() {
     return new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("questo telefono non dà la posizione"));
       navigator.geolocation.getCurrentPosition(p => { VIC.pos = [p.coords.latitude, p.coords.longitude]; VIC.posTs = Date.now(); VIC.posErr = ""; ok(VIC.pos); },
@@ -271,10 +265,12 @@
   function rendiTutto() { Object.keys(VIC.els).forEach(rendi); }
   /* una sezione nel suo elemento; opz: { dati, strade, avvisi | avvisiUrl, vai(sez) per passare a un'altra pagina, apri("fermate" | "metro") dal riquadro di Oggi } */
   function pagina(sez, el, opz) {
-    if (!CORPO[sez] || !el) return; stile(); el.classList.add("fm"); if (opz) VIC.opz = Object.assign({}, VIC.opz, opz); VIC.els[sez] = el; avvisiDaUrl(); rendi(sez);
+    if (!CORPO[sez] || !el) return; stile(); el.classList.add("fm"); if (opz) VIC.opz = Object.assign({}, VIC.opz, opz); VIC.els[sez] = el; rendi(sez);
   }
   const vai = sez => { if (typeof VIC.opz.vai === "function") try { VIC.opz.vai(sez); } catch (e) {} };
   async function vAggiorna(codici) {
+    /* con gli orari anche gli avvisi GTT (scioperi, interruzioni): al massimo una richiesta ogni 10 minuti, la regola è in avvisi.js */
+    if (window.FM_AVVISI) FM_AVVISI.aggiorna(true).then(() => rendiTutto()).catch(() => {});
     codici = [...new Set(codici)].slice(0, 6); codici.forEach(c => { VIC.auto[c] = Date.now() + 10 * 60000; });
     await Promise.all(codici.map(arriviDi)); rendiTutto();
   }

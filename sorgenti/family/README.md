@@ -153,7 +153,7 @@ Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta c
 ## 📍 Fermate vicine, Linee, Agenzie, Gestione (in Muoviti di ogni app)
 Pagine dopo Metro, uguali a quelle di Muoviti di Regia, da `vicino.js` (copiato in ogni `family/<lettera>/`): fermate vicine e preferite,
 mappa con le vie di bus e tram, ricerca, orari a richiesta, avvisi GTT, linee con il percorso, agenzie, gestione. Dati da
-`../../muoviti/fermate.json` e `../../muoviti/strade.json` (GTFS GTT, aggiornati ogni lunedì), avvisi da `../../muoviti/avvisi.json`.
+`../../muoviti/fermate.json` e `../../muoviti/strade.json` (GTFS GTT, aggiornati ogni lunedì); avvisi GTT da `avvisi.js` (letti solo quando servono: «Aggiorna orario» e una volta al giorno).
 La posizione resta in memoria sul telefono. Trascina in basso dalla cima per aggiornare la pagina dei Trasporti che stai guardando.
 Preferiti in `fm-<lettera>-preferite`. Linguette in griglia da 4: linee, Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea.
 La pagina «＋ Posti» è diventata «＋ Linea» (solo «Aggiungi una linea»): «I miei posti» con i percorsi in Mappe è stato tolto.
@@ -178,3 +178,9 @@ con «↺ Riprendi»: tornano fra le liste con tutte le voci da prendere. Dati p
 `spunte`, `liste` {id: {n, e, nata, vuota, arch, via, t}}; per ogni lista vale la modifica più recente di chiunque.
 La sezione «noi» si chiama con i due nomi veri presi da Regia (es. «A e R» → i nomi), altrimenti «Noi due».
 
+
+## Avvisi GTT nelle linee (7/12/2026)
+Sotto «🔄 Aggiorna orario» di ogni linea: gli avvisi GTT di quella linea e gli scioperi (tutte le linee), oppure «✓ Nessun avviso GTT
+sulla linea … · controllato …». Il tasto chiede insieme orari e avvisi; gli avvisi si controllano comunque una volta al giorno
+all'apertura. Corretto anche un errore di avvio: `festaDiOggi` era una costante usata da Oggi prima di essere definita, e l'app
+aperta su Oggi si fermava al primo disegno (ora è una funzione).

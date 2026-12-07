@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Muoviti</title>
 <script>document.documentElement.classList.add("mv-chiaro")</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://www.gtt.to.it https://gpa.madbob.org https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <style>
 /* Muoviti · nero, arancio per l'orario che conta, Avenir Next Condensed per gli orari */
 :root{color-scheme:dark;--bg:#000;--ink:#f5f5f7;--mut:#b8b8bd;--line:#2c2c2e;--card:#1c1c1e;--zone:#121212;--or:#ff7a33;--or2:#ff8c4d;--ok:#4cd88a;--cn:"Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;--ui:-apple-system,system-ui,sans-serif}
@@ -218,6 +218,7 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 /* meno contorni (7/12/2026): riquadri e tasti si distinguono già dal grigio chiaro; restano i bordi che indicano uno stato (scelto, nuovo) */
 html.mv-chiaro .pal,html.mv-chiaro .sum,html.mv-chiaro .card,html.mv-chiaro details,html.mv-chiaro .live a,html.mv-chiaro .live button,html.mv-chiaro .sfbtn,html.mv-chiaro #fmRegia .tile:not(.regia),html.mv-chiaro #fmRegia .oggi-tram{border-color:transparent}
 html.mv-chiaro .sfbtn{background:#fff}
+.rtst .agg{margin-left:6px;padding:6px 12px;border:0;border-radius:14px;background:color-mix(in srgb,var(--or) 18%,transparent);color:var(--or);font:700 14px var(--ui);cursor:pointer;vertical-align:middle}.rtst .agg[disabled]{opacity:.6}
 /* barra in basso più bassa (7/12/2026): icone più piccole e meno vuoto sotto; le etichette restano leggibili */
 html .pgt button{min-height:52px;gap:2px;font-size:15px}html .pgt button span{font-size:22px}
 html #fmTab{padding:4px 4px max(8px,calc(env(safe-area-inset-bottom) - 10px))}
@@ -362,6 +363,7 @@ html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html
 </main></div>
 <div class="pg" id="pg2"><main>
 <div class="dis" data-dis="muoviti"></div>
+<p class="rtst"><button type="button" class="agg" data-aggora>🔄 Aggiorna orario e avvisi GTT</button></p>
 <section>
  <div class="duo">
   <div class="colL">
@@ -388,6 +390,7 @@ html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html
 </main></div>
 <div class="pg" id="pg3"><main>
 <div class="dis" data-dis="muoviti"></div>
+<p class="rtst"><button type="button" class="agg" data-aggora>🔄 Aggiorna orario e avvisi GTT</button></p>
 <section>
  <div class="duo">
   <div class="colL">
@@ -429,6 +432,7 @@ html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html
   <button class="esci" id="popEsci" type="button">Esci adesso · conto alla rovescia</button>
   <div class="live"><a class="p" id="popLive" href="#">Passaggi live</a><button id="popX" type="button">Chiudi</button></div>
  </div></div>
+<script src="avvisi.js?v=__VER__"></script>
 <script>{
 // ---------- Dati della linea 10 (minuti da Statuto Cap, zona, nota) ----------
 const A=[["Statuto Cap",0,"Centro"],["XVIII Dicembre",3,"Centro"],["Questura",6,"Centro"],["Vittorio Emanuele II",9,"Crocetta"],["Stati Uniti",10,"Crocetta"],["Politecnico",11,"Crocetta"],["Einaudi",12,"Crocetta"],["Vespucci",13,"Crocetta"],["Fratelli Carle",15,"Santa Rita"],["Caserma Monte Grappa",17,"Santa Rita"],["Caprera",18,"Santa Rita"]];
@@ -611,7 +615,7 @@ function render(){
  const trip=trip0?{...trip0,t0:(()=>{const b=new Date(trip0.ms);return b.getHours()*60+b.getMinutes()+b.getSeconds()/60})(),k:rideMedia(trip0.d)/RIDE}:null;
  if(trip){const el=(Date.now()-trip.ms)/60000;draw(st,P,Math.min(RIDE,el/trip.k),trip)}else draw(st,P,null);
  corsaUI(trip,st);statUI();
- {const k=K10(dir),r=RTS[k];$("rtSt").className="rtst"+(rtOk(k)?"":" ko");$("rtSt").textContent=rtOk(k)?`Passaggi reali ${r.src==="GPA"?"GTT (via GPA)":"GTT"} · aggiornati alle ${new Date(r.ts).toTimeString().slice(0,5)}`:"Tempo reale non disponibile: orari stimati, verifica su GTT"}
+ {const k=K10(dir),r=RTS[k];$("rtSt").className="rtst"+(rtOk(k)?"":" ko");$("rtSt").innerHTML=(rtOk(k)?`Passaggi reali ${r.src==="GPA"?"GTT (via GPA)":"GTT"} · aggiornati alle ${new Date(r.ts).toTimeString().slice(0,5)}`:r&&r.ts?"Tempo reale non disponibile: orari stimati, verifica su GTT":"Orari stimati: tocca «Aggiorna» per il tempo reale e gli avvisi GTT")+` <button type="button" class="agg" data-aggora>🔄 Aggiorna</button>`}
  $("tt10").innerHTML=deps(dir).map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===P.dep}" class="${m===P.dep?"nx1":m===up[0]?"mine":m<fn?"past":""}">${m2s(m)}</button>`).join("");
  $("ttT").textContent=(dir==="A"?"Andata · Statuto Cap ":"Ritorno · Caprera ")+fasciaTxt(dir);
  $("ttNote").textContent="● tempo reale, «progr.» programmato GTT; senza tempo reale stime ("+(dir==="A"?"circa ogni 7 min).":"circa ogni 8 min).")+` Solo la fascia ${fasciaTxt(dir)}: per altri orari usa «Live GTT».`;
@@ -738,7 +742,7 @@ function disegniPag(i){if(!window.FM_DISEGNI)return;const su=document.documentEl
  const o=vuoi==="muoviti"?{min:minDi(k)}:undefined,firma=vuoi+(o?"|"+o.min:"");if(d.dataset.ora!==firma){d.dataset.ora=firma;d.innerHTML=vuoi?FM_DISEGNI.svg(vuoi,o):"";d.style.display=d.closest(".pg")&&d.dataset.dis?"block":""}})}
 /* il tasto del disegno chiede davvero gli orari della pagina, come «Aggiorna orario» e il trascina in basso */
 async function disAggiorna(d){const p=d.closest(".pg"),k=p?[...p.parentNode.children].indexOf(p):-1;if(k<0||k>2||d.dataset.carica)return;d.dataset.carica="1";d.innerHTML=FM_DISEGNI.svg("muoviti",{carica:true});
- try{await caricaRT();render()}catch(x){}delete d.dataset.carica;d.dataset.ora="";disegniPag(k)}
+ try{await aggiornaOra()}catch(x){}delete d.dataset.carica;d.dataset.ora="";disegniPag(k)}
 document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest("#pager .dis [data-vai=aggiorna]");if(g)disAggiorna(g.closest(".dis"))});
 document.addEventListener("keydown",e=>{const g=e.target.closest&&e.target.closest("#pager .dis [data-vai=aggiorna]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();disAggiorna(g.closest(".dis"))}});
 window.mvDisegni=()=>disegniPag(pagina());
@@ -750,7 +754,7 @@ window.mvAvvisi=()=>avvisi.linee.filter(a=>!scad(a));// avvisi GTT validi, anche
 (function(){const pg=$("pager"),tabs=[...document.querySelectorAll(".pgt button")];
  const pages=[$("pg1"),$("pg2"),$("pg3"),$("pg4"),$("pg5"),$("pg6"),$("pg7"),$("pg8")];let cur=0;
  const fit=()=>{pg.style.height=pages[cur].offsetHeight+"px"};
- const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.classList.toggle("nodir",i>=3);disegniPag(i);ls.set("pagina",String(i));fit();vicine(i);if(cambio)caricaRT().finally(()=>render())};
+ const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.classList.toggle("nodir",i>=3);disegniPag(i);ls.set("pagina",String(i));fit();vicine(i);if(cambio)render()};
  try{const ro=new ResizeObserver(fit);pages.forEach(x=>ro.observe(x))}catch(e){}
  tabs.forEach((t,i)=>t.onclick=()=>{pg.scrollTo({left:i*pg.clientWidth,behavior:"smooth"});set(i);window.scrollTo({top:0,behavior:"smooth"})});
  let tm;pg.addEventListener("scroll",()=>{clearTimeout(tm);tm=setTimeout(()=>set(Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth))),80)},{passive:true});
@@ -768,7 +772,7 @@ window.mvAvvisi=()=>avvisi.linee.filter(a=>!scad(a));// avvisi GTT validi, anche
   if(verso!=="giu"||Math.abs(dx)>40||(window.scrollY||0)>0)return via();
   d=dy;P.classList.toggle("on",d>30);P.textContent=d>90?"↻ Rilascia per aggiornare":"↓ Trascina per aggiornare"},{passive:true});
  addEventListener("touchend",async()=>{if(y0==null||verso!=="giu"){via();return}y0=null;verso="";if(d<=90){P.classList.remove("on");return}busy=true;P.textContent="Aggiorno…";
-  try{const p=pagina();if(p>=4){vicine(p);if(window.VICINO)await VICINO.aggiorna(VICINO.SEZ[p-4][0])}else if(p===3){const b=$("metroBox").querySelector('[data-a="aggiorna"]');if(b)b.click()}else{await caricaRT();render()}}catch(x){}
+  try{const p=pagina();if(p>=4){vicine(p);if(window.VICINO)await VICINO.aggiorna(VICINO.SEZ[p-4][0])}else if(p===3){const b=$("metroBox").querySelector('[data-a="aggiorna"]');if(b)b.click()}else{await aggiornaOra()}}catch(x){}
   P.textContent="Aggiornato ✓";setTimeout(()=>{P.classList.remove("on");busy=false},800)},{passive:true});
  addEventListener("touchcancel",via,{passive:true})})();
 // ---------- Giorni di lavoro e vacanze ----------
@@ -798,7 +802,12 @@ $("bA").onclick=()=>{dir="A";dirScelta=true;sel={};render();caricaRT().finally(r
 render();setInterval(()=>{if($("go").hidden)render()},20000);
 const chiavi=()=>{const p=pagina();return p===0?[K10(dir)]:p===1?[K10(dir),(dir==="A"?"2719":"3463")+"|60"]:p===2?["193|3"]:[]};// metro: solo a richiesta
 const caricaRT=(l=chiavi())=>Promise.allSettled(l.map(loadRT));
-setInterval(()=>{if(document.hidden)return;caricaRT().finally(()=>{if($("go").hidden)render()})},30000);
+let autoFino=0;
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-aggora]");if(!b||b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent="… chiedo a GTT";
+ try{await aggiornaOra()}finally{if(b.isConnected){b.disabled=false;b.textContent=t}}});
+/* «Aggiorna orario» (tasto del disegno, tasto accanto allo stato, trascina in basso): orari della pagina e avvisi GTT */
+async function aggiornaOra(){autoFino=Date.now()+10*60000;await Promise.allSettled([caricaRT(),loadAvv(true)]);try{render()}catch(e){}}
+setInterval(()=>{if(document.hidden||Date.now()>autoFino)return;caricaRT().finally(()=>{if($("go").hidden)render()})},60000);
 setInterval(()=>{if($("go").hidden&&localStorage.getItem("mv-corsa"))render()},4000);
 // ---------- Impostazioni del blocco con Face ID ----------
 {const L=window.__mvLock,st=()=>{const c=L&&L.cfg();$("lkSt").textContent=c&&c.on?"Attivo: Muoviti si apre con Face ID e si riblocca dopo 5 minuti fuori dall'app.":"Non attivo.";$("lkOn").classList.toggle("on",!!(c&&c.on))};
@@ -839,7 +848,7 @@ document.querySelectorAll("#days input").forEach(c=>{c.checked=giorni().includes
 $("vOn").onclick=()=>{const da=$("vDa").value||oggiISO(),a=$("vA").value||da;if(a<da){$("vSt").textContent="La data di fine è prima dell'inizio.";return}ls.set("vac",JSON.stringify({da,a}));vacUI();stato()};
 $("vOff").onclick=()=>{ls.del("vac");$("vDa").value="";$("vA").value="";vacUI();stato()};
 vacUI();
-// ---------- Avvisi GTT (avvisi.json, scritto dall'attività programmata) ----------
+// ---------- Avvisi GTT: scioperi e interruzioni, letti da GTT solo quando servono (avvisi.js): «Aggiorna orario» e una volta al giorno all'apertura ----------
 let avvisi={agg:"",iso:"",linee:[]};
 // «da»/«a»: ora di Roma «AAAA-MM-GGTHH:MM» (letta come ora locale del telefono)
 const tIso=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(String(v||""));return m?new Date(+m[1],+m[2]-1,+m[3],m[4]?+m[4]:0,m[5]?+m[5]:0).getTime():null};
@@ -853,10 +862,10 @@ function qLab(a){if(a.da==null)return a.quando;const d=new Date(a.da),k=Math.rou
  const g=k===0?"oggi":k===1?"domani":GG[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0");return g+(a.quando?" · "+a.quando:"")}
 function pulisci(v){if(!v||typeof v!=="object")return null;const L=Array.isArray(v.linee)?v.linee:[];
  return{agg:typeof v.agg==="string"?v.agg.slice(0,20):"",iso:typeof v.iso==="string"?v.iso:"",linee:L.filter(a=>a&&typeof a==="object").map(a=>({linee:(Array.isArray(a.linee)?a.linee:[a.linee]).filter(x=>x!=null).map(String).slice(0,8),titolo:String(a.titolo||"").slice(0,200),quando:String(a.quando||"").slice(0,80),url:/^https:\/\/www\.gtt\.to\.it\//.test(String(a.url||""))?String(a.url):"",da:tIso(a.da),a:tIso(a.a)})).filter(a=>a.linee.length&&a.titolo)}}
-{const c=pulisci(jget("avv",null,v=>!!v));if(c)avvisi=c}
-function loadAvv(){return conLimite(fetch("avvisi.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json())).then(v=>{const c=pulisci(v);if(c){avvisi=c;ls.set("avv",JSON.stringify(c))}}).catch(()=>{}).finally(()=>{try{stato()}catch(e){}})}
+{const c=window.FM_AVVISI&&pulisci(FM_AVVISI.dati());if(c)avvisi=c}
+function loadAvv(forza){if(!window.FM_AVVISI)return Promise.resolve();return FM_AVVISI.aggiorna(forza).then(v=>{const c=pulisci(v);if(c)avvisi=c}).catch(()=>{}).finally(()=>{try{stato()}catch(e){}})}
 const mieLinee=()=>["10","60","3"];
-const tutti=()=>avvisi.linee.filter(a=>!scad(a)&&a.linee.some(l=>mieLinee().includes(l)));
+const tutti=()=>avvisi.linee.filter(a=>!scad(a)&&(a.linee.includes("*")||a.linee.some(l=>mieLinee().includes(l))));
 const miei=()=>tutti().filter(tocca);
 // età del controllo: «iso» se presente, altrimenti «GG/MM HH:MM» dell'anno corrente (o precedente)
 function etaOre(){let t=Date.parse(avvisi.iso);if(!Number.isFinite(t)){const m=/^(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(avvisi.agg);if(!m)return Infinity;const n=new Date();let d=new Date(n.getFullYear(),+m[2]-1,+m[1],+m[3],+m[4]);if(d>n)d.setFullYear(d.getFullYear()-1);t=d.getTime()}return (Date.now()-t)/36e5}
@@ -874,7 +883,7 @@ function popup(d){if(d)dir=d;render();const n=nowF(),fut=prossime(dir,Math.floor
  $("popS").textContent=`Il tuo piano${P.start>=1440?" di "+nomeGiorno(Math.floor(P.start/1440)):""}: esci alle ${m2s(P.start)}, tram 10 delle ${m2s(P.tr)}, arrivo ${m2s(P.end)} · tram ${qualeT(K10(dir),P.tr)}`;
  {const pv=palV();$("popL").innerHTML=fut.map(m=>`<a href="${live(pv)}"><b>${m2s(m)}</b><span>${m>=1440?nomeGiorno(Math.floor(m/1440)):"tra ~"+dur(m-Math.floor(n))}</span><i>verifica GTT ↗</i></a>`).join("")}
  $("popM").innerHTML=meteoAt(P.start);
- const m=tutti();$("popA").innerHTML=m.length?m.map(a=>{const t=`<b>Linea ${esc(a.linee.join(", "))}</b> · ${esc(a.titolo)}`;return `<p${tocca(a)?' class="w"':""}>${a.url?`<a href="${esc(a.url)}">${t} ↗</a>`:t}<span class="qd">${esc(qLab(a)||"")}${tocca(a)?"":" · non tocca i tuoi viaggi"}</span></p>`}).join(""):`<p>Nessuna deviazione o comunicazione GTT per ${esc(mieLinee().join(", "))}${avvisi.agg?" (controllo "+esc(avvisi.agg)+")":""}. Per sicurezza guarda il live.</p>`;
+ const m=tutti();$("popA").innerHTML=m.length?m.map(a=>{const t=`<b>${a.linee.includes("*")?"Tutte le linee":"Linea "+esc(a.linee.join(", "))}</b> · ${esc(a.titolo)}`;return `<p${tocca(a)?' class="w"':""}>${a.url?`<a href="${esc(a.url)}">${t} ↗</a>`:t}<span class="qd">${esc(qLab(a)||"")}${tocca(a)?"":" · non tocca i tuoi viaggi"}</span></p>`}).join(""):`<p>Nessuna deviazione o comunicazione GTT per ${esc(mieLinee().join(", "))}${avvisi.agg?" (controllo "+esc(avvisi.agg)+")":""}. Per sicurezza guarda il live.</p>`;
  const pv=palV();$("popLive").href=live(pv);$("popLive").textContent="Passaggi live · palina "+pv;
  $("pop").hidden=false;$("popX").focus()}
 function chiudiPop(){$("pop").hidden=true;try{history.replaceState(null,"",location.pathname)}catch(e){}forseAggiorna()}
@@ -888,7 +897,8 @@ function autoPop(){const d=new Date(),k=d.toDateString(),m=d.getHours()*60+d.get
  if(!giorni().includes(d.getDay())||inVac()||festivo(d))return;
  const a=startDef("A"),r=startDef("R"),slot=Math.abs(m-a)<=15?"A":Math.abs(m-r)<=15?"R":null;if(!slot)return;
  if(ls.get("pop-"+slot,"")===k)return;popup(slot);ls.set("pop-"+slot,k)}
-const carica=()=>{try{autoPop()}catch(e){}return Promise.allSettled([loadAvv(),loadMeteo(),caricaRT([...new Set([K10("A"),K10("R"),...chiavi()])])]).then(()=>{try{render()}catch(e){}try{if(!$("pop").hidden)popup()}catch(e){}})};
+const carica=()=>{try{autoPop()}catch(e){}const pop=!$("pop").hidden;return Promise.allSettled([loadAvv(false),loadMeteo(),pop?caricaRT([K10(dir)]):null]).then(()=>{try{render()}catch(e){}try{if(!$("pop").hidden)popup()}catch(e){}})};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadAvv(false)}); // giorno nuovo con l'app rimasta aperta
 carica();
 // ---------- Web app: copia senza internet e aggiornamento automatico (senza ricariche a ripetizione) ----------
 const VER="__VER__";window.FM_VER=VER;

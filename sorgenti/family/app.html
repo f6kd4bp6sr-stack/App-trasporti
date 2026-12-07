@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Family">
 <meta name="theme-color" content="__COLORE__">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://www.gtt.to.it https://gpa.madbob.org; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Family</title>
@@ -81,6 +81,8 @@ html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transpare
 .fm .tile.nuovo{border-color:var(--c)}
 html.con-sfondo .fm .tile,html.con-sfondo .fm .oggi-tram,html.con-sfondo .fm .vc-oggi,html.con-sfondo .fm .card{background:color-mix(in srgb,var(--fm-card) 86%,transparent)}
 .fm .rivedi{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;margin:0 0 12px;padding:12px 16px;border:0;border-radius:16px;background:linear-gradient(100deg,#1c2766,#0d1336);color:#fff;font:700 16px -apple-system,system-ui,sans-serif;text-align:left}.fm .rivedi span{font-weight:500;font-size:13px;color:#c9d0f5}
+.fm a.avv{display:block;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff4d6;color:#7a4b00;font-size:15px;text-decoration:none}.fm a.avv span{font-size:13px;opacity:.85}
+:root[data-tema=scuro] .fm a.avv{background:#3a2c0a;color:#ffd98a}.fm .avvok{margin:10px 0 0;font-size:13px}
 .ckveloce{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.fm .ckveloce button{min-height:50px}
 .anello{display:flex;align-items:center;gap:16px}.anello svg{flex:none;width:96px;height:96px}
 #menu{position:fixed;inset:0;z-index:40;display:none}#menu.aperto{display:block}
@@ -152,6 +154,7 @@ const Lock = (function () {
 })();
 </script>
 <script src="motore.js?v=__VER__"></script>
+<script src="avvisi.js?v=__VER__"></script>
 <script src="vicino.js?v=__VER__"></script>
 <script src="disegni.js?v=__VER__"></script>
 <script src="festa.js?v=__VER__"></script>
@@ -267,7 +270,7 @@ function uiTrasporti(el) {
   pgT = Math.min(pgT, pagine - 1);
   const tab = (i, ico, t, g) => `<button role="tab" data-p="${i}" data-g="${g}" aria-selected="${i === pgT}"><span aria-hidden="true">${ico}</span>${t}</button>`;
   el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, TRAM.includes(String(l.lin)) ? "🚋" : "🚌", "Linea " + ESC(l.lin), "l")).join("")}${tab(iM, "Ⓜ️", "Metro", "m")}${SEZ.map((x, k) => tab(iV + k, x[1], x[2], k < 2 ? "v" : "a")).join("")}${tab(iP, "＋", "Linea", "p")}</div>
-  <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="dis" data-dis="muoviti" data-l="${i}"></div><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button></div>` +
+  <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="dis" data-dis="muoviti" data-l="${i}"></div><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button><div data-avv="${ESC(l.lin)}">${avvLinea(l.lin)}</div></div>` +
     [0, 1].map(j => { const pal = (l.pal || [])[j] || "";
       return `<div class="card">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
         <div class="row" style="border:0;padding-top:0"><span class="mut">Dalle</span><input type="time" data-ora="${ESC(l.lin)}-${j}" value="${ESC(oraScelta(l.lin, j))}" style="width:auto;flex:1"><button class="mini ${oraScelta(l.lin, j) ? "alt" : ""}" data-adesso="${ESC(l.lin)}-${j}">Adesso</button></div>
@@ -280,7 +283,7 @@ function uiTrasporti(el) {
   `<div class="pg"><div class="dis" data-dis="metro"></div><div id="metroBox"></div></div>${SEZ.map((x, k) => `<div class="pg"><div class="dis" data-dis="${["vicine", "linee"][k] || ""}"></div><div data-vic="${x[0]}"></div>${k ? "" : `<p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p>`}</div>`).join("")}<div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div></div></div>`;
   const pg = el.querySelector("#pager"), tabs = [...el.querySelectorAll(".pgt button")];
   /* Fermate vicine, Linee, Agenzie, Gestione: vicino.js (lo stesso di Muoviti), disegnate quando apri la pagina */
-  const vic = i => { const s = SEZ[i - iV]; if (!window.VICINO || !s) return; const box = el.querySelector(`[data-vic="${s[0]}"]`); if (box) VICINO.pagina(s[0], box, { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisiUrl: "../../muoviti/avvisi.json",
+  const vic = i => { const s = SEZ[i - iV]; if (!window.VICINO || !s) return; const box = el.querySelector(`[data-vic="${s[0]}"]`); if (box) VICINO.pagina(s[0], box, { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [],
     vai: x => { const k = SEZ.findIndex(z => z[0] === x), b = el.querySelector(`.pgt button[data-p="${iV + k}"]`); if (b) b.click(); } }); };
   const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); vic(i); disTr(el); };
   vic(pgT); disTr(el);
@@ -292,7 +295,7 @@ function uiTrasporti(el) {
     const t = e.target.closest(".pgt button"); if (t) { const i = +t.dataset.p; pg.scrollTo({ left: i * pg.clientWidth, behavior: "smooth" }); set(i); return; }
     const dv = e.target.closest(".dis [data-vai=aggiorna]"); if (dv) { const b = el.querySelector(`[data-gtt="${dv.closest(".dis").dataset.l}"]`); if (b) b.click(); return; } // il tasto del disegno fa lo stesso
     const g = e.target.closest("[data-gtt]"); if (g) { const i = +g.dataset.gtt, l = linee()[i]; if (g.dataset.carica) return; g.dataset.carica = "1"; autoFino[l.lin] = Date.now() + 10 * 60000; g.textContent = "…"; disTr(el, i);
-      try { await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))); } finally { delete g.dataset.carica; }
+      try { await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true)).concat(window.FM_AVVISI ? [FM_AVVISI.aggiorna(true).catch(() => {})] : [])); } finally { delete g.dataset.carica; }
       g.textContent = "✓ Aggiornato"; aggiornaLive(el); disTr(el); setTimeout(() => { g.textContent = "🔄 Aggiorna orario"; }, 2500); return; }
     const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) return; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); autoFino[L1[i].lin] = Date.now() + 10 * 60000; loadRT(v, L1[i].lin, true).then(() => aggiornaLive(el)); return; } // fermata nuova: una richiesta sola
     const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal[j] = ""; salvaLinee(L1); uiTrasporti(el); return; }
@@ -315,7 +318,14 @@ function minLinea(i) { const l = linee()[i]; if (!l) return null; let best = nul
 function disTr(el, carica) { if (!window.FM_DISEGNI) return; el.querySelectorAll("#pager .dis").forEach(d => { const p = d.closest(".pg"), k = p ? [...p.parentNode.children].indexOf(p) : -1, vuoi = k === pgT ? d.dataset.dis : "";
     const l = vuoi === "muoviti" ? linee()[+d.dataset.l] : null, o = l ? (carica === +d.dataset.l ? { carica: true } : { min: minLinea(+d.dataset.l), ico: TRAM.includes(String(l.lin)) ? "🚋" : "🚌" }) : undefined;
     const firma = vuoi + (o ? "|" + JSON.stringify(o) : ""); if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = vuoi ? FM_DISEGNI.svg(vuoi, o) : ""; } }); }
-function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l, j] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l, j === undefined || j === "" ? null : +j); }); }
+function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l, j] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l, j === undefined || j === "" ? null : +j); });
+  el.querySelectorAll("[data-avv]").forEach(b => { b.innerHTML = avvLinea(b.dataset.avv); }); }
+/* avvisi GTT della linea (scioperi per tutte): da avvisi.js, chiesti con «Aggiorna orario» e una volta al giorno all'apertura */
+function avvLinea(lin) { if (!window.FM_AVVISI) return ""; const d = FM_AVVISI.dati(), L = FM_AVVISI.attivi().filter(a => a.linee.includes("*") || a.linee.includes(String(lin).toUpperCase()));
+  const quando = a => { if (a.da == null) return ""; const g = new Date(a.da), o = new Date(); o.setHours(0, 0, 0, 0); const k = Math.round((new Date(g).setHours(0, 0, 0, 0) - o) / 864e5);
+    return k === 0 ? "oggi" : k === 1 ? "domani" : ["dom", "lun", "mar", "mer", "gio", "ven", "sab"][g.getDay()] + " " + g.getDate() + "/" + (g.getMonth() + 1); };
+  return (L.length ? L.map(a => `<a class="avv" href="${ESC(a.url || FM_AVVISI.FONTE)}">⚠️ <b>${ESC(a.titolo)}</b>${a.da != null ? ` <span>${ESC(quando(a))}${a.quando ? " · " + ESC(a.quando) : ""}</span>` : ""} ↗</a>`).join("")
+    : d.agg ? `<p class="mut avvok">✓ Nessun avviso GTT sulla linea ${ESC(lin)} · controllato ${ESC(d.agg)}</p>` : `<p class="mut avvok">Avvisi GTT: tocca «Aggiorna orario» per controllare scioperi e interruzioni</p>`); }
 
 /* ---------- primo avvio ---------- */
 const INTERESSI = ["Sport", "Musica", "Film e serie", "Viaggi", "Cucina", "Studio", "Lavoro", "Soldi e risparmio", "Giochi", "Salute e allenamento", "Tecnologia", "Libri", "Foto"];
@@ -434,7 +444,7 @@ function uiCasa(el) {
     `<div class="griglia-oggi">${spesa}${ordine.map(k => T[k]).join("")}${sez}</div>` +
     `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`;
   el.onclick = e => { if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
-  if (vicini && window.VICINO) VICINO.pagina("oggi", el.querySelector("#fmVic"), { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisiUrl: "../../muoviti/avvisi.json",
+  if (vicini && window.VICINO) VICINO.pagina("oggi", el.querySelector("#fmVic"), { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [],
     apri: dove => { pgT = linee().length + (dove === "metro" ? 0 : 1); L.set("pgT", pgT); apri("trasporti"); window.scrollTo(0, 0); } });
   /* moduli e passaggi: si ridisegna solo se è arrivato qualcosa di nuovo (senza rete niente giri a vuoto) */
   const manca = sezioniAttive().flatMap(k => FM.idsSezione(k)).filter(id => !FM.moduli[id] && !provati.has(id));
@@ -618,7 +628,7 @@ let nascostaDa = 0;
 /* banner all'apertura «Regalo di Natale 2026»: compare fino al 26 dicembre 2026 compreso, poi non più */
 const FINE_BANNER = new Date(2026, 11, 27);
 /* la piccola festa (festa.js): il 24 dicembre e nei compleanni, alla prima apertura del giorno, al posto del banner */
-const festaDiOggi = () => { try { return window.FM_FESTA ? FM_FESTA.oggi(FM, P.code) : null; } catch (e) { return null; } };
+function festaDiOggi() { try { return window.FM_FESTA ? FM_FESTA.oggi(FM, P.code) : null; } catch (e) { return null; } } /* funzione (non const): Oggi la usa già al primo disegno della pagina, più in alto */
 function benvenutoApertura(poi) {
   if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".benv,.fm-festa")) return poi && poi();
   if (document.documentElement.classList.contains("locked")) { setTimeout(() => benvenutoApertura(poi), 1500); return; } // prima Face ID, poi il benvenuto
@@ -631,6 +641,9 @@ function benvenutoApertura(poi) {
 }
 const domande = () => { if (!proposteIniziali()) chiediIdea(); };
 setTimeout(() => benvenutoApertura(domande), 300);
+/* una volta al giorno, all'apertura (o al ritorno nell'app in un giorno nuovo), il controllo degli avvisi GTT anche senza toccare niente */
+const avvisiDelGiorno = () => { if (!window.FM_AVVISI || FM_AVVISI.oggiFatto()) return; FM_AVVISI.aggiorna(false).then(() => { if (pagina === "trasporti") aggiornaLive($("main")); }).catch(() => {}); };
+setTimeout(avvisiDelGiorno, 1500); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(avvisiDelGiorno, 800); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { nascostaDa = Date.now(); return; } if (nascostaDa && Date.now() - nascostaDa > 5 * 60000) benvenutoApertura(domande); });
 
 

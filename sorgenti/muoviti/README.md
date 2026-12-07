@@ -13,7 +13,13 @@ Web app per iPhone (GitHub Pages): https://f6kd4bp6sr-stack.github.io/mie-app/mu
 - «Arrivo +x′» confronta con il primo arrivo calcolato con un tram reale per lo stesso viaggio.
 
 ## Avvisi e popup
-- `muoviti/avvisi.json` scritto dall'attività programmata. Campi: `agg`, `iso`, `linee` [{linee, titolo, quando, url, da, a}]. Linee seguite: 10, 60, 3. Scaduti nascosti; in arancio solo quelli sui viaggi dei prossimi giorni di lavoro. Controllo «vecchio»: oltre 12 h nelle fasce di viaggio, altrimenti 72 h.
+- Avvisi GTT (scioperi e interruzioni): niente più attività programmate né `avvisi.json` (7/12/2026). Li legge `avvisi.js`
+  (in `sorgenti/family`, lo stesso per tutte le app) dalla pagina pubblica «Avvisi · Torino e cintura» di GTT, solo quando servono:
+  al tocco di «Aggiorna» (accanto allo stato, nel disegno, trascinando in basso) e una volta al giorno all'apertura (o al ritorno
+  nell'app in un giorno nuovo). Prima GTT diretto; se il telefono non può, il lettore pubblico r.jina.ai (vede solo l'indirizzo
+  della pagina GTT). Al massimo una richiesta ogni 10 minuti; se fallisce si riprova dopo 30 minuti. Sciopero = tutte le linee.
+- Orari GTT solo a richiesta: niente più richieste ogni 30 secondi né al cambio di pagina; dopo un «Aggiorna» si rinfrescano da soli
+  ogni minuto per 10 minuti. All'apertura si chiedono solo se si apre il popup di partenza.
 - Popup nei giorni scelti (default lun/mer/ven), ±15′ dall'uscita; si apre subito e si aggiorna quando arrivano i dati. Comandi Rapidi può aprire `#andata` / `#ritorno` (in Safari, con impostazioni separate dall'icona Home).
 
 ## Apertura con Face ID
@@ -41,7 +47,7 @@ Si installa allo stesso modo (Safari → Condividi → «Aggiungi alla schermata
 ## Aggiornare
 1. Modificare `sorgenti/muoviti/index.html` (partendo sempre dall'ultima versione su `main`).
 2. `python3 sorgenti/muoviti/pubblica.py` (se è cambiato il motore di Family, prima `python3 sorgenti/family/pubblica.py`) → scrive `muoviti/` (index, sw.js, version.json, manifest) e controlla la sintassi JS.
-3. Commit e push su `main`. L'app ricarica la nuova versione una volta per sessione, mai con popup o conto alla rovescia aperti. `version.json` e `avvisi.json` non vanno mai in cache.
+3. Commit e push su `main`. L'app ricarica la nuova versione una volta per sessione, mai con popup o conto alla rovescia aperti. `version.json` non va mai in cache.
 
 ## Memoria sul telefono (localStorage, chiavi `mv-…`)
 `casa`, `out3`, `walk`, `home2`, `giorni`, `vac`, `mine`, `avv`, `meteo`, `pop-A/R`, `pagina`, `corse`, `corsa`, `arr-A/R`, `rt-<palina>|<linea>`, `lock`; in sessionStorage `mv-unlocked` e `mv-rl-<versione>`. Chiavi di versioni precedenti (`stop`, `p60a`, `p60b`, `casaMode`, `migrato`, `oss`) cancellate all'avvio.
@@ -58,7 +64,7 @@ ogni pagina si disegna con `VICINO.pagina(sezione, elemento, opzioni)`.
   Ogni fermata: numero, nome, distanza, ☆ preferita, linee; con «🔄 Aggiorna orario» le prossime corse per linea e direzione
   (● = tempo reale), poi da sola ogni minuto per 10 minuti. La direzione viene dal percorso GTT (GPA non la dà):
   «verso …» e sotto la fermata successiva, oppure «scendi a … alle …» se in Linee hai scelto dove scendi da quella fermata.
-  «⚠️ Avvisi sulle linee della fermata» da `avvisi.json`. Toccando una riga si passa a Linee con quella linea e quella fermata.
+  «⚠️ Avvisi sulle linee della fermata» da `avvisi.js`. Toccando una riga si passa a Linee con quella linea e quella fermata.
 - **Linee**: elenco per metro, tram, bus; il percorso con salita, discesa, orari indicativi e il mezzo che si muove.
 - **Agenzie**: le quattro agenzie GTT del GTFS con i loro link, avvisi, numero verde. **Gestione**: raggio, quante fermate, preferiti, posizione, data dei dati.
 - **Trascina in basso** dalla cima (gesto solo verticale) per aggiornare gli orari della pagina che stai guardando.
