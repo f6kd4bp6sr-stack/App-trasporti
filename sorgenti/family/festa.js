@@ -16,11 +16,13 @@
     d = d || new Date(); const md = due(d.getMonth() + 1) + "-" + due(d.getDate()), anno = d.getFullYear();
     let comp = {}; try { comp = (FM.compleanni && FM.compleanni()) || {}; } catch (e) {}
     const nomeDi = c => { const n = String((FM.nome && FM.nome(c)) || ""); return /^Ingresso /.test(n) ? "" : n; };
+    let nas = {}; try { nas = (FM.nascite && FM.nascite()) || {}; } catch (e) {}
+    const anni = c => { const a = nas[c] && nas[c].anno ? anno - nas[c].anno : 0; return a > 0 && a < 130 ? a : null; }; // gli anni che compie, se Regia ha scritto l'anno
     const chi = Object.keys(comp).filter(c => comp[c] === md);
-    const io_ = chi.includes(io), altri = chi.filter(c => c !== io).map(nomeDi).filter(Boolean);
+    const io_ = chi.includes(io), altriC = chi.filter(c => c !== io && nomeDi(c)), altri = altriC.map(nomeDi);
     if (md === "12-24") return { k: "natale-" + anno, titolo: "Buon Natale!", sotto: "Auguri da tutta la famiglia 🎄" + (io_ ? " e tanti auguri di buon compleanno 🎂" : altri.length ? " · oggi è anche il compleanno di " + elenco(altri) + " 🎂" : "") };
-    if (io_) { const n = nomeDi(io); return { k: "comp-" + io + "-" + anno, titolo: "Tanti auguri" + (n ? ", " + n : "") + "!", sotto: "Buon compleanno da tutta la famiglia 🎂" + (altri.length ? " · oggi festeggia anche " + elenco(altri) : "") }; }
-    if (altri.length) return { k: "comp-" + chi.join("") + "-" + anno, titolo: "Oggi è il compleanno di " + elenco(altri) + "!", sotto: "Scrivi i tuoi auguri in Messaggi 💬🎂" };
+    if (io_) { const n = nomeDi(io); return { k: "comp-" + io + "-" + anno, anni: anni(io), titolo: "Tanti auguri" + (n ? ", " + n : "") + "!", sotto: "Buon compleanno da tutta la famiglia 🎂" + (altri.length ? " · oggi festeggia anche " + elenco(altri) : "") }; }
+    if (altri.length) return { k: "comp-" + chi.join("") + "-" + anno, anni: altri.length === 1 ? anni(altriC[0]) : null, titolo: "Oggi è il compleanno di " + elenco(altri) + "!", sotto: "Scrivi i tuoi auguri in Messaggi 💬🎂" };
     return null;
   }
 
@@ -30,6 +32,8 @@
 .fm-festa .tx{position:relative;text-align:center;max-width:440px;opacity:0;transform:scale(.9);transition:opacity .7s,transform .7s cubic-bezier(.2,1.4,.4,1)}
 .fm-festa.su .tx{opacity:1;transform:none}
 .fm-festa h1,.fm-festa p{text-wrap:balance}.fm-festa h1{margin:0 0 10px;font:800 34px/1.15 -apple-system,system-ui,sans-serif;text-shadow:0 0 18px rgba(255,214,102,.55),0 2px 4px rgba(0,0,0,.5)}
+.fm-festa .anni{margin:4px 0 14px;font:800 76px/1 -apple-system,system-ui,sans-serif;color:#ffd166;text-shadow:0 0 22px rgba(255,209,102,.6),0 3px 6px rgba(0,0,0,.5)}
+.fm-festa .anni span{display:block;margin-top:2px;font-size:22px;letter-spacing:.5px;color:#fff3c4}
 .fm-festa p{margin:0;font:600 17px/1.4 -apple-system,system-ui,sans-serif;color:#e8ecff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .fm-festa small{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 26px);text-align:center;font:600 14px -apple-system,system-ui,sans-serif;color:#c9d0f5;opacity:0;transition:opacity .6s}
 .fm-festa.tocca small{opacity:.9}
@@ -43,7 +47,7 @@
     o = o || {}; if (document.querySelector(".fm-festa")) return;
     if (!document.getElementById("fmFestaCss")) { const st = document.createElement("style"); st.id = "fmFestaCss"; st.textContent = CSS; document.head.appendChild(st); }
     const f = document.createElement("div"); f.className = "fm-festa"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", String(o.titolo || "Festa"));
-    f.innerHTML = `<canvas aria-hidden="true"></canvas><div class="tx"><h1>${X(o.titolo)}</h1>${o.sotto ? `<p>${X(o.sotto)}</p>` : ""}</div><small>Tocca per entrare</small>`;
+    f.innerHTML = `<canvas aria-hidden="true"></canvas><div class="tx"><h1>${X(o.titolo)}</h1>${o.anni ? `<div class="anni" aria-label="${+o.anni} anni">${+o.anni}<span>anni</span></div>` : ""}${o.sotto ? `<p>${X(o.sotto)}</p>` : ""}</div><small>Tocca per entrare</small>`;
     (o.dentro || document.body).appendChild(f); if (o.dentro) f.classList.add("dentro"); // «dentro»: solo per l'anteprima in un riquadro
     let chiuso = false, raf = 0; const timer = [];
     const chiudi = () => { if (chiuso) return; chiuso = true; timer.forEach(clearTimeout); f.classList.add("via"); setTimeout(() => { cancelAnimationFrame(raf); f.remove(); if (poi) poi(); }, 600); };

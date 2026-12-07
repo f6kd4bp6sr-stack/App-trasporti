@@ -993,7 +993,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   oggi:{oggi:["🏠 Oggi",oggi],checkin:["📍 Check-in",el=>FM.ui.checkin(el)],imp:["⚙️ Impostazioni",impostazioni]},
   messaggi:{messaggi:["💬 Messaggi",el=>FM.ui.messaggi(el)]},
   calendario:{calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)]},
-  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{if(!FM.sezioneAperta())FM.apriModulo("turni");FM.ui.sezione(el,"mio",()=>{})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)]}};
+  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{if(!FM.sezioneAperta())FM.apriModulo("turni");FM.ui.sezione(el,"mio",()=>{})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
  const TIT={oggi:"Oggi",messaggi:"Messaggi",calendario:"Calendario",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});return o};
  /* l'app parte sempre da Oggi (e ci torna dopo 5 minuti in background) */
@@ -1058,7 +1058,45 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  addEventListener("fm-sync",natale);
  disegna();if(tab!=="muoviti")FM.sync();
  /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
+ /* 🎆 Prova festa (solo qui, in Regia): simulazione accesa = la festa parte subito e a ogni apertura di Muoviti, con i testi veri
+    della variante scelta; spenta = valgono solo le date vere. Resta su questo telefono (fm-r-festa-prova), alle app di famiglia non arriva nulla */
+ const PROVE={natale:["🎄","24 dicembre","Buon Natale!"],mio:["🎂","Il tuo compleanno","Tanti auguri…"],altri:["🥳","Compleanno di un altro","Oggi è il compleanno di…"]};
+ const prova=()=>{let p={};try{p=JSON.parse(localStorage.getItem("fm-r-festa-prova")||"{}")||{}}catch(e){}if(!PROVE[p.v])p.v="natale";if(!FM.CODICI.includes(p.chi)||p.chi==="r")p.chi=FM.CODICI.find(c=>c!=="r")||"a";p.on=p.on===true;return p};
+ const salvaProva=p=>{try{localStorage.setItem("fm-r-festa-prova",JSON.stringify(p))}catch(e){}};
+ const testoProva=p=>{const n=new Date(),md=String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0"),k=p.v==="mio"?"r":p.chi,an=(FM.nascite()[k]||{}).anno||null;
+  if(p.v==="natale")return FM_FESTA.oggi({compleanni:()=>({}),nome:FM.nome},"r",new Date(n.getFullYear(),11,24,12));
+  return FM_FESTA.oggi({compleanni:()=>({[k]:md}),nascite:()=>({[k]:{md,anno:an}}),nome:FM.nome},"r",n)};
+ /* conto alla rovescia: giorni al prossimo «MM-GG» (0 = oggi) e anno in cui cade */
+ const fraGiorni=md=>{const n=new Date(),o=new Date(n.getFullYear(),n.getMonth(),n.getDate()),[m,g]=md.split("-").map(Number);let t=new Date(o.getFullYear(),m-1,g);if(t<o)t=new Date(o.getFullYear()+1,m-1,g);return{gg:Math.round((t-o)/864e5),anno:t.getFullYear()}};
+ const CSS_CMP=`.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--fm-line)}.cmp:first-of-type{border-top:0}
+  .cmp .chi{display:flex;align-items:center;gap:10px;min-width:0}.cmp .chi .fm-av{width:40px;height:40px}
+  .cmp .chi b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmp input[type=date]{grid-column:1/-1;margin:0;font-size:16px;min-height:44px}
+  .cmp .conto{display:flex;gap:14px;text-align:center}.cmp .conto div{min-width:58px}.cmp .conto b{display:block;font:800 34px/1 -apple-system,system-ui,sans-serif;color:var(--fm-acc-m,#ff7a33)}
+  .cmp .conto small{display:block;margin-top:3px;font-size:13px;font-weight:700;color:var(--fm-mut)}.cmp .conto .oggi b{font-size:26px}
+  .natale-c{display:flex;align-items:center;justify-content:space-between;gap:12px}.natale-c b{font:800 44px/1 -apple-system,system-ui,sans-serif;color:#c62828}.natale-c small{display:block;font-size:14px;font-weight:700;color:var(--fm-mut);text-align:center}`;
+ const lanciaProva=p=>{if(!window.FM_FESTA||document.querySelector(".fm-festa"))return;let t=null;try{t=testoProva(p)}catch(e){}
+  if(!t)t=p.v==="altri"?{titolo:"Oggi è il compleanno di "+FM.nome(p.chi)+"!",sotto:"Scrivi i tuoi auguri in Messaggi 💬🎂"}:{titolo:"Tanti auguri!",sotto:"Buon compleanno da tutta la famiglia 🎂"};FM_FESTA.mostra(t)};
+ function provaFesta(el){FM.ui.stile();el.classList.add("fm");const p=prova(),altri=FM.CODICI.filter(c=>c!=="r"),nas=FM.nascite(),oggiIso=new Date().toISOString().slice(0,10);
+  if(!document.getElementById("cssCmp")){const st=document.createElement("style");st.id="cssCmp";st.textContent=CSS_CMP;document.head.appendChild(st)}
+  const nat=fraGiorni("12-24"),conto=(n,lab)=>`<div><b>${n}</b><small>${lab}</small></div>`;
+  const riga=k=>{const x=nas[k],c=x?fraGiorni(x.md):null,anni=x&&x.anno?c.anno-x.anno:null;
+   return `<div class="cmp"><div class="chi">${FM.avatar(k)}<div style="min-width:0"><b>${E(FM.nome(k))}${k==="r"?" (tu)":""}</b>${x?`<small class="mut" style="display:block;font-size:13px">${+x.md.slice(3)} ${FM.MESI[+x.md.slice(0,2)-1]}${anni?(c.gg===0?` · oggi compie ${anni} anni`:` · compirà ${anni} anni`):""}</small>`:""}</div></div>
+    <div class="conto">${!x?`<small style="max-width:110px">scrivi la data qui sotto</small>`:c.gg===0?`<div class="oggi"><b>🎉 oggi</b><small>compleanno</small></div>`:conto(c.gg,c.gg===1?"giorno":"giorni")}${anni?conto(anni,"anni"):""}</div>
+    <input type="date" data-nasc="${k}" value="${x&&x.anno?`${x.anno}-${x.md}`:""}" max="${oggiIso}" aria-label="Data di nascita di ${E(FM.nome(k))}">${x&&!x.anno?`<small class="mut" style="grid-column:1/-1">Manca l'anno: scrivi la data completa per vedere gli anni che compie.</small>`:""}</div>`};
+  el.innerHTML=`<div class="card natale-c"><div><h3 style="margin:0">🎄 Natale</h3><p style="margin:2px 0 0">La festa con i fuochi d'artificio il 24 dicembre</p></div>${nat.gg===0?`<div><b>🎉</b><small>oggi!</small></div>`:`<div><b>${nat.gg}</b><small>${nat.gg===1?"giorno":"giorni"}</small></div>`}</div>
+   <div class="card"><h3>🎂 Compleanni</h3><p>Scrivi la data di nascita di ognuno: il giorno del compleanno la festa compare a tutti, con gli anni che compie. Si salva cifrata come i nomi.</p>${["r"].concat(altri).map(riga).join("")}</div>
+   <div class="card"><h3>🎆 Prova la festa</h3><p>Solo nella tua app: le app di famiglia non vedono niente. Con la simulazione accesa la festa parte subito e a ogni apertura di Muoviti, con i testi veri della variante scelta. Spenta, la festa torna a comparire solo il 24 dicembre e nei compleanni.</p>
+   <button type="button" class="w ${p.on?"":"alt"}" data-a="pon" role="switch" aria-checked="${p.on}" style="margin-top:10px">${p.on?"🟢 Simulazione accesa · tocca per spegnere":"⚪ Simulazione spenta · tocca per accendere"}</button></div>
+   <div class="card"><h3>Variante</h3><div class="opz" style="display:grid;gap:8px">${Object.keys(PROVE).map(k=>`<button type="button" data-v="${k}" aria-pressed="${p.v===k}" style="text-align:left">${PROVE[k][0]} ${PROVE[k][1]} <span class="mut">· ${E(PROVE[k][2])}</span></button>`).join("")}</div>
+   ${p.v==="altri"?`<p class="q" style="margin:12px 0 6px">Chi compie gli anni</p><div class="opz">${altri.map(c=>`<button type="button" data-chi="${c}" aria-pressed="${p.chi===c}">${E(FM.nome(c))}</button>`).join("")}</div>`:""}
+   <button type="button" class="w" data-a="pvai" style="margin-top:12px">▶ Fai partire adesso</button></div>`;
+  el.onchange=e=>{const d=e.target.closest("[data-nasc]");if(d){FM.impostaCompleanno(d.dataset.nasc,d.value);provaFesta(el)}};
+  el.onclick=e=>{const v=e.target.closest("[data-v]"),c=e.target.closest("[data-chi]"),a=e.target.closest("[data-a]");
+   if(v){p.v=v.dataset.v;salvaProva(p);provaFesta(el);return}if(c){p.chi=c.dataset.chi;salvaProva(p);provaFesta(el);return}if(!a)return;
+   if(a.dataset.a==="pon"){p.on=!p.on;salvaProva(p);provaFesta(el);if(p.on)lanciaProva(p);return}
+   if(a.dataset.a==="pvai")lanciaProva(p)}}
  function festa(){if(!window.FM_FESTA||!FM.cfg()||document.querySelector(".fm-festa"))return;if(document.documentElement.classList.contains("locked")){setTimeout(festa,1500);return}
+  const pr=prova();if(pr.on){lanciaProva(pr);return}
   let f=null,k="";try{f=FM_FESTA.oggi(FM,"r");k=localStorage.getItem("fm-r-festa")||""}catch(e){}if(!f||k===f.k)return;try{localStorage.setItem("fm-r-festa",f.k)}catch(e){}FM_FESTA.mostra(f)}
  setTimeout(festa,700);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(festa,700)});
  /* il tram di Oggi resta aggiornato */

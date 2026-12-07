@@ -63,10 +63,12 @@
       if (n && k !== "r" && !Object.entries(o).some(([j, v]) => j !== k && String(v).toLowerCase() === n.toLowerCase())) o[k] = n; } // nessuno può prendere il nome di un altro
     return o; };
   const impostaNome = (k, n) => { if (io() !== "r" || !CODICI.includes(k)) return; n = String(n || "").trim().slice(0, 30); if (n) mio.nomi[k] = n; else delete mio.nomi[k]; salvaMio(); avvisa(); presto(); };
-  /* compleanni: { lettera: "MM-GG" }, li scrive Regia (Collegamenti); tutte le app li leggono dal file di Regia */
-  const compleanni = () => { const o = (io() === "r" ? mio.comp : (tutti.r || {}).comp) || {}, out = {};
-    Object.keys(o).forEach(k => { if (CODICI.includes(k) && /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(o[k])) out[k] = o[k]; }); return out; };
-  const impostaCompleanno = (k, md) => { if (io() !== "r" || !CODICI.includes(k)) return; mio.comp = mio.comp || {}; if (md) mio.comp[k] = md; else delete mio.comp[k]; salvaMio(); avvisa(); presto(); };
+  /* compleanni: { lettera: "AAAA-MM-GG" (o solo "MM-GG") }, li scrive Regia (Compleanni e festa); tutte le app li leggono dal file di Regia */
+  const RE_COMP = /^(?:(19\d\d|20\d\d)-)?(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+  const nascite = () => { const o = (io() === "r" ? mio.comp : (tutti.r || {}).comp) || {}, out = {};
+    Object.keys(o).forEach(k => { const m = CODICI.includes(k) && RE_COMP.exec(String(o[k])); if (m) out[k] = { md: m[2] + "-" + m[3], anno: m[1] ? +m[1] : null }; }); return out; };
+  const compleanni = () => { const n = nascite(), out = {}; Object.keys(n).forEach(k => { out[k] = n[k].md; }); return out; };
+  const impostaCompleanno = (k, v) => { if (io() !== "r" || !CODICI.includes(k)) return; v = String(v || ""); mio.comp = mio.comp || {}; if (v && RE_COMP.test(v)) mio.comp[k] = v; else if (!v) delete mio.comp[k]; else return; salvaMio(); avvisa(); presto(); };
   const nomeRegia = c => (io() === "r" ? mio.nomi : ((tutti.r && tutti.r.nomi) || {}))[c] || "";
   const nome = c => c === "tutti" ? "Famiglia" : (nomi()[c] || "Ingresso " + String(c).toUpperCase());
 
@@ -807,9 +809,6 @@
       try { await navigator.clipboard.writeText(testo); c.textContent = "Copiato ✓"; } catch (er) { c.textContent = "Copia non riuscita"; }
     };
   }
-  const selComp = k => { const v = compleanni()[k] || "", [m, g] = v ? v.split("-") : ["", ""];
-    return `<div class="row" style="border:0;padding-top:0"><span aria-hidden="true">🎂</span><select data-compg="${k}" aria-label="Giorno del compleanno" style="width:auto;flex:1"><option value="">giorno</option>${Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")).map(x => `<option value="${x}" ${x === g ? "selected" : ""}>${+x}</option>`).join("")}</select>` +
-      `<select data-compm="${k}" aria-label="Mese del compleanno" style="width:auto;flex:2"><option value="">mese</option>${MESI.map((n, i) => { const x = String(i + 1).padStart(2, "0"); return `<option value="${x}" ${x === m ? "selected" : ""}>${n}</option>`; }).join("")}</select></div>`; };
   function uiCollegamenti(el, qrcode) {
     stile(); el.classList.add("fm");
     const c = cfg();
@@ -823,9 +822,9 @@
       return;
     }
     el.innerHTML = statoHtml() + `<div class="card"><h3>Spazio di famiglia attivo</h3><p>Account ${esc(c.account || "")}. I dati su GitHub sono cifrati: senza codice di collegamento sono illeggibili.</p></div>
-      <div class="card"><div class="row">${av("r")}<div class="t">La mia foto<small>accanto al nome di Marco</small></div><label class="btn mini file">Cambia<input type="file" accept="image/*" id="fmPf"></label></div>${selComp("r")}</div><h2>Membri</h2>` +
+      <div class="card"><div class="row">${av("r")}<div class="t">La mia foto<small>accanto al nome di Marco</small></div><label class="btn mini file">Cambia<input type="file" accept="image/*" id="fmPf"></label></div></div><h2>Membri</h2>` +
       CODICI.filter(k => k !== "r").map(k => `<div class="card"><div class="row">${av(k)}<div class="t">Ingresso ${k.toUpperCase()}<small>${tutti[k] ? "collegato · versione " + esc((tutti[k].ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
-        <div class="row" style="border:0;padding-top:0"><input data-nome="${k}" placeholder="Nome" value="${esc(mio.nomi[k] || "")}" maxlength="30"><label class="btn mini file">Foto<input type="file" accept="image/*" data-foto="${k}"></label></div>${selComp(k)}
+        <div class="row" style="border:0;padding-top:0"><input data-nome="${k}" placeholder="Nome" value="${esc(mio.nomi[k] || "")}" maxlength="30"><label class="btn mini file">Foto<input type="file" accept="image/*" data-foto="${k}"></label></div>
         ${tutti[k] && tutti[k].prof && (tutti[k].prof.nome || tutti[k].prof.foto) ? `<p class="mut">Ha scelto ${[tutti[k].prof.nome ? "il nome «" + esc(tutti[k].prof.nome) + "»" : "", tutti[k].prof.foto ? "la sua foto" : ""].filter(Boolean).join(" e ")}: vale la sua scelta.</p>` : ""}
         ${STATO.nuoveChiavi[k] ? `<div class="card" style="border-color:#ff9f0a"><p style="color:inherit">⚠️ Il file di questo ingresso è firmato con una chiave nuova (telefono nuovo o ricollegato?). Finché non la accetti i suoi dati restano quelli di prima.</p><button class="mini" data-accchiave="${k}">Accetta la chiave nuova</button></div>` : ""}
         <button class="w alt" data-qr="${k}">Mostra il link di installazione</button><div data-out="${k}"></div></div>`).join("") +
@@ -833,8 +832,6 @@
       <div class="card"><h3>Codice di riserva di Regia</h3><p>Serve a ripristinare Regia su questo o su un altro iPhone.</p><button class="w alt" data-a="riserva">Mostra il codice di riserva</button><div id="fmRis"></div></div><h2>Versioni</h2><div id="fmVer"></div>`;
     uiVersioni(el.querySelector("#fmVer"), "Regia " + String(window.FM_VER || "").slice(0, 6)); el.querySelector("#fmVer").classList.remove("fm");
     el.onchange = async e => {
-      const cs = e.target.closest("[data-compg],[data-compm]"); if (cs) { const k = cs.dataset.compg || cs.dataset.compm, g = el.querySelector(`[data-compg="${k}"]`).value, m = el.querySelector(`[data-compm="${k}"]`).value;
-        impostaCompleanno(k, g && m ? m + "-" + g : ""); return; }
       if (e.target.id === "fmPf" && e.target.files[0]) { await impostaFotoProfilo(e.target.files[0]); uiCollegamenti(el, qrcode); }
       const f = e.target.closest("[data-foto]"); if (f && f.files[0]) { mio.fotoIniz[f.dataset.foto] = await quadrata(f.files[0]); salvaMio(); avvisa(); presto(); uiCollegamenti(el, qrcode); } };
     el.oninput = e => { const n = e.target.closest("[data-nome]"); if (n) { mio.nomi[n.dataset.nome] = n.value.trim(); salvaMio(); presto(); } };
@@ -889,7 +886,7 @@
   window.FM = { CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, quadrata,
+    uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
     chiudiChat: () => { chatAperta = null; } };

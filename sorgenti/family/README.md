@@ -59,7 +59,12 @@ restano dove erano; alla stessa altezza non si riprova.
 ## 🎆 La piccola festa (24 dicembre e compleanni)
 `festa.js` (lo stesso in Muoviti): fuochi d'artificio su canvas con un testo al centro; un'animazione sola, cambia solo il testo.
 - 24 dicembre: «Buon Natale!», «Auguri da tutta la famiglia 🎄».
-- Compleanni: giorno e mese li scrive Regia in Collegamenti (anche il proprio), nel suo file cifrato (`comp`, `FM.compleanni()`).
+- Compleanni: la data di nascita la scrive Regia in «🎂 Compleanni» (anche la propria), nel suo file cifrato (`comp`: "AAAA-MM-GG",
+  accettato anche il vecchio "MM-GG"; `FM.nascite()`, `FM.compleanni()`). Con l'anno la festa mostra in grande gli anni che compie.
+- Regia → 🎂 Compleanni (solo nell'app di Marco): conto alla rovescia per Natale e per ogni compleanno (giorni e anni in grande),
+  data di nascita per ognuno, e «Prova la festa»: simulazione accesa/spenta (accesa = la festa parte subito e a ogni apertura di
+  Muoviti, con i testi veri), varianti Natale / il tuo compleanno / compleanno di un altro, «▶ Fai partire adesso».
+  La prova resta su quel telefono (`fm-r-festa-prova`) e non tocca la festa vera.
   Chi compie gli anni vede «Tanti auguri, nome!», gli altri «Oggi è il compleanno di nome!» con l'invito a scrivere gli auguri.
 - Compare alla prima apertura del giorno (dopo Face ID), al posto del banner; chiave `fm-<lettera>-festa`. Si entra toccando
   o si chiude da sola dopo 11 secondi; quel giorno in Oggi c'è «🎆 Rivedi la festa». Con «Riduci movimento» scintille ferme e testo.
