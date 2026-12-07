@@ -1046,6 +1046,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   /* Oggi: i riquadri del disegno sono scorciatoie */
   d.onclick=e=>{const g=e.target.closest("[data-vai]");if(g)vaiDa(g.dataset.vai)};d.onkeydown=e=>{const g=e.target.closest&&e.target.closest("[data-vai]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();vaiDa(g.dataset.vai)}};
   if(window.mvDisegni)mvDisegni()}
+ window.FM_DIS_RINFRESCA=()=>{if(!R.hidden)disFam()};/* un modulo (Turni) ridisegna il disegno in alto dopo un salvataggio */
  function vaiDa(v){if(v==="messaggi"||v==="calendario"){vaiTab(v);return}
   if(v==="fermate"){vaiTab("muoviti");setTimeout(()=>{const b=document.querySelector('.pgt [data-p="4"]');if(b)b.click()},60);return}
   if(v==="spesa"){FM.setVista("marco");sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();if(FM.idsSezione("noi").includes("lista"))FM.apriModulo("lista");disegna();R.scrollTop=0}}

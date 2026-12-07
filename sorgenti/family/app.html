@@ -511,6 +511,7 @@ const quartoOggi = () => { if (conLista()) return ["🛒", "la lista", "della sp
   if (ids.includes("turni")) return ["💼", "i miei", "turni", s];
   if (s && FM.SEZIONI[s].i !== "🗓️") { const n = s === "angolo" && FM.proprietario(s) === P.code ? "il mio angolo" : FM.nomeSezione(s).toLowerCase(); return [FM.SEZIONI[s].i, "apri", n.length > 14 ? n.slice(0, 13) + "…" : n, s]; }
   return ["💡", "le mie", "idee", "idee"]; };
+window.FM_DIS_RINFRESCA = () => { if (!$("nav").hidden) disPagina(true); }; // un modulo (Turni) chiede di ridisegnare il disegno in alto dopo un salvataggio
 function disPagina(su) { const d = $("fmDis"); if (!d || !window.FM_DISEGNI) return;
   const k = !su ? "" : pagina === "casa" ? "oggi" : pagina === "messaggi" || pagina === "calendario" ? pagina : sezioniAttive().includes(pagina) ? disSezione(pagina) : "";
   let o; try { o = k === "calendario" ? FM_DISEGNI.datiCalendario(FM) : k === "turni" ? FM_DISEGNI.datiTurni(FM) : k === "oggi" ? { quarto: quartoOggi() } : undefined; } catch (x) { o = undefined; }

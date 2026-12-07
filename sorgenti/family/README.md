@@ -251,3 +251,15 @@ ferie), 💶 paga del mese, 💶 paga del giorno scelto (le due di paga evidenzi
   di un altro vede le ore ma non la paga.
 
 Aggiornamento automatico (7/12/2026): rimandato solo da un campo attivo, non più dai campi già compilati (che lo bloccavano sempre nelle pagine con moduli come i Turni).
+
+## Turni compatti, tastiera e correttore (7/12/2026)
+- Impaginazione più piccola: caselline 3×2 strette, calendario con celle più basse, giorno scelto con orario, pausa e ore previste
+  su una riga, «📌 Impegni del giorno» che si apre e chiude.
+- «⚙️ Orario previsto e paga» si apre e chiude: aperto finché manca qualcosa, poi chiuso con il riepilogo
+  («Previsto 08:00–14:00 (5 h 45) · 15,00 €/ora»).
+- Niente rotelle: ore, pausa, paga e ore previste si scrivono con la tastiera numerica. Correttore per campo:
+  ore «8» → 08:00, «830» → 08:30, «8,30» → 08:30, «1415» → 14:15 (con 4 cifre passa da solo al campo dopo); pausa 0–600 minuti;
+  paga «12,5» → 12,50; ore previste «6», «6,5», «6:30». Un valore sbagliato diventa rosso con l'esempio giusto e non si salva.
+- Si salva subito ma la pagina si ridisegna quando non si sta più scrivendo, così passando da un campo all'altro la tastiera resta
+  aperta. Il disegno in cima si aggiorna dopo ogni salvataggio (`window.FM_DIS_RINFRESCA`, in Muoviti e nelle app di famiglia).
+
