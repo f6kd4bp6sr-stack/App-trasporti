@@ -80,4 +80,12 @@ che spiega a che cosa serve la pagina; testi in currentColor, colore dell'app in
   Si riscrive solo cambiando pagina, così l'animazione non riparte a ogni aggiornamento.
 - Barra in basso: le stesse emoji, più grandi; la pagina aperta sta su una pastiglia nel suo colore e fa un piccolo salto, le altre sono più tenui.
 Bozze approvate il 7/12/2026 (sole tolto da Oggi, niente disegno per il Check-in).
+- 7/12/2026: in Oggi i quattro riquadri del disegno sono scorciatoie (Fermate vicine, Messaggi, Calendario, Lista della spesa);
+  Messaggi più basso (84) con le persone in fila; Calendario sempre sulla settimana di oggi (oggi pieno, giorni con appuntamenti segnati,
+  mese in piccolo) e sotto il prossimo appuntamento vero con i tasti per rispondere e i presenti.
+
+## 🎨 Sfondo di Muoviti
+In Gestione (ultima linguetta): sette fondi scuri (Nero, Notte, Mare, Bosco, Prugna, Tramonto, Grafite) o una propria foto, ridotta a
+1400 px e sempre scurita; chiavi `mv-sfondo` e `mv-sfondo-foto`, solo su questo telefono. Lo strato è `#mvSf` (fisso, dietro a tutto);
+con uno sfondo la barra in alto diventa semitrasparente.
 

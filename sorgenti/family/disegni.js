@@ -5,9 +5,10 @@
 (function () {
   const fermo = () => { if (window.FM_DIS_FERMO != null) return !!window.FM_DIS_FERMO; try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
   const AC = "var(--a, #e8590c)";
+  const X = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); // testi che arrivano dai dati: sempre come testo
   const T = (x, y, s, t, o = {}) => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="${o.a || "middle"}" font-weight="${o.b || 600}" fill="${o.c || "currentColor"}"${o.op != null ? ` opacity="${o.op}"` : ""}${o.id ? ` id="${o.id}"` : ""}>${t}${o.an || ""}</text>`;
   const E = (x, y, s, e, an = "") => `<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle">${e}${an}</text>`;
-  const S = (lab, corpo) => `<svg class="fm-dis" viewBox="0 0 360 130" role="img" aria-label="${lab}" style="font-family:-apple-system,system-ui,sans-serif">${corpo}</svg>`;
+  const S = (lab, corpo, h = 130, ruolo = "img") => `<svg class="fm-dis" viewBox="0 0 360 ${h}" role="${ruolo}" aria-label="${lab}" style="font-family:-apple-system,system-ui,sans-serif">${corpo}</svg>`;
   /* animazioni: si scrivono solo se il movimento è permesso; senza, resta lo stato finale */
   const A = s => fermo() ? "" : s;
   const ciclo = (attr, values, keyTimes, dur) => A(`<animate attributeName="${attr}" values="${values}" keyTimes="${keyTimes}" dur="${dur}s" repeatCount="indefinite"/>`);
@@ -20,16 +21,16 @@
 
   /* 🏠 Oggi: i riquadri della pagina si accendono uno dopo l'altro, dal mattino alla sera */
   D.oggi = () => {
-    const dur = 8, tes = [["🚏", "fermate", "vicine"], ["💬", "messaggi", "nuovi"], ["🗓️", "calendario", "il prossimo"], ["🛒", "la lista", "della spesa"]];
+    const dur = 8, tes = [["🚏", "fermate", "vicine", "fermate"], ["💬", "messaggi", "nuovi", "messaggi"], ["🗓️", "calendario", "il prossimo", "calendario"], ["🛒", "la lista", "della spesa", "spesa"]];
     return S("Oggi: in una pagina sola le fermate vicine, i messaggi nuovi, il prossimo appuntamento e la lista della spesa",
       T(180, 15, 12.5, "tutta la giornata in una pagina", { b: 800 }) +
-      tes.map(([e, a, b], i) => { const x = 14 + i * 84, t = .14 + i * .22;
-        return `<rect x="${x}" y="26" width="80" height="80" rx="14" fill="${AC}" fill-opacity=".08" stroke="currentColor" stroke-opacity=".22"/>` +
+      tes.map(([e, a, b, v], i) => { const x = 14 + i * 84, t = .14 + i * .22;
+        return `<g data-vai="${v}" role="link" tabindex="0" aria-label="Apri ${a} ${b}" style="cursor:pointer"><rect x="${x}" y="26" width="80" height="80" rx="14" fill="${AC}" fill-opacity=".08" stroke="currentColor" stroke-opacity=".22"/>` +
           `<rect x="${x}" y="26" width="80" height="80" rx="14" fill="${AC}" fill-opacity=".16" stroke="${AC}" stroke-width="2.5" opacity="0">${lampo(t, dur)}</rect>` +
           `<g>${A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -4;0 0;0 0" keyTimes="0;${(t - .06).toFixed(2)};${t.toFixed(2)};${(t + .1).toFixed(2)};1" dur="${dur}s" repeatCount="indefinite"/>`)}${E(x + 40, 62, 26, e)}</g>` +
-          T(x + 40, 84, 11.5, a, { b: 800 }) + T(x + 40, 97, 9.5, b, { op: .75 }); }).join("") +
+          T(x + 40, 84, 11.5, a, { b: 800 }) + T(x + 40, 97, 9.5, b, { op: .75 }) + T(x + 70, 42, 13, "›", { b: 800, op: .45 }) + `</g>`; }).join("") +
       `<line x1="62" y1="119" x2="312" y2="119" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 5" opacity=".35"/><polygon points="310,115 318,119 310,123" fill="currentColor" opacity=".4"/>` +
-      T(14, 123, 9.5, "mattino", { a: "start", op: .7 }) + T(346, 123, 9.5, "sera", { a: "end", op: .7 }));
+      T(14, 123, 9.5, "mattino", { a: "start", op: .7 }) + T(346, 123, 9.5, "sera", { a: "end", op: .7 }), 130, "group");
   };
 
   /* 🚋 Muoviti (le tue linee): tocchi «Aggiorna orario», arriva il tempo e il tram arriva, poi va dove scendi */
@@ -89,31 +90,42 @@
       [["🚇", "metro"], ["🚋", "tram"], ["🚌", "bus"]].map(([e, t], i) => `<rect x="${70 + i * 76}" y="100" width="68" height="24" rx="12" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".2"/>${T(104 + i * 76, 116, 10.5, e + " " + t, { b: 700 })}`).join(""));
   };
 
-  /* 💬 Messaggi: la busta va a tutti, poi solo a due */
+  /* 💬 Messaggi: la busta va a tutti, poi solo a due; le persone in fila */
   D.messaggi = () => {
-    const dur = 10, ys = [32, 54, 76, 98, 120], fac = ["👩", "👧", "👦", "👨", "🧑"], sx = 58, sy = 78;
-    const busta = (y, t1, t2) => fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0;0", `0;${t1};${t1 + .01};${t2 - .01};${t2};1`, dur)}${E(0, 5, 14, "✉️")}${moto(`M${sx + 22},${sy} L284,${y}`, dur, `0;0;1;1`, `0;${t1};${t2};1`)}</g>`;
+    const dur = 10, xs = [170, 204, 238, 272, 306], fac = ["👩", "👧", "👦", "👨", "🧑"], sx = 44, sy = 44, due = [1, 3];
+    const busta = (x, t1, t2) => fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0;0", `0;${t1};${t1 + .01};${(t2 - .01).toFixed(3)};${t2};1`, dur)}${E(0, 4, 12, "✉️")}${moto(`M${sx + 20},${sy - 6} Q${(sx + x) / 2},24 ${x},${sy - 16}`, dur, "0;0;1;1", `0;${t1};${t2};1`)}</g>`;
     return S("Messaggi: scrivi a tutta la famiglia oppure scegli solo alcune persone",
-      T(150, 15, 12.5, "scrivi a tutti, o solo ad alcuni", { b: 800 }) +
-      `<circle cx="${sx}" cy="${sy}" r="22" fill="${AC}" fill-opacity=".16" stroke="${AC}" stroke-width="2"/>${E(sx, sy + 8, 22, "✍️")}` +
-      `<g>${ciclo("opacity", "1;1;0;0;1", "0;.46;.5;.96;1", dur)}<rect x="104" y="98" width="86" height="22" rx="11" fill="${AC}" fill-opacity=".14"/>${T(147, 113, 10.5, "a tutti", { b: 800, c: AC })}</g>` +
-      (fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0", "0;.5;.54;.96;1", dur)}<rect x="104" y="98" width="86" height="22" rx="11" fill="#8b5cf6" fill-opacity=".14"/>${T(147, 113, 10.5, "solo a due", { b: 800, c: "#8b5cf6" })}</g>`) +
-      ys.map((y, i) => `<circle cx="300" cy="${y}" r="11" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".3"/>${E(300, y + 5, 13, fac[i])}`).join("") +
-      ys.map((y, i) => busta(y, .04 + i * .03, .3 + i * .03)).join("") +
-      [1, 3].map(i => busta(ys[i], .56 + (i - 1) * .04, .82 + (i - 1) * .04)).join("") +
-      ys.map((y, i) => `<g opacity="${fermo() ? 1 : 0}">${[1, 3].includes(i) ? ciclo("opacity", "0;0;1;1;0;0;1;1;0", `0;${.3 + i * .03};${.33 + i * .03};.47;.5;${.82 + (i - 1) * .04};${.85 + (i - 1) * .04};.96;1`, dur) : appare(.33 + i * .03, dur, .47)}${T(318, y + 4, 11, "✓", { b: 900, c: "#16a34a", a: "start" })}</g>`).join(""));
+      T(180, 13, 12.5, "scrivi a tutti, o solo ad alcuni", { b: 800 }) +
+      `<circle cx="${sx}" cy="${sy}" r="17" fill="${AC}" fill-opacity=".16" stroke="${AC}" stroke-width="2"/>${E(sx, sy + 6, 17, "✍️")}` +
+      `<g>${ciclo("opacity", "1;1;0;0;1", "0;.46;.5;.96;1", dur)}<rect x="8" y="66" width="72" height="17" rx="8.5" fill="${AC}" fill-opacity=".14"/>${T(44, 78.5, 10, "a tutti", { b: 800, c: AC })}</g>` +
+      (fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0", "0;.5;.54;.96;1", dur)}<rect x="8" y="66" width="72" height="17" rx="8.5" fill="#8b5cf6" fill-opacity=".14"/>${T(44, 78.5, 10, "solo a due", { b: 800, c: "#8b5cf6" })}</g>`) +
+      xs.map((x, i) => `<circle cx="${x}" cy="${sy}" r="12" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".3"/>${E(x, sy + 5, 13, fac[i])}`).join("") +
+      xs.map((x, i) => busta(x, +(.04 + i * .03).toFixed(2), +(.3 + i * .03).toFixed(2))).join("") +
+      due.map((i, j) => busta(xs[i], +(.56 + j * .04).toFixed(2), +(.82 + j * .04).toFixed(2))).join("") +
+      xs.map((x, i) => `<g opacity="${fermo() ? 1 : 0}">${due.includes(i) ? ciclo("opacity", "0;0;1;1;0;0;1;1;0", `0;${(.3 + i * .03).toFixed(2)};${(.33 + i * .03).toFixed(2)};.47;.5;${(.82 + due.indexOf(i) * .04).toFixed(2)};${(.85 + due.indexOf(i) * .04).toFixed(2)};.96;1`, dur) : appare(+(.33 + i * .03).toFixed(2), dur, .47)}${T(x, 76, 12, "✓", { b: 900, c: "#16a34a" })}</g>`).join(""), 84);
   };
 
-  /* 🗓️ Calendario: la settimana, la cena del 24 e le risposte che arrivano */
-  D.calendario = () => {
-    const dur = 9, gg = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
-    return S("Calendario: gli appuntamenti di famiglia; ognuno risponde se c'è e il conto dei presenti si aggiorna",
-      T(180, 15, 12.5, "gli appuntamenti di famiglia, con le risposte", { b: 800 }) +
-      gg.map((g, i) => { const x = 12 + i * 49, on = i === 3; return `<rect x="${x}" y="24" width="44" height="50" rx="9" fill="${on ? AC : "currentColor"}" fill-opacity="${on ? .16 : .05}" stroke="${on ? AC : "currentColor"}" stroke-opacity="${on ? 1 : .2}" stroke-width="${on ? 2.5 : 1}"/>${T(x + 22, 38, 9, g, { op: .7 })}${T(x + 22, 54, 14, 21 + i, { b: 800, c: on ? AC : "currentColor" })}${on ? E(x + 22, 70, 12, "🎄") : ""}`; }).join("") +
-      T(14, 94, 11, "🎄 cena · 19:00 · ci sei?", { a: "start", b: 800 }) +
-      [0, 1, 2].map(i => `<g opacity="${fermo() ? 1 : 0}">${appare(.15 + i * .18, dur)}<rect x="${14 + i * 56}" y="104" width="50" height="20" rx="10" fill="#16a34a" fill-opacity=".15" stroke="#16a34a" stroke-opacity=".6"/>${T(39 + i * 56, 118, 10, "✓ ci sono", { b: 800, c: "#16a34a" })}</g>`).join("") +
-      `<g opacity="${fermo() ? 1 : 0}">${appare(.7, dur)}<rect x="186" y="104" width="62" height="20" rx="10" fill="${AC}" fill-opacity=".14"/>${T(217, 118, 10, "🍰 porto io", { b: 800 })}</g>` +
-      (fermo() ? T(346, 118, 11, "3 presenti", { a: "end", b: 800, c: AC }) : [1, 2, 3].map((n, i) => `<g opacity="0">${ciclo("opacity", `0;0;1;1;0;0`, `0;${.15 + i * .18};${.17 + i * .18};${i < 2 ? .33 + i * .18 : .94};${i < 2 ? .35 + i * .18 : .96};1`, dur)}${T(346, 118, 11, n + (n === 1 ? " presente" : " presenti"), { a: "end", b: 800, c: AC })}</g>`).join("")));
+  /* 🗓️ Calendario: sempre la settimana di oggi (oggi pieno, i giorni con appuntamenti segnati), il mese in piccolo
+     e sotto il prossimo appuntamento con i tasti per rispondere. o = { eventi: [{ d: "AAAA-MM-GG", e: "🍝" }], prossimo: { e, t, q, n } } */
+  D.calendario = (o = {}) => {
+    const dur = 7, MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+    const oggi = new Date(), lun = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - ((oggi.getDay() + 6) % 7));
+    const gg = Array.from({ length: 7 }, (_, i) => new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + i));
+    const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const ev = Array.isArray(o.eventi) ? o.eventi : [], oi = iso(oggi), m1 = gg[0].getMonth(), m2 = gg[6].getMonth();
+    const mese = (m1 === m2 ? MESI[m1] : MESI[m1] + " – " + MESI[m2]) + " " + gg[6].getFullYear();
+    const pr = o.prossimo, cut = (x, n) => x.length > n ? x.slice(0, n - 1) + "…" : x;
+    return S("Calendario: la settimana di oggi con gli appuntamenti di famiglia; per ognuno si risponde se si c'è o se si porta qualcosa",
+      T(14, 14, 12.5, "questa settimana", { a: "start", b: 800 }) + T(346, 14, 10, mese, { a: "end", op: .7 }) +
+      gg.map((d, i) => { const x = 12 + i * 49, on = iso(d) === oi, e = ev.find(z => z.d === iso(d)), passato = iso(d) < oi;
+        return `<rect x="${x}" y="22" width="44" height="46" rx="9" fill="${on ? AC : "currentColor"}" fill-opacity="${on ? 1 : .05}" stroke="${e && !on ? AC : "currentColor"}" stroke-opacity="${on ? 0 : e ? .9 : .2}" stroke-width="${e ? 2 : 1}">${on ? ciclo("fill-opacity", "1;.75;1", "0;.5;1", 3) : ""}</rect>` +
+          T(x + 22, 34, 9, ["lun", "mar", "mer", "gio", "ven", "sab", "dom"][i], { c: on ? "#fff" : "currentColor", op: on ? 1 : passato ? .45 : .7 }) +
+          T(x + 22, 51, 14, d.getDate(), { b: 800, c: on ? "#fff" : "currentColor", op: passato && !on ? .5 : 1 }) + (e ? E(x + 22, 64, 10, X(String(e.e || "•").slice(0, 4))) : ""); }).join("") +
+      (pr ? T(14, 86, 11, X(cut(`${String(pr.e || "🗓️").slice(0, 4)} ${pr.t} · ${pr.q}`, 46)), { a: "start", b: 800 }) +
+        [["✓ ci sono", "#16a34a", 14, 62], ["✗ no", "#64748b", 82, 38], ["🍰 porto io", AC, 126, 66]].map(([t, c, x, w]) => `<rect x="${x}" y="93" width="${w}" height="17" rx="8.5" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-opacity=".5"/>${T(x + w / 2, 105, 9.5, t, { b: 800, c })}`).join("") +
+        A(`<circle cx="45" cy="101.5" r="3" fill="#16a34a" opacity="0">${ciclo("r", "3;3;14;14", "0;.3;.45;1", dur)}${ciclo("opacity", "0;0;.5;0;0", "0;.3;.32;.45;1", dur)}</circle>`) +
+        (typeof pr.n === "number" ? T(346, 105, 10.5, pr.n + (pr.n === 1 ? " presente" : " presenti"), { a: "end", b: 800, c: AC }) : "")
+        : T(14, 92, 11, "niente in programma: aggiungi un appuntamento", { a: "start", op: .75 })), 112);
   };
 
   /* 💞 Noi due: una lista sola su due telefoni: spunti da una parte, si spunta anche dall'altra */
@@ -183,5 +195,5 @@
     return `<svg class="fm-ico" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${acceso ? `<g fill="currentColor">${g.p}</g>` : `<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${g.l}</g>`}</svg>`;
   }
 
-  window.FM_DISEGNI = { svg: k => D[k] ? D[k]() : "", elenco: Object.keys(D), icona, COL };
+  window.FM_DISEGNI = { svg: (k, o) => D[k] ? D[k](o) : "", elenco: Object.keys(D), icona, COL };
 })();

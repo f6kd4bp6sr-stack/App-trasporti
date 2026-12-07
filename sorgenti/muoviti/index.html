@@ -151,7 +151,13 @@ html.con-tab main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){#fmTab button.on span{animation:none}}
 /* disegni animati delle pagine (disegni.js): spazio riservato, colore dell'app */
 .dis{aspect-ratio:360/130;max-height:150px;margin:2px 0 14px;color:var(--ink);--a:var(--or)}.dis:empty{display:none}.dis svg{display:block;width:100%;height:100%}
-#fmRegia .dis{color:var(--fm-ink,#1c1c1e);--a:var(--fm-acc,#ff7a33)}
+#fmRegia .dis{color:var(--fm-ink,#1c1c1e);--a:var(--fm-acc,#ff7a33);aspect-ratio:auto;max-height:none}#fmRegia .dis svg{height:auto}
+.dis [data-vai]:active{opacity:.6}
+/* 🎨 sfondo di Muoviti (solo su questo telefono) */
+#mvSf{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#000}
+html.mv-sf .top{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sfp{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.sfp button{width:50px;height:50px;min-height:50px;padding:0;border-radius:14px;border:2px solid var(--line);background-size:cover!important}
+.sfp button.on{border-color:var(--or);box-shadow:0 0 0 2px var(--or)}.sfbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px var(--ui);cursor:pointer}
 #fmTab button.on{color:var(--or)}#fmTab button.on.regia{color:#f5b700}
 #fmTab em{position:absolute;top:0;left:56%;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
 #fmRegia{position:fixed;inset:0;z-index:12;background:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33}
@@ -371,7 +377,7 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 <div class="pg" id="pg5"><main style="padding-top:12px"><div class="dis" data-dis="vicine"></div><div id="vic-fermate"><p class="note">Le fermate si caricano con Family…</p></div><p class="note">Trascina in basso per aggiornare posizione e orari. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></main></div>
 <div class="pg" id="pg6"><main style="padding-top:12px"><div class="dis" data-dis="linee"></div><div id="vic-linee"></div></main></div>
 <div class="pg" id="pg7"><main style="padding-top:12px"><div id="vic-agenzie"></div></main></div>
-<div class="pg" id="pg8"><main style="padding-top:12px"><div id="vic-gestione"></div></main></div></div>
+<div class="pg" id="pg8"><main style="padding-top:12px"><div id="vic-gestione"></div><div class="card" id="mvSfCard" style="margin-top:14px"></div></main></div></div>
 <div id="ptr" aria-hidden="true">↓ Trascina per aggiornare</div>
 <div class="go" id="go" role="dialog" aria-modal="true" aria-label="Conto alla rovescia" hidden><div class="goin">
  <div class="gk" id="goK">Esci tra</div><div class="gt" id="goT">--:--</div>
@@ -672,6 +678,19 @@ function render3(fn){const L=deps3(),day=new Date().getDay();
  draw2(L3.map((x,i)=>({n:x[0],pal:x[1],t:ns+i*T3F,k:"t3",key:i===0,big:i===0||i===L3.length-1})),$("map3"));
  $("tt3").innerHTML=L.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===ns&&!ks}" class="${m===ns&&!ks?"nx1":m<fn&&!ks?"past":""}">${m2s(m)}</button>`).join("")+(festivo(new Date())||day===6?`<p class="note">Oggi ${day===6?"sabato":"festivo"}: frequenza diversa, verifica il live.</p>`:"")}
 // ---------- 📍 Vicine (vicino.js): si disegna la prima volta che apri la pagina ----------
+// ---------- 🎨 sfondo di Muoviti: colori scuri o una tua foto (sempre scurita, per leggere bene); resta solo su questo telefono ----------
+const SF=[["nero","Nero","#000"],["notte","Notte","linear-gradient(180deg,#0d1a3a,#000 75%)"],["mare","Mare","linear-gradient(180deg,#06343f,#000 75%)"],["bosco","Bosco","linear-gradient(180deg,#0f3324,#000 75%)"],["prugna","Prugna","linear-gradient(180deg,#331440,#000 75%)"],["tramonto","Tramonto","linear-gradient(180deg,#4a1f0c,#000 72%)"],["grafite","Grafite","linear-gradient(180deg,#2a2b31,#0b0b0d)"]];
+const sfFoto=()=>{let f="";try{f=localStorage.getItem("mv-sfondo-foto")||""}catch(e){}return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f)?f:""};
+function sfondoMv(){let el=document.getElementById("mvSf");if(!el){el=document.createElement("div");el.id="mvSf";el.setAttribute("aria-hidden","true");document.body.prepend(el)}
+ let k="nero";try{k=localStorage.getItem("mv-sfondo")||"nero"}catch(e){}const f=sfFoto(),p=SF.find(x=>x[0]===k),foto=k==="foto"&&f;
+ el.style.background=foto?`linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.8)),url(${f}) center/cover no-repeat`:(p?p[2]:"#000");
+ document.documentElement.classList.toggle("mv-sf",!!foto||(!!p&&k!=="nero"))}
+function sfCard(){const c=document.getElementById("mvSfCard");if(!c)return;let k="nero";try{k=localStorage.getItem("mv-sfondo")||"nero"}catch(e){}const f=sfFoto();
+ c.innerHTML=`<h3 style="margin:0 0 4px;font-size:17px">🎨 Sfondo di Muoviti</h3><p class="note" style="margin:0">Resta solo su questo telefono. La foto viene scurita, così si legge bene.</p><div class="sfp">${SF.map(([id,n,bg])=>`<button type="button" data-sf="${id}" class="${k===id?"on":""}" style="background:${bg}" aria-label="${n}" aria-pressed="${k===id}"></button>`).join("")}${f?`<button type="button" data-sf="foto" class="${k==="foto"?"on":""}" style="background:url(${f}) center/cover" aria-label="La mia foto" aria-pressed="${k==="foto"}"></button>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="sfbtn">🖼️ ${f?"Cambia la foto":"Una mia foto"}<input type="file" accept="image/*" id="mvSfF" hidden></label>${f?`<button type="button" data-sf="via">Togli la foto</button>`:""}</div>`}
+function sfDaFile(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL("image/jpeg",.62))};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error("foto"))};img.src=u})}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#mvSfCard [data-sf]");if(!b)return;const v=b.dataset.sf;try{if(v==="via"){localStorage.removeItem("mv-sfondo-foto");if(localStorage.getItem("mv-sfondo")==="foto")localStorage.setItem("mv-sfondo","nero")}else localStorage.setItem("mv-sfondo",v)}catch(x){}sfondoMv();sfCard()});
+document.addEventListener("change",async e=>{if(!e.target||e.target.id!=="mvSfF"||!e.target.files[0])return;try{localStorage.setItem("mv-sfondo-foto",await sfDaFile(e.target.files[0]));localStorage.setItem("mv-sfondo","foto")}catch(x){alert("Foto troppo grande o non leggibile")}sfondoMv();sfCard()});
+sfondoMv();sfCard();
 // disegni animati (disegni.js): solo nella pagina aperta, e niente quando c'è sopra Family
 function disegniPag(i){if(!window.FM_DISEGNI)return;const su=document.documentElement.classList.contains("fm-aperta");document.querySelectorAll("#pager .dis").forEach(d=>{const p=d.closest(".pg"),k=p?[...p.parentNode.children].indexOf(p):-1,vuoi=!su&&k===i?d.dataset.dis:"";if(d.dataset.ora!==vuoi){d.dataset.ora=vuoi;d.innerHTML=vuoi?FM_DISEGNI.svg(vuoi):"";d.style.display=d.closest(".pg")&&d.dataset.dis?"block":""}})}
 window.mvDisegni=()=>disegniPag(pagina());
@@ -946,7 +965,20 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});disFam();const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;P[sub][1](c);badge()}
  /* disegno della pagina di Family (sopra il contenuto); si riscrive solo se cambia pagina, così l'animazione non riparte a ogni aggiornamento */
  const DIS={oggi:{oggi:"oggi",noi:"noi",angolo:"angolo"},messaggi:{messaggi:"messaggi"},calendario:{calendario:"calendario"},regia:{bacheca:"regia",messaggi:"messaggi",calendario:"calendario",turni:"turni"}};
- function disFam(){const d=$f("fmDis");if(!d||!window.FM_DISEGNI)return;const k=tab==="muoviti"?"":((DIS[tab]||{})[sub]||"");if(d.dataset.ora!==k){d.dataset.ora=k;d.innerHTML=k?FM_DISEGNI.svg(k):""}if(window.mvDisegni)mvDisegni()}
+ const EMO=/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u;
+ const emoEv=x=>{const t=FM.titoloEv(x),m=EMO.exec(t);return m?m[1]:String(((FM.TIPI_CAL||{})[x.k]||"🍝 ")).split(" ")[0]};
+ /* calendario: la settimana di oggi con i giorni che hanno appuntamenti e il prossimo appuntamento, con i presenti se si risponde */
+ function datiCal(){const n=new Date(),lun=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7)),fine=new Date(lun.getFullYear(),lun.getMonth(),lun.getDate()+7);
+  const ev=FM.eventi().filter(x=>{const t=new Date(x.q);return t>=lun&&t<fine}),pe=FM.prossimoEvento();
+  return{eventi:ev.map(x=>({d:x.q.slice(0,10),e:emoEv(x)})),prossimo:pe?{e:emoEv(pe),t:FM.titoloEv(pe).replace(EMO,""),q:(()=>{const d=new Date(pe.q);return isNaN(d)?"":["dom","lun","mar","mer","gio","ven","sab"][d.getDay()]+" "+d.getDate()+" "+(FM.MESI3?FM.MESI3[d.getMonth()]:"")+", "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")})(),n:["cena","festa"].includes(pe.k||"cena")?FM.presenti(pe):null}:null}}
+ function disFam(){const d=$f("fmDis");if(!d||!window.FM_DISEGNI)return;const k=tab==="muoviti"?"":((DIS[tab]||{})[sub]||"");let o;try{o=k==="calendario"?datiCal():undefined}catch(x){o=undefined}
+  const firma=k+"|"+new Date().toDateString()+"|"+(o?JSON.stringify(o):"");if(d.dataset.ora!==firma){d.dataset.ora=firma;d.innerHTML=k?FM_DISEGNI.svg(k,o):""}
+  /* Oggi: i riquadri del disegno sono scorciatoie */
+  d.onclick=e=>{const g=e.target.closest("[data-vai]");if(g)vaiDa(g.dataset.vai)};d.onkeydown=e=>{const g=e.target.closest&&e.target.closest("[data-vai]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();vaiDa(g.dataset.vai)}};
+  if(window.mvDisegni)mvDisegni()}
+ function vaiDa(v){if(v==="messaggi"||v==="calendario"){vaiTab(v);return}
+  if(v==="fermate"){vaiTab("muoviti");setTimeout(()=>{const b=document.querySelector('.pgt [data-p="4"]');if(b)b.click()},60);return}
+  if(v==="spesa"){FM.setVista("marco");sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();if(FM.idsSezione("noi").includes("lista"))FM.apriModulo("lista");disegna();R.scrollTop=0}}
  function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione()}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
   if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
