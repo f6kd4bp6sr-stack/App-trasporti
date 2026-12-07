@@ -169,7 +169,7 @@ html.mv-chiaro .pgt button{background:#fff;border-color:#e3e3e8;color:#5f5f66}
 html.mv-chiaro .pgt button[aria-selected=true]{background:var(--tb);border-color:var(--td);color:var(--tf);font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 html.mv-chiaro #fmTab{background:rgba(255,255,255,.94);border-top-color:#e3e3e8}html.mv-chiaro #fmTab button{color:#6e6e73}html.mv-chiaro #fmTab button.on{color:var(--or)}
 html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,html.mv-chiaro #vic-agenzie,html.mv-chiaro #vic-gestione{--fm-bg:transparent;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;color:#1c1c1e;background:transparent}
-.sfp{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.sfp button{width:58px;height:58px;min-height:58px;padding:0 0 5px;border-radius:14px;border:2px solid var(--line);background-size:cover!important;display:flex;align-items:flex-end;justify-content:center;font:600 10px var(--ui);color:#5f5f66}
+.sfp{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.sfp button{width:58px;height:58px;min-height:58px;padding:0 0 5px;border-radius:14px;border:2px solid var(--line);background-size:cover!important;display:flex;align-items:flex-end;justify-content:center;font:600 12px var(--ui);color:#5f5f66}
 .sfp button.on{border-color:var(--or);box-shadow:0 0 0 2px var(--or)}.sfbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px var(--ui);cursor:pointer}
 #fmTab button.on{color:var(--or)}#fmTab button.on.regia{color:#f5b700}
 #fmTab em{position:absolute;top:0;left:56%;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
@@ -214,6 +214,13 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 #fmMenu h2{margin:4px 10px 10px;font:700 22px -apple-system,system-ui,sans-serif}#fmMenu p{margin:14px 10px 4px;font:700 12px -apple-system,system-ui,sans-serif;color:#6e6e73;text-transform:uppercase;letter-spacing:.4px}
 #fmMenu .pann button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:#1c1c1e;font:500 17px -apple-system,system-ui,sans-serif;padding:11px 10px;border-radius:12px;text-align:left;cursor:pointer}
 #fmMenu .pann button.on{background:#fff0e6;color:#ff7a33;font-weight:700}#fmMenu .pann button.regia.on{background:#fff6d9;color:#b07f00}#fmMenu .pann button span{font-size:22px;width:28px;text-align:center}
+
+/* meno contorni (7/12/2026): riquadri e tasti si distinguono già dal grigio chiaro; restano i bordi che indicano uno stato (scelto, nuovo) */
+html.mv-chiaro .pal,html.mv-chiaro .sum,html.mv-chiaro .card,html.mv-chiaro details,html.mv-chiaro .live a,html.mv-chiaro .live button,html.mv-chiaro .sfbtn,html.mv-chiaro #fmRegia .tile:not(.regia),html.mv-chiaro #fmRegia .oggi-tram{border-color:transparent}
+html.mv-chiaro .sfbtn{background:#fff}
+html.mv-chiaro .pgt button:not([aria-selected=true]),html.mv-chiaro #fmChips button:not(.on):not([aria-pressed=true]){background:#f2f2f4;border-color:transparent}
+html.mv-chiaro .palv,html.mv-chiaro .gtt{border-color:transparent;background:color-mix(in srgb,var(--or) 12%,transparent)}
+html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html.mv-chiaro .dy:not(:has(input:checked)),html.mv-chiaro .lockset button,html.mv-chiaro .vacb button:not(:first-child){border-color:transparent}
 </style></head><body>
 <div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">
  <h1>Muoviti</h1><p id="lkMsg">Sblocca con Face ID per continuare.</p>

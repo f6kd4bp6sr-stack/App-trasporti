@@ -321,7 +321,7 @@
   const css = `
 .fm{--a:var(--fm-acc,#ff7a33);color:var(--fm-ink,#1c1c1e)}
 .fm h2{font:600 13px -apple-system,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--fm-mut,#6e6e73);margin:20px 4px 8px}
-.fm .card{background:var(--fm-card,#fff);border:1px solid var(--fm-line,#e3e0da);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.fm .card{background:var(--fm-card,#fff);border:1px solid transparent;border-radius:14px;padding:12px 14px;margin:0 0 10px}
 .fm .card h3{margin:0 0 4px;font-size:17px}.fm .card p,.fm .mut{margin:4px 0;color:var(--fm-mut,#6e6e73);font-size:14px}
 .fm .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--fm-line,#e3e0da)}.fm .row:first-child{border-top:0}
 .fm .dot{width:12px;height:12px;border-radius:50%;flex:none}.fm .fm-av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font:700 15px -apple-system,system-ui,sans-serif}
@@ -348,19 +348,19 @@
 .fm .cena{border-left:4px solid var(--a)}.fm .ev-impegno,.fm .ev-visita,.fm .ev-sport,.fm .ev-viaggio{border-left-color:var(--fm-mut,#888)}
 .fm .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.fm .cal-g b{font-size:12px;color:var(--fm-mut,#888);padding:2px 0}
 .fm .cal-g button{background:none;color:var(--fm-ink,#1c1c1e);border-radius:10px;padding:3px 0 2px;min-height:38px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:1px}
-.fm .cal-g button i{font-style:normal;font-size:10px;line-height:1}.fm .cal-g button.oggi{outline:2px solid var(--a);outline-offset:-2px}.fm .cal-g button.sel{background:var(--a);color:#fff}
+.fm .cal-g button i{font-style:normal;font-size:10px;line-height:1}.fm .card.cal{padding:8px 8px 6px}.fm .cal-g button.oggi{background:color-mix(in srgb,var(--a) 14%,transparent);color:var(--a);font-weight:800}.fm .cal-g button.sel{background:var(--a);color:#fff}
 .fm .cal-tab{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--fm-line,#e3e0da);border-radius:12px;padding:3px;margin:4px 0 10px}
 .fm .cal-tab button{background:none;color:var(--fm-mut,#6e6e73);padding:8px 6px;border-radius:9px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fm .cal-tab button.on{background:var(--fm-card,#fff);color:var(--fm-ink,#1c1c1e);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .fm .calp{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;transition:height .2s}.fm .calp::-webkit-scrollbar{display:none}.fm .calpg{flex:0 0 100%;scroll-snap-align:start;min-width:0}
-.fm .ev{background:var(--fm-card,#fff);border:1px solid var(--fm-line,#e3e0da);border-left:4px solid var(--a);border-radius:12px;padding:9px 11px;margin:0 0 8px}.fm .ev-impegno,.fm .ev-visita,.fm .ev-sport,.fm .ev-viaggio{border-left-color:var(--fm-mut,#888)}
+.fm .ev{background:var(--fm-card,#fff);border:0;border-left:4px solid var(--a);border-radius:12px;padding:9px 11px;margin:0 0 8px}.fm .ev-impegno,.fm .ev-visita,.fm .ev-sport,.fm .ev-viaggio{border-left-color:var(--fm-mut,#888)}
 .fm .ev-t{display:flex;align-items:center;gap:8px}.fm .ev-t b{flex:1;font-size:16px}.fm .ev-x{background:none;color:var(--fm-mut,#888);padding:2px 6px;font-size:14px}
 .fm .ev-m{margin:2px 0 0;font-size:13px;color:var(--fm-mut,#6e6e73)}.fm .ev-n{margin:3px 0 0;font-size:14px}
 .fm .ev-r{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.fm .ev-p{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--fm-line,#e3e0da);color:var(--fm-mut,#6e6e73)}.fm .ev-p.ok{background:#d9f5df;color:#1e7d34}.fm .ev-p.ko{background:#fde2e0;color:#c0392b}.fm .ev-p.fs{background:#fff2cc;color:#9a6b00}
 .fm .ev-s{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}.fm .ev-s button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:7px 4px;font-size:14px;border-radius:9px}.fm .ev-s button.on{background:var(--a);color:#fff}
 .fm .ev-porto{margin-top:6px;padding:8px 10px;font-size:15px}
 .fm .giorno-ev{margin:14px 4px 6px;font-weight:700;color:var(--fm-mut,#888);font-size:13px;text-transform:uppercase;letter-spacing:.3px}
-.fm .metro-avviso{border-radius:12px;padding:10px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:3px;font-size:15px;background:#e7f7ec;color:#14532d;border:1px solid #b7e4c4}
-.fm .metro-avviso.presto{background:#fff4d6;color:#7a5200;border-color:#f3d58a}.fm .metro-avviso.chiusa{background:#fde8e6;color:#8a1f12;border-color:#f3b8b0}.fm .metro-avviso span{font-size:13px}.fm .metro-avviso .mut{color:inherit;opacity:.75;font-size:12px}
+.fm .metro-avviso{border-radius:12px;padding:10px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:3px;font-size:15px;background:#e7f7ec;color:#14532d;border:1px solid transparent}
+.fm .metro-avviso.presto{background:#fff4d6;color:#7a5200;border-color:transparent}.fm .metro-avviso.chiusa{background:#fde8e6;color:#8a1f12;border-color:transparent}.fm .metro-avviso span{font-size:13px}.fm .metro-avviso .mut{color:inherit;opacity:.75;font-size:12px}
 .fm .viaggio{margin-top:6px}.fm .vg-testa{margin:0 0 2px;color:inherit}.fm .vg-stato{margin:0 0 10px;font-weight:600}
 .fm .vg-linea{position:relative;margin:22px 0 22px 0}.fm .vg-binario,.fm .vg-fatto{position:absolute;left:62px;top:0;width:4px;border-radius:2px;background:var(--fm-line,#e3e0da)}.fm .vg-binario{bottom:0}.fm .vg-fatto{height:0;background:var(--a)}
 .fm .vg-f{position:absolute;left:0;right:0;transform:translateY(-50%);display:flex;align-items:center;gap:8px;font-size:14px}.fm .vg-f .vg-o{width:46px;text-align:right;font-variant-numeric:tabular-nums;color:var(--fm-mut,#6e6e73)}
@@ -488,6 +488,9 @@
       ${risp ? `<div class="ev-r">${chi.map(k => `<span class="ev-p ${r[k] ? (r[k].s === "si" ? "ok" : r[k].s === "no" ? "ko" : "fs") : ""}" title="${r[k] && r[k].p ? "porta " + esc(r[k].p) : ""}">${esc(nome(k))}${r[k] ? (r[k].s === "si" ? " ✓" : r[k].s === "no" ? " ✗" : " ?") : ""}${r[k] && r[k].p ? " · " + esc(r[k].p) : ""}</span>`).join("")}</div>
         ${puoRisp ? `<div class="ev-s">${Object.keys(RS).map(st => `<button class="${mia.s === st ? "on" : ""}" data-rs="${st}" data-c="${esc(x.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</div>${t === "cena" && mia.s === "si" ? `<input class="ev-porto" data-porto="${esc(x.id)}" placeholder="Porto io… (dolce, vino, pane)" value="${esc(mia.p || "")}" maxlength="80">` : ""}` : ""}` : ""}</div>`;
   }
+  /* etichetta corta per la linguetta del giorno scelto (quella lunga veniva tagliata) */
+  const giornoCorto = g => { const d = new Date(g + "T12:00"), n = d.getDate() + " " + MESI3[d.getMonth()];
+    return g === iso(new Date()) ? "Oggi · " + n : g === iso(new Date(Date.now() + 864e5)) ? "Domani · " + n : GIORNI[d.getDay()].slice(0, 3) + " " + n; };
   function uiCalendario(el) {
     stile(); el.classList.add("fm");
     const tutte = eventi(), oggi = new Date(), ok = iso(oggi), limite = Date.now() - 6 * 3600000;
@@ -503,7 +506,7 @@
     const dataNuovo = (calGiorno || iso(new Date(Date.now() + 864e5))) + "T" + (calGiorno ? "19:00" : "20:00");
     el.innerHTML = statoHtml() + `<div class="card cal"><div class="row" style="border:0;padding:0 0 6px"><button class="mini alt" data-mese="-1" aria-label="Mese prima">‹</button><div class="t" style="text-align:center;font-weight:700">${MESI[m0.getMonth()]} ${m0.getFullYear()}</div><button class="mini alt" data-mese="1" aria-label="Mese dopo">›</button></div>
       <div class="cal-g">${["L", "M", "M", "G", "V", "S", "D"].map(d => `<b>${d}</b>`).join("")}${celle}</div></div>` +
-      `<div class="cal-tab" role="tablist"><button type="button" data-pag="0" class="${calPag ? "" : "on"}">📅 ${calGiorno ? esc(giornoLabel(calGiorno)) : "Appuntamenti"}</button><button type="button" data-pag="1" class="${calPag ? "on" : ""}">＋ Nuovo</button></div>
+      `<div class="cal-tab" role="tablist"><button type="button" data-pag="0" class="${calPag ? "" : "on"}">📅 ${calGiorno ? esc(giornoCorto(calGiorno)) : "Appuntamenti"}</button><button type="button" data-pag="1" class="${calPag ? "on" : ""}">＋ Nuovo</button></div>
       <div class="calp" id="fmCalp"><div class="calpg">` +
       (calGiorno ? `<button class="mini alt" data-a="tutti-ev" style="margin:0 0 8px">Tutti i prossimi</button>` : "") +
       (Object.keys(giorniLista).length ? Object.keys(giorniLista).map(g => (calGiorno ? "" : `<p class="giorno-ev">${esc(giornoLabel(g))}</p>`) + giorniLista[g].map(x => schedaEvento(x, new Date(x.q).getTime() < limite)).join("")).join("") : `<p class="mut" style="margin:6px 4px">${calGiorno ? "Niente in questo giorno." : "Nessun appuntamento in programma."}</p>`) +

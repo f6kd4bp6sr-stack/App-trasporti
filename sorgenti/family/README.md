@@ -39,6 +39,12 @@ Nel questionario e in Impostazioni → Aspetto si sceglie Bianco o un colore ten
 All'apertura (e quando si torna dopo 5 minuti) compare il benvenuto con l'etichetta «🎁 Regalo di Natale 2026»; si entra toccando o dopo 4 secondi.
 Compare fino al 26 dicembre 2026 compreso (`FINE_BANNER`), poi non più.
 
+## Meno contorni (7/12/2026)
+Riquadri, riquadri di Oggi, appuntamenti, fermate vicine, agenzie, linguette e tasti grigi non hanno più il contorno: li distingue
+già il grigio chiaro (in tema scuro il grigio scuro). Restano solo i bordi che dicono uno stato (linguetta scelta, riquadro nuovo,
+passaggio in corso), i campi da scrivere e le linee di separazione nelle liste. Calendario: oggi in colore tenue invece del riquadro,
+linguetta del giorno scelto corta («Domani · 8 dic») per non tagliarla; nei disegni niente contorni e testi piccoli un po' più grandi.
+
 ## 🎆 La piccola festa (24 dicembre e compleanni)
 `festa.js` (lo stesso in Muoviti): fuochi d'artificio su canvas con un testo al centro; un'animazione sola, cambia solo il testo.
 - 24 dicembre: «Buon Natale!», «Auguri da tutta la famiglia 🎄».
