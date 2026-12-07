@@ -40,7 +40,7 @@ def sw(cache):
     return f"""// Family: funziona anche senza internet. Cache {cache}
 const CACHE = '{cache}';
 const PREF = CACHE.replace(/-[0-9a-f]+$/, '-');
-const FILES = ['./', './index.html', './motore.js', './vicino.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './motore.js', './vicino.js', './disegni.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {{ cache: 'reload' }})))).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREF) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 const SCOPE = new URL(self.registration.scope).pathname;
@@ -80,9 +80,11 @@ def main():
     controlla_js(motore, "motore.js")
     vicino = (SRC / "vicino.js").read_text(encoding="utf-8")  # «📍 Vicine», lo stesso file anche in Muoviti
     controlla_js(vicino, "vicino.js")
+    disegni = (SRC / "disegni.js").read_text(encoding="utf-8")  # disegni animati delle pagine, gli stessi di Muoviti
+    controlla_js(disegni, "disegni.js")
     mods = b"".join(f.read_bytes() for f in sorted((SRC / "moduli").rglob("*")) if f.is_file())
     perc = json.loads((SRC / "percorsi.json").read_text(encoding="utf-8"))  # elenchi delle fermate GTT per la simulazione del viaggio
-    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + mods + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
+    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + disegni.encode() + mods + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
     # la vecchia Regia della Fase 0 (family/index.html, sw.js) non esiste più: Regia è dentro Muoviti
     for f in ("index.html", "sw.js", "manifest.webmanifest", "version.json", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"):
         (OUT / f).unlink(missing_ok=True)
@@ -95,11 +97,12 @@ def main():
         (d / "index.html").write_text(pagina, encoding="utf-8")
         (d / "motore.js").write_text(motore, encoding="utf-8")
         (d / "vicino.js").write_text(vicino, encoding="utf-8")
+        (d / "disegni.js").write_text(disegni, encoding="utf-8")
         shutil.copyfile(JSQR, d / "jsqr.js"); shutil.copyfile(R / "licenze/LICENSE-jsQR.txt", d / "LICENSE-jsQR.txt")
         (d / "version.json").write_text(json.dumps({"v": ver}), encoding="utf-8")
         (d / "manifest.webmanifest").write_text(json.dumps({
             "name": "Family", "short_name": "Family", "start_url": "./", "scope": "./", "display": "standalone",
-            "background_color": "#f6f4f0", "theme_color": p["colore"], "lang": "it",
+            "background_color": "#ffffff", "theme_color": p["colore"], "lang": "it",
             "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
                       {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]
         }, ensure_ascii=False, indent=1), encoding="utf-8")

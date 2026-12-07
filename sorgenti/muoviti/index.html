@@ -990,12 +990,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});disFam();const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;P[sub][1](c);badge()}
  /* disegno della pagina di Family (sopra il contenuto); si riscrive solo se cambia pagina, così l'animazione non riparte a ogni aggiornamento */
  const DIS={oggi:{oggi:"oggi",noi:"noi",angolo:"angolo"},messaggi:{messaggi:"messaggi"},calendario:{calendario:"calendario"},regia:{bacheca:"regia",messaggi:"messaggi",calendario:"calendario",turni:"turni"}};
- const EMO=/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u;
- const emoEv=x=>{const t=FM.titoloEv(x),m=EMO.exec(t);return m?m[1]:String(((FM.TIPI_CAL||{})[x.k]||"🍝 ")).split(" ")[0]};
- /* calendario: la settimana di oggi con i giorni che hanno appuntamenti e il prossimo appuntamento, con i presenti se si risponde */
- function datiCal(){const n=new Date(),lun=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7)),fine=new Date(lun.getFullYear(),lun.getMonth(),lun.getDate()+7);
-  const ev=FM.eventi().filter(x=>{const t=new Date(x.q);return t>=lun&&t<fine}),pe=FM.prossimoEvento();
-  return{eventi:ev.map(x=>({d:x.q.slice(0,10),e:emoEv(x)})),prossimo:pe?{e:emoEv(pe),t:FM.titoloEv(pe).replace(EMO,""),q:(()=>{const d=new Date(pe.q);return isNaN(d)?"":["dom","lun","mar","mer","gio","ven","sab"][d.getDay()]+" "+d.getDate()+" "+(FM.MESI3?FM.MESI3[d.getMonth()]:"")+", "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")})(),n:["cena","festa"].includes(pe.k||"cena")?FM.presenti(pe):null}:null}}
+ /* calendario: la settimana di oggi e il prossimo appuntamento (disegni.js, lo stesso calcolo delle app di tutti) */
+ const datiCal=()=>FM_DISEGNI.datiCalendario(FM);
  function disFam(){const d=$f("fmDis");if(!d||!window.FM_DISEGNI)return;const k=tab==="muoviti"?"":((DIS[tab]||{})[sub]||"");let o;try{o=k==="calendario"?datiCal():undefined}catch(x){o=undefined}
   const firma=k+"|"+new Date().toDateString()+"|"+(o?JSON.stringify(o):"");if(d.dataset.ora!==firma){d.dataset.ora=firma;d.innerHTML=k?FM_DISEGNI.svg(k,o):""}
   /* Oggi: i riquadri del disegno sono scorciatoie */

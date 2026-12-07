@@ -14,20 +14,22 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Family</title>
 <style>
-:root{--c:__COLORE__;--fm-acc:__COLORE__;--fm-bg:#f6f4f0;--fm-card:#fff;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e0da}
+:root{--c:__COLORE__;--fm-acc:__COLORE__;--fm-bg:#fff;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8}
 @media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]){--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}}
 :root[data-tema=scuro]{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}
 :root[data-tema=chiaro]{color-scheme:light}:root[data-tema=scuro]{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--fm-bg);color:var(--fm-ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
-header{position:sticky;top:0;z-index:2;padding:calc(env(safe-area-inset-top) + 10px) 18px 8px;background:var(--fm-bg);display:flex;align-items:center;gap:10px}
+header{position:sticky;top:0;z-index:2;padding:calc(env(safe-area-inset-top) + 10px) 18px 8px;background:color-mix(in srgb,var(--fm-bg) 84%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;align-items:center;gap:10px}
 header .dot{width:32px;height:32px;border-radius:10px;background:var(--c);color:#fff;display:grid;place-items:center;font:700 16px -apple-system,system-ui,sans-serif}
 header h1{font-size:24px;margin:0;flex:1}
 header button{border:0;background:none;font-size:22px;padding:4px}
 main{padding:4px 16px calc(env(safe-area-inset-bottom) + 96px);max-width:640px;margin:0 auto}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;padding:6px 4px calc(env(safe-area-inset-bottom) + 6px);background:color-mix(in srgb,var(--fm-card) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--fm-line)}
 nav button{position:relative;flex:1;border:0;background:none;color:var(--fm-mut);font:500 10.5px -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
-nav button span{font-size:22px;line-height:1}nav button.on{color:var(--c)}
+nav button span{font-size:22px;line-height:1;padding:3px 14px;border-radius:15px;filter:grayscale(.5);opacity:.75}nav button.on{color:var(--c);font-weight:700}
+nav button.on span{filter:none;opacity:1;background:color-mix(in srgb,var(--c) 16%,transparent);animation:fmSalto .35s ease-out}
+@keyframes fmSalto{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){nav button.on span{animation:none}}
 nav button em{position:absolute;top:0;left:55%;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px -apple-system,system-ui,sans-serif;font-style:normal;padding:0 5px}
 nav[hidden]{display:none}
 .semplice{font-size:19px}.semplice nav button{font-size:12.5px}.semplice nav button span{font-size:28px}.semplice .fm .ck button{padding:22px 8px;font-size:20px}
@@ -37,10 +39,19 @@ nav[hidden]{display:none}
 .pass b{font:700 22px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}.rt{color:#2fb350;font-size:12px;vertical-align:super}
 /* trasporti a pagine, come Muoviti */
 .pgt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0 10px}
-.fm .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:4px 2px;border-radius:14px;border:1px solid var(--fm-line);background:none;color:var(--fm-mut);font:600 12.5px/1.1 -apple-system,system-ui,sans-serif;text-align:center;overflow:hidden}
-.fm .pgt button span{font-size:19px;line-height:1}
+.fm .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:42px;padding:3px 2px;border-radius:14px;border:1px solid var(--fm-line);background:none;color:var(--fm-mut);font:600 12.5px/1.1 -apple-system,system-ui,sans-serif;text-align:center;overflow:hidden}
+.fm .pgt button span{font-size:16px;line-height:1}
+.pgt [data-g=l]{--tb:#fff0e5;--td:#ffb48a;--tf:#c2410c}.pgt [data-g=m]{--tb:#e9f0fe;--td:#9db9f6;--tf:#1d4ed8}.pgt [data-g=v]{--tb:#e6f6ed;--td:#8fd1ab;--tf:#15803d}.pgt [data-g=a]{--tb:#f1ecfc;--td:#c3b3f1;--tf:#6d28d9}.pgt [data-g=p]{--tb:#f2f2f4;--td:#c7c7cc;--tf:#3a3a3c}
+:root[data-tema=scuro] .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root[data-tema=scuro] .pgt [data-g=l]{--tf:#fdba74}:root[data-tema=scuro] .pgt [data-g=m]{--tf:#a5c0fb}:root[data-tema=scuro] .pgt [data-g=v]{--tf:#86efac}:root[data-tema=scuro] .pgt [data-g=a]{--tf:#c4b5fd}:root[data-tema=scuro] .pgt [data-g=p]{--tf:#e5e5ea}
+@media (prefers-color-scheme:dark){:root:not([data-tema]) .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root:not([data-tema]) .pgt [data-g=l]{--tf:#fdba74}:root:not([data-tema]) .pgt [data-g=m]{--tf:#a5c0fb}:root:not([data-tema]) .pgt [data-g=v]{--tf:#86efac}:root:not([data-tema]) .pgt [data-g=a]{--tf:#c4b5fd}:root:not([data-tema]) .pgt [data-g=p]{--tf:#e5e5ea}}
+/* disegni animati delle pagine (disegni.js): una striscia sotto il titolo che spiega la pagina; i riquadri e il tasto «Aggiorna orario» si toccano */
+.disbox{max-width:640px;margin:0 auto;padding:0 16px}.dis{aspect-ratio:360/130;max-height:150px;margin:2px 0 12px;color:var(--fm-ink);--a:var(--c)}.dis:empty{display:none}.dis svg{display:block;width:100%;height:100%}.dis [data-vai]:active{opacity:.6}
+#fmDis{aspect-ratio:auto;max-height:none}#fmDis svg{height:auto}
+/* 🎨 colori tenui dello sfondo (solo su questo telefono) */
+.sfp{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.fm .sfp button{width:58px;height:58px;min-height:58px;padding:0 0 5px;border-radius:14px;border:2px solid var(--fm-line);background-size:cover!important;display:flex;align-items:flex-end;justify-content:center;font:600 10px -apple-system,system-ui,sans-serif;color:#5f5f66}
+.fm .sfp button[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-90px);z-index:9;background:var(--fm-ink);color:var(--fm-bg);font:600 14px -apple-system,system-ui,sans-serif;padding:8px 16px;border-radius:20px;transition:transform .15s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3)}#ptr.on{transform:translate(-50%,0)}
-.fm .pgt button[aria-selected=true]{background:var(--c);border-color:var(--c);color:#fff}
+.fm .pgt button[aria-selected=true]{background:var(--tb,var(--c));border-color:var(--td,var(--c));color:var(--tf,#fff);font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:flex-start}.pager::-webkit-scrollbar{display:none}
 .pager>.pg{flex:0 0 100%;scroll-snap-align:start;min-width:0;padding:0 1px}
 .linea{display:inline-grid;place-items:center;min-width:44px;height:36px;padding:0 8px;border-radius:8px;background:var(--c);color:#fff;font:700 20px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}
@@ -53,8 +64,8 @@ nav[hidden]{display:none}
 .foglio>div{width:100%;max-width:640px;margin:0 auto;background:var(--fm-bg);border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);animation:sale .25s ease-out}
 @keyframes sale{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
 #sfondo{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;display:none}
-#sfondo.on{display:block}#sfondo.on::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--fm-bg) 55%,transparent)}
-html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transparent}html.con-sfondo header{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--fm-bg) 60%,transparent)}
+#sfondo.on{display:block}#sfondo.tinta::after{display:none}#sfondo.on::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--fm-bg) 55%,transparent)}
+html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transparent}html.con-tinta body{background:transparent}html.con-sfondo header{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--fm-bg) 60%,transparent)}
 .benv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--fm-bg) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:appare .3s ease-out}
 .benv.via{opacity:0;transition:opacity .4s}.benv>div{max-width:420px;width:100%}
 @keyframes appare{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
@@ -92,6 +103,7 @@ html.locked #lockScr{display:grid}
 <div id="lockScr"><div class="lk"><h1>Family</h1><p id="lkMsg">Sblocca con Face ID.</p><button id="lkGo">Sblocca con Face ID</button>
 <div id="lkPinBox" hidden><input id="lkPin" type="password" inputmode="numeric" maxlength="8" placeholder="codice"><p id="lkErr"></p><button id="lkPinGo">Entra</button></div><button class="alt" id="lkAlt">Usa il codice</button></div></div>
 <header><div class="dot" id="dot">F</div><h1 id="titolo">Family</h1><button id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button></header>
+<div class="disbox fm"><div class="dis" id="fmDis"></div></div>
 <main id="main" class="fm"></main>
 <div id="ptr" aria-hidden="true">↓ Trascina per aggiornare</div>
 <nav id="nav" hidden></nav>
@@ -140,6 +152,7 @@ const Lock = (function () {
 </script>
 <script src="motore.js?v=__VER__"></script>
 <script src="vicino.js?v=__VER__"></script>
+<script src="disegni.js?v=__VER__"></script>
 <script>
 "use strict";
 FM.ui.stile();
@@ -158,18 +171,26 @@ const ESC = FM.esc;
 
 /* ---------- preferenze di aspetto (dal questionario del primo avvio) ---------- */
 const COLORI8 = [P.colore, "#d9534f", "#ff7a33", "#f5b700", "#1e9e5a", "#2e86de", "#8e44ad", "#ff5fa2", "#555555"];
-const pref = () => Object.assign({ tema: "auto", testo: "normale", colore: P.colore, inizio: "casa", evidenza: ["mezzi", "messaggi", "cena", "checkin", "idee"] }, (FM.mio().prof || {}).pref || {}, L.get("pref-prova", null) || {});
-/* foto di sfondo: resta solo su questo telefono (ridotta), oltre al colore scelto */
-function applicaSfondo() { const f = L.get("sfondo", ""), el = $("sfondo"); const ok = typeof f === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f);
-  el.style.backgroundImage = ok ? "url(" + f + ")" : ""; el.classList.toggle("on", ok); document.documentElement.classList.toggle("con-sfondo", ok); }
+const pref = () => Object.assign({ tema: "chiaro", testo: "normale", colore: P.colore, inizio: "casa", evidenza: ["mezzi", "messaggi", "cena", "checkin", "idee"] }, (FM.mio().prof || {}).pref || {}, L.get("pref-prova", null) || {});
+/* sfondo: bianco, un colore tenue (come Muoviti) o una foto; resta solo su questo telefono. Col tema scuro i colori tenui non si usano. */
+const TINTE = [["bianco", "Bianco", "#fff"], ["sabbia", "Sabbia", "linear-gradient(180deg,#fbf2e4,#fff 72%)"], ["pesca", "Pesca", "linear-gradient(180deg,#ffece0,#fff 72%)"], ["rosa", "Rosa", "linear-gradient(180deg,#fdebf1,#fff 72%)"],
+  ["lavanda", "Lavanda", "linear-gradient(180deg,#efeafc,#fff 72%)"], ["cielo", "Cielo", "linear-gradient(180deg,#e6f0fd,#fff 72%)"], ["menta", "Menta", "linear-gradient(180deg,#e4f5ec,#fff 72%)"]];
+const scuro = () => { const t = pref().tema; try { return t === "scuro" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) { return t === "scuro"; } };
+const fotoSfondo = () => { const f = L.get("sfondo", ""); return typeof f === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f) ? f : ""; };
+const tinta = () => { const t = L.get("tinta", ""); return t === "foto" && fotoSfondo() ? "foto" : TINTE.some(x => x[0] === t) ? t : fotoSfondo() ? "foto" : "bianco"; };
+function applicaSfondo() { const f = fotoSfondo(), el = $("sfondo"), t = tinta(), ok = t === "foto", ti = !ok && !scuro() && t !== "bianco" ? TINTE.find(x => x[0] === t) : null;
+  el.style.backgroundImage = ok ? "url(" + f + ")" : ti ? ti[2] : ""; el.classList.toggle("on", !!(ok || ti)); el.classList.toggle("tinta", !!ti);
+  document.documentElement.classList.toggle("con-sfondo", ok); document.documentElement.classList.toggle("con-tinta", !!ti); }
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applicaSfondo); } catch (e) {}
 async function scegliSfondo(file) { const d = await new Promise((ok, no) => { const u = URL.createObjectURL(file), img = new Image(); img.onload = () => { const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.6)); }; img.onerror = no; img.src = u; });
-  L.set("sfondo", d); applicaSfondo(); }
+  L.set("sfondo", d); L.set("tinta", "foto"); applicaSfondo(); }
 function applica(p) {
   p = p || pref(); const r = document.documentElement;
   if (p.tema === "auto") delete r.dataset.tema; else r.dataset.tema = p.tema;
   r.style.setProperty("--c", p.colore || P.colore); r.style.setProperty("--fm-acc", p.colore || P.colore);
   document.body.style.zoom = p.testo === "molto grande" ? "1.25" : p.testo === "grande" ? "1.12" : P.semplice ? "1.06" : "1";
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = p.colore || P.colore;
+  if ($("sfondo")) applicaSfondo();
 }
 applica(); applicaSfondo();
 
@@ -220,7 +241,7 @@ const TRAM = ["3", "4", "7", "9", "10", "13", "15", "16"];
 const partenzaScelta = {}, autoFino = {};
 setInterval(async () => { if (document.hidden) return; const att = linee().filter(l => autoFino[l.lin] > Date.now()); if (!att.length) return;
   await Promise.all(att.flatMap(l => (l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))));
-  if (pagina === "trasporti") aggiornaLive($("main")); else if (pagina === "casa" && !scrive()) render(); }, 60000);
+  if (pagina === "trasporti") { aggiornaLive($("main")); disTr($("main")); } else if (pagina === "casa" && !scrive()) render(); }, 60000);
 function liveHtml(pal, lin, j) {
   const r = RTS[pal + "|" + lin], fermo = j == null ? "" : viaggioLinea(pal, lin, j, null);
   if (!r || !r.ts) return fermo + `<p class="mut">${r && r.err ? ESC(r.err) + ": riprova con «Aggiorna orario»." : r && r.next && !r.ts ? "Chiedo i passaggi a GTT…" : "Tocca «🔄 Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora."}</p>`;
@@ -242,9 +263,9 @@ function uiTrasporti(el) {
   const L0 = linee(), iM = L0.length, iV = L0.length + 1, iP = L0.length + 5, pagine = L0.length + 6; // linee, Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea
   const SEZ = window.VICINO ? VICINO.SEZ : [["fermate", "📍", "Fermate vicine"], ["linee", "🚌", "Linee"], ["agenzie", "🏢", "Agenzie"], ["gestione", "⚙️", "Gestione"]];
   pgT = Math.min(pgT, pagine - 1);
-  const tab = (i, ico, t) => `<button role="tab" data-p="${i}" aria-selected="${i === pgT}"><span aria-hidden="true">${ico}</span>${t}</button>`;
-  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, "🚋", "Linea " + ESC(l.lin))).join("")}${tab(iM, "Ⓜ️", "Metro")}${SEZ.map((x, k) => tab(iV + k, x[1], x[2])).join("")}${tab(iP, "＋", "Linea")}</div>
-  <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button></div>` +
+  const tab = (i, ico, t, g) => `<button role="tab" data-p="${i}" data-g="${g}" aria-selected="${i === pgT}"><span aria-hidden="true">${ico}</span>${t}</button>`;
+  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, TRAM.includes(String(l.lin)) ? "🚋" : "🚌", "Linea " + ESC(l.lin), "l")).join("")}${tab(iM, "Ⓜ️", "Metro", "m")}${SEZ.map((x, k) => tab(iV + k, x[1], x[2], k < 2 ? "v" : "a")).join("")}${tab(iP, "＋", "Linea", "p")}</div>
+  <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="dis" data-dis="muoviti" data-l="${i}"></div><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button></div>` +
     [0, 1].map(j => { const pal = (l.pal || [])[j] || "";
       return `<div class="card">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
         <div class="row" style="border:0;padding-top:0"><span class="mut">Dalle</span><input type="time" data-ora="${ESC(l.lin)}-${j}" value="${ESC(oraScelta(l.lin, j))}" style="width:auto;flex:1"><button class="mini ${oraScelta(l.lin, j) ? "alt" : ""}" data-adesso="${ESC(l.lin)}-${j}">Adesso</button></div>
@@ -254,32 +275,44 @@ function uiTrasporti(el) {
           : `<div style="display:grid;grid-template-columns:1fr 96px;gap:8px"><input data-discn="${ESC(l.lin)}-${j}" maxlength="40" placeholder="Scendo a (es. Porta Nuova)" value="${ESC(discesa(l.lin, j).n)}"><input data-discm="${ESC(l.lin)}-${j}" inputmode="numeric" maxlength="3" placeholder="minuti" value="${ESC(discesa(l.lin, j).min || "")}" aria-label="Minuti di viaggio"></div>`}`
         : `<b>${ETI[j]}</b><p>Scrivi il numero della palina dove prendi il ${ESC(l.lin)} (è sulla fermata).</p><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951"><button class="w" data-salva="${i}-${j}">Salva la fermata</button>`}</div>`; }).join("") +
     `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`).join("") +
-  `<div class="pg"><div id="metroBox"></div></div>${SEZ.map((x, k) => `<div class="pg"><div data-vic="${x[0]}"></div>${k ? "" : `<p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p>`}</div>`).join("")}<div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div></div></div>`;
+  `<div class="pg"><div class="dis" data-dis="metro"></div><div id="metroBox"></div></div>${SEZ.map((x, k) => `<div class="pg"><div class="dis" data-dis="${["vicine", "linee"][k] || ""}"></div><div data-vic="${x[0]}"></div>${k ? "" : `<p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p>`}</div>`).join("")}<div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div></div></div>`;
   const pg = el.querySelector("#pager"), tabs = [...el.querySelectorAll(".pgt button")];
   /* Fermate vicine, Linee, Agenzie, Gestione: vicino.js (lo stesso di Muoviti), disegnate quando apri la pagina */
   const vic = i => { const s = SEZ[i - iV]; if (!window.VICINO || !s) return; const box = el.querySelector(`[data-vic="${s[0]}"]`); if (box) VICINO.pagina(s[0], box, { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisiUrl: "../../muoviti/avvisi.json",
     vai: x => { const k = SEZ.findIndex(z => z[0] === x), b = el.querySelector(`.pgt button[data-p="${iV + k}"]`); if (b) b.click(); } }); };
-  const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); vic(i); };
-  vic(pgT);
+  const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); vic(i); disTr(el); };
+  vic(pgT); disTr(el);
   requestAnimationFrame(() => { pg.scrollLeft = pgT * pg.clientWidth; });
   let tm; pg.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => set(Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth))), 80); }, { passive: true });
   el.onclick = async e => {
     const dp = e.target.closest("[data-dep]"); if (dp) { const [lin, j, m] = dp.dataset.dep.split("|"); partenzaScelta[lin + "|" + j] = +m; aggiornaLive(el); return; }
     const ad = e.target.closest("[data-adesso]"); if (ad) { L.set("ora-" + ad.dataset.adesso, ""); const o = el.querySelector(`[data-ora="${ad.dataset.adesso}"]`); if (o) o.value = ""; ad.className = "mini"; aggiornaLive(el); return; }
     const t = e.target.closest(".pgt button"); if (t) { const i = +t.dataset.p; pg.scrollTo({ left: i * pg.clientWidth, behavior: "smooth" }); set(i); return; }
-    const g = e.target.closest("[data-gtt]"); if (g) { const l = linee()[+g.dataset.gtt]; autoFino[l.lin] = Date.now() + 10 * 60000; g.textContent = "…"; await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))); g.textContent = "✓ Aggiornato"; aggiornaLive(el); setTimeout(() => { g.textContent = "🔄 Aggiorna orario"; }, 2500); return; }
+    const dv = e.target.closest(".dis [data-vai=aggiorna]"); if (dv) { const b = el.querySelector(`[data-gtt="${dv.closest(".dis").dataset.l}"]`); if (b) b.click(); return; } // il tasto del disegno fa lo stesso
+    const g = e.target.closest("[data-gtt]"); if (g) { const i = +g.dataset.gtt, l = linee()[i]; if (g.dataset.carica) return; g.dataset.carica = "1"; autoFino[l.lin] = Date.now() + 10 * 60000; g.textContent = "…"; disTr(el, i);
+      try { await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))); } finally { delete g.dataset.carica; }
+      g.textContent = "✓ Aggiornato"; aggiornaLive(el); disTr(el); setTimeout(() => { g.textContent = "🔄 Aggiorna orario"; }, 2500); return; }
     const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) return; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); autoFino[L1[i].lin] = Date.now() + 10 * 60000; loadRT(v, L1[i].lin, true).then(() => aggiornaLive(el)); return; } // fermata nuova: una richiesta sola
     const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal[j] = ""; salvaLinee(L1); uiTrasporti(el); return; }
     const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(); L1.splice(+tl.dataset.toglilinea, 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
     const a = e.target.closest("[data-a]"); if (!a) return;
     if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, ""); if (!v) return; salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
   };
+  el.onkeydown = e => { const dv = e.target.closest && e.target.closest(".dis [data-vai=aggiorna]"); if (dv && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); dv.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
   el.onchange = e => { const dsel = e.target.closest("[data-discp]"); if (dsel) { const [lin, j] = dsel.dataset.discp.split("-"); L.set("disc-" + lin + "-" + j, Object.assign(discesa(lin, j), { p: dsel.value })); aggiornaLive(el); return; }
     const dn = e.target.closest("[data-discn],[data-discm]"); if (dn) { const k = dn.dataset.discn || dn.dataset.discm, [lin, j] = k.split("-"), d = discesa(lin, j);
       if (dn.dataset.discn) d.n = dn.value.trim().slice(0, 40); else d.min = Math.min(240, Math.max(0, parseInt(dn.value, 10) || 0)); L.set("disc-" + lin + "-" + j, d); aggiornaLive(el); return; }
     const o = e.target.closest("[data-ora]"); if (o) { L.set("ora-" + o.dataset.ora, o.value || ""); const b = el.querySelector(`[data-adesso="${o.dataset.ora}"]`); if (b) b.className = "mini" + (o.value ? " alt" : ""); aggiornaLive(el); } };
   FM.ui.metro(el.querySelector("#metroBox")); // gli orari si chiedono solo con «Aggiorna orario» (o quando si inserisce una fermata)
 }
+/* disegno della pagina dei trasporti aperta (solo quella: le altre restano vuote). Nelle linee il tasto «Aggiorna orario» del disegno funziona
+   e la bolla mostra fra quanti minuti passa il mezzo; carica = indice della linea che sta chiedendo gli orari */
+function minLinea(i) { const l = linee()[i]; if (!l) return null; let best = null;
+  (l.pal || []).filter(Boolean).forEach(p => { const r = RTS[p + "|" + l.lin], e = r && r.ts ? r.t.find(x => x.m >= nowF()) : null; if (e && (best == null || e.m - nowF() < best)) best = Math.max(0, Math.round(e.m - nowF())); });
+  return best; }
+function disTr(el, carica) { if (!window.FM_DISEGNI) return; el.querySelectorAll("#pager .dis").forEach(d => { const p = d.closest(".pg"), k = p ? [...p.parentNode.children].indexOf(p) : -1, vuoi = k === pgT ? d.dataset.dis : "";
+    const l = vuoi === "muoviti" ? linee()[+d.dataset.l] : null, o = l ? (carica === +d.dataset.l ? { carica: true } : { min: minLinea(+d.dataset.l), ico: TRAM.includes(String(l.lin)) ? "🚋" : "🚌" }) : undefined;
+    const firma = vuoi + (o ? "|" + JSON.stringify(o) : ""); if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = vuoi ? FM_DISEGNI.svg(vuoi, o) : ""; } }); }
 function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l, j] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l, j === undefined || j === "" ? null : +j); }); }
 function caricaLive(el, forza) { const ks = [...new Set([...el.querySelectorAll("[data-live]")].map(b => b.dataset.live.split("|").slice(0, 2).join("|")))]; return Promise.all(ks.map(k => { const [p, l] = k.split("|"); return loadRT(p, l, forza); })).then(() => aggiornaLive(el)); }
 
@@ -320,7 +353,7 @@ function wizard(el) {
     const v = Object.assign(pref(), L.get("pref-prova", {}));
     el.innerHTML = barra + `<p class="big">${P.semplice ? "Come la vuoi?" : "Com'è la tua Family?"}</p><p class="mut" style="margin:0 4px">Un piccolo questionario: cambia subito l'aspetto e aiuta ${papa} a costruire l'app su misura.</p>
       <div class="card"><p class="q">Colore</p><div class="sw8">${COLORI8.map(c => `<button type="button" data-col="${c}" style="background:${c}" aria-pressed="${v.colore === c}" aria-label="colore"></button>`).join("")}</div>
-      <p class="q">Sfondo</p>${opz("tema", ["auto", "chiaro", "scuro"], v.tema, false, { auto: "come l'iPhone", chiaro: "chiaro", scuro: "scuro" })}
+      <p class="q">Sfondo</p>${opz("tema", ["chiaro", "auto", "scuro"], v.tema, false, { auto: "come l'iPhone", chiaro: "chiaro", scuro: "scuro" })}${sceltaTinta()}
       <p class="q">Foto di sfondo (facoltativa)</p><div style="display:flex;gap:8px"><label class="btn mini file">📷 ${L.get("sfondo", "") ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button type="button" class="mini alt" data-a="sfvia">Togli</button>` : ""}</div>
       <p class="q">Grandezza del testo</p>${opz("testo", ["normale", "grande", "molto grande"], v.testo)}
       <p class="q">Quando apro Family voglio vedere</p>${opz("inizio", Object.keys(PAGNOMI), v.inizio, false, PAGNOMI)}
@@ -394,8 +427,7 @@ function uiCasa(el) {
     checkin: tile("checkin", "📍 Check-in", ck ? `<b>${ESC(FM.nome(ck.da))}</b>` : "<b>Nessuno</b>", ck ? FM.ora(ck.t) : "fai sapere come stai"),
     idee: tile("idee", "💡 Le mie idee", "", "chiedi una funzione nuova")
   };
-  const conLista = sezioniAttive().some(k => FM.idsSezione(k).includes("lista"));
-  const spesa = conLista ? tile("spesa", "🛒 Lista della spesa", "", riass(["lista"]).join("") || "apri la lista") : "";
+  const spesa = conLista() ? tile("spesa", "🛒 Lista della spesa", "", riass(["lista"]).join("") || "apri la lista") : "";
   const sez = sezioniAttive().map(k => tile(k, ESC(FM.SEZIONI[k].i + " " + (k === "angolo" && FM.proprietario(k) === P.code ? "Il mio angolo" : FM.nomeSezione(k))), "", riass(FM.idsSezione(k).filter(x => x !== "lista")).join("<br>") || "apri")).join("");
   const ordine = ev.filter(k => T[k]).concat(Object.keys(T).filter(k => !ev.includes(k)));
   el.innerHTML = `<div class="ciao">${f ? `<img src="${ESC(f)}" alt="">` : ""}<p class="big">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + (vicini ? `<div id="fmVic"></div>` : "") +
@@ -410,13 +442,16 @@ function uiCasa(el) {
   // nessuna richiesta automatica a GTT: gli orari delle fermate vicine si chiedono col tasto «Aggiorna orario»
 }
 document.addEventListener("change", async e => { if (e.target && e.target.id === "sfF" && e.target.files[0]) { try { await scegliSfondo(e.target.files[0]); } catch (x) {} if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } });
-document.addEventListener("click", e => { if (e.target.closest && e.target.closest('[data-a="sfvia"]')) { L.set("sfondo", ""); applicaSfondo(); if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } }, true);
+document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-tinta]"); if (t) { L.set("tinta", t.dataset.tinta); applicaSfondo(); t.parentNode.querySelectorAll("[data-tinta]").forEach(b => b.setAttribute("aria-pressed", b === t)); return; }
+  if (e.target.closest && e.target.closest('[data-a="sfvia"]')) { L.set("sfondo", ""); if (L.get("tinta", "") === "foto") L.set("tinta", "bianco"); applicaSfondo(); if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } }, true);
+const sceltaTinta = () => { const t = tinta(), f = fotoSfondo();
+  return `<div class="sfp" role="group" aria-label="Sfondo">${TINTE.map(([id, n, bg]) => `<button type="button" data-tinta="${id}" style="background:${bg}" aria-pressed="${t === id}">${n}</button>`).join("")}${f ? `<button type="button" data-tinta="foto" style="background:url(${f}) center/cover" aria-pressed="${t === "foto"}"><b style="background:rgba(255,255,255,.85);border-radius:6px;padding:0 4px;font-weight:600">foto</b></button>` : ""}</div>${scuro() ? `<p class="mut" style="font-size:13px;margin:0 0 6px">Col tema scuro i colori tenui non si vedono: si usano col tema chiaro.</p>` : ""}`; };
 function uiImpostazioni(el) {
   el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { try { await fotoProfiloLocale(e.target.files[0]); } catch (x) {} uiImpostazioni(el); } };
   const c = FM.cfg(), lk = Lock.cfg();
   const fo = FM.fotoDi(P.code);
   el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${ESC(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
-    <div class="card"><h3>Aspetto</h3><p>Colore, sfondo, testo e pagina iniziale.</p><div style="display:flex;gap:8px;margin:8px 0"><label class="btn mini file">🖼️ ${L.get("sfondo", "") ? "Cambia la foto di sfondo" : "Foto di sfondo"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button class="mini alt" data-a="sfvia">Togli</button>` : ""}</div><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
+    <div class="card"><h3>Aspetto</h3><p>Lo sfondo: bianco, un colore tenue o una tua foto. Resta solo su questo telefono.</p>${sceltaTinta()}<div style="display:flex;gap:8px;margin:8px 0"><label class="btn mini file">🖼️ ${L.get("sfondo", "") ? "Cambia la foto di sfondo" : "Foto di sfondo"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button class="mini alt" data-a="sfvia">Togli</button>` : ""}</div><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
     <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
     ${FM.puoPallino() ? `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk() ? "Attivo: sull'icona compare il numero delle novità (messaggi da leggere, cene a cui rispondere). Si aggiorna ogni volta che apri o chiudi Family." : "Mostra sull'icona di Family il numero delle novità. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk() ? "" : `<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>` : ""}
     <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
@@ -446,15 +481,35 @@ const NASCOSTE = { checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(e
 let pagina = L.get("pagina", null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
 pgT = L.get("pgT", 0);
 function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
+/* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
+const disSezione = k => { const ids = FM.idsSezione(k); return k === "noi" ? "noi" : k === "angolo" || ids.includes("zaino") ? "angolo" : ids.includes("turni") ? "turni" : ""; };
+const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
+/* Oggi: il quarto riquadro è la lista della spesa, o la prima sezione accesa da Regia, o le mie idee */
+const quartoOggi = () => { if (conLista()) return ["🛒", "la lista", "della spesa", "spesa"];
+  const s = sezioniAttive().find(k => k !== "noi"), ids = s ? FM.idsSezione(s) : [];
+  if (ids.includes("zaino")) return ["🎒", "lo zaino", "per domani", s];
+  if (ids.includes("turni")) return ["💼", "i miei", "turni", s];
+  if (s && FM.SEZIONI[s].i !== "🗓️") { const n = s === "angolo" && FM.proprietario(s) === P.code ? "il mio angolo" : FM.nomeSezione(s).toLowerCase(); return [FM.SEZIONI[s].i, "apri", n.length > 14 ? n.slice(0, 13) + "…" : n, s]; }
+  return ["💡", "le mie", "idee", "idee"]; };
+function disPagina(su) { const d = $("fmDis"); if (!d || !window.FM_DISEGNI) return;
+  const k = !su ? "" : pagina === "casa" ? "oggi" : pagina === "messaggi" || pagina === "calendario" ? pagina : sezioniAttive().includes(pagina) ? disSezione(pagina) : "";
+  let o; try { o = k === "calendario" ? FM_DISEGNI.datiCalendario(FM) : k === "oggi" ? { quarto: quartoOggi() } : undefined; } catch (x) { o = undefined; }
+  const firma = k + "|" + new Date().toDateString() + "|" + (o ? JSON.stringify(o) : ""); if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = k ? FM_DISEGNI.svg(k, o) : ""; } }
+/* i riquadri del disegno di Oggi sono scorciatoie */
+function vaiDa(v) { if (v === "fermate") { pgT = linee().length + 1; L.set("pgT", pgT); apri("trasporti"); return; }
+  if (v === "spesa") { const s = conLista(); if (s) { apri(s); FM.apriModulo("lista"); render(); } return; }
+  apri(v); }
+$("fmDis").addEventListener("click", e => { const g = e.target.closest("[data-vai]"); if (g) vaiDa(g.dataset.vai); });
+$("fmDis").addEventListener("keydown", e => { const g = e.target.closest && e.target.closest("[data-vai]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); vaiDa(g.dataset.vai); } });
 function render() {
   const el = $("main"), fine = L.get("passo", 0) >= PASSI.length && FM.cfg();
   if (!standalone && !L.get("browserOk", false)) {
-    $("nav").hidden = true;
+    $("nav").hidden = true; disPagina(false);
     el.innerHTML = `<p class="big">Installa Family</p>${L.get("codice", null) ? `<div class="card"><h3>🎁 Questo è il tuo link personale</h3><p>Installala da questa pagina: l'app si collegherà alla famiglia da sola.</p></div>` : ""}<div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari.<br>2. Scegli <b>«Aggiungi alla schermata Home»</b>.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="b"]')) { L.set("browserOk", true); render(); } }; return;
   }
   el.onchange = null; el.onclick = null; el.dataset.giro = String(+(el.dataset.giro || 0) + 1);
-  if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; return wizard(el); }
+  if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; disPagina(false); return wizard(el); }
   $("nav").hidden = false;
   const VOCI = Object.assign({}, PAGINE, vociSezioni());
   if (FM.SEZIONI[pagina] && !VOCI[pagina]) pagina = "casa";
@@ -462,6 +517,7 @@ function render() {
   $("titolo").textContent = pg.n;
   const n = FM.nonLetti();
   $("nav").innerHTML = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(VOCI[k].i)}</span>${ESC(VOCI[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
+  disPagina(true);
   pg.f(el);
 }
 FM.osservaPieghe($("main"));

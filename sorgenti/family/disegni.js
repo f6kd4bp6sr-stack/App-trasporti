@@ -20,9 +20,11 @@
   const D = {};
 
   /* 🏠 Oggi: i riquadri della pagina si accendono uno dopo l'altro, dal mattino alla sera */
-  D.oggi = () => {
-    const dur = 8, tes = [["🚏", "fermate", "vicine", "fermate"], ["💬", "messaggi", "nuovi", "messaggi"], ["🗓️", "calendario", "il prossimo", "calendario"], ["🛒", "la lista", "della spesa", "spesa"]];
-    return S("Oggi: in una pagina sola le fermate vicine, i messaggi nuovi, il prossimo appuntamento e la lista della spesa",
+  /* o.quarto (facoltativo): il quarto riquadro [emoji, riga 1, riga 2, dove porta] per chi non ha la lista della spesa */
+  D.oggi = (o) => {
+    const q = o && Array.isArray(o.quarto) && o.quarto.length === 4 ? o.quarto.map(String) : ["🛒", "la lista", "della spesa", "spesa"];
+    const dur = 8, tes = [["🚏", "fermate", "vicine", "fermate"], ["💬", "messaggi", "nuovi", "messaggi"], ["🗓️", "calendario", "il prossimo", "calendario"], [X(q[0]), X(q[1]), X(q[2]), X(q[3])]];
+    return S(`Oggi: in una pagina sola le fermate vicine, i messaggi nuovi, il prossimo appuntamento e ${X(q[1] + " " + q[2])}; i riquadri sono scorciatoie`,
       T(180, 15, 12.5, "tutta la giornata in una pagina", { b: 800 }) +
       tes.map(([e, a, b, v], i) => { const x = 14 + i * 84, t = .14 + i * .22;
         return `<g data-vai="${v}" role="link" tabindex="0" aria-label="Apri ${a} ${b}" style="cursor:pointer"><rect x="${x}" y="26" width="80" height="80" rx="14" fill="${AC}" fill-opacity=".08" stroke="currentColor" stroke-opacity=".22"/>` +
@@ -36,7 +38,7 @@
   /* 🚋 Muoviti (le tue linee): tocchi «Aggiorna orario», arriva il tempo e il tram arriva, poi va dove scendi */
   D.muoviti = (o) => {
     /* o (facoltativo, dall'app): { min: minuti al prossimo passaggio o null, carica: true mentre chiede } → il tasto diventa vero */
-    const dur = 9, vero = !!o, min = o && typeof o.min === "number" ? o.min : null;
+    const dur = 9, vero = !!o, min = o && typeof o.min === "number" ? o.min : null, ico = o && o.ico === "🚌" ? "🚌" : "🚋";
     const bolla = vero ? (o.carica ? T(309, 81, 11, "chiedo a GTT…", { b: 800, op: .8 }) : min != null ? T(309, 82, 17, min <= 0 ? "ora" : min + "′", { b: 800, c: AC }) : T(309, 80, 10, "tocca il tasto", { b: 700, op: .75 }))
       : T(309, 81, 15, "4′", { b: 800, c: AC }) + T(284, 81, 9, "●", { c: "#16a34a" });
     return S("Muoviti: tocchi Aggiorna orario e vedi fra quanti minuti passa il tuo mezzo; poi da solo ogni minuto per dieci minuti",
@@ -44,7 +46,7 @@
       `<line x1="14" y1="74" x2="250" y2="74" stroke="currentColor" stroke-width="3" opacity=".25" stroke-linecap="round"/>` +
       [[46, "salgo"], [226, "scendo"]].map(([x, t], i) => `<circle cx="${x}" cy="74" r="7" fill="${i ? "#16a34a" : AC}" stroke="#fff" stroke-width="2"/>${T(x, 96, 10.5, t, { b: 800 })}`).join("") +
       [96, 136, 176].map(x => `<circle cx="${x}" cy="74" r="3.5" fill="currentColor" opacity=".35"/>`).join("") +
-      (fermo() ? `<g transform="translate(226,60)">${E(0, 6, 20, "🚋")}</g>` : `<g>${E(0, 6, 20, "🚋")}${moto("M-10,60 L246,60", dur, "0;0;.22;.22;.92;.92", "0;.18;.38;.52;.86;1")}</g>`) +
+      (fermo() ? `<g transform="translate(226,60)">${E(0, 6, 20, ico)}</g>` : `<g>${E(0, 6, 20, ico)}${moto("M-10,60 L246,60", dur, "0;0;.22;.22;.92;.92", "0;.18;.38;.52;.86;1")}</g>`) +
       `<g opacity="${fermo() ? 1 : 0}">${appare(.86, dur)}<rect x="146" y="104" width="100" height="20" rx="10" fill="#16a34a" fill-opacity=".15" stroke="#16a34a" stroke-opacity=".6"/>${T(196, 118, 10, "arrivo alle 8:21", { b: 800, c: "#16a34a" })}</g>` +
       `<g${vero ? ` data-vai="aggiorna" role="button" tabindex="0" aria-label="Aggiorna orario" style="cursor:pointer"` : ""}><rect x="258" y="${vero ? 24 : 28}" width="100" height="${vero ? 30 : 24}" rx="${vero ? 15 : 12}" fill="${AC}"${vero ? ` stroke="${AC}" stroke-width="2"` : ""}/>${T(308, 44, vero ? 10.5 : 9.5, "🔄 Aggiorna orario", { b: 800, c: "#fff" })}</g>` +
       (vero && o.carica ? "" : A(`<circle cx="309" cy="40" r="4" fill="#fff" opacity="0" pointer-events="none">${ciclo("r", "4;4;20;20", "0;.04;.16;1", dur)}${ciclo("opacity", "0;.7;0;0", "0;.04;.16;1", dur)}</circle>`)) +
@@ -198,5 +200,14 @@
     return `<svg class="fm-ico" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${acceso ? `<g fill="currentColor">${g.p}</g>` : `<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${g.l}</g>`}</svg>`;
   }
 
-  window.FM_DISEGNI = { svg: (k, o) => D[k] ? D[k](o) : "", elenco: Object.keys(D), icona, COL };
+  /* dati del disegno del Calendario, dal motore di Family (stessi in Muoviti e nelle app di tutti) */
+  const EMO = /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u;
+  function datiCalendario(FM) {
+    const emo = x => { const m = EMO.exec(FM.titoloEv(x)); return m ? m[1] : String(((FM.TIPI_CAL || {})[x.k] || "🍝 ")).split(" ")[0]; };
+    const n = new Date(), lun = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7)), fine = new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + 7);
+    const ev = FM.eventi().filter(x => { const t = new Date(x.q); return t >= lun && t < fine; }), pe = FM.prossimoEvento();
+    const quando = q => { const d = new Date(q); return isNaN(d) ? "" : ["dom", "lun", "mar", "mer", "gio", "ven", "sab"][d.getDay()] + " " + d.getDate() + " " + (FM.MESI3 ? FM.MESI3[d.getMonth()] : "") + ", " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+    return { eventi: ev.map(x => ({ d: x.q.slice(0, 10), e: emo(x) })), prossimo: pe ? { e: emo(pe), t: FM.titoloEv(pe).replace(EMO, ""), q: quando(pe.q), n: ["cena", "festa"].includes(pe.k || "cena") ? FM.presenti(pe) : null } : null };
+  }
+  window.FM_DISEGNI = { svg: (k, o) => D[k] ? D[k](o) : "", elenco: Object.keys(D), icona, COL, datiCalendario };
 })();

@@ -71,7 +71,7 @@ La posizione resta in memoria sul telefono: non va in `localStorage`, né nei fi
 Chiavi: `fm-<app>-preferite`, `fm-<app>-vicino-imp`, `fm-<app>-vicino-arrivi` (in Muoviti `<app>` = `r`).
 Niente collegamenti a Mappe: tolti da Vicine, dalle destinazioni di Muoviti (resta «Aggiungi palina o linea») e dalle app di Family.
 
-## Disegni animati e barra in basso (per ora solo in questa app)
+## Disegni animati e barra in basso (in Muoviti e, dal 7/12/2026, in tutte le app di famiglia)
 `sorgenti/family/disegni.js` (copiato in `muoviti/disegni.js`): una striscia animata larga come il telefono (viewBox 360 × 130), sotto il titolo,
 che spiega a che cosa serve la pagina; testi in currentColor, colore dell'app in `--a`; con «Riduci movimento» restano fermi.
 - Muoviti: Tram 10, 60 + 10 e Tram 3 → «il tuo mezzo: quando passa»; Metro; Fermate vicine; Linee (Agenzie e Gestione senza disegno).
@@ -83,6 +83,9 @@ Bozze approvate il 7/12/2026 (sole tolto da Oggi, niente disegno per il Check-in
 - 7/12/2026: in Oggi i quattro riquadri del disegno sono scorciatoie (Fermate vicine, Messaggi, Calendario, Lista della spesa);
   Messaggi più basso (84) con le persone in fila; Calendario sempre sulla settimana di oggi (oggi pieno, giorni con appuntamenti segnati,
   mese in piccolo) e sotto il prossimo appuntamento vero con i tasti per rispondere e i presenti.
+- 7/12/2026: nelle pagine Tram 10, 60 + 10 e Tram 3 il tasto «🔄 Aggiorna orario» del disegno funziona: chiede gli orari della pagina
+  (come il tasto vero e il trascina in basso) e la bolla mostra i minuti veri al prossimo passaggio, presi dall'anello («chiedo a GTT…» mentre aspetta).
+  Linguette più basse (42 px, testo 11,5, emoji 16). I dati del disegno del Calendario si calcolano in `FM_DISEGNI.datiCalendario(FM)`, uguale per tutte le app.
 
 ## 🎨 Sfondo di Muoviti
 Muoviti è sempre chiara (`html.mv-chiaro`, messa già nel `<head>`): fondo bianco e riquadri grigio chiaro. In Gestione (ultima linguetta)

@@ -31,7 +31,20 @@ In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `�
 Ogni app registra nel proprio file aperture per giorno e sezioni visitate (ultimi 90 giorni). Regia mostra per ciascuno: attività degli ultimi 14 giorni, aperture a 7 e 30 giorni, giorni attivi, messaggi e check-in della settimana, idee, sezioni più usate, versione. Il benvenuto lo dichiara.
 
 ## Sfondo
-Oltre al colore, una foto di sfondo (questionario, Impostazioni, o proposta una volta a installazione finita anche a chi aveva già installato): ridotta e salvata solo sul telefono.
+Come Muoviti: pagina bianca e riquadri grigio chiarissimo (tema chiaro di base; nel questionario restano «come l'iPhone» e «scuro»).
+Nel questionario e in Impostazioni → Aspetto si sceglie Bianco o un colore tenue (Sabbia, Pesca, Rosa, Lavanda, Cielo, Menta) oppure una foto
+(ridotta e salvata solo sul telefono). Chiavi `fm-<lettera>-tinta` e `fm-<lettera>-sfondo`; col tema scuro i colori tenui non si usano.
+
+## Disegni animati (dal 7/12/2026, come in Muoviti)
+`disegni.js` (lo stesso di Muoviti, copiato da `pubblica.py` in ogni cartella) disegna una striscia animata sopra la pagina:
+- Oggi: i quattro riquadri sono scorciatoie (Fermate vicine, Messaggi, Calendario e, come quarto, la lista della spesa se accesa, altrimenti
+  lo zaino, i turni o la prima sezione accesa da Regia, oppure le idee). Messaggi; Calendario (settimana di oggi e prossimo appuntamento);
+  sezioni: Noi due, Il mio angolo / zaino, Turni.
+- Muoviti: in ogni linea «il tuo mezzo: quando passa» con il tasto «🔄 Aggiorna orario» che funziona davvero e la bolla con i minuti veri
+  (🚌 per i bus, 🚋 per i tram); Metro; Fermate vicine; Linee. Il disegno c'è solo nella pagina aperta.
+- Si riscrive solo se cambia qualcosa, così l'animazione non riparte a ogni sincronizzazione; con «Riduci movimento» resta fermo.
+- Linguette dei trasporti più basse e colorate: linee arancio, Metro azzurro, Fermate vicine e Linee verde, Agenzie e Gestione lavanda.
+- Barra in basso: la pagina aperta sta su una pastiglia nel colore dell'app e fa un piccolo salto.
 
 ## Pallino sull'icona
 A installazione finita (e una volta anche a chi aveva già installato) compare «Attiva il pallino»: su iPhone il numero sull'icona richiede il permesso notifiche, che iOS non permette di saltare.
