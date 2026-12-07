@@ -98,3 +98,11 @@ Muoviti è sempre chiara (`html.mv-chiaro`, messa già nel `<head>`): fondo bian
 si sceglie Bianco o un colore tenue (Sabbia, Pesca, Rosa, Lavanda, Cielo, Menta) oppure una propria foto, ridotta a 1400 px e molto
 schiarita; solo su questo telefono (`mv-sfondo`, `mv-sfondo-foto`). Gli sfondi scuri non ci sono più.
 Linguette: niente pastiglia nera; la pagina aperta prende un colore tenue (tram arancio, metro azzurro, fermate e linee verde, agenzie e gestione lavanda).
+
+## 7/12/2026 — messaggi compatti, turni di prova, barra più in basso
+- Messaggi (Family): reazioni, risposta con citazione, 📌 fissato in alto, modifica entro 5 minuti, separatori per giorno, messaggi
+  rapidi (anche «🚋 Prendo il tram 10 delle…, arrivo alle…» da `window.FM_RAPIDI`), bozza, ricerca, silenzia, archivia, controllo
+  ogni 20 secondi con una conversazione aperta. Dettagli nel README di Family.
+- Regia → 💼 Turni → «✏️ Prova tu»: calendario dei turni di prova per valutare il modulo (resta in Regia).
+- Barra in basso più vicina al bordo; rimedio più forte al bug di iOS 26 che dopo la tastiera lascia la barra sollevata.
+

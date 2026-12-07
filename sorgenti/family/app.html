@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Family</title>
 <style>
-:root{--c:__COLORE__;--fm-acc:__COLORE__;--fm-bg:#fff;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8}
+:root{--fm-sotto:max(60px,calc(env(safe-area-inset-bottom) + 42px));--c:__COLORE__;--fm-acc:__COLORE__;--fm-bg:#fff;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8}
 @media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]){--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}}
 :root[data-tema=scuro]{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}
 :root[data-tema=chiaro]{color-scheme:light}:root[data-tema=scuro]{color-scheme:dark}
@@ -25,7 +25,7 @@ header .dot{width:32px;height:32px;border-radius:10px;background:var(--c);color:
 header h1{font-size:24px;margin:0;flex:1}
 header button{border:0;background:none;font-size:22px;padding:4px}
 main{padding:4px 16px calc(env(safe-area-inset-bottom) + 74px);max-width:640px;margin:0 auto}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;padding:4px 4px max(8px,calc(env(safe-area-inset-bottom) - 10px));background:color-mix(in srgb,var(--fm-card) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--fm-line)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;padding:4px 4px max(6px,calc(env(safe-area-inset-bottom) - 16px));background:color-mix(in srgb,var(--fm-card) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--fm-line)}
 nav button{position:relative;flex:1;border:0;background:none;color:var(--fm-mut);font:500 11px -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px;padding:1px 0;line-height:1.1}
 nav button span{font-size:29px;line-height:1;padding:2px 14px;border-radius:15px;filter:saturate(.95);opacity:.95}nav button.on{color:var(--c);font-weight:700}
 nav button.on span{filter:saturate(1.35) contrast(1.06);opacity:1;background:color-mix(in srgb,var(--c) 32%,var(--fm-bg));box-shadow:0 2px 10px color-mix(in srgb,var(--c) 40%,transparent);animation:fmSalto .35s ease-out}
@@ -315,6 +315,12 @@ function uiTrasporti(el) {
 function minLinea(i) { const l = linee()[i]; if (!l) return null; let best = null;
   (l.pal || []).filter(Boolean).forEach(p => { const r = RTS[p + "|" + l.lin], e = r && r.ts ? r.t.find(x => x.m >= nowF()) : null; if (e && (best == null || e.m - nowF() < best)) best = Math.max(0, Math.round(e.m - nowF())); });
   return best; }
+/* messaggi rapidi di Family legati ai propri mezzi: «Prendo il 4 delle 18:12, arrivo verso le 18:30» (dagli orari chiesti con «Aggiorna orario») */
+window.FM_RAPIDI = () => { const v = [];
+  try { linee().forEach(l => (l.pal || []).forEach((p, j) => { const r = p && RTS[p + "|" + l.lin]; if (!r || !r.ts || Date.now() - r.ts > 15 * 60000) return; const e = r.t.find(x => x.m >= nowF()); if (!e || e.m - nowF() > 90) return;
+    const hm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }, viaggio = +(discesa(l.lin, j) || {}).min || 0;
+    v.push({ m: e.m, t: `${TRAM.includes(String(l.lin)) ? "🚋" : "🚌"} Prendo il ${l.lin} delle ${hm(e.m)}${viaggio ? `, arrivo verso le ${hm(e.m + viaggio)}` : ""}` }); })); } catch (e) {}
+  return v.sort((a, b) => a.m - b.m).slice(0, 2).map(x => x.t); };
 function disTr(el, carica) { if (!window.FM_DISEGNI) return; el.querySelectorAll("#pager .dis").forEach(d => { const p = d.closest(".pg"), k = p ? [...p.parentNode.children].indexOf(p) : -1, vuoi = k === pgT ? d.dataset.dis : "";
     const l = vuoi === "muoviti" ? linee()[+d.dataset.l] : null, o = l ? (carica === +d.dataset.l ? { carica: true } : { min: minLinea(+d.dataset.l), ico: TRAM.includes(String(l.lin)) ? "🚋" : "🚌" }) : undefined;
     const firma = vuoi + (o ? "|" + JSON.stringify(o) : ""); if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = vuoi ? FM_DISEGNI.svg(vuoi, o) : ""; } }); }

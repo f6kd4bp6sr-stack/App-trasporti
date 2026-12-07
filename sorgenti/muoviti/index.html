@@ -221,7 +221,8 @@ html.mv-chiaro .sfbtn{background:#fff}
 .rtst .agg{margin-left:6px;padding:6px 12px;border:0;border-radius:14px;background:color-mix(in srgb,var(--or) 18%,transparent);color:var(--or);font:700 14px var(--ui);cursor:pointer;vertical-align:middle}.rtst .agg[disabled]{opacity:.6}
 /* barra in basso più bassa (7/12/2026): icone più piccole e meno vuoto sotto; le etichette restano leggibili */
 html .pgt button{min-height:52px;gap:2px;font-size:15px}html .pgt button span{font-size:22px}
-html #fmTab{padding:4px 4px max(8px,calc(env(safe-area-inset-bottom) - 10px))}
+html{--fm-sotto:max(60px,calc(env(safe-area-inset-bottom) + 42px))}
+html #fmTab{padding:4px 4px max(6px,calc(env(safe-area-inset-bottom) - 16px))}
 html #fmTab button{min-height:0;gap:1px;line-height:1.1}
 html #fmTab button span{font-size:30px;padding:2px 14px;border-radius:15px}
 /* colori più vivi (7/12/2026): icone a colori pieni anche quando non scelte; la scelta ha la pastiglia piena del colore dell'app */
@@ -551,6 +552,10 @@ function plan(d,from){const w=W(),h=H(),start=from??startDef(d);
  const at=start+w,dep=first(at),down=dep+RIDE;
  return{start,at,dep,tr:dep,down,end:down+h,wa:w,wb:h,rows:[["Esci","dall'ufficio",start,0],["Fermata","Caprera · "+w+"′",at,0],["Tram 10","verso Statuto",dep,1],["Scendi","Statuto Nord",down,0],["Casa","a piedi "+h+"′",down+h,0]]}}
 const palV=()=>dir==="A"?"951":"387";
+/* messaggi rapidi di Family legati al tram: «Sono sul tram 10, arrivo alle…» (dopo «Salgo sul tram») oppure «Prendo il tram 10 delle…» */
+window.FM_RAPIDI=()=>{const n=nowF(),out=[],dove=d=>d==="A"?"in ufficio":"a casa";try{const c=jget("corsa",null,v=>v&&(v.d==="A"||v.d==="R")&&typeof v.ms==="number");
+ if(c&&Date.now()-c.ms<90*60000){const s=new Date(c.ms),m=s.getHours()*60+s.getMinutes();out.push(`🚋 Sono sul tram 10, arrivo ${dove(c.d)} alle ${m2s(m+RIDE+(c.d==="A"?W():H()))}`)}
+ else{const P=plan(dir,Math.max(Math.ceil(n),startDef(dir)));if(P&&Number.isFinite(P.tr)&&P.tr>=n&&P.tr-n<=180)out.push(`🚋 Prendo il tram 10 delle ${m2s(P.tr)}, arrivo ${dove(dir)} alle ${m2s(P.end)}`)}}catch(e){}return out};
 // ---------- Le mie corse: «Salgo sul tram» registra l'ora vera di salita ----------
 const corse=()=>jget("corse",[],Array.isArray).filter(c=>c&&(c.d==="A"||c.d==="R")&&typeof c.s==="number"&&typeof c.g==="string"&&typeof c.id==="number");
 const attiva=()=>{const c=jget("corsa",null,v=>v&&(v.d==="A"||v.d==="R")&&typeof v.ms==="number");if(!c)return null;if(Date.now()-c.ms>75*60000||Date.now()<c.ms){ls.del("corsa");return null}return c};

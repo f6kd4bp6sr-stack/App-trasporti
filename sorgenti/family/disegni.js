@@ -95,19 +95,25 @@
       [["🚇", "metro"], ["🚋", "tram"], ["🚌", "bus"]].map(([e, t], i) => `<rect x="${45 + i * 92}" y="99" width="82" height="27" rx="13.5" fill="currentColor" fill-opacity=".08"/>${T(86 + i * 92, 117, 12.5, e + " " + t, { b: 700 })}`).join(""));
   };
 
-  /* 💬 Messaggi: la busta va a tutti, poi solo a due; le persone in fila */
+  /* 💬 Messaggi: come si usa in un colpo d'occhio. A sinistra una mini conversazione (reazione ❤️, risposta che cita, 📌 fissato, ✓✓ letto);
+     a destra la barra che compare toccando un messaggio: le azioni si accendono una alla volta con il loro nome. */
   D.messaggi = () => {
-    const dur = 10, xs = [170, 204, 238, 272, 306], fac = ["👩", "👧", "👦", "👨", "🧑"], sx = 44, sy = 44, due = [1, 3];
-    const busta = (x, t1, t2) => fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0;0", `0;${t1};${t1 + .01};${(t2 - .01).toFixed(3)};${t2};1`, dur)}${E(0, 4, 12, "✉️")}${moto(`M${sx + 20},${sy - 6} Q${(sx + x) / 2},24 ${x},${sy - 16}`, dur, "0;0;1;1", `0;${t1};${t2};1`)}</g>`;
-    return S("Messaggi: scrivi a tutta la famiglia oppure scegli solo alcune persone",
-      T(180, 13, 14, "scrivi a tutti, o solo ad alcuni", { b: 800 }) +
-      `<circle cx="${sx}" cy="${sy}" r="17" fill="${AC}" fill-opacity=".22" stroke="${AC}" stroke-width="2"/>${E(sx, sy + 6, 17, "✍️")}` +
-      `<g>${ciclo("opacity", "1;1;0;0;1", "0;.46;.5;.96;1", dur)}<rect x="8" y="66" width="72" height="17" rx="8.5" fill="${AC}" fill-opacity=".20"/>${T(44, 78.5, 10, "a tutti", { b: 800, c: AC })}</g>` +
-      (fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0", "0;.5;.54;.96;1", dur)}<rect x="8" y="66" width="72" height="17" rx="8.5" fill="#8b5cf6" fill-opacity=".20"/>${T(44, 78.5, 10, "solo a due", { b: 800, c: "#8b5cf6" })}</g>`) +
-      xs.map((x, i) => `<circle cx="${x}" cy="${sy}" r="12" fill="currentColor" fill-opacity=".11" stroke="currentColor" stroke-opacity=".3"/>${E(x, sy + 5, 13, fac[i])}`).join("") +
-      xs.map((x, i) => busta(x, +(.04 + i * .03).toFixed(2), +(.3 + i * .03).toFixed(2))).join("") +
-      due.map((i, j) => busta(xs[i], +(.56 + j * .04).toFixed(2), +(.82 + j * .04).toFixed(2))).join("") +
-      xs.map((x, i) => `<g opacity="${fermo() ? 1 : 0}">${due.includes(i) ? ciclo("opacity", "0;0;1;1;0;0;1;1;0", `0;${(.3 + i * .03).toFixed(2)};${(.33 + i * .03).toFixed(2)};.47;.5;${(.82 + due.indexOf(i) * .04).toFixed(2)};${(.85 + due.indexOf(i) * .04).toFixed(2)};.96;1`, dur) : appare(+(.33 + i * .03).toFixed(2), dur, .47)}${T(x, 76, 12, "✓", { b: 900, c: "#16a34a" })}</g>`).join(""), 84);
+    const dur = 10, az = [["❤️", "reazione"], ["↩︎", "rispondi"], ["📌", "fissa in alto"], ["✏️", "modifica entro 5′"], ["🗑", "elimina per tutti"]];
+    const fase = i => { const a = +(i / 5 + .002).toFixed(3), b = +((i + 1) / 5 - .002).toFixed(3); return ciclo("opacity", "0;0;1;1;0;0", `0;${a};${(a + .01).toFixed(3)};${(b - .01).toFixed(3)};${b};1`, dur); };
+    const vedi = t => `<g opacity="${fermo() ? 1 : 0}">${appare(t, dur, .97)}`;
+    return S("Messaggi: tocca un messaggio per una reazione, per rispondere citandolo, per fissarlo in alto, per modificarlo nei primi 5 minuti o per eliminarlo; una spunta vuol dire inviato, due spunte letto",
+      T(12, 14, 14, "tocca un messaggio", { a: "start", b: 800 }) + T(348, 14, 11.5, "✓ inviato · ✓✓ letto", { a: "end", b: 700, op: .75 }) +
+      `<rect x="8" y="24" width="136" height="22" rx="11" fill="currentColor" fill-opacity=".09"/>` + T(18, 39.5, 12, "🚋 Arrivo alle 8:21", { a: "start" }) +
+      vedi(.04) + `<rect x="120" y="40" width="24" height="17" rx="8.5" fill="var(--fm-bg, #fff)" stroke="currentColor" stroke-opacity=".18"/>${E(132, 52.5, 10.5, "❤️")}</g>` +
+      vedi(.44) + `${E(156, 40, 13, "📌")}</g>` +
+      vedi(.24) + `<rect x="56" y="60" width="144" height="36" rx="12" fill="${AC}"/><rect x="64" y="65" width="3" height="11" rx="1.5" fill="#fff" fill-opacity=".85"/>` +
+        T(71, 74, 10.5, "Arrivo alle 8:21", { a: "start", b: 500, c: "#fff", op: .9 }) + T(64, 90, 12, "👍 Ok, a dopo!", { a: "start", c: "#fff" }) +
+        `<text x="192" y="90" font-size="10.5" text-anchor="end" font-weight="800" fill="#fff">✓✓${A(`<animate attributeName="fill" values="#fff;#fff;#9ff0ff;#9ff0ff" keyTimes="0;.5;.52;1" dur="${dur}s" repeatCount="indefinite"/>`)}</text></g>` +
+      `<rect x="210" y="24" width="142" height="30" rx="15" fill="currentColor" fill-opacity=".07"/>` +
+      az.map(([e], i) => { const x = 225 + i * 28; return (fermo() ? "" : `<g opacity="0">${fase(i)}<circle cx="${x}" cy="39" r="13" fill="${AC}" fill-opacity=".24"/></g>`) + E(x, 44.5, 14.5, e); }).join("") +
+      (fermo() ? T(281, 74, 12.5, "reagisci · rispondi · fissa", { b: 800, c: AC })
+        : az.map(([, t], i) => `<g opacity="0">${fase(i)}${T(281, 74, 12.5, t, { b: 800, c: AC })}</g>`).join("")) +
+      T(281, 92, 11.5, "⋯ silenzia o archivia", { b: 600, op: .75 }), 100);
   };
 
   /* 🗓️ Calendario: sempre la settimana di oggi (oggi pieno, i giorni con appuntamenti segnati), il mese in piccolo

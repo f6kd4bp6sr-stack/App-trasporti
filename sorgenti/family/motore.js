@@ -42,7 +42,7 @@
   function setCfg(c) { if (c) jset(CFG, c); else { try { localStorage.removeItem(CFG); } catch (e) {} } idb(c ? JSON.stringify(c) : null); }
   async function ripristina() { try { if (!localStorage.getItem(CFG)) { let v = await idb(); if (!v && NS) { const w = await idb(undefined, "family"); try { if (w && JSON.parse(w).me === NS) v = w; } catch (e) {} } if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, uso: { g: {}, s: {} } });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, uso: { g: {}, s: {} } });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
   ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.moduliT || typeof mio.moduliT !== "object") mio.moduliT = {}; if (!mio.scelte || typeof mio.scelte !== "object") mio.scelte = {}; if (!mio.modT || typeof mio.modT !== "object") mio.modT = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
   let tutti = jget(TUTTI, {});
@@ -155,11 +155,11 @@
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
-        const impronta = x => JSON.stringify([x.msgs, x.ck, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT]);
+        const impronta = x => JSON.stringify([x.msgs, x.ck, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT]);
         if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) > jget(K("visto"), 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
-        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT]);
+        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT]);
         if (uguale) { ultimoPush = h; jset(K("hash"), h); } // stessi dati dell'altro dispositivo: niente da rimandare
         if (unito || indietro || h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
           mio.at = Date.now(); mio.w = DEV; salvaMio();
@@ -194,10 +194,10 @@
   function unisci(remoto, locale) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale
     const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
     out.via = [...via].slice(-500);
-    ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id)) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
+    ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || 0) >= (v.get(x.id).ed || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
     /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
-    ["ris", "nomi", "comp", "rsvp", "moduli", "moduliT", "scelte", "fotoIniz", "chiavi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
+    ["ris", "nomi", "comp", "reaz", "fiss", "rsvp", "moduli", "moduliT", "scelte", "fotoIniz", "chiavi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
       Object.keys(L0).forEach(j => { if (j in R0) out[k][j] = piuNuovo(R0[j], L0[j]); }); });
     out.lett = {}; [remoto.lett || {}, locale.lett || {}].forEach(o => Object.keys(o).forEach(k => { const v = +o[k] || 0; if (v > (out.lett[k] || 0)) out.lett[k] = v; })); // letto fino a: vince il più avanti
     out.prof = ((remoto.prof || {}).t || 0) > ((locale.prof || {}).t || 0) ? Object.assign({}, locale.prof || {}, remoto.prof) : Object.assign({}, remoto.prof || {}, locale.prof || {});
@@ -212,10 +212,25 @@
   ripristina().then(sync);
 
   /* ---------- azioni ---------- */
-  function invia(chat, testo) {
+  function invia(chat, testo, risp) {
     testo = String(testo || "").trim().slice(0, 2000); if (!testo) return;
-    mio.msgs.push({ id: id(), t: Date.now(), a: chat, x: testo }); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto();
+    const m = { id: id(), t: Date.now(), a: chat, x: testo }; if (risp && typeof risp === "string") m.r = risp.slice(0, 40);
+    mio.msgs.push(m); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto();
   }
+  /* modifica: solo i propri messaggi e solo nei primi 5 minuti */
+  const MODIFICA_MIN = 5;
+  const modificabile = m => !!m && m.da === io() && Date.now() - m.t <= MODIFICA_MIN * 60000;
+  function modificaMsg(mid, testo) { testo = String(testo || "").trim().slice(0, 2000); const m = mio.msgs.find(x => x.id === mid);
+    if (!testo || !m || Date.now() - m.t > MODIFICA_MIN * 60000) return false; m.x = testo; m.ed = Date.now(); salvaMio(); avvisa(); presto(); return true; }
+  /* reazione (una per persona e messaggio; la stessa di nuovo la toglie) */
+  function reagisci(mid, e) { mio.reaz = mio.reaz || {}; const ora = (mio.reaz[mid] || {}).e; mio.reaz[mid] = { e: ora === e ? "" : String(e).slice(0, 8), t: Date.now() };
+    const ids = new Set(messaggi().map(m => m.id)); Object.keys(mio.reaz).forEach(k => { if (!ids.has(k)) delete mio.reaz[k]; });
+    const tieni = Object.entries(mio.reaz).sort((a, b) => b[1].t - a[1].t).slice(0, 300); mio.reaz = Object.fromEntries(tieni); salvaMio(); avvisa(); presto(); }
+  const reazioniDi = mid => { const out = []; for (const [da, d] of Object.entries(tutto())) { const r = (d.reaz || {})[mid]; if (r && r.e) out.push({ da, e: r.e }); } return out; };
+  /* messaggio fissato in alto in una conversazione: vale l'ultima scelta di chiunque ne faccia parte (id vuoto = tolto) */
+  function fissa(chat, mid) { mio.fiss = mio.fiss || {}; mio.fiss[chat] = { id: mid || "", t: Date.now() }; salvaMio(); avvisa(); presto(); }
+  const fissatoDi = chat => { let best = null; for (const [, d] of Object.entries(tutto())) { const f = (d.fiss || {})[chat]; if (f && (!best || f.t > best.t)) best = f; }
+    return best && best.id ? messaggi().find(m => m.id === best.id && m.chat === chat) || null : null; };
   function eliminaMsg(mid) { if (!mio.msgs.some(m => m.id === mid)) return; mio.msgs = mio.msgs.filter(m => m.id !== mid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([mid]).slice(-500); salvaMio(); avvisa(); presto(); }
   function checkin(k, x, pos) { mio.ck.push({ id: id(), t: Date.now(), k, x: String(x || "").slice(0, 200), pos: pos || null }); mio.ck = mio.ck.slice(-MAXCK); salvaMio(); avvisa(); presto(); }
   function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
@@ -279,7 +294,10 @@
     messaggi().forEach(m => { const v = map[m.chat] || (map[m.chat] = { k: m.chat, ultimo: null, nonLetti: 0 }); v.ultimo = m; if (m.da !== me && m.t > (letti[m.chat] || 0)) v.nonLetti++; });
     return Object.values(map).sort((x, y) => (y.ultimo ? y.ultimo.t : 0) - (x.ultimo ? x.ultimo.t : 0));
   }
-  const nonLetti = () => conversazioni().reduce((s, c) => s + c.nonLetti, 0);
+  const MUTI = K("muti"), ARCH = K("arch"), BOZZE = K("bozze");
+  const muta = k => { const m = jget(MUTI, []); jset(MUTI, m.includes(k) ? m.filter(x => x !== k) : m.concat([k])); avvisa(); };
+  const archivia = (k, si) => { const a = jget(ARCH, {}); if (si) a[k] = Date.now(); else delete a[k]; jset(ARCH, a); avvisa(); };
+  const nonLetti = () => { const mu = jget(MUTI, []); return conversazioni().filter(c => !mu.includes(c.k)).reduce((s, c) => s + c.nonLetti, 0); }; // le silenziate non contano nel pallino
   const membriChat = k => k === "tutti" ? CODICI.filter(c => c === io() || c === "r" || tutti[c]) : gruppo(k) || k.split("-");
   const segnaLetto = k => { const l = jget(LETTI, {}); l[k] = Date.now(); jset(LETTI, l);
     if (!membriChat(k).includes(io())) return; // Regia che guarda una conversazione degli altri non «legge» per loro
@@ -345,12 +363,37 @@
 .fm button.alt{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e)}.fm button.w{width:100%;margin-top:8px}.fm button.mini{padding:7px 10px;font-size:14px;border-radius:9px}
 .fm input,.fm textarea,.fm select{width:100%;font:16px -apple-system,system-ui,sans-serif;padding:11px 12px;border-radius:12px;border:1px solid var(--fm-line,#e3e0da);background:var(--fm-bg,#f6f4f0);color:var(--fm-ink,#1c1c1e);box-sizing:border-box}
 .fm textarea{min-height:84px;resize:vertical}
-.fm .thread{display:flex;flex-direction:column;gap:6px;padding:4px 0 8px}
-.fm .msg{max-width:82%;padding:8px 12px;border-radius:16px;background:var(--fm-card,#fff);border:1px solid transparent;align-self:flex-start;white-space:pre-wrap;word-wrap:break-word}
+.fm .thread{display:flex;flex-direction:column;gap:4px;padding:2px 0 6px}
+.fm .msg{position:relative;max-width:84%;padding:6px 10px;border-radius:14px;font-size:16px;line-height:1.3;background:var(--fm-card,#fff);border:1px solid transparent;align-self:flex-start;white-space:pre-wrap;word-wrap:break-word}
 .fm .msg.me i{opacity:.9}.fm .msg .sp{margin-left:4px;font-size:14px;font-weight:700;font-style:normal;letter-spacing:-2px;opacity:.65}.fm .msg.me .sp.letto{opacity:1;color:#fff;font-weight:900;text-shadow:0 0 2px rgba(255,255,255,.8)}.fm .msg.me[data-mid]{cursor:pointer}
-.fm .msg .del{display:block;margin:8px 0 2px auto;padding:6px 12px;border:0;border-radius:12px;background:rgba(255,255,255,.92);color:#c62828;font:700 14px -apple-system,system-ui,sans-serif}
-.fm .msg.me{align-self:flex-end;background:var(--a);color:#fff;border-color:transparent}.fm .msg b{display:block;font-size:12px;opacity:.8}.fm .msg i{display:block;font-size:11px;opacity:.7;font-style:normal;text-align:right}
-.fm .compose{display:flex;gap:8px;position:sticky;bottom:0;padding:8px 0;background:var(--fm-bg,#f6f4f0)}.fm .compose textarea{min-height:44px;height:44px}
+.fm .msg.me{align-self:flex-end;background:var(--a);color:#fff;border-color:transparent}.fm .msg b{display:block;font-size:12px;opacity:.8}.fm .msg i{float:right;margin:5px 0 0 10px;font-size:11px;line-height:1.2;opacity:.7;font-style:normal;white-space:nowrap}
+.fm .compose{display:flex;gap:6px;align-items:flex-end;padding:4px 0 6px}.fm .compose textarea{min-height:40px;height:40px;margin:0;padding:9px 14px;border-radius:20px;resize:none}.fm .compose button{width:44px;min-width:44px;height:40px;padding:0;border-radius:20px;font-size:18px}
+/* messaggi compatti (7/12/2026) */
+.fm .mtop{display:flex;gap:8px;align-items:center;margin:0 0 8px}.fm .mtop input{flex:1;min-width:0;min-height:40px;margin:0;padding:8px 12px;border-radius:12px;font-size:16px}
+.fm .w2{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:12px;background:var(--a);color:#fff;font:700 15px -apple-system,system-ui,sans-serif}
+.fm .card.cc{padding:2px 12px}.fm .card.nuova{padding:10px 12px}.fm .conv{gap:10px;padding:8px 0;cursor:pointer}.fm .conv .fm-av{width:40px;height:40px;flex:none}.fm .conv .t{flex:1;min-width:0}
+.fm .conv .nm{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fm .conv small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm .conv .dx{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.fm .conv .dx .mut{font-size:12px}.fm .piu{flex:none;width:30px;height:32px;margin-right:-6px;border:0;background:none;color:var(--fm-mut);font-size:18px}
+.fm .bdg.muto{background:var(--fm-mut)}.fm .bozza{color:#c62828}.fm mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
+.fm .opz-conv{display:flex;gap:8px;padding:0 0 8px 50px}.fm .opz-conv button{border:0;border-radius:10px;padding:7px 10px;background:var(--fm-line);color:var(--fm-ink);font:600 14px -apple-system,system-ui,sans-serif}
+.fm .arch-t{display:block;width:100%;margin:2px 0 8px;padding:8px 4px;border:0;background:none;color:var(--fm-mut);font:700 14px -apple-system,system-ui,sans-serif;text-align:left}
+.fm .chat-h{display:flex;align-items:center;gap:8px;margin:0 0 6px}.fm .chat-h b{flex:1;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm .chat-h .back{padding:0 4px 0 0;font-size:30px;line-height:1}.fm .chat-h .fm-av{width:32px;height:32px;font-size:15px;flex:none}.fm .ico{border:0;background:none;font-size:20px;padding:4px 2px}
+.fm .giorno{text-align:center;margin:6px 0 2px}.fm .giorno span{display:inline-block;padding:2px 10px;border-radius:10px;background:var(--fm-line);color:var(--fm-mut);font:700 12px -apple-system,system-ui,sans-serif}
+.fm .msg.conrz{margin-bottom:12px}.fm .msg .rz{position:absolute;bottom:-13px;right:8px;padding:1px 6px;border-radius:10px;background:var(--fm-bg,#fff);color:var(--fm-ink);box-shadow:0 1px 4px rgba(0,0,0,.18);font-size:13px;line-height:1.4}
+.fm .msg:not(.me) .rz{right:auto;left:8px}
+.fm .msg .cit{display:block;margin:0 0 4px;padding:3px 8px;border-left:3px solid currentColor;border-radius:6px;background:rgba(0,0,0,.06);font-size:13px;opacity:.9;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm .msg.me .cit{background:rgba(255,255,255,.2)}.fm .msg.sel{box-shadow:0 0 0 2px var(--a)}.fm .msg.me.sel{box-shadow:0 0 0 2px var(--fm-bg,#fff),0 0 0 4px var(--a)}.fm .msg{cursor:pointer}
+.fm .azz{display:flex;gap:0;align-self:flex-start;margin:2px 0 4px;padding:3px;border-radius:20px;background:var(--fm-bg,#fff);box-shadow:0 2px 12px rgba(0,0,0,.18);overflow-x:auto;max-width:100%}.fm .azz.me{align-self:flex-end}
+.fm .azz button{flex:none;width:38px;height:38px;padding:0;border:0;border-radius:19px;background:none;color:var(--fm-ink);font-size:21px;line-height:1}.fm .azz button:active{background:var(--fm-line)}
+.fm .fisso{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:6px 10px;border-radius:12px;background:color-mix(in srgb,var(--a) 13%,transparent);font-size:14px;cursor:pointer}
+.fm .fisso span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm .fisso button,.fm .cbar button{border:0;background:none;font-size:16px;padding:2px 4px;color:inherit}
+.fm .mhint{margin:6px 0 0;font-size:12px;color:var(--fm-mut);text-align:center;line-height:1.35}
+.fm .compose2{position:sticky;bottom:var(--fm-sotto,0px);z-index:1;margin:4px 0 0;padding:2px 0 0;background:var(--fm-bg,#fff)}
+.fm .cbar{display:flex;align-items:center;gap:8px;margin-top:4px;padding:6px 10px;border-radius:12px;background:color-mix(in srgb,var(--a) 13%,transparent);font-size:14px}.fm .cbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm .rapidi{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}.fm .rapidi::-webkit-scrollbar{display:none}
+.fm .rapidi button{flex:none;border:0;border-radius:14px;padding:6px 10px;background:var(--fm-line);color:var(--fm-ink);font:600 14px -apple-system,system-ui,sans-serif;white-space:nowrap}
+.fm .trova{animation:fmTrova 1.8s}@keyframes fmTrova{0%,60%{box-shadow:0 0 0 3px #ffd166}100%{box-shadow:0 0 0 0 transparent}}
 .fm .ck{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fm .ck button{padding:16px 8px;font-size:17px}
 .fm .qr{background:#fff;padding:10px;border-radius:12px;display:inline-block}.fm .qr svg{display:block;width:220px;height:220px}
 .fm .code{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--fm-bg,#f6f4f0);padding:8px;border-radius:8px;user-select:all;-webkit-user-select:all}
@@ -381,7 +424,7 @@
 .fm .vg-f i{flex:none;width:12px;height:12px;border-radius:50%;border:3px solid var(--a);background:var(--fm-card,#fff);margin-left:2px;z-index:1}.fm .vg-f.capo i{background:var(--a)}.fm .vg-f.capo{font-weight:700}.fm .vg-f.capo .vg-o{color:inherit}
 .fm .vg-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:14px}.fm .vg-mezzo{position:absolute;left:52px;top:0;transform:translate(0,-50%);font-size:22px;line-height:1;transition:top 1s linear;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
 .fm .persone{display:flex;flex-wrap:wrap;gap:6px}.fm .persone button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px;border-radius:18px}.fm .persone button[aria-pressed=true]{background:var(--a);color:#fff}
-.fm .opz.tipi{display:flex;flex-wrap:wrap;gap:6px}.fm .opz.tipi button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px}.fm .opz.tipi button[aria-pressed=true]{background:var(--a);color:#fff}.fm .rsvp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fm .opz{display:flex;flex-wrap:wrap;gap:6px}.fm .opz button{border:0;border-radius:12px;min-height:40px;padding:8px 12px;background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);font:600 15px -apple-system,system-ui,sans-serif}.fm .opz button[aria-pressed=true]{background:var(--a,var(--c));color:#fff}.fm .opz.tipi{display:flex;flex-wrap:wrap;gap:6px}.fm .opz.tipi button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px}.fm .opz.tipi button[aria-pressed=true]{background:var(--a);color:#fff}.fm .rsvp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .fm .scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fm .scelte button{padding:10px 4px;font-size:15px}
 .fm h2[data-pieg]{cursor:pointer;display:flex;align-items:center;gap:6px;-webkit-user-select:none;user-select:none}.fm h2[data-pieg]::after{content:"▾";font-size:14px;transition:transform .2s}.fm h2[data-pieg].chiuso::after{transform:rotate(-90deg)}
 .fm .file{position:relative;overflow:hidden}.fm .file input{position:absolute;inset:0;opacity:0;font-size:0}`;
@@ -415,30 +458,106 @@
     return `<div style="margin:4px 4px 10px">${s}</div>`;
   }
 
-  let chatAperta = null;
+  /* ---------- messaggi ----------
+     Tocca un messaggio: reazioni, ↩︎ rispondi, 📌 fissa in alto, ✏️ modifica (solo i tuoi, nei primi 5 minuti), 🗑 elimina per tutti.
+     ✓ inviato, ✓✓ letto. Bozza, conversazioni silenziate (non contano nel pallino) e archiviate restano su questo telefono.
+     Con una conversazione aperta i messaggi nuovi si controllano ogni 20 secondi. */
+  let chatAperta = null, rispostaA = null, inModifica = null, azioniDi = null, cercaTxt = "", nuovaApri = false, archApri = false, opzDi = null, pollChat = 0, scorriA = null, ultimaChat = "";
+  const REAZ = ["❤️", "👍", "😂", "😮", "🙏", "✅"];
+  const RAPIDI = ["👍 Ok", "📍 Sono arrivato", "🏠 Sono a casa", "⏰ Faccio tardi", "📞 Chiamami"];
+  const rapidi = () => { let x = []; try { x = typeof window.FM_RAPIDI === "function" ? (window.FM_RAPIDI() || []).map(String).filter(Boolean) : []; } catch (e) {} return x.slice(0, 3).concat(RAPIDI); };
+  const corto = (x, n) => { x = String(x || "").replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1) + "…" : x; };
+  const oraMsg = t => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  const giornoSep = t => { const d = new Date(t), o = new Date(), g = new Date(t); o.setHours(0, 0, 0, 0); g.setHours(0, 0, 0, 0); const n = Math.round((o - g) / 864e5);
+    return n === 0 ? "Oggi" : n === 1 ? "Ieri" : GIORNI[d.getDay()] + " " + d.getDate() + " " + MESI[d.getMonth()] + (d.getFullYear() !== o.getFullYear() ? " " + d.getFullYear() : ""); };
+  const bozza = (k, v) => { const b = jget(BOZZE, {}); if (v === undefined) return b[k] || ""; if (v) b[k] = String(v).slice(0, 2000); else delete b[k]; jset(BOZZE, b); };
+  const evidenzia = (x, q) => { const s = esc(corto(x, 120)), i = s.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 || !q ? s : s.slice(0, i) + "<mark>" + s.slice(i, i + esc(q).length) + "</mark>" + s.slice(i + esc(q).length); };
+  function vaiAlMsg(el, mid) { const m = el.querySelector(`#m-${CSS.escape ? CSS.escape(mid) : mid}`); if (!m) return; m.scrollIntoView({ block: "center", behavior: "smooth" }); m.classList.remove("trova"); void m.offsetWidth; m.classList.add("trova"); }
   function uiMessaggi(el) {
     stile(); el.classList.add("fm");
-    if (chatAperta) {
-      const k = chatAperta, lista = messaggi().filter(m => m.chat === k), me = io(); segnaLetto(k);
-      el.innerHTML = `<button class="back" data-a="indietro">‹ Conversazioni</button><h2>${esc(titoloChat(k))}</h2>` +
-        `<div class="thread">${lista.length ? lista.map(m => `<div class="msg ${m.da === me ? "me" : ""}"${m.da === me ? ` data-mid="${esc(m.id)}" role="button" tabindex="0" aria-label="Tuo messaggio: tocca per eliminarlo"` : ""}>${m.da !== me && (k === "tutti" || gruppo(k) || me === "r" && !k.split("-").includes("r")) ? `<b>${esc(nome(m.da))}</b>` : ""}${esc(m.x)}<i>${ora(m.t)}${m.da === me ? " " + spunte(m, k) : ""}</i></div>`).join("") : `<p class="mut">Ancora nessun messaggio.</p>`}</div>` +
-        (lista.some(m => m.da === me) ? `<p class="mut" style="font-size:13px;margin:6px 0 0">Tocca un tuo messaggio per eliminarlo · ✓ inviato · ✓✓ letto</p>` : "") +
-        (puoScrivere(k) ? `<div class="compose"><textarea id="fmTxt" placeholder="Scrivi…" rows="1"></textarea><button data-a="invia">Invia</button></div>` : `<p class="mut">Conversazione tra ${esc(titoloChat(k))}: in Regia la leggi soltanto.</p>`);
-      el.onclick = e => { const a = e.target.closest("[data-a]");
-        if (!a) { const mm = e.target.closest(".msg[data-mid]"); if (!mm) return; const g = mm.querySelector(".del"); el.querySelectorAll(".msg .del").forEach(x => x.remove());
-          if (!g) mm.insertAdjacentHTML("beforeend", `<button type="button" class="del" data-a="elimina" data-id="${esc(mm.dataset.mid)}">🗑 Elimina per tutti</button>`); return; }
-        if (a.dataset.a === "elimina") { if (confirm("Eliminare questo messaggio? Sparisce anche dai telefoni degli altri.")) { eliminaMsg(a.dataset.id); uiMessaggi(el); } return; }
-        if (a.dataset.a === "indietro") { chatAperta = null; uiMessaggi(el); }
-        if (a.dataset.a === "invia") { const t = el.querySelector("#fmTxt"); invia(destinatario(k), t.value); t.value = ""; uiMessaggi(el); } };
-      const ta = el.querySelector("#fmTxt"); if (ta) ta.onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) el.querySelector('[data-a="invia"]').click(); };
-      setTimeout(() => { const last = el.querySelector(".thread .msg:last-child"); if (last) last.scrollIntoView({ block: "end" }); }, 30);
-      return;
-    }
-    const cv = conversazioni(), scr = !(io() === "r" && VISTA === "regia");
-    el.innerHTML = statoHtml() + (scr ? `<div class="card"><h3>✏️ Nuovo messaggio</h3><p>A tutta la famiglia o solo ad alcuni: scegli a chi arriva.</p>${scegliPersone("msg", [])}<button class="w" data-a="nuova">Scrivi</button></div>` : "") + `<div class="card">` + cv.map(c => `<div class="row" data-k="${esc(c.k)}" style="cursor:pointer">${avChat(c.k)}<div class="t">${esc(titoloChat(c.k))}<small>${c.ultimo ? esc((c.ultimo.da === io() ? "Tu: " : (c.k === "tutti" || gruppo(c.k) ? nome(c.ultimo.da) + ": " : "")) + c.ultimo.x) : "nessun messaggio"}</small></div>${c.nonLetti ? `<span class="bdg">${c.nonLetti}</span>` : c.ultimo ? `<span class="mut">${ora(c.ultimo.t)}</span>` : ""}</div>`).join("") + `</div>`;
-    el.onclick = e => { if (premiPersona(e)) return;
-      if (e.target.closest('[data-a="nuova"]')) { const k = chiaveGruppo(personeScelte(el, "msg")); if (!k) return alert("Scegli almeno una persona"); chatAperta = k; uiMessaggi(el); window.scrollTo(0, 0); return; }
-      const r = e.target.closest("[data-k]"); if (r) { chatAperta = r.dataset.k; uiMessaggi(el); window.scrollTo(0, 0); } };
+    if (chatAperta) return uiChat(el);
+    clearInterval(pollChat); pollChat = 0; delete el.dataset.firma;
+    const me = io(), mu = jget(MUTI, []), ar = jget(ARCH, {}), cv = conversazioni(), scr = !(me === "r" && VISTA === "regia"), bz = jget(BOZZE, {});
+    const archiviata = c => ar[c.k] && !(c.ultimo && c.ultimo.t > ar[c.k]);
+    const riga = c => { const muto = mu.includes(c.k), arc = archiviata(c), u = c.ultimo;
+      const sotto = bz[c.k] ? `<span class="bozza">✏️ Bozza: ${esc(corto(bz[c.k], 60))}</span>` : u ? esc(corto((u.da === me ? "Tu: " : (c.k === "tutti" || gruppo(c.k) ? nome(u.da) + ": " : "")) + u.x, 80)) : "nessun messaggio";
+      return `<div class="row conv" data-k="${esc(c.k)}">${avChat(c.k)}<div class="t"><span class="nm">${esc(titoloChat(c.k))}${muto ? " 🔕" : ""}</span><small>${sotto}</small></div>` +
+        `<div class="dx">${u ? `<span class="mut">${esc(ora(u.t))}</span>` : ""}${c.nonLetti ? `<span class="bdg${muto ? " muto" : ""}">${c.nonLetti}</span>` : ""}</div><button type="button" class="piu" data-piu="${esc(c.k)}" aria-label="Opzioni della conversazione">⋯</button></div>` +
+        (opzDi === c.k ? `<div class="opz-conv"><button type="button" data-muta="${esc(c.k)}">${muto ? "🔔 Riattiva" : "🔕 Silenzia"}</button><button type="button" data-arch="${esc(c.k)}" data-si="${arc ? "" : "1"}">${arc ? "↩ Ripristina" : "📦 Archivia"}</button></div>` : ""); };
+    const lista = () => { const q = cercaTxt.trim().toLowerCase();
+      if (q.length >= 2) { const tr = messaggi().filter(m => String(m.x).toLowerCase().includes(q)).sort((a, b) => b.t - a.t).slice(0, 40);
+        return tr.length ? `<div class="card cc">${tr.map(m => `<div class="row conv" data-k="${esc(m.chat)}" data-trova="${esc(m.id)}">${avChat(m.chat)}<div class="t"><span class="nm">${esc(titoloChat(m.chat))}</span><small>${m.da === me ? "Tu: " : esc(nome(m.da)) + ": "}${evidenzia(m.x, cercaTxt.trim())}</small></div><div class="dx"><span class="mut">${esc(ora(m.t))}</span></div></div>`).join("")}</div>` : `<p class="mut" style="text-align:center">Nessun messaggio con «${esc(cercaTxt.trim())}»</p>`; }
+      const vis = cv.filter(c => !archiviata(c)), arc = cv.filter(archiviata);
+      return `<div class="card cc">${vis.map(riga).join("") || `<p class="mut">Nessuna conversazione.</p>`}</div>` +
+        (arc.length ? `<button type="button" class="arch-t" data-a="archApri">📦 Archiviate (${arc.length}) ${archApri ? "▴" : "▾"}</button>${archApri ? `<div class="card cc">${arc.map(riga).join("")}</div>` : ""}` : ""); };
+    el.innerHTML = statoHtml() + `<div class="mtop"><input type="search" id="fmCerca" placeholder="🔍 Cerca nei messaggi" value="${esc(cercaTxt)}" autocomplete="off">${scr ? `<button type="button" class="w2" data-a="nuovaApri" aria-expanded="${nuovaApri}">✏️ Nuovo</button>` : ""}</div>` +
+      (scr && nuovaApri ? `<div class="card nuova"><p class="q" style="margin:0 0 6px">A chi scrivi?</p>${scegliPersone("msg", [])}<button class="w" data-a="nuova">Scrivi</button></div>` : "") + `<div id="fmLista">${lista()}</div>`;
+    el.oninput = e => { if (e.target.id === "fmCerca") { cercaTxt = e.target.value; el.querySelector("#fmLista").innerHTML = lista(); } };
+    el.onclick = e => { if (premiPersona(e)) return; const a = e.target.closest("[data-a]");
+      if (a && a.dataset.a === "nuovaApri") { nuovaApri = !nuovaApri; uiMessaggi(el); return; }
+      if (a && a.dataset.a === "archApri") { archApri = !archApri; el.querySelector("#fmLista").innerHTML = lista(); return; }
+      if (a && a.dataset.a === "nuova") { const k = chiaveGruppo(personeScelte(el, "msg")); if (!k) return alert("Scegli almeno una persona"); nuovaApri = false; chatAperta = k; scorriA = null; uiMessaggi(el); window.scrollTo(0, 0); return; }
+      const p = e.target.closest("[data-piu]"); if (p) { opzDi = opzDi === p.dataset.piu ? null : p.dataset.piu; el.querySelector("#fmLista").innerHTML = lista(); return; }
+      const mt = e.target.closest("[data-muta]"); if (mt) { muta(mt.dataset.muta); opzDi = null; uiMessaggi(el); return; }
+      const ah = e.target.closest("[data-arch]"); if (ah) { archivia(ah.dataset.arch, !!ah.dataset.si); opzDi = null; uiMessaggi(el); return; }
+      const r = e.target.closest("[data-k]"); if (r) { chatAperta = r.dataset.k; scorriA = r.dataset.trova || null; azioniDi = rispostaA = inModifica = null; uiMessaggi(el); window.scrollTo(0, 0); } };
+  }
+  function uiChat(el) {
+    const k = chatAperta, me = io(), lista = messaggi().filter(m => m.chat === k), scrive = puoScrivere(k), fis = fissatoDi(k), mu = jget(MUTI, []).includes(k);
+    segnaLetto(k);
+    if (azioniDi && !lista.some(m => m.id === azioniDi)) azioniDi = null;
+    if (rispostaA && !lista.some(m => m.id === rispostaA)) rispostaA = null;
+    const conNome = k === "tutti" || !!gruppo(k) || (me === "r" && !k.split("-").includes("r"));
+    const rm = rispostaA && lista.find(m => m.id === rispostaA), mm = inModifica && lista.find(m => m.id === inModifica);
+    if (inModifica && !modificabile(mm)) inModifica = null;
+    const firma = JSON.stringify([k, lista.map(m => [m.id, m.ed || 0, reazioniDi(m.id).map(x => x.da + x.e).join(), m.da === me ? spunte(m, k) : ""]), fis && fis.id, azioniDi, rispostaA, inModifica, mu, scrive]);
+    const uguale = el.dataset.firma === firma && !!el.querySelector(".thread"); // niente di nuovo: la pagina resta com'è (anche lo scorrimento)
+    const nuovi = !uguale && (ultimaChat !== k || el.dataset.n !== String(lista.length)); el.dataset.firma = firma; el.dataset.n = String(lista.length); ultimaChat = k;
+    const bolla = m => { const mio_ = m.da === me, rz = reazioniDi(m.id), cit = m.r ? messaggi().find(x => x.id === m.r) : null, tipi = [...new Set(rz.map(x => x.e))];
+      return `<div class="msg${mio_ ? " me" : ""}${azioniDi === m.id ? " sel" : ""}${rz.length ? " conrz" : ""}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}">` +
+        (!mio_ && conNome ? `<b>${esc(nome(m.da))}</b>` : "") +
+        (m.r ? `<span class="cit" data-vai="${esc(m.r)}">↩ ${cit ? esc(nome(cit.da)) + ": " + esc(corto(cit.x, 70)) : "messaggio eliminato"}</span>` : "") +
+        esc(m.x) + `<i>${m.ed ? "modificato " : ""}${oraMsg(m.t)}${mio_ ? " " + spunte(m, k) : ""}</i>` +
+        (rz.length ? `<span class="rz" title="${esc(rz.map(x => nome(x.da) + " " + x.e).join(", "))}">${tipi.map(e => e + (rz.filter(x => x.e === e).length > 1 ? rz.filter(x => x.e === e).length : "")).join(" ")}</span>` : "") + `</div>`; };
+    const azioni = m => `<div class="azz${m.da === me ? " me" : ""}" role="toolbar" aria-label="Azioni sul messaggio">${REAZ.map(e => `<button type="button" data-rz="${e}" aria-label="Reazione ${e}">${e}</button>`).join("")}` +
+      `<button type="button" data-a="rispondi" aria-label="Rispondi">↩︎</button><button type="button" data-a="fissa" aria-label="${fis && fis.id === m.id ? "Togli dall'alto" : "Fissa in alto"}">${fis && fis.id === m.id ? "📍" : "📌"}</button>` +
+      (modificabile(m) ? `<button type="button" data-a="modifica" aria-label="Modifica">✏️</button>` : "") + (m.da === me ? `<button type="button" data-a="elimina" aria-label="Elimina per tutti">🗑</button>` : "") + `</div>`;
+    let corpo = "", gg = ""; lista.forEach(m => { const g = giornoSep(m.t); if (g !== gg) { gg = g; corpo += `<div class="giorno"><span>${esc(g)}</span></div>`; } corpo += bolla(m); if (azioniDi === m.id && scrive) corpo += azioni(m); });
+    const testo = inModifica ? mm.x : bozza(k);
+    if (!uguale) el.innerHTML = `<div class="chat-h"><button class="back" data-a="indietro" aria-label="Torna alle conversazioni">‹</button>${avChat(k)}<b>${esc(titoloChat(k))}</b><button type="button" class="ico" data-a="muta" aria-label="${mu ? "Riattiva le notifiche" : "Silenzia"}">${mu ? "🔕" : "🔔"}</button></div>` +
+      (fis ? `<div class="fisso" data-vai="${esc(fis.id)}">📌<span><b>${esc(nome(fis.da))}:</b> ${esc(corto(fis.x, 90))}</span>${scrive ? `<button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button>` : ""}</div>` : "") +
+      `<div class="thread">${corpo || `<p class="mut">Ancora nessun messaggio.</p>`}</div>` +
+      (scrive ? `<p class="mhint">Tocca un messaggio: ❤️ ↩︎ rispondi · 📌 fissa · ✏️ entro ${MODIFICA_MIN}′ · 🗑</p>` +
+        `<div class="compose2">${rm ? `<div class="cbar"><span>↩ <b>${esc(nome(rm.da))}:</b> ${esc(corto(rm.x, 60))}</span><button type="button" data-a="annulla" aria-label="Annulla la risposta">✕</button></div>` : inModifica ? `<div class="cbar"><span>✏️ Modifica del messaggio</span><button type="button" data-a="annulla" aria-label="Annulla la modifica">✕</button></div>` : ""}` +
+        `${inModifica ? "" : `<div class="rapidi" aria-label="Messaggi rapidi">${rapidi().map(t => `<button type="button" data-rapido="${esc(t)}">${esc(t)}</button>`).join("")}</div>`}` +
+        `<div class="compose"><textarea id="fmTxt" placeholder="Scrivi…" rows="1" aria-label="Messaggio">${esc(testo)}</textarea><button data-a="invia" aria-label="${inModifica ? "Salva la modifica" : "Invia"}">${inModifica ? "✓" : "➤"}</button></div></div>`
+        : `<p class="mut">Conversazione tra ${esc(titoloChat(k))}: in Regia la leggi soltanto.</p>`);
+    const ta = el.querySelector("#fmTxt");
+    el.oninput = e => { if (e.target === ta && !inModifica) bozza(k, ta.value); };
+    if (ta) ta.onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) el.querySelector('[data-a="invia"]').click(); };
+    el.onclick = e => {
+      const v = e.target.closest("[data-vai]"); if (v) { vaiAlMsg(el, v.dataset.vai); return; }
+      const rz = e.target.closest("[data-rz]"); if (rz && azioniDi) { reagisci(azioniDi, rz.dataset.rz); azioniDi = null; uiChat(el); return; }
+      const rp = e.target.closest("[data-rapido]"); if (rp && ta) { ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + rp.dataset.rapido; bozza(k, ta.value); return; }
+      const a = e.target.closest("[data-a]");
+      if (!a) { const b = e.target.closest(".msg[data-mid]"); if (!b || !scrive) return; azioniDi = azioniDi === b.dataset.mid ? null : b.dataset.mid; uiChat(el); return; }
+      const x = a.dataset.a;
+      if (x === "indietro") { chatAperta = azioniDi = rispostaA = inModifica = null; clearInterval(pollChat); pollChat = 0; uiMessaggi(el); return; }
+      if (x === "muta") { muta(k); uiChat(el); return; }
+      if (x === "rispondi") { rispostaA = azioniDi; inModifica = null; azioniDi = null; uiChat(el); const t = el.querySelector("#fmTxt"); if (t) t.focus(); return; }
+      if (x === "fissa") { fissa(k, fis && fis.id === azioniDi ? "" : azioniDi); azioniDi = null; uiChat(el); return; }
+      if (x === "sfissa") { fissa(k, ""); uiChat(el); return; }
+      if (x === "modifica") { inModifica = azioniDi; rispostaA = null; azioniDi = null; uiChat(el); const t = el.querySelector("#fmTxt"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } return; }
+      if (x === "elimina") { const id_ = azioniDi; if (id_ && confirm("Eliminare questo messaggio? Sparisce anche dai telefoni degli altri.")) { eliminaMsg(id_); azioniDi = null; uiChat(el); } return; }
+      if (x === "annulla") { rispostaA = inModifica = null; uiChat(el); return; }
+      if (x === "invia" && ta) { const t = ta.value;
+        if (inModifica) { if (!modificaMsg(inModifica, t)) alert(`Si può modificare solo nei primi ${MODIFICA_MIN} minuti.`); inModifica = null; }
+        else { invia(destinatario(k), t, rispostaA); bozza(k, ""); rispostaA = null; }
+        uiChat(el); } };
+    if (uguale) {} else if (scorriA) { const id_ = scorriA; scorriA = null; setTimeout(() => vaiAlMsg(el, id_), 60); }
+    else if (nuovi) setTimeout(() => { const tutte = el.querySelectorAll(".thread .msg"), last = tutte[tutte.length - 1]; if (last) last.scrollIntoView({ block: "end" }); }, 30);
+    /* conversazione aperta: messaggi nuovi ogni 20 secondi (finché la pagina mostra questa conversazione) */
+    if (!pollChat) pollChat = setInterval(() => { if (!chatAperta || !el.isConnected || !el.querySelector(".thread")) { clearInterval(pollChat); pollChat = 0; return; } if (!document.hidden) sync(); }, 20000);
   }
   /* scelta delle persone (messaggi e calendario): «Tutti» o solo alcuni */
   function scegliPersone(g, sel, conTutti) {
@@ -903,36 +1022,43 @@
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
-    invia, eliminaMsg, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
+    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, muta, archivia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();
 
-/* iPhone, app sulla schermata Home: dopo la prima tastiera iOS a volte lascia la pagina più bassa di 50–60 punti fino a quando
-   si chiude l'app; la barra in basso resta sollevata con una fascia vuota sotto. Rimedio noto (bug di WebKit): quando la tastiera
-   è chiusa e l'altezza è più bassa del dovuto, si nasconde e si rimostra la pagina nello stesso istante, così iOS la rimisura
-   (senza che si veda nulla); gli scorrimenti si rimettono com'erano. Solo nelle app installate. */
+/* iPhone, app sulla schermata Home: dopo la tastiera (o tornando nell'app) iOS a volte lascia la pagina più bassa di 50–60 punti
+   fino a quando si chiude l'app: la barra in basso resta sollevata con una fascia vuota sotto. Rimedio (bug di WebKit): quando non si
+   sta scrivendo e l'altezza è più bassa del dovuto, si fa rimisurare la pagina a iOS nascondendola e rimostrandola nello stesso istante
+   (non si vede nulla; gli scorrimenti tornano dov'erano) e si riassegna l'impostazione della pagina (viewport). Si controlla agli eventi
+   (tastiera chiusa, ritorno nell'app, cambio di dimensione) e ogni 2 secondi; alla stessa altezza al massimo 3 tentativi. Solo nelle app installate. */
 (function () {
   let sa = false; try { sa = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches; } catch (e) {}
   if (!sa) return;
-  const alte = {}, provate = {}, campo = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+  const alte = {}, tent = {}; let ultimo = 0;
+  const campo = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "file"; };
   const dovuta = () => { const w = innerWidth, k = String(w); alte[k] = Math.max(alte[k] || 0, innerHeight);
-    /* in verticale, con la barra di stato trasparente, la pagina è alta quanto lo schermo */
-    return w === screen.width ? Math.max(alte[k], screen.height) : alte[k]; };
-  function cura() {
+    return w === screen.width ? Math.max(alte[k], screen.height) : alte[k]; }; /* in verticale la pagina è alta quanto lo schermo */
+  function cura(forza) {
     if (campo() || document.hidden) return;
-    const h = innerHeight, d = dovuta(); if (h >= d - 4) return;
-    const chiave = innerWidth + "x" + h; if (provate[chiave]) return; provate[chiave] = true; // se non serve, non si riprova alla stessa altezza
+    const h = innerHeight, d = dovuta(), off = (window.visualViewport && visualViewport.offsetTop) || 0; if (h >= d - 4 && off < 2) return;
+    const chiave = innerWidth + "x" + h; if (!forza && ((tent[chiave] || 0) >= 3 || Date.now() - ultimo < 1500)) return;
+    tent[chiave] = (tent[chiave] || 0) + 1; ultimo = Date.now();
     const sc = []; document.querySelectorAll("body, body *").forEach(e => { if (e.scrollTop || e.scrollLeft) sc.push([e, e.scrollTop, e.scrollLeft]); });
-    const y = scrollY, b = document.body, prima = b.style.display;
-    b.style.display = "none"; void b.offsetHeight; b.style.display = prima; void b.offsetHeight;
-    sc.forEach(([e, t, l]) => { e.scrollTop = t; e.scrollLeft = l; }); if (scrollY !== y) scrollTo(0, y);
-    if (innerHeight >= d - 4) delete provate[chiave];
+    const y = scrollY, b = document.body, prima = b.style.display, mv = document.querySelector('meta[name="viewport"]');
+    /* un elemento alto quanto lo schermo, invisibile: farlo sparire e riapparire costringe iOS a rimisurare la finestra */
+    let alto = document.getElementById("fmAlto"); if (!alto) { alto = document.createElement("div"); alto.id = "fmAlto"; alto.setAttribute("aria-hidden", "true");
+      alto.style.cssText = "position:fixed;top:0;left:0;width:1px;height:100vh;height:100dvh;pointer-events:none;visibility:hidden;z-index:-1"; document.documentElement.appendChild(alto); }
+    alto.style.display = "none"; b.style.display = "none"; void b.offsetHeight; alto.style.display = ""; b.style.display = prima; void b.offsetHeight;
+    if (mv) { const c = mv.getAttribute("content"); mv.setAttribute("content", c + " "); mv.setAttribute("content", c); }
+    sc.forEach(([e, t, l]) => { e.scrollTop = t; e.scrollLeft = l; });
+    scrollTo(0, y + 1); scrollTo(0, y); /* riallinea anche lo spostamento verticale rimasto dalla tastiera (iOS 26) */
   }
-  const presto = () => { setTimeout(cura, 150); setTimeout(cura, 700); };
+  const presto = () => { setTimeout(cura, 140); setTimeout(cura, 450); setTimeout(cura, 1000); };
   document.addEventListener("focusout", presto);
-  addEventListener("resize", presto); addEventListener("pageshow", presto);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) presto(); });
+  addEventListener("resize", presto); addEventListener("pageshow", presto); addEventListener("orientationchange", presto);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { Object.keys(tent).forEach(k => delete tent[k]); presto(); } });
   try { visualViewport.addEventListener("resize", presto); } catch (e) {}
+  setInterval(() => cura(false), 2000);
   setTimeout(cura, 800);
 })();

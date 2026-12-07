@@ -46,15 +46,17 @@ passaggio in corso), i campi da scrivere e le linee di separazione nelle liste. 
 linguetta del giorno scelto corta («Domani · 8 dic») per non tagliarla; nei disegni niente contorni e testi piccoli un po' più grandi.
 
 ## Barra in basso (7/12/2026)
-Icone grandi (29–30 px); sotto le etichette la zona della linea Home meno 10 px (almeno 8 px), così non stanno attaccate al bordo.
+Icone grandi (29–30 px); sotto le etichette la zona della linea Home meno 16 px (almeno 6 px): icone più in basso, vicine al bordo.
 Colori vivi: icone a colori pieni anche quando non scelte; la pagina aperta ha la pastiglia piena (colore dell'app al 32%) con un
 alone, icona più satura ed etichetta in grassetto. Tinte di linguette, calendario e disegni un po' più piene.
 In alto il titolo sta subito sotto la fascia dell'ora e della batteria (margine = zona superiore, almeno 24 px), mai dentro:
 lì iOS sfuma quello che c'è sotto perché l'ora resti leggibile, e il titolo veniva sfocato.
 Bug di iOS nelle app installate: dopo la prima tastiera la pagina può restare più bassa di 50–60 punti fino alla chiusura dell'app
 (barra sollevata, fascia vuota sotto). Rimedio in `motore.js` (vale per Muoviti e per le app di famiglia): a tastiera chiusa, se
-l'altezza è sotto quella dello schermo, la pagina si nasconde e si rimostra nello stesso istante e iOS la rimisura; gli scorrimenti
-restano dove erano; alla stessa altezza non si riprova.
+l'altezza è sotto quella dello schermo, la pagina (e un elemento invisibile alto quanto lo schermo) si nasconde e si rimostra nello
+stesso istante, si riassegna l'impostazione `viewport` e si riallinea lo scorrimento (iOS 26 lascia anche uno spostamento verticale
+dopo la tastiera); gli scorrimenti restano dove erano. Si controlla agli eventi (tastiera chiusa, ritorno nell'app, cambio di misura) e
+ogni 2 secondi; alla stessa altezza al massimo 3 tentativi, che ripartono tornando nell'app.
 
 ## 🎆 La piccola festa (24 dicembre e compleanni)
 Conto alla rovescia in Oggi (tutte le app, `FM_FESTA.conto`): quando alla prossima festa mancano da 1 a 10 giorni compare un riquadrino
@@ -193,3 +195,30 @@ aperta su Oggi si fermava al primo disegno (ora è una funzione).
   Ognuno scrive nel proprio file cifrato `lett` = { conversazione: fin dove ha letto }, solo quando apre una conversazione con
   messaggi nuovi di altri; tra due telefoni della stessa persona vince il più avanti. Regia che guarda le conversazioni degli altri
   non le segna come lette per loro.
+
+## Messaggi compatti (7/12/2026)
+Toccando un messaggio compare una barretta: reazioni (❤️ 👍 😂 😮 🙏 ✅, ritoccare toglie), ↩︎ rispondi (il messaggio citato sta in
+piccolo sopra la risposta; toccarlo porta all'originale), 📌 fissa in alto (una riga in cima alla conversazione, ✕ la toglie),
+✏️ modifica (solo i propri, nei primi 5 minuti: compare «modificato») e 🗑 elimina per tutti (solo i propri).
+- Separatori «Oggi», «Ieri», «martedì 1 dicembre»; ora e spunte accanto al testo; bolle e spazi più stretti.
+- Messaggi rapidi sopra la casella (👍 Ok, 📍 Sono arrivato, 🏠 Sono a casa, ⏰ Faccio tardi, 📞 Chiamami): toccarli aggiunge il testo,
+  poi si invia. Davanti, se ci sono, quelli dei mezzi (`window.FM_RAPIDI`): in Muoviti «🚋 Prendo il tram 10 delle 8:12, arrivo in
+  ufficio alle 8:30» (o «Sono sul tram 10…» dopo «Salgo sul tram»); nelle app di famiglia «Prendo il 4 delle 18:12, arrivo verso le
+  18:30» dagli orari chiesti con «Aggiorna orario» negli ultimi 15 minuti.
+- Bozza: quello che si scrive resta (su questo telefono) anche uscendo; nella lista «✏️ Bozza: …».
+- Lista: 🔍 cerca in tutti i messaggi (parola evidenziata; toccando si apre la conversazione sul messaggio), «✏️ Nuovo» apre la
+  scelta delle persone, ⋯ su ogni conversazione: 🔕 Silenzia (non conta nel pallino, numero grigio) e 📦 Archivia (va in
+  «Archiviate», torna su da sola con un messaggio nuovo). Silenziate, archiviate e bozze restano su questo telefono.
+- Con una conversazione aperta i messaggi nuovi si controllano ogni 20 secondi (solo con l'app in primo piano); se non è cambiato
+  nulla la pagina non si ridisegna (lo scorrimento resta).
+- Dati comuni (file cifrato di ciascuno): `reaz` = { id messaggio: { e, t } }, `fiss` = { conversazione: { id, t } } (vince il più
+  recente), il messaggio modificato porta `ed` (vince la versione più recente), la risposta porta `r` = id del citato.
+- Disegno della pagina: mini conversazione (reazione, risposta citata, 📌, ✓✓ che diventano letti) e la barretta delle azioni che si
+  accendono una alla volta con il nome.
+
+## Turni: «✏️ Prova tu» in Regia (7/12/2026)
+In Regia → 💼 Turni, oltre alle persone che usano «Calendario e turni» (sola lettura) c'è «✏️ Prova tu»: un calendario di prova in cui
+Regia inserisce turni, riposi, ferie e impegni come farebbe chi ha il modulo. Resta nel file di Regia (nessuno lo vede); serve per
+provare il modulo e decidere che cosa cambiare. Se nessuno usa ancora il modulo, Regia parte direttamente dalla prova.
+Mese e giorno scelti restano anche quando la pagina si ridisegna dopo un salvataggio.
+
