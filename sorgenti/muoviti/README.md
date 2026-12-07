@@ -85,7 +85,7 @@ Bozze approvate il 7/12/2026 (sole tolto da Oggi, niente disegno per il Check-in
   mese in piccolo) e sotto il prossimo appuntamento vero con i tasti per rispondere e i presenti.
 
 ## 🎨 Sfondo di Muoviti
-In Gestione (ultima linguetta), solo su questo telefono (`mv-sfondo`, `mv-sfondo-foto`). Il nero non c'è più: si parte da **Chiaro**.
-- Chiari: Chiaro, Sabbia, Cielo, Menta → Muoviti in versione chiara (`html.mv-chiaro`: stesse variabili di colore rovesciate; in alto una
-  sfumatura grigia dietro l'ora del telefono, che resta bianca). La classe si mette già nel `<head>`, così niente lampo nero all'avvio.
-- Scuri: Notte, Mare, Bosco, Prugna, Tramonto, Grafite; oppure una propria foto (ridotta a 1400 px e sempre scurita).
+Muoviti è sempre chiara (`html.mv-chiaro`, messa già nel `<head>`): fondo bianco e riquadri grigio chiaro. In Gestione (ultima linguetta)
+si sceglie Bianco o un colore tenue (Sabbia, Pesca, Rosa, Lavanda, Cielo, Menta) oppure una propria foto, ridotta a 1400 px e molto
+schiarita; solo su questo telefono (`mv-sfondo`, `mv-sfondo-foto`). Gli sfondi scuri non ci sono più.
+Linguette: niente pastiglia nera; la pagina aperta prende un colore tenue (tram arancio, metro azzurro, fermate e linee verde, agenzie e gestione lavanda).

@@ -57,10 +57,10 @@
 .fm .vc-mappa{display:block;width:100%;max-width:340px;margin:0 auto;background:var(--fm-card);border-radius:50%}
 .fm .vc-lgr{display:flex;flex-wrap:wrap;gap:6px}
 .fm .vc-lgr button{min-width:52px;min-height:44px;border-radius:10px;border:1px solid var(--fm-line);background:var(--fm-card);color:var(--fm-ink);font:700 16px system-ui,-apple-system,sans-serif;cursor:pointer}
-.fm .vc-ag{padding:12px 14px;background:var(--fm-card);border:1px solid var(--fm-line);border-radius:14px;margin:0 0 10px;color:var(--fm-ink)}
-.fm .vc-ag>a{display:flex;align-items:center;gap:10px;color:var(--fm-ink);text-decoration:none;min-height:40px}.fm .vc-ag>a span{font-size:24px}.fm .vc-ag>a b{flex:1;font-size:16px}.fm .vc-ag>a i{font-style:normal;color:var(--a);font-size:22px;font-weight:800}
-.fm .vc-ag p{margin:4px 0 0;font-size:14px;line-height:1.4;color:var(--fm-mut)}.fm .vc-ag em{font-style:normal;font-weight:800;color:var(--fm-ink)}
-.fm .vc-ag2{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:16px;border:1px solid var(--fm-line);color:var(--a);font-size:13px;font-weight:700;text-decoration:none}
+.fm .vc-ag{padding:9px 12px 10px;background:var(--fm-card);border:1px solid var(--fm-line);border-radius:14px;margin:0 0 8px;color:var(--fm-ink)}
+.fm .vc-ag>a{display:flex;align-items:center;gap:8px;color:var(--fm-ink);text-decoration:none;min-height:36px}.fm .vc-ag>a span{font-size:21px}.fm .vc-ag>a b{flex:1;font-size:15.5px}.fm .vc-ag>a i{font-style:normal;color:var(--a);font-size:21px;font-weight:800}
+.fm .vc-ag p{margin:2px 0 0;font-size:13.5px;line-height:1.35;color:var(--fm-mut)}.fm .vc-ag em{font-style:normal;font-weight:800;color:var(--fm-ink)}
+.fm .vc-ag2{display:inline-block;margin-top:6px;padding:5px 11px;border-radius:14px;border:1px solid var(--fm-line);color:var(--a);font-size:13px;font-weight:700;text-decoration:none}
 .fm .vc-oggi{background:var(--fm-card);border:1px solid var(--fm-line);border-radius:18px;padding:12px 14px;margin:0 0 12px}
 .fm .vc-oh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.fm .vc-oh b{font-size:17px}
 .fm .vc-oh .vc-pos{border:1px solid var(--fm-line);background:none;color:var(--fm-mut);border-radius:20px;padding:6px 10px;font-size:13px;font-weight:500}
@@ -220,8 +220,7 @@
         "Deviazioni, lavori, cambi di percorso, orari della metro, giornate gratuite e sconti: dal più recente, con data e tipo (metro, bus, tram); tocchi un avviso per i dettagli.", null],
       ["📞", "Numero verde GTT · 800 019 152", "tel:800019152", "Per chiedere a una persona di GTT.",
         "Informazioni su linee, orari, biglietti e abbonamenti, quando sul sito non trovi la risposta.", null]];
-    return `<p class="mut" style="margin:0 0 10px;font-size:14px">I collegamenti aprono il sito di GTT. Per ognuno: a che cosa serve e che cosa trovi.</p>` +
-      A.map(x => `<div class="vc-ag"><a href="${x[2]}"><span>${x[0]}</span><b>${esc(x[1])}</b><i>›</i></a><p><em>Serve:</em> ${esc(x[3])}</p><p><em>Trovi:</em> ${esc(x[4])}</p>${x[5] ? `<a class="vc-ag2" href="${x[5][1]}">💶 ${esc(x[5][0])} ›</a>` : ""}</div>`).join("");
+    return A.map(x => `<div class="vc-ag"><a href="${x[2]}"><span>${x[0]}</span><b>${esc(x[1])}</b><i>›</i></a><p><em>Serve:</em> ${esc(x[3])}</p><p><em>Trovi:</em> ${esc(x[4])}</p>${x[5] ? `<a class="vc-ag2" href="${x[5][1]}">💶 ${esc(x[5][0])} ›</a>` : ""}</div>`).join("");
   }
   function sezGestione() {
     const d = VIC.dati, imp = vImp();

@@ -5,11 +5,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Muoviti">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Muoviti</title>
-<script>try{var k=localStorage.getItem("mv-sfondo");if(!k||/^(chiaro|sabbia|cielo|menta|nero)$/.test(k))document.documentElement.classList.add("mv-chiaro")}catch(e){}</script>
+<script>document.documentElement.classList.add("mv-chiaro")</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://www.gtt.to.it https://gpa.madbob.org https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <style>
 /* Muoviti · nero, arancio per l'orario che conta, Avenir Next Condensed per gli orari */
@@ -157,15 +157,20 @@ html.con-tab main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 /* 🎨 sfondo di Muoviti (solo su questo telefono) */
 #mvSf{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#000}
 /* Muoviti chiara (sfondi chiari): stessi colori, rovesciati */
-html.mv-chiaro{color-scheme:light;--bg:#f2f2f7;--ink:#1c1c1e;--mut:#5f5f66;--line:#d6d6dc;--card:#fff;--zone:#e9e9ef;--ok:#16884a}
-html.mv-chiaro body{background:#f2f2f7}html.mv-chiaro #mvSf{background:#f2f2f7}
-html.mv-chiaro .top{background:linear-gradient(rgba(60,60,67,.55),rgba(60,60,67,0) calc(env(safe-area-inset-top) + 6px)),rgba(242,242,247,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.mv-chiaro{color-scheme:light;--bg:#fff;--ink:#1c1c1e;--mut:#5f5f66;--line:#e1e1e6;--card:#f5f5f7;--zone:#ededf1;--ok:#16884a}
+html.mv-chiaro body{background:#fff}html.mv-chiaro #mvSf{background:#fff}
+html.mv-chiaro .top{background:linear-gradient(rgba(60,60,67,.55),rgba(60,60,67,0) calc(env(safe-area-inset-top) + 6px)),rgba(255,255,255,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 html.mv-chiaro .verk{background:#fff}html.mv-chiaro .stato{background:#e2f5e9;color:#16884a}html.mv-chiaro .meteo{background:#e4eef9}
 html.mv-chiaro .chip.bus{background:#636366}
+/* linguette: niente pastiglia nera; la pagina aperta prende il suo colore tenue */
+html.mv-chiaro .pgt button{background:#fff;border-color:#e3e3e8;color:#5f5f66}
+.pgt button[data-p="0"],.pgt button[data-p="1"],.pgt button[data-p="2"]{--tb:#fff0e5;--td:#ffb48a;--tf:#c2410c}.pgt button[data-p="3"]{--tb:#e9f0fe;--td:#9db9f6;--tf:#1d4ed8}
+.pgt button[data-p="4"],.pgt button[data-p="5"]{--tb:#e6f6ed;--td:#8fd1ab;--tf:#15803d}.pgt button[data-p="6"],.pgt button[data-p="7"]{--tb:#f1ecfc;--td:#c3b3f1;--tf:#6d28d9}
+html.mv-chiaro .pgt button[aria-selected=true]{background:var(--tb);border-color:var(--td);color:var(--tf);font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 html.mv-chiaro #fmTab{background:rgba(255,255,255,.94);border-top-color:#e3e3e8}html.mv-chiaro #fmTab button{color:#6e6e73}html.mv-chiaro #fmTab button.on{color:var(--or)}
-html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,html.mv-chiaro #vic-agenzie,html.mv-chiaro #vic-gestione{--fm-bg:#f2f2f7;--fm-card:#fff;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;color:#1c1c1e}
+html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,html.mv-chiaro #vic-agenzie,html.mv-chiaro #vic-gestione{--fm-bg:transparent;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;color:#1c1c1e;background:transparent}
 html.mv-sf .top{background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.sfp{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.sfp button{width:50px;height:50px;min-height:50px;padding:0;border-radius:14px;border:2px solid var(--line);background-size:cover!important}
+.sfp{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.sfp button{width:58px;height:58px;min-height:58px;padding:0 0 5px;border-radius:14px;border:2px solid var(--line);background-size:cover!important;display:flex;align-items:flex-end;justify-content:center;font:600 10px var(--ui);color:#5f5f66}
 .sfp button.on{border-color:var(--or);box-shadow:0 0 0 2px var(--or)}.sfbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px var(--ui);cursor:pointer}
 #fmTab button.on{color:var(--or)}#fmTab button.on.regia{color:#f5b700}
 #fmTab em{position:absolute;top:0;left:56%;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
@@ -688,19 +693,19 @@ function render3(fn){const L=deps3(),day=new Date().getDay();
  $("tt3").innerHTML=L.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===ns&&!ks}" class="${m===ns&&!ks?"nx1":m<fn&&!ks?"past":""}">${m2s(m)}</button>`).join("")+(festivo(new Date())||day===6?`<p class="note">Oggi ${day===6?"sabato":"festivo"}: frequenza diversa, verifica il live.</p>`:"")}
 // ---------- 📍 Vicine (vicino.js): si disegna la prima volta che apri la pagina ----------
 // ---------- 🎨 sfondo di Muoviti: colori scuri o una tua foto (sempre scurita, per leggere bene); resta solo su questo telefono ----------
-const SF=[["chiaro","Chiaro","#f2f2f7",1],["sabbia","Sabbia","linear-gradient(180deg,#f4ead8,#f2f2f7 70%)",1],["cielo","Cielo","linear-gradient(180deg,#dcebfb,#f2f2f7 70%)",1],["menta","Menta","linear-gradient(180deg,#dcf2e6,#f2f2f7 70%)",1],
- ["notte","Notte","linear-gradient(180deg,#0d1a3a,#000 75%)"],["mare","Mare","linear-gradient(180deg,#06343f,#000 75%)"],["bosco","Bosco","linear-gradient(180deg,#0f3324,#000 75%)"],["prugna","Prugna","linear-gradient(180deg,#331440,#000 75%)"],["tramonto","Tramonto","linear-gradient(180deg,#4a1f0c,#000 72%)"],["grafite","Grafite","linear-gradient(180deg,#2a2b31,#0b0b0d)"]];
-const sfScelto=()=>{let k="";try{k=localStorage.getItem("mv-sfondo")||""}catch(e){}return k==="foto"||SF.some(x=>x[0]===k)?k:"chiaro"};// il nero non c'è più: si parte da Chiaro
+const SF=[["bianco","Bianco","#fff"],["sabbia","Sabbia","linear-gradient(180deg,#fbf2e4,#fff 72%)"],["pesca","Pesca","linear-gradient(180deg,#ffece0,#fff 72%)"],["rosa","Rosa","linear-gradient(180deg,#fdebf1,#fff 72%)"],
+ ["lavanda","Lavanda","linear-gradient(180deg,#efeafc,#fff 72%)"],["cielo","Cielo","linear-gradient(180deg,#e6f0fd,#fff 72%)"],["menta","Menta","linear-gradient(180deg,#e4f5ec,#fff 72%)"]];
+const sfScelto=()=>{let k="";try{k=localStorage.getItem("mv-sfondo")||""}catch(e){}return k==="foto"||SF.some(x=>x[0]===k)?k:"bianco"};// niente più sfondi scuri: si parte da Bianco
 const sfFoto=()=>{let f="";try{f=localStorage.getItem("mv-sfondo-foto")||""}catch(e){}return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f)?f:""};
 function sfondoMv(){let el=document.getElementById("mvSf");if(!el){el=document.createElement("div");el.id="mvSf";el.setAttribute("aria-hidden","true");document.body.prepend(el)}
  const k=sfScelto(),f=sfFoto(),foto=k==="foto"&&f,p=SF.find(x=>x[0]===(foto?"":k))||SF[0];
- el.style.background=foto?`linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.8)),url(${f}) center/cover no-repeat`:p[2];
- const chiaro=!foto&&!!p[3];document.documentElement.classList.toggle("mv-chiaro",chiaro);document.documentElement.classList.toggle("mv-sf",!chiaro);
- const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",chiaro?"#f2f2f7":"#000")}
+ el.style.background=foto?`linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.9)),url(${f}) center/cover no-repeat`:p[2];
+ document.documentElement.classList.add("mv-chiaro");document.documentElement.classList.remove("mv-sf");
+ const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#ffffff")}
 function sfCard(){const c=document.getElementById("mvSfCard");if(!c)return;const k=sfScelto(),f=sfFoto();
- c.innerHTML=`<h3 style="margin:0 0 4px;font-size:17px">🎨 Sfondo di Muoviti</h3><p class="note" style="margin:0">Chiari o scuri, oppure una tua foto (viene scurita, così si legge bene). Resta solo su questo telefono.</p><div class="sfp">${SF.map(([id,n,bg])=>`<button type="button" data-sf="${id}" class="${k===id?"on":""}" style="background:${bg}" aria-label="${n}" aria-pressed="${k===id}"></button>`).join("")}${f?`<button type="button" data-sf="foto" class="${k==="foto"?"on":""}" style="background:url(${f}) center/cover" aria-label="La mia foto" aria-pressed="${k==="foto"}"></button>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="sfbtn">🖼️ ${f?"Cambia la foto":"Una mia foto"}<input type="file" accept="image/*" id="mvSfF" hidden></label>${f?`<button type="button" data-sf="via">Togli la foto</button>`:""}</div>`}
+ c.innerHTML=`<h3 style="margin:0 0 4px;font-size:17px">🎨 Sfondo di Muoviti</h3><p class="note" style="margin:0">Bianco o un colore tenue, oppure una tua foto (molto schiarita, così si legge bene). Resta solo su questo telefono.</p><div class="sfp">${SF.map(([id,n,bg])=>`<button type="button" data-sf="${id}" class="${k===id?"on":""}" style="background:${bg}" aria-label="${n}" aria-pressed="${k===id}">${n}</button>`).join("")}${f?`<button type="button" data-sf="foto" class="${k==="foto"?"on":""}" style="background:url(${f}) center/cover" aria-label="La mia foto" aria-pressed="${k==="foto"}"><b style="background:rgba(255,255,255,.85);border-radius:6px;padding:0 4px;font-weight:600">foto</b></button>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="sfbtn">🖼️ ${f?"Cambia la foto":"Una mia foto"}<input type="file" accept="image/*" id="mvSfF" hidden></label>${f?`<button type="button" data-sf="via">Togli la foto</button>`:""}</div>`}
 function sfDaFile(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL("image/jpeg",.62))};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error("foto"))};img.src=u})}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#mvSfCard [data-sf]");if(!b)return;const v=b.dataset.sf;try{if(v==="via"){localStorage.removeItem("mv-sfondo-foto");if(localStorage.getItem("mv-sfondo")==="foto")localStorage.setItem("mv-sfondo","chiaro")}else localStorage.setItem("mv-sfondo",v)}catch(x){}sfondoMv();sfCard()});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#mvSfCard [data-sf]");if(!b)return;const v=b.dataset.sf;try{if(v==="via"){localStorage.removeItem("mv-sfondo-foto");if(localStorage.getItem("mv-sfondo")==="foto")localStorage.setItem("mv-sfondo","bianco")}else localStorage.setItem("mv-sfondo",v)}catch(x){}sfondoMv();sfCard()});
 document.addEventListener("change",async e=>{if(!e.target||e.target.id!=="mvSfF"||!e.target.files[0])return;try{localStorage.setItem("mv-sfondo-foto",await sfDaFile(e.target.files[0]));localStorage.setItem("mv-sfondo","foto")}catch(x){alert("Foto troppo grande o non leggibile")}sfondoMv();sfCard()});
 sfondoMv();sfCard();
 // disegni animati (disegni.js): solo nella pagina aperta, e niente quando c'è sopra Family
