@@ -34,8 +34,11 @@
   };
 
   /* 🚋 Muoviti (le tue linee): tocchi «Aggiorna orario», arriva il tempo e il tram arriva, poi va dove scendi */
-  D.muoviti = () => {
-    const dur = 9;
+  D.muoviti = (o) => {
+    /* o (facoltativo, dall'app): { min: minuti al prossimo passaggio o null, carica: true mentre chiede } → il tasto diventa vero */
+    const dur = 9, vero = !!o, min = o && typeof o.min === "number" ? o.min : null;
+    const bolla = vero ? (o.carica ? T(309, 81, 11, "chiedo a GTT…", { b: 800, op: .8 }) : min != null ? T(309, 82, 17, min <= 0 ? "ora" : min + "′", { b: 800, c: AC }) : T(309, 80, 10, "tocca il tasto", { b: 700, op: .75 }))
+      : T(309, 81, 15, "4′", { b: 800, c: AC }) + T(284, 81, 9, "●", { c: "#16a34a" });
     return S("Muoviti: tocchi Aggiorna orario e vedi fra quanti minuti passa il tuo mezzo; poi da solo ogni minuto per dieci minuti",
       T(130, 15, 12.5, "il tuo mezzo: quando passa", { b: 800 }) +
       `<line x1="14" y1="74" x2="250" y2="74" stroke="currentColor" stroke-width="3" opacity=".25" stroke-linecap="round"/>` +
@@ -43,10 +46,10 @@
       [96, 136, 176].map(x => `<circle cx="${x}" cy="74" r="3.5" fill="currentColor" opacity=".35"/>`).join("") +
       (fermo() ? `<g transform="translate(226,60)">${E(0, 6, 20, "🚋")}</g>` : `<g>${E(0, 6, 20, "🚋")}${moto("M-10,60 L246,60", dur, "0;0;.22;.22;.92;.92", "0;.18;.38;.52;.86;1")}</g>`) +
       `<g opacity="${fermo() ? 1 : 0}">${appare(.86, dur)}<rect x="146" y="104" width="100" height="20" rx="10" fill="#16a34a" fill-opacity=".15" stroke="#16a34a" stroke-opacity=".6"/>${T(196, 118, 10, "arrivo alle 8:21", { b: 800, c: "#16a34a" })}</g>` +
-      `<rect x="258" y="28" width="100" height="24" rx="12" fill="${AC}"/>${T(308, 44, 9.5, "🔄 Aggiorna orario", { b: 800, c: "#fff" })}` +
-      A(`<circle cx="309" cy="40" r="4" fill="#fff" opacity="0">${ciclo("r", "4;4;20;20", "0;.04;.16;1", dur)}${ciclo("opacity", "0;.7;0;0", "0;.04;.16;1", dur)}</circle>`) +
-      `<g opacity="${fermo() ? 1 : 0}">${appare(.12, dur)}<rect x="270" y="60" width="78" height="32" rx="10" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".25"/>${T(309, 81, 15, "4′", { b: 800, c: AC })}${T(284, 81, 9, "●", { c: "#16a34a" })}</g>` +
-      T(309, 108, 9, "poi da solo", { op: .8 }) + T(309, 119, 9, "ogni minuto per 10′", { op: .8 }));
+      `<g${vero ? ` data-vai="aggiorna" role="button" tabindex="0" aria-label="Aggiorna orario" style="cursor:pointer"` : ""}><rect x="258" y="${vero ? 24 : 28}" width="100" height="${vero ? 30 : 24}" rx="${vero ? 15 : 12}" fill="${AC}"${vero ? ` stroke="${AC}" stroke-width="2"` : ""}/>${T(308, 44, vero ? 10.5 : 9.5, "🔄 Aggiorna orario", { b: 800, c: "#fff" })}</g>` +
+      (vero && o.carica ? "" : A(`<circle cx="309" cy="40" r="4" fill="#fff" opacity="0" pointer-events="none">${ciclo("r", "4;4;20;20", "0;.04;.16;1", dur)}${ciclo("opacity", "0;.7;0;0", "0;.04;.16;1", dur)}</circle>`)) +
+      `<g opacity="${fermo() || vero ? 1 : 0}">${vero ? "" : appare(.12, dur)}<rect x="270" y="60" width="78" height="32" rx="10" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".25"/>${bolla}</g>` +
+      T(309, 108, 9, "poi da solo", { op: .8 }) + T(309, 119, 9, "ogni minuto per 10′", { op: .8 }), 130, vero ? "group" : "img");
   };
 
   /* 📍 Fermate vicine: il punto blu sei tu, l'onda trova le fermate intorno, con la distanza e la ☆ dei preferiti */

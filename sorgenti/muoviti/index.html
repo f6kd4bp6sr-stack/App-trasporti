@@ -29,8 +29,8 @@ h1{margin:0;color:var(--or);font:700 30px/1 var(--cn)}
 .sw button[aria-pressed=true]{background:var(--or);color:#000}
 .pgt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
 body.nodir .top .sw{display:none}
-.pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:4px 2px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--mut);font:600 12.5px/1.1 var(--ui);cursor:pointer;text-align:center;overflow:hidden}
-.pgt button span{font-size:19px;line-height:1}
+.pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:42px;padding:3px 2px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--mut);font:600 11.5px/1.1 var(--ui);cursor:pointer;text-align:center;overflow:hidden}
+.pgt button span{font-size:16px;line-height:1}
 .pgt button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pager{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .pager::-webkit-scrollbar{display:none}.pg{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always}
@@ -499,7 +499,7 @@ function renderCards(){
 // ---------- Anello e piano ----------
 const FC='font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif"',FB='font-family="-apple-system,system-ui,sans-serif"';
 function ring(min,lbl,aria,id="ring",sub){const r=46,C=2*Math.PI*r,f=Math.max(0,Math.min(1,min/15)),isN=/^\d+$/.test(lbl);
- $(id).setAttribute("aria-label",aria);
+ $(id).setAttribute("aria-label",aria);$(id).dataset.min=isN?lbl:"";
  $(id).innerHTML=`<circle cx="56" cy="56" r="${r}" fill="none" stroke="#3a3a3c" stroke-width="9"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="#ff7a33" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 56 56)"/><text x="56" y="${isN?60:62}" text-anchor="middle" ${FC} font-weight="700" font-size="${isN?40:22}" fill="#ff7a33">${lbl}</text><text x="56" y="84" text-anchor="middle" ${FB} font-size="16" fill="#c7c7cc">${isN?(sub||"min"):""}</text>`}
 // ---------- Bus 60 (pagina 2): tempo reale alle paline 2719 e 3463, stime di ripiego ----------
 const B60={toFerm:2,corsaR:6,aPiediSt:2};
@@ -709,7 +709,15 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener("change",async e=>{if(!e.target||e.target.id!=="mvSfF"||!e.target.files[0])return;try{localStorage.setItem("mv-sfondo-foto",await sfDaFile(e.target.files[0]));localStorage.setItem("mv-sfondo","foto")}catch(x){alert("Foto troppo grande o non leggibile")}sfondoMv();sfCard()});
 sfondoMv();sfCard();
 // disegni animati (disegni.js): solo nella pagina aperta, e niente quando c'è sopra Family
-function disegniPag(i){if(!window.FM_DISEGNI)return;const su=document.documentElement.classList.contains("fm-aperta");document.querySelectorAll("#pager .dis").forEach(d=>{const p=d.closest(".pg"),k=p?[...p.parentNode.children].indexOf(p):-1,vuoi=!su&&k===i?d.dataset.dis:"";if(d.dataset.ora!==vuoi){d.dataset.ora=vuoi;d.innerHTML=vuoi?FM_DISEGNI.svg(vuoi):"";d.style.display=d.closest(".pg")&&d.dataset.dis?"block":""}})}
+const RINGS=["ring","ring2","ring3"];
+const minDi=k=>{const r=document.getElementById(RINGS[k]||"");return r&&r.dataset.min!==""&&r.dataset.min!=null?+r.dataset.min:null};
+function disegniPag(i){if(!window.FM_DISEGNI)return;const su=document.documentElement.classList.contains("fm-aperta");document.querySelectorAll("#pager .dis").forEach(d=>{const p=d.closest(".pg"),k=p?[...p.parentNode.children].indexOf(p):-1,vuoi=!su&&k===i?d.dataset.dis:"";
+ const o=vuoi==="muoviti"?{min:minDi(k)}:undefined,firma=vuoi+(o?"|"+o.min:"");if(d.dataset.ora!==firma){d.dataset.ora=firma;d.innerHTML=vuoi?FM_DISEGNI.svg(vuoi,o):"";d.style.display=d.closest(".pg")&&d.dataset.dis?"block":""}})}
+/* il tasto del disegno chiede davvero gli orari della pagina, come «Aggiorna orario» e il trascina in basso */
+async function disAggiorna(d){const p=d.closest(".pg"),k=p?[...p.parentNode.children].indexOf(p):-1;if(k<0||k>2||d.dataset.carica)return;d.dataset.carica="1";d.innerHTML=FM_DISEGNI.svg("muoviti",{carica:true});
+ try{await caricaRT();render()}catch(x){}delete d.dataset.carica;d.dataset.ora="";disegniPag(k)}
+document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest("#pager .dis [data-vai=aggiorna]");if(g)disAggiorna(g.closest(".dis"))});
+document.addEventListener("keydown",e=>{const g=e.target.closest&&e.target.closest("#pager .dis [data-vai=aggiorna]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();disAggiorna(g.closest(".dis"))}});
 window.mvDisegni=()=>disegniPag(pagina());
 // pagine 4–7: Fermate vicine, Linee, Agenzie, Gestione (vicino.js, lo stesso delle app di Family); si disegnano quando le apri
 function vicine(i){if(!window.VICINO||i<4||i>7)return;const s=VICINO.SEZ[i-4][0],el=$("vic-"+s);if(el)VICINO.pagina(s,el,{dati:"fermate.json",strade:"strade.json",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),vai:x=>{const k=VICINO.SEZ.findIndex(z=>z[0]===x);const b=document.querySelector('.pgt [data-p="'+(4+k)+'"]');if(b)b.click()}})}
