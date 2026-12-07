@@ -20,6 +20,7 @@ shutil.copyfile(R/"sorgenti/family/avvisi.js", OUT/"avvisi.js")  # avvisi GTT (s
 icons += (OUT/"family-motore.js").read_bytes() + (OUT/"family-qr.js").read_bytes() + (OUT/"vicino.js").read_bytes() + (OUT/"disegni.js").read_bytes() + (OUT/"festa.js").read_bytes() + (OUT/"avvisi.js").read_bytes()
 cat = [x for x in json.loads((R/"sorgenti/family/moduli/catalogo.json").read_text(encoding="utf-8")) if not x["id"].startswith("_")]
 icons += json.dumps(cat).encode()
+icons += b"".join(f.read_bytes() for f in sorted((R/"sorgenti/family/moduli").rglob("*.js")) if f.is_file())  # i moduli (Turni…) sono caricati con ?v=versione
 ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
 (OUT/"index.html").write_text(html.replace("__VER__", ver).replace("__CATALOGO__", json.dumps(cat, ensure_ascii=False).replace("</", "<\\/")), encoding="utf-8")
 (OUT/"version.json").write_text(json.dumps({"v": ver}), encoding="utf-8")

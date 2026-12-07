@@ -250,3 +250,4 @@ ferie), 💶 paga del mese, 💶 paga del giorno scelto (le due di paga evidenzi
 - Dati nel file del modulo: `imp` = { da, a, p, paga }, per giorno `pr` = minuti previsti (se cambiati). Regia che guarda il calendario
   di un altro vede le ore ma non la paga.
 
+Aggiornamento automatico (7/12/2026): rimandato solo da un campo attivo, non più dai campi già compilati (che lo bloccavano sempre nelle pagine con moduli come i Turni).

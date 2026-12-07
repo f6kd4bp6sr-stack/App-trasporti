@@ -116,3 +116,7 @@ Linguette: niente pastiglia nera; la pagina aperta prende un colore tenue (tram 
 - Calendario e Turni si parlano: i turni di «✏️ I miei turni» compaiono nel Calendario (griglia, settimana, elenco, ⚠️ se un
   appuntamento cade in un turno) e gli appuntamenti di famiglia nei Turni; il disegno dei Turni mostra la settimana vera.
 - Turni: caselline con ore del mese, straordinario, giorni, paga del mese e del giorno; orario previsto (default dei nuovi turni) e paga oraria.
+- Aggiornamento automatico (7/12/2026): aspetta solo se un campo è attivo (si sta scrivendo) o c'è il popup della partenza. Prima
+  bastava un campo compilato (pausa, paga, ore previste dei Turni) per rimandarlo all'infinito. La versione ora cambia anche quando
+  cambia solo un modulo di Family (i moduli si caricano con `?v=versione`).
+

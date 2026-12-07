@@ -916,7 +916,9 @@ carica();
 const VER="__VER__";window.FM_VER=VER;
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 let nuova=null;
-const libero=()=>$("pop").hidden&&$("go").hidden&&!(window.FM_SCRIVE&&window.FM_SCRIVE());
+/* si aggiorna quando non si sta scrivendo (un campo attivo) e non c'è il popup della partenza; i campi già compilati
+   (pausa, paga, note dei turni…) non bloccano più l'aggiornamento */
+const libero=()=>{const a=document.activeElement;return $("pop").hidden&&$("go").hidden&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
 function aggiorna(v){let n=0;try{n=+sessionStorage.getItem("mv-rl-"+v)||0}catch(e){}
  if(n>=1)return; // già tentato per questa versione: niente loop, riprova alla prossima apertura
  try{sessionStorage.setItem("mv-rl-"+v,String(n+1))}catch(e){}
