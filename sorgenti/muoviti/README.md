@@ -70,3 +70,14 @@ Dati: `muoviti/fermate.json` e `muoviti/strade.json` (vie di bus e tram dai trac
 La posizione resta in memoria sul telefono: non va in `localStorage`, né nei file di Family.
 Chiavi: `fm-<app>-preferite`, `fm-<app>-vicino-imp`, `fm-<app>-vicino-arrivi` (in Muoviti `<app>` = `r`).
 Niente collegamenti a Mappe: tolti da Vicine, dalle destinazioni di Muoviti (resta «Aggiungi palina o linea») e dalle app di Family.
+
+## Disegni animati e barra in basso (per ora solo in questa app)
+`sorgenti/family/disegni.js` (copiato in `muoviti/disegni.js`): una striscia animata larga come il telefono (viewBox 360 × 130), sotto il titolo,
+che spiega a che cosa serve la pagina; testi in currentColor, colore dell'app in `--a`; con «Riduci movimento» restano fermi.
+- Muoviti: Tram 10, 60 + 10 e Tram 3 → «il tuo mezzo: quando passa»; Metro; Fermate vicine; Linee (Agenzie e Gestione senza disegno).
+  Il disegno c'è solo nella pagina aperta (le altre hanno lo spazio già pronto, così niente salti) e sparisce quando sopra c'è Family.
+- Family: Oggi, Noi due, Il mio angolo, Messaggi, Calendario; in Regia: Bacheca, Messaggi, Calendario, Turni.
+  Si riscrive solo cambiando pagina, così l'animazione non riparte a ogni aggiornamento.
+- Barra in basso: le stesse emoji, più grandi; la pagina aperta sta su una pastiglia nel suo colore e fa un piccolo salto, le altre sono più tenui.
+Bozze approvate il 7/12/2026 (sole tolto da Oggi, niente disegno per il Check-in).
+

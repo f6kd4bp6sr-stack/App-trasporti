@@ -145,7 +145,13 @@ html.con-tab main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 #fmTab{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:center;background:rgba(18,18,20,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 #fmTab[hidden]{display:none}
 #fmTab button{position:relative;flex:1;max-width:180px;border:0;background:none;color:var(--mut);font:600 11px var(--ui);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:50px;cursor:pointer}
-#fmTab button span{font-size:24px;line-height:1}
+#fmTab button span{font-size:25px;line-height:1;padding:3px 16px;border-radius:16px;filter:grayscale(.6);opacity:.72;transition:transform .2s,opacity .2s}
+#fmTab button.on span{filter:none;opacity:1;background:color-mix(in srgb,currentColor 18%,transparent);animation:fmSalto .35s ease-out}#fmTab button.on{font-weight:800}
+@keyframes fmSalto{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#fmTab button.on span{animation:none}}
+/* disegni animati delle pagine (disegni.js): spazio riservato, colore dell'app */
+.dis{aspect-ratio:360/130;max-height:150px;margin:2px 0 14px;color:var(--ink);--a:var(--or)}.dis:empty{display:none}.dis svg{display:block;width:100%;height:100%}
+#fmRegia .dis{color:var(--fm-ink,#1c1c1e);--a:var(--fm-acc,#ff7a33)}
 #fmTab button.on{color:var(--or)}#fmTab button.on.regia{color:#f5b700}
 #fmTab em{position:absolute;top:0;left:56%;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
 #fmRegia{position:fixed;inset:0;z-index:12;background:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33}
@@ -248,6 +254,7 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
  <div class="pgt" role="tablist" aria-label="Pagine"><button role="tab" data-p="0" aria-selected="true"><span aria-hidden="true">🚋</span>Tram 10</button><button role="tab" data-p="1" aria-selected="false"><span aria-hidden="true">🚌</span>60 + 10</button><button role="tab" data-p="2" aria-selected="false"><span aria-hidden="true">🚋</span>Tram 3</button><button role="tab" data-p="3" aria-selected="false"><span aria-hidden="true">Ⓜ️</span>Metro</button><button role="tab" data-p="4" aria-selected="false"><span aria-hidden="true">📍</span>Fermate vicine</button><button role="tab" data-p="5" aria-selected="false"><span aria-hidden="true">🚌</span>Linee</button><button role="tab" data-p="6" aria-selected="false"><span aria-hidden="true">🏢</span>Agenzie</button><button role="tab" data-p="7" aria-selected="false"><span aria-hidden="true">⚙️</span>Gestione</button></div>
 </div></header>
 <div class="pager" id="pager"><div class="pg" id="pg1"><main>
+<div class="dis" data-dis="muoviti"></div>
 <button class="stato" id="stato" type="button" aria-live="polite"></button>
 <p class="rtst" id="rtSt"></p>
 <section>
@@ -311,6 +318,7 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 <p class="vers">Versione __VER__</p>
 </main></div>
 <div class="pg" id="pg2"><main>
+<div class="dis" data-dis="muoviti"></div>
 <section>
  <div class="duo">
   <div class="colL">
@@ -336,6 +344,7 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 </div>
 </main></div>
 <div class="pg" id="pg3"><main>
+<div class="dis" data-dis="muoviti"></div>
 <section>
  <div class="duo">
   <div class="colL">
@@ -358,9 +367,9 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
  <details class="wide" open><summary>Passaggi 15:45–16:45</summary><div class="body"><p class="tag">Tocca un orario: il percorso sopra si aggiorna. Ritoccalo per tornare al prossimo.</p><div class="tt" id="tt3"></div></div></details>
 </div>
 </main></div>
-<div class="pg" id="pg4"><main><h2>Metro 1</h2><div id="metroBox"><p class="note">La metro si carica con Family…</p></div><p class="note">Orari GTT chiesti solo quando tocchi «Aggiorna orario» o cambi stazione. Per la metro GTT dà sempre i passaggi programmati.</p></main></div>
-<div class="pg" id="pg5"><main style="padding-top:12px"><div id="vic-fermate"><p class="note">Le fermate si caricano con Family…</p></div><p class="note">Trascina in basso per aggiornare posizione e orari. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></main></div>
-<div class="pg" id="pg6"><main style="padding-top:12px"><div id="vic-linee"></div></main></div>
+<div class="pg" id="pg4"><main><h2>Metro 1</h2><div class="dis" data-dis="metro"></div><div id="metroBox"><p class="note">La metro si carica con Family…</p></div><p class="note">Orari GTT chiesti solo quando tocchi «Aggiorna orario» o cambi stazione. Per la metro GTT dà sempre i passaggi programmati.</p></main></div>
+<div class="pg" id="pg5"><main style="padding-top:12px"><div class="dis" data-dis="vicine"></div><div id="vic-fermate"><p class="note">Le fermate si caricano con Family…</p></div><p class="note">Trascina in basso per aggiornare posizione e orari. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></main></div>
+<div class="pg" id="pg6"><main style="padding-top:12px"><div class="dis" data-dis="linee"></div><div id="vic-linee"></div></main></div>
 <div class="pg" id="pg7"><main style="padding-top:12px"><div id="vic-agenzie"></div></main></div>
 <div class="pg" id="pg8"><main style="padding-top:12px"><div id="vic-gestione"></div></main></div></div>
 <div id="ptr" aria-hidden="true">↓ Trascina per aggiornare</div>
@@ -663,6 +672,9 @@ function render3(fn){const L=deps3(),day=new Date().getDay();
  draw2(L3.map((x,i)=>({n:x[0],pal:x[1],t:ns+i*T3F,k:"t3",key:i===0,big:i===0||i===L3.length-1})),$("map3"));
  $("tt3").innerHTML=L.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===ns&&!ks}" class="${m===ns&&!ks?"nx1":m<fn&&!ks?"past":""}">${m2s(m)}</button>`).join("")+(festivo(new Date())||day===6?`<p class="note">Oggi ${day===6?"sabato":"festivo"}: frequenza diversa, verifica il live.</p>`:"")}
 // ---------- 📍 Vicine (vicino.js): si disegna la prima volta che apri la pagina ----------
+// disegni animati (disegni.js): solo nella pagina aperta, e niente quando c'è sopra Family
+function disegniPag(i){if(!window.FM_DISEGNI)return;const su=document.documentElement.classList.contains("fm-aperta");document.querySelectorAll("#pager .dis").forEach(d=>{const p=d.closest(".pg"),k=p?[...p.parentNode.children].indexOf(p):-1,vuoi=!su&&k===i?d.dataset.dis:"";if(d.dataset.ora!==vuoi){d.dataset.ora=vuoi;d.innerHTML=vuoi?FM_DISEGNI.svg(vuoi):"";d.style.display=d.closest(".pg")&&d.dataset.dis?"block":""}})}
+window.mvDisegni=()=>disegniPag(pagina());
 // pagine 4–7: Fermate vicine, Linee, Agenzie, Gestione (vicino.js, lo stesso delle app di Family); si disegnano quando le apri
 function vicine(i){if(!window.VICINO||i<4||i>7)return;const s=VICINO.SEZ[i-4][0],el=$("vic-"+s);if(el)VICINO.pagina(s,el,{dati:"fermate.json",strade:"strade.json",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),vai:x=>{const k=VICINO.SEZ.findIndex(z=>z[0]===x);const b=document.querySelector('.pgt [data-p="'+(4+k)+'"]');if(b)b.click()}})}
 window.mvVicine=()=>vicine(pagina());// chiamata quando vicino.js è caricato
@@ -671,7 +683,7 @@ window.mvAvvisi=()=>avvisi.linee.filter(a=>!scad(a));// avvisi GTT validi, anche
 (function(){const pg=$("pager"),tabs=[...document.querySelectorAll(".pgt button")];
  const pages=[$("pg1"),$("pg2"),$("pg3"),$("pg4"),$("pg5"),$("pg6"),$("pg7"),$("pg8")];let cur=0;
  const fit=()=>{pg.style.height=pages[cur].offsetHeight+"px"};
- const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.classList.toggle("nodir",i>=3);ls.set("pagina",String(i));fit();vicine(i);if(cambio)caricaRT().finally(()=>render())};
+ const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.classList.toggle("nodir",i>=3);disegniPag(i);ls.set("pagina",String(i));fit();vicine(i);if(cambio)caricaRT().finally(()=>render())};
  try{const ro=new ResizeObserver(fit);pages.forEach(x=>ro.observe(x))}catch(e){}
  tabs.forEach((t,i)=>t.onclick=()=>{pg.scrollTo({left:i*pg.clientWidth,behavior:"smooth"});set(i);window.scrollTo({top:0,behavior:"smooth"})});
  let tm;pg.addEventListener("scroll",()=>{clearTimeout(tm);tm=setTimeout(()=>set(Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth))),80)},{passive:true});
@@ -829,13 +841,15 @@ setInterval(checkVer,30*60000);
 /* per la pagina «Oggi» di Family: il prossimo tram 10, dagli stessi dati di questa pagina (sola lettura) */
 window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,n);if(!up.length)return null;return{min:up[0]-n,ora:m2s(up[0]),dopo:up[1]!=null?m2s(up[1]):"",ferm:d==="A"?"Statuto → Caprera":"Caprera → Statuto",q:qualeT(K10(d),up[0]),dom:up[0]>=1440}}catch(e){return null}};
 }</script>
-<div id="fmRegia" hidden aria-label="Family"><div class="fh"><div class="in"><div class="dot" aria-hidden="true">M</div><h1 id="fmTit">Oggi</h1><button type="button" id="fmMenuBtn" aria-label="Menu" aria-expanded="false">☰</button></div><div id="fmChips" role="tablist"></div></div><div class="fb" id="fmCorpo"></div></div>
+<div id="fmRegia" hidden aria-label="Family"><div class="fh"><div class="in"><div class="dot" aria-hidden="true">M</div><h1 id="fmTit">Oggi</h1><button type="button" id="fmMenuBtn" aria-label="Menu" aria-expanded="false">☰</button></div><div id="fmChips" role="tablist"></div></div><div class="fb"><div id="fmDis" class="dis"></div><div id="fmCorpo"></div></div></div>
 <nav id="fmTab" hidden aria-label="Sezioni dell'app"><button type="button" data-t="oggi"><span>🏠</span>Oggi</button><button type="button" data-t="muoviti"><span>🚋</span>Muoviti</button><button type="button" data-t="messaggi"><span>💬</span>Messaggi<em id="fmN" hidden></em></button><button type="button" data-t="calendario"><span>🗓️</span>Calendario</button><button type="button" data-t="regia" class="regia"><span>🧭</span>Regia<em id="fmNr" hidden></em></button></nav>
 <div id="fmMenu" aria-hidden="true"><div class="velo"></div><div class="pann" role="dialog" aria-label="Menu"><h2>Family</h2><div id="fmMenuV"></div></div></div>
 <script src="family-qr.js"></script>
 <script>window.FM_NS="r"</script>
 <script src="family-motore.js?v=__VER__"></script>
 <script src="vicino.js?v=__VER__"></script>
+<script src="disegni.js?v=__VER__"></script>
+<script>if(window.mvDisegni)mvDisegni()</script>
 <script>
 /* Family dentro Muoviti (variante B): una sola barra in basso per tutta l'app.
    🏠 Oggi = prossimo tram + riquadri (vista di Marco: solo ciò che lo riguarda) · 🚋 Muoviti intatto · 💬 Messaggi · 🧭 Regia vede tutto.
@@ -924,12 +938,15 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   const a=$f("fmN"),b=$f("fmNr");a.hidden=!n;a.textContent=n>99?"99+":String(n);b.hidden=!r;b.textContent=r>99?"99+":String(r);if(FM.badgeOk())FM.pallino(n+r);return n}
  function disegna(){T.hidden=false;root.classList.add("con-tab");
   T.querySelectorAll("button").forEach(b=>{b.classList.toggle("on",b.dataset.t===tab);b.setAttribute("aria-current",b.dataset.t===tab?"page":"false")});
-  if(tab==="muoviti"){R.hidden=true;root.classList.remove("fm-aperta");FM.chiudiChat();return badge()}
+  if(tab==="muoviti"){R.hidden=true;root.classList.remove("fm-aperta");FM.chiudiChat();disFam();return badge()}
   R.hidden=false;root.classList.add("fm-aperta");R.classList.toggle("regia",tab==="regia");FM.setVista(tab==="regia"?"regia":"marco");
   const P=pagine();if(!P[sub])sub=Object.keys(P)[0];
   const ks=Object.keys(P);$f("fmChips").innerHTML=tab==="regia"?ks.map(k=>`<button type="button" role="tab" data-k="${k}" class="${k===sub?"on":""}" aria-selected="${k===sub}">${E(P[k][0])}${tab==="regia"&&k==="richieste"&&!$f("fmNr").hidden?`<em>${E($f("fmNr").textContent)}</em>`:""}</button>`).join(""):"";
   $f("fmTit").textContent=tab==="regia"?"Regia · "+P[sub][0].replace(/^\S+\s/,""):sub===Object.keys(P)[0]?TIT[tab]:P[sub][0].replace(/^\S+\s/,"");$f("fmRegia").querySelector(".dot").textContent=tab==="regia"?"R":"M";
-  const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;P[sub][1](c);badge()}
+  const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});disFam();const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;P[sub][1](c);badge()}
+ /* disegno della pagina di Family (sopra il contenuto); si riscrive solo se cambia pagina, così l'animazione non riparte a ogni aggiornamento */
+ const DIS={oggi:{oggi:"oggi",noi:"noi",angolo:"angolo"},messaggi:{messaggi:"messaggi"},calendario:{calendario:"calendario"},regia:{bacheca:"regia",messaggi:"messaggi",calendario:"calendario",turni:"turni"}};
+ function disFam(){const d=$f("fmDis");if(!d||!window.FM_DISEGNI)return;const k=tab==="muoviti"?"":((DIS[tab]||{})[sub]||"");if(d.dataset.ora!==k){d.dataset.ora=k;d.innerHTML=k?FM_DISEGNI.svg(k):""}if(window.mvDisegni)mvDisegni()}
  function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione()}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
   if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
