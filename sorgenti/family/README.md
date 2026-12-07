@@ -45,9 +45,12 @@ già il grigio chiaro (in tema scuro il grigio scuro). Restano solo i bordi che 
 passaggio in corso), i campi da scrivere e le linee di separazione nelle liste. Calendario: oggi in colore tenue invece del riquadro,
 linguetta del giorno scelto corta («Domani · 8 dic») per non tagliarla; nei disegni niente contorni e testi piccoli un po' più grandi.
 
-## Barra in basso più bassa (7/12/2026)
-Icone 20–21 px, meno margini e meno vuoto sotto: sotto le etichette resta la zona della linea Home meno 14 px (almeno 4 px).
-In Muoviti, se dopo la tastiera iOS lascia la pagina spostata in su (barra sollevata con un vuoto sotto), alla chiusura si rimette a posto.
+## Barra in basso (7/12/2026)
+Icone grandi (25–26 px) ma margini minimi: sotto le etichette resta la zona della linea Home meno 20 px (almeno 2 px).
+Bug di iOS nelle app installate: dopo la prima tastiera la pagina può restare più bassa di 50–60 punti fino alla chiusura dell'app
+(barra sollevata, fascia vuota sotto). Rimedio in `motore.js` (vale per Muoviti e per le app di famiglia): a tastiera chiusa, se
+l'altezza è sotto quella dello schermo, la pagina si nasconde e si rimostra nello stesso istante e iOS la rimisura; gli scorrimenti
+restano dove erano; alla stessa altezza non si riprova.
 
 ## 🎆 La piccola festa (24 dicembre e compleanni)
 `festa.js` (lo stesso in Muoviti): fuochi d'artificio su canvas con un testo al centro; un'animazione sola, cambia solo il testo.

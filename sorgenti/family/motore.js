@@ -894,3 +894,32 @@
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();
+
+/* iPhone, app sulla schermata Home: dopo la prima tastiera iOS a volte lascia la pagina più bassa di 50–60 punti fino a quando
+   si chiude l'app; la barra in basso resta sollevata con una fascia vuota sotto. Rimedio noto (bug di WebKit): quando la tastiera
+   è chiusa e l'altezza è più bassa del dovuto, si nasconde e si rimostra la pagina nello stesso istante, così iOS la rimisura
+   (senza che si veda nulla); gli scorrimenti si rimettono com'erano. Solo nelle app installate. */
+(function () {
+  let sa = false; try { sa = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches; } catch (e) {}
+  if (!sa) return;
+  const alte = {}, provate = {}, campo = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+  const dovuta = () => { const w = innerWidth, k = String(w); alte[k] = Math.max(alte[k] || 0, innerHeight);
+    /* in verticale, con la barra di stato trasparente, la pagina è alta quanto lo schermo */
+    return w === screen.width ? Math.max(alte[k], screen.height) : alte[k]; };
+  function cura() {
+    if (campo() || document.hidden) return;
+    const h = innerHeight, d = dovuta(); if (h >= d - 4) return;
+    const chiave = innerWidth + "x" + h; if (provate[chiave]) return; provate[chiave] = true; // se non serve, non si riprova alla stessa altezza
+    const sc = []; document.querySelectorAll("body, body *").forEach(e => { if (e.scrollTop || e.scrollLeft) sc.push([e, e.scrollTop, e.scrollLeft]); });
+    const y = scrollY, b = document.body, prima = b.style.display;
+    b.style.display = "none"; void b.offsetHeight; b.style.display = prima; void b.offsetHeight;
+    sc.forEach(([e, t, l]) => { e.scrollTop = t; e.scrollLeft = l; }); if (scrollY !== y) scrollTo(0, y);
+    if (innerHeight >= d - 4) delete provate[chiave];
+  }
+  const presto = () => { setTimeout(cura, 150); setTimeout(cura, 700); };
+  document.addEventListener("focusout", presto);
+  addEventListener("resize", presto); addEventListener("pageshow", presto);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) presto(); });
+  try { visualViewport.addEventListener("resize", presto); } catch (e) {}
+  setTimeout(cura, 800);
+})();
