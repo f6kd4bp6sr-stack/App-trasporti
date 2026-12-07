@@ -105,3 +105,9 @@ Tutti i file usano la stessa chiave di famiglia: chi è fuori dalla famiglia non
 decifrare i file di tutti; chi vede cosa lo decide l'interfaccia. Le frasi dell'app lo dicono così («In Family lo vede solo…»,
 «è una regola di famiglia, non un lucchetto»), senza promettere di più.
 
+## Oggi: in alto le fermate vicine
+Come in Oggi di Regia: al posto del riquadro della linea c'è «📍 Fermate vicine» (`VICINO.pagina("oggi", …)`), con le due fermate
+di bus e tram più vicine e la metro più vicina (entro 2 km); orari solo con «🔄 Aggiorna orario». Se la posizione è già permessa si
+rileva da sola aprendo Oggi. Un tocco apre Muoviti su Fermate vicine (fermata evidenziata) o su Metro (con quella stazione).
+Compare se tra le cose in evidenza c'è «mezzi» o se non ne è scelta nessuna.
+
