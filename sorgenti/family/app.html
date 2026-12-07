@@ -27,8 +27,9 @@ header button{border:0;background:none;font-size:22px;padding:4px}
 main{padding:4px 16px calc(env(safe-area-inset-bottom) + 74px);max-width:640px;margin:0 auto}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;padding:4px 4px max(8px,calc(env(safe-area-inset-bottom) - 10px));background:color-mix(in srgb,var(--fm-card) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--fm-line)}
 nav button{position:relative;flex:1;border:0;background:none;color:var(--fm-mut);font:500 11px -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px;padding:1px 0;line-height:1.1}
-nav button span{font-size:29px;line-height:1;padding:2px 14px;border-radius:15px;filter:grayscale(.5);opacity:.75}nav button.on{color:var(--c);font-weight:700}
-nav button.on span{filter:none;opacity:1;background:color-mix(in srgb,var(--c) 16%,transparent);animation:fmSalto .35s ease-out}
+nav button span{font-size:29px;line-height:1;padding:2px 14px;border-radius:15px;filter:saturate(.95);opacity:.95}nav button.on{color:var(--c);font-weight:700}
+nav button.on span{filter:saturate(1.35) contrast(1.06);opacity:1;background:color-mix(in srgb,var(--c) 32%,var(--fm-bg));box-shadow:0 2px 10px color-mix(in srgb,var(--c) 40%,transparent);animation:fmSalto .35s ease-out}
+nav button:not(.on){color:color-mix(in srgb,var(--fm-mut) 70%,var(--fm-ink))}
 @keyframes fmSalto{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){nav button.on span{animation:none}}
 nav button em{position:absolute;top:0;left:55%;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px -apple-system,system-ui,sans-serif;font-style:normal;padding:0 5px}
 nav[hidden]{display:none}
@@ -40,7 +41,7 @@ nav[hidden]{display:none}
 .pgt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0 10px}
 .fm .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:42px;padding:3px 2px;border-radius:14px;border:1px solid transparent;background:var(--fm-card);color:var(--fm-mut);font:600 12.5px/1.1 -apple-system,system-ui,sans-serif;text-align:center;overflow:hidden}
 .fm .pgt button span{font-size:16px;line-height:1}
-.pgt [data-g=l]{--tb:#fff0e5;--td:#ffb48a;--tf:#c2410c}.pgt [data-g=m]{--tb:#e9f0fe;--td:#9db9f6;--tf:#1d4ed8}.pgt [data-g=v]{--tb:#e6f6ed;--td:#8fd1ab;--tf:#15803d}.pgt [data-g=a]{--tb:#f1ecfc;--td:#c3b3f1;--tf:#6d28d9}.pgt [data-g=p]{--tb:#f2f2f4;--td:#c7c7cc;--tf:#3a3a3c}
+.pgt [data-g=l]{--tb:#ffe0c7;--td:#ff9a5c;--tf:#c2410c}.pgt [data-g=m]{--tb:#d6e4fd;--td:#7ea4f3;--tf:#1d4ed8}.pgt [data-g=v]{--tb:#cfeedd;--td:#6cc493;--tf:#15803d}.pgt [data-g=a]{--tb:#e3d8fa;--td:#a993ec;--tf:#6d28d9}.pgt [data-g=p]{--tb:#f2f2f4;--td:#c7c7cc;--tf:#3a3a3c}
 :root[data-tema=scuro] .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root[data-tema=scuro] .pgt [data-g=l]{--tf:#fdba74}:root[data-tema=scuro] .pgt [data-g=m]{--tf:#a5c0fb}:root[data-tema=scuro] .pgt [data-g=v]{--tf:#86efac}:root[data-tema=scuro] .pgt [data-g=a]{--tf:#c4b5fd}:root[data-tema=scuro] .pgt [data-g=p]{--tf:#e5e5ea}
 @media (prefers-color-scheme:dark){:root:not([data-tema]) .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root:not([data-tema]) .pgt [data-g=l]{--tf:#fdba74}:root:not([data-tema]) .pgt [data-g=m]{--tf:#a5c0fb}:root:not([data-tema]) .pgt [data-g=v]{--tf:#86efac}:root:not([data-tema]) .pgt [data-g=a]{--tf:#c4b5fd}:root:not([data-tema]) .pgt [data-g=p]{--tf:#e5e5ea}}
 /* disegni animati delle pagine (disegni.js): una striscia sotto il titolo che spiega la pagina; i riquadri e il tasto «Aggiorna orario» si toccano */

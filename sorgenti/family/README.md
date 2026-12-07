@@ -47,6 +47,8 @@ linguetta del giorno scelto corta («Domani · 8 dic») per non tagliarla; nei d
 
 ## Barra in basso (7/12/2026)
 Icone grandi (29–30 px); sotto le etichette la zona della linea Home meno 10 px (almeno 8 px), così non stanno attaccate al bordo.
+Colori vivi: icone a colori pieni anche quando non scelte; la pagina aperta ha la pastiglia piena (colore dell'app al 32%) con un
+alone, icona più satura ed etichetta in grassetto. Tinte di linguette, calendario e disegni un po' più piene.
 In alto il titolo sta subito sotto la fascia dell'ora e della batteria (margine = zona superiore, almeno 24 px), mai dentro:
 lì iOS sfuma quello che c'è sotto perché l'ora resti leggibile, e il titolo veniva sfocato.
 Bug di iOS nelle app installate: dopo la prima tastiera la pagina può restare più bassa di 50–60 punti fino alla chiusura dell'app

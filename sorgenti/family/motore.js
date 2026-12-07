@@ -348,7 +348,7 @@
 .fm .cena{border-left:4px solid var(--a)}.fm .ev-impegno,.fm .ev-visita,.fm .ev-sport,.fm .ev-viaggio{border-left-color:var(--fm-mut,#888)}
 .fm .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.fm .cal-g b{font-size:12px;color:var(--fm-mut,#888);padding:2px 0}
 .fm .cal-g button{background:none;color:var(--fm-ink,#1c1c1e);border-radius:10px;padding:3px 0 2px;min-height:38px;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:1px}
-.fm .cal-g button i{font-style:normal;font-size:10px;line-height:1}.fm .card.cal{padding:8px 8px 6px}.fm .cal-g button.oggi{background:color-mix(in srgb,var(--a) 14%,transparent);color:var(--a);font-weight:800}.fm .cal-g button.sel{background:var(--a);color:#fff}
+.fm .cal-g button i{font-style:normal;font-size:10px;line-height:1}.fm .card.cal{padding:8px 8px 6px}.fm .cal-g button.oggi{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--a);font-weight:800}.fm .cal-g button.sel{background:var(--a);color:#fff}
 .fm .cal-tab{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--fm-line,#e3e0da);border-radius:12px;padding:3px;margin:4px 0 10px}
 .fm .cal-tab button{background:none;color:var(--fm-mut,#6e6e73);padding:8px 6px;border-radius:9px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fm .cal-tab button.on{background:var(--fm-card,#fff);color:var(--fm-ink,#1c1c1e);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .fm .calp{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;transition:height .2s}.fm .calp::-webkit-scrollbar{display:none}.fm .calpg{flex:0 0 100%;scroll-snap-align:start;min-width:0}

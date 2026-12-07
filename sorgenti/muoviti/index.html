@@ -164,8 +164,8 @@ html.mv-chiaro .verk{background:#fff}html.mv-chiaro .stato{background:#e2f5e9;co
 html.mv-chiaro .chip.bus{background:#636366}
 /* linguette: niente pastiglia nera; la pagina aperta prende il suo colore tenue */
 html.mv-chiaro .pgt button{background:#fff;border-color:#e3e3e8;color:#5f5f66}
-.pgt button[data-p="0"],.pgt button[data-p="1"],.pgt button[data-p="2"]{--tb:#fff0e5;--td:#ffb48a;--tf:#c2410c}.pgt button[data-p="3"]{--tb:#e9f0fe;--td:#9db9f6;--tf:#1d4ed8}
-.pgt button[data-p="4"],.pgt button[data-p="5"]{--tb:#e6f6ed;--td:#8fd1ab;--tf:#15803d}.pgt button[data-p="6"],.pgt button[data-p="7"]{--tb:#f1ecfc;--td:#c3b3f1;--tf:#6d28d9}
+.pgt button[data-p="0"],.pgt button[data-p="1"],.pgt button[data-p="2"]{--tb:#ffe0c7;--td:#ff9a5c;--tf:#c2410c}.pgt button[data-p="3"]{--tb:#d6e4fd;--td:#7ea4f3;--tf:#1d4ed8}
+.pgt button[data-p="4"],.pgt button[data-p="5"]{--tb:#cfeedd;--td:#6cc493;--tf:#15803d}.pgt button[data-p="6"],.pgt button[data-p="7"]{--tb:#e3d8fa;--td:#a993ec;--tf:#6d28d9}
 html.mv-chiaro .pgt button[aria-selected=true]{background:var(--tb);border-color:var(--td);color:var(--tf);font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 html.mv-chiaro #fmTab{background:rgba(255,255,255,.94);border-top-color:#e3e3e8}html.mv-chiaro #fmTab button{color:#6e6e73}html.mv-chiaro #fmTab button.on{color:var(--or)}
 html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,html.mv-chiaro #vic-agenzie,html.mv-chiaro #vic-gestione{--fm-bg:transparent;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;color:#1c1c1e;background:transparent}
@@ -222,6 +222,12 @@ html.mv-chiaro .sfbtn{background:#fff}
 html #fmTab{padding:4px 4px max(8px,calc(env(safe-area-inset-bottom) - 10px))}
 html #fmTab button{min-height:0;gap:1px;line-height:1.1}
 html #fmTab button span{font-size:30px;padding:2px 14px;border-radius:15px}
+/* colori più vivi (7/12/2026): icone a colori pieni anche quando non scelte; la scelta ha la pastiglia piena del colore dell'app */
+html #fmTab button span{filter:saturate(.95);opacity:.95}
+html.mv-chiaro #fmTab button:not(.on){color:#4f4f56}
+html #fmTab button.on span{filter:saturate(1.35) contrast(1.06);opacity:1;background:color-mix(in srgb,currentColor 32%,#fff);box-shadow:0 2px 10px color-mix(in srgb,currentColor 40%,transparent)}
+html #fmTab button.on{font-weight:800}
+html.mv-chiaro .palv,html.mv-chiaro .gtt{background:color-mix(in srgb,var(--or) 20%,transparent)}
 /* in alto meno vuoto: il titolo sta subito sotto la fascia dell'ora e della batteria, mai dentro (lì iOS sfuma quello che c'è sotto) */
 html #fmRegia .fh{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:6px}
 html #fmRegia .fb{padding-top:6px}
@@ -229,7 +235,7 @@ html .top{padding-top:max(24px,env(safe-area-inset-top))}
 html.con-tab main{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 html #fmRegia .fb{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 html.mv-chiaro .pgt button:not([aria-selected=true]),html.mv-chiaro #fmChips button:not(.on):not([aria-pressed=true]){background:#f2f2f4;border-color:transparent}
-html.mv-chiaro .palv,html.mv-chiaro .gtt{border-color:transparent;background:color-mix(in srgb,var(--or) 12%,transparent)}
+html.mv-chiaro .palv,html.mv-chiaro .gtt{border-color:transparent}
 html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html.mv-chiaro .dy:not(:has(input:checked)),html.mv-chiaro .lockset button,html.mv-chiaro .vacb button:not(:first-child){border-color:transparent}
 </style></head><body>
 <div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">

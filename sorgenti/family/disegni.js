@@ -27,8 +27,8 @@
     return S(`Oggi: in una pagina sola le fermate vicine, i messaggi nuovi, il prossimo appuntamento e ${X(q[1] + " " + q[2])}; i riquadri sono scorciatoie`,
       T(180, 15, 12.5, "tutta la giornata in una pagina", { b: 800 }) +
       tes.map(([e, a, b, v], i) => { const x = 14 + i * 84, t = .14 + i * .22;
-        return `<g data-vai="${v}" role="link" tabindex="0" aria-label="Apri ${a} ${b}" style="cursor:pointer"><rect x="${x}" y="26" width="80" height="80" rx="14" fill="${AC}" fill-opacity=".08"/>` +
-          `<rect x="${x}" y="26" width="80" height="80" rx="14" fill="${AC}" fill-opacity=".16" stroke="${AC}" stroke-width="2.5" opacity="0">${lampo(t, dur)}</rect>` +
+        return `<g data-vai="${v}" role="link" tabindex="0" aria-label="Apri ${a} ${b}" style="cursor:pointer"><rect x="${x}" y="26" width="80" height="80" rx="14" fill="${AC}" fill-opacity=".11"/>` +
+          `<rect x="${x}" y="26" width="80" height="80" rx="14" fill="${AC}" fill-opacity=".22" stroke="${AC}" stroke-width="2.5" opacity="0">${lampo(t, dur)}</rect>` +
           `<g>${A(`<animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -4;0 0;0 0" keyTimes="0;${(t - .06).toFixed(2)};${t.toFixed(2)};${(t + .1).toFixed(2)};1" dur="${dur}s" repeatCount="indefinite"/>`)}${E(x + 40, 62, 26, e)}</g>` +
           T(x + 40, 84, 11.5, a, { b: 800 }) + T(x + 40, 97, 9.5, b, { op: .75 }) + T(x + 70, 42, 13, "›", { b: 800, op: .45 }) + `</g>`; }).join("") +
       `<line x1="62" y1="119" x2="312" y2="119" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 5" opacity=".35"/><polygon points="310,115 318,119 310,123" fill="currentColor" opacity=".4"/>` +
@@ -47,10 +47,10 @@
       [[46, "salgo"], [226, "scendo"]].map(([x, t], i) => `<circle cx="${x}" cy="74" r="7" fill="${i ? "#16a34a" : AC}" stroke="#fff" stroke-width="2"/>${T(x, 96, 10.5, t, { b: 800 })}`).join("") +
       [96, 136, 176].map(x => `<circle cx="${x}" cy="74" r="3.5" fill="currentColor" opacity=".35"/>`).join("") +
       (fermo() ? `<g transform="translate(226,60)">${E(0, 6, 20, ico)}</g>` : `<g>${E(0, 6, 20, ico)}${moto("M-10,60 L246,60", dur, "0;0;.22;.22;.92;.92", "0;.18;.38;.52;.86;1")}</g>`) +
-      `<g opacity="${fermo() ? 1 : 0}">${appare(.86, dur)}<rect x="146" y="104" width="100" height="20" rx="10" fill="#16a34a" fill-opacity=".15"/>${T(196, 118, 10, "arrivo alle 8:21", { b: 800, c: "#16a34a" })}</g>` +
+      `<g opacity="${fermo() ? 1 : 0}">${appare(.86, dur)}<rect x="146" y="104" width="100" height="20" rx="10" fill="#16a34a" fill-opacity=".21"/>${T(196, 118, 10, "arrivo alle 8:21", { b: 800, c: "#16a34a" })}</g>` +
       `<g${vero ? ` data-vai="aggiorna" role="button" tabindex="0" aria-label="Aggiorna orario" style="cursor:pointer"` : ""}><rect x="258" y="${vero ? 24 : 28}" width="100" height="${vero ? 30 : 24}" rx="${vero ? 15 : 12}" fill="${AC}"${vero ? ` stroke="${AC}" stroke-width="2"` : ""}/>${T(308, 44, vero ? 10.5 : 9.5, "🔄 Aggiorna orario", { b: 800, c: "#fff" })}</g>` +
       (vero && o.carica ? "" : A(`<circle cx="309" cy="40" r="4" fill="#fff" opacity="0" pointer-events="none">${ciclo("r", "4;4;20;20", "0;.04;.16;1", dur)}${ciclo("opacity", "0;.7;0;0", "0;.04;.16;1", dur)}</circle>`)) +
-      `<g opacity="${fermo() || vero ? 1 : 0}">${vero ? "" : appare(.12, dur)}<rect x="270" y="60" width="78" height="32" rx="10" fill="currentColor" fill-opacity=".07"/>${bolla}</g>` +
+      `<g opacity="${fermo() || vero ? 1 : 0}">${vero ? "" : appare(.12, dur)}<rect x="270" y="60" width="78" height="32" rx="10" fill="currentColor" fill-opacity=".10"/>${bolla}</g>` +
       T(309, 108, 9, "poi da solo", { op: .8 }) + T(309, 119, 9, "ogni minuto per 10′", { op: .8 }), 130, vero ? "group" : "img");
   };
 
@@ -64,7 +64,7 @@
       A(`<circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="#0a84ff" stroke-width="2">${ciclo("r", "8;58", "0;1", 2)}${ciclo("opacity", ".7;0", "0;1", 2)}</circle>`) +
       `<circle cx="${cx}" cy="${cy}" r="7" fill="#0a84ff" stroke="#fff" stroke-width="2.5"/>` +
       fer.map(([x, y, d, t]) => `<g opacity="${fermo() ? 1 : 0}">${appare(t, dur)}<circle cx="${x}" cy="${y}" r="9" fill="${AC}"/>${E(x, y + 4, 10, "🚏")}${T(x + 13, y + 4, 9.5, d, { a: "start", b: 800 })}</g>`).join("") +
-      `<rect x="186" y="28" width="166" height="96" rx="12" fill="currentColor" fill-opacity=".06"/>` +
+      `<rect x="186" y="28" width="166" height="96" rx="12" fill="currentColor" fill-opacity=".08"/>` +
       `<rect x="196" y="38" width="34" height="18" rx="6" fill="${AC}"/>${T(213, 51, 10, "2719", { b: 800, c: "#fff" })}${T(238, 51, 11, "fermata · 15 m", { a: "start", b: 800 })}` +
       `${E(338, 52, 13, "☆")}<g opacity="${fermo() ? 1 : 0}">${appare(.6, dur)}${E(338, 52, 13, "⭐")}</g>` +
       [["60", "verso il centro", "13′", 78], ["67", "verso Moncalieri", "18′", 104]].map(([l, d, m, y]) => `<line x1="196" y1="${y - 16}" x2="342" y2="${y - 16}" stroke="currentColor" opacity=".15"/>${T(206, y, 13, l, { b: 900, c: AC })}${T(226, y - 3, 9.5, d, { a: "start", b: 700 })}${T(226, y + 8, 8.5, "prossima fermata ›", { a: "start", op: .65 })}<g opacity="${fermo() ? 1 : 0}">${appare(.74, dur)}${T(338, y, 12, m, { a: "end", b: 800 })}</g>`).join(""));
@@ -79,8 +79,8 @@
       st.map((x, i) => `<circle cx="${x}" cy="62" r="${i === 0 || i === 8 ? 6 : 4}" fill="#fff" stroke="#0a84ff" stroke-width="2.5"/>`).join("") +
       T(24, 84, 10, "Fermi", { b: 800 }) + T(336, 84, 10, "Bengasi", { b: 800 }) +
       (fermo() ? `<g transform="translate(180,48)">${E(0, 6, 18, "🚇")}</g>` : `<g>${E(0, 6, 18, "🚇")}${moto("M24,48 L336,48", dur, "0;1;1;0;0", "0;.42;.5;.92;1")}</g>`) +
-      `<g>${ciclo("opacity", "1;1;0;0;1", "0;.45;.5;.95;1", dur)}<rect x="60" y="96" width="240" height="26" rx="13" fill="#16a34a" fill-opacity=".14"/>${T(180, 113, 11, "🟢 aperta · chiude a mezzanotte", { b: 800 })}</g>` +
-      (fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0", "0;.45;.5;.95;1", dur)}<rect x="60" y="96" width="240" height="26" rx="13" fill="#64748b" fill-opacity=".16"/>${T(180, 113, 11, "🌙 chiusa · riapre alle 5:30", { b: 800 })}</g>`));
+      `<g>${ciclo("opacity", "1;1;0;0;1", "0;.45;.5;.95;1", dur)}<rect x="60" y="96" width="240" height="26" rx="13" fill="#16a34a" fill-opacity=".20"/>${T(180, 113, 11, "🟢 aperta · chiude a mezzanotte", { b: 800 })}</g>` +
+      (fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0", "0;.45;.5;.95;1", dur)}<rect x="60" y="96" width="240" height="26" rx="13" fill="#64748b" fill-opacity=".22"/>${T(180, 113, 11, "🌙 chiusa · riapre alle 5:30", { b: 800 })}</g>`));
   };
 
   /* 🚌 Linee: scegli dove sali e dove scendi, vedi le fermate e l'ora d'arrivo */
@@ -92,7 +92,7 @@
       xs.map((x, i) => `<circle cx="${x}" cy="64" r="${i === 1 || i === 5 ? 7 : 4}" fill="${i === 1 ? AC : i === 5 ? "#16a34a" : "#fff"}" stroke="${i === 1 || i === 5 ? "#fff" : "currentColor"}" stroke-width="2" stroke-opacity="${i === 1 || i === 5 ? 1 : .4}"/>`).join("") +
       T(80, 44, 10.5, "salgo 8:12", { b: 800, c: AC }) + T(280, 44, 10.5, "scendo 8:21", { b: 800, c: "#16a34a" }) +
       (fermo() ? `<g transform="translate(280,80)">${E(0, 6, 16, "🚌")}</g>` : `<g>${E(0, 6, 16, "🚌")}${moto("M80,82 L280,82", dur, "0;0;1;1", "0;.15;.8;1")}</g>`) +
-      [["🚇", "metro"], ["🚋", "tram"], ["🚌", "bus"]].map(([e, t], i) => `<rect x="${70 + i * 76}" y="100" width="68" height="24" rx="12" fill="currentColor" fill-opacity=".06"/>${T(104 + i * 76, 116, 10.5, e + " " + t, { b: 700 })}`).join(""));
+      [["🚇", "metro"], ["🚋", "tram"], ["🚌", "bus"]].map(([e, t], i) => `<rect x="${70 + i * 76}" y="100" width="68" height="24" rx="12" fill="currentColor" fill-opacity=".08"/>${T(104 + i * 76, 116, 10.5, e + " " + t, { b: 700 })}`).join(""));
   };
 
   /* 💬 Messaggi: la busta va a tutti, poi solo a due; le persone in fila */
@@ -101,10 +101,10 @@
     const busta = (x, t1, t2) => fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0;0", `0;${t1};${t1 + .01};${(t2 - .01).toFixed(3)};${t2};1`, dur)}${E(0, 4, 12, "✉️")}${moto(`M${sx + 20},${sy - 6} Q${(sx + x) / 2},24 ${x},${sy - 16}`, dur, "0;0;1;1", `0;${t1};${t2};1`)}</g>`;
     return S("Messaggi: scrivi a tutta la famiglia oppure scegli solo alcune persone",
       T(180, 13, 12.5, "scrivi a tutti, o solo ad alcuni", { b: 800 }) +
-      `<circle cx="${sx}" cy="${sy}" r="17" fill="${AC}" fill-opacity=".16" stroke="${AC}" stroke-width="2"/>${E(sx, sy + 6, 17, "✍️")}` +
-      `<g>${ciclo("opacity", "1;1;0;0;1", "0;.46;.5;.96;1", dur)}<rect x="8" y="66" width="72" height="17" rx="8.5" fill="${AC}" fill-opacity=".14"/>${T(44, 78.5, 10, "a tutti", { b: 800, c: AC })}</g>` +
-      (fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0", "0;.5;.54;.96;1", dur)}<rect x="8" y="66" width="72" height="17" rx="8.5" fill="#8b5cf6" fill-opacity=".14"/>${T(44, 78.5, 10, "solo a due", { b: 800, c: "#8b5cf6" })}</g>`) +
-      xs.map((x, i) => `<circle cx="${x}" cy="${sy}" r="12" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".3"/>${E(x, sy + 5, 13, fac[i])}`).join("") +
+      `<circle cx="${sx}" cy="${sy}" r="17" fill="${AC}" fill-opacity=".22" stroke="${AC}" stroke-width="2"/>${E(sx, sy + 6, 17, "✍️")}` +
+      `<g>${ciclo("opacity", "1;1;0;0;1", "0;.46;.5;.96;1", dur)}<rect x="8" y="66" width="72" height="17" rx="8.5" fill="${AC}" fill-opacity=".20"/>${T(44, 78.5, 10, "a tutti", { b: 800, c: AC })}</g>` +
+      (fermo() ? "" : `<g opacity="0">${ciclo("opacity", "0;0;1;1;0", "0;.5;.54;.96;1", dur)}<rect x="8" y="66" width="72" height="17" rx="8.5" fill="#8b5cf6" fill-opacity=".20"/>${T(44, 78.5, 10, "solo a due", { b: 800, c: "#8b5cf6" })}</g>`) +
+      xs.map((x, i) => `<circle cx="${x}" cy="${sy}" r="12" fill="currentColor" fill-opacity=".11" stroke="currentColor" stroke-opacity=".3"/>${E(x, sy + 5, 13, fac[i])}`).join("") +
       xs.map((x, i) => busta(x, +(.04 + i * .03).toFixed(2), +(.3 + i * .03).toFixed(2))).join("") +
       due.map((i, j) => busta(xs[i], +(.56 + j * .04).toFixed(2), +(.82 + j * .04).toFixed(2))).join("") +
       xs.map((x, i) => `<g opacity="${fermo() ? 1 : 0}">${due.includes(i) ? ciclo("opacity", "0;0;1;1;0;0;1;1;0", `0;${(.3 + i * .03).toFixed(2)};${(.33 + i * .03).toFixed(2)};.47;.5;${(.82 + due.indexOf(i) * .04).toFixed(2)};${(.85 + due.indexOf(i) * .04).toFixed(2)};.96;1`, dur) : appare(+(.33 + i * .03).toFixed(2), dur, .47)}${T(x, 76, 12, "✓", { b: 900, c: "#16a34a" })}</g>`).join(""), 84);
@@ -127,7 +127,7 @@
           T(x + 22, 34, 10, ["lun", "mar", "mer", "gio", "ven", "sab", "dom"][i], { c: on ? "#fff" : "currentColor", op: on ? 1 : passato ? .45 : .7 }) +
           T(x + 22, 51, 14, d.getDate(), { b: 800, c: on ? "#fff" : "currentColor", op: passato && !on ? .5 : 1 }) + (e ? E(x + 22, 64, 10, X(String(e.e || "•").slice(0, 4))) : ""); }).join("") +
       (pr ? T(14, 86, 11, X(cut(`${String(pr.e || "🗓️").slice(0, 4)} ${pr.t} · ${pr.q}`, 46)), { a: "start", b: 800 }) +
-        [["✓ ci sono", "#16a34a", 14, 66], ["✗ no", "#64748b", 86, 40], ["🍰 porto io", AC, 132, 72]].map(([t, c, x, w]) => `<rect x="${x}" y="92" width="${w}" height="19" rx="9.5" fill="${c}" fill-opacity=".14"/>${T(x + w / 2, 105.5, 10.5, t, { b: 800, c })}`).join("") +
+        [["✓ ci sono", "#16a34a", 14, 66], ["✗ no", "#64748b", 86, 40], ["🍰 porto io", AC, 132, 72]].map(([t, c, x, w]) => `<rect x="${x}" y="92" width="${w}" height="19" rx="9.5" fill="${c}" fill-opacity=".20"/>${T(x + w / 2, 105.5, 10.5, t, { b: 800, c })}`).join("") +
         A(`<circle cx="45" cy="101.5" r="3" fill="#16a34a" opacity="0">${ciclo("r", "3;3;14;14", "0;.3;.45;1", dur)}${ciclo("opacity", "0;0;.5;0;0", "0;.3;.32;.45;1", dur)}</circle>`) +
         (typeof pr.n === "number" ? T(346, 106, 11.5, pr.n + (pr.n === 1 ? " presente" : " presenti"), { a: "end", b: 800, c: AC }) : "")
         : T(14, 92, 11, "niente in programma: aggiungi un appuntamento", { a: "start", op: .75 })), 112);
@@ -136,7 +136,7 @@
   /* 💞 Noi due: una lista sola su due telefoni: spunti da una parte, si spunta anche dall'altra */
   D.noi = () => {
     const dur = 8, vv = [["pane", .16, .3], ["latte", .52, .38], ["🎁 regalo", .7, .84]];
-    const tel = (x, lato) => `<rect x="${x}" y="26" width="112" height="98" rx="14" fill="currentColor" fill-opacity=".05"/>` +
+    const tel = (x, lato) => `<rect x="${x}" y="26" width="112" height="98" rx="14" fill="currentColor" fill-opacity=".07"/>` +
       vv.map(([v, a, b], i) => { const y = 52 + i * 26, t = lato ? b : a; return `<rect x="${x + 12}" y="${y - 11}" width="14" height="14" rx="4" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/>${T(x + 34, y, 11, v, { a: "start", b: 700 })}<g opacity="${fermo() ? 1 : 0}">${appare(t, dur)}${T(x + 19, y, 13, "✓", { b: 900, c: "#16a34a" })}<line x1="${x + 34}" y1="${y - 4}" x2="${x + 34 + v.length * 5.3}" y2="${y - 4}" stroke="currentColor" opacity=".5"/></g>`; }).join("");
     return S("Noi due: una lista sola, la spesa, i regali e le note, che si aggiorna su tutti e due i telefoni",
       T(180, 15, 12.5, "una lista sola, per tutti e due", { b: 800 }) + tel(40, 0) + tel(208, 1) +
@@ -162,7 +162,7 @@
     return S("Turni: i turni di lavoro della settimana, mattina, pomeriggio, notte e riposo, a colpo d'occhio",
       T(180, 15, 12.5, "i turni della settimana, a colpo d'occhio", { b: 800 }) +
       gg.map((g, i) => { const x = 14 + i * 48, c = col[tu[i]];
-        return `${T(x + 22, 34, 9.5, g, { op: .7 })}<rect x="${x}" y="40" width="44" height="54" rx="9" fill="currentColor" fill-opacity=".05"/>` +
+        return `${T(x + 22, 34, 9.5, g, { op: .7 })}<rect x="${x}" y="40" width="44" height="54" rx="9" fill="currentColor" fill-opacity=".07"/>` +
           `<g opacity="${fermo() ? 1 : 0}">${appare(.08 + i * .1, dur)}<rect x="${x + 4}" y="44" width="36" height="46" rx="7" fill="${c}" fill-opacity=".85"/>${T(x + 22, 74, 18, tu[i], { b: 900, c: "#fff" })}</g>`; }).join("") +
       [["M", "mattina", 16], ["P", "pomeriggio", 100], ["N", "notte", 206], ["R", "riposo", 280]].map(([k, t, x]) => `<rect x="${x}" y="106" width="14" height="14" rx="4" fill="${col[k]}"/>${T(x + 19, 117, 10.5, t, { a: "start", b: 700 })}`).join(""));
   };
@@ -175,8 +175,8 @@
       P.map(([x, y]) => `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4" opacity=".35"/>`).join("") +
       (fermo() ? "" : P.map(([x, y], i) => `<circle r="3" fill="${AC}">${moto(i % 2 ? `M${cx},${cy} L${x},${y}` : `M${x},${y} L${cx},${cy}`, dur + i * .4)}</circle>`).join("")) +
       `<circle cx="${cx}" cy="${cy}" r="22" fill="#f5b700" fill-opacity=".18" stroke="#d99a00" stroke-width="2.5"/>${E(cx, cy + 8, 22, "🧭")}` +
-      P.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="12" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".35"/>${E(x, y + 5, 13, fac[i])}`).join("") +
-      [["📥", "richieste", 40], ["🧩", "moduli", 72], ["📊", "statistiche", 104]].map(([e, t, y], i) => `<g>${A(`<animate attributeName="opacity" values=".55;.55;1;1;.55;.55" keyTimes="0;${i / 3};${i / 3 + .04};${i / 3 + .3};${i / 3 + .33};1" dur="9s" repeatCount="indefinite"/>`)}<rect x="262" y="${y - 14}" width="92" height="22" rx="11" fill="#d99a00" fill-opacity=".14"/>${T(272, y + 1, 10.5, e + " " + t, { a: "start", b: 800 })}</g>`).join(""));
+      P.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="12" fill="currentColor" fill-opacity=".10" stroke="currentColor" stroke-opacity=".35"/>${E(x, y + 5, 13, fac[i])}`).join("") +
+      [["📥", "richieste", 40], ["🧩", "moduli", 72], ["📊", "statistiche", 104]].map(([e, t, y], i) => `<g>${A(`<animate attributeName="opacity" values=".55;.55;1;1;.55;.55" keyTimes="0;${i / 3};${i / 3 + .04};${i / 3 + .3};${i / 3 + .33};1" dur="9s" repeatCount="indefinite"/>`)}<rect x="262" y="${y - 14}" width="92" height="22" rx="11" fill="#d99a00" fill-opacity=".20"/>${T(272, y + 1, 10.5, e + " " + t, { a: "start", b: 800 })}</g>`).join(""));
   };
 
   /* ---------- icone della barra in basso ---------- */
