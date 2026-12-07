@@ -219,9 +219,13 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 html.mv-chiaro .pal,html.mv-chiaro .sum,html.mv-chiaro .card,html.mv-chiaro details,html.mv-chiaro .live a,html.mv-chiaro .live button,html.mv-chiaro .sfbtn,html.mv-chiaro #fmRegia .tile:not(.regia),html.mv-chiaro #fmRegia .oggi-tram{border-color:transparent}
 html.mv-chiaro .sfbtn{background:#fff}
 /* barra in basso più bassa (7/12/2026): icone più piccole e meno vuoto sotto; le etichette restano leggibili */
-html #fmTab{padding:3px 4px max(2px,calc(env(safe-area-inset-bottom) - 20px))}
-html #fmTab button{min-height:0;gap:0;line-height:1.1}
-html #fmTab button span{font-size:26px;padding:2px 14px;border-radius:14px}
+html #fmTab{padding:4px 4px max(8px,calc(env(safe-area-inset-bottom) - 10px))}
+html #fmTab button{min-height:0;gap:1px;line-height:1.1}
+html #fmTab button span{font-size:30px;padding:2px 14px;border-radius:15px}
+/* in alto meno vuoto: il titolo sta subito sotto l'ora e le icone dell'iPhone (almeno 24 px sugli iPhone senza tacca) */
+html #fmRegia .fh{padding-top:max(24px,calc(env(safe-area-inset-top) - 6px));padding-bottom:6px}
+html #fmRegia .fb{padding-top:6px}
+html .top{padding-top:max(24px,calc(env(safe-area-inset-top) - 6px))}
 html.con-tab main{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 html #fmRegia .fb{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 html.mv-chiaro .pgt button:not([aria-selected=true]),html.mv-chiaro #fmChips button:not(.on):not([aria-pressed=true]){background:#f2f2f4;border-color:transparent}

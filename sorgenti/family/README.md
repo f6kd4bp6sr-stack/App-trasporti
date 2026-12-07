@@ -46,7 +46,8 @@ passaggio in corso), i campi da scrivere e le linee di separazione nelle liste. 
 linguetta del giorno scelto corta («Domani · 8 dic») per non tagliarla; nei disegni niente contorni e testi piccoli un po' più grandi.
 
 ## Barra in basso (7/12/2026)
-Icone grandi (25–26 px) ma margini minimi: sotto le etichette resta la zona della linea Home meno 20 px (almeno 2 px).
+Icone grandi (29–30 px); sotto le etichette la zona della linea Home meno 10 px (almeno 8 px), così non stanno attaccate al bordo.
+In alto il titolo sta subito sotto l'ora dell'iPhone: margine = zona superiore meno 6 px (almeno 24 px sugli iPhone senza tacca).
 Bug di iOS nelle app installate: dopo la prima tastiera la pagina può restare più bassa di 50–60 punti fino alla chiusura dell'app
 (barra sollevata, fascia vuota sotto). Rimedio in `motore.js` (vale per Muoviti e per le app di famiglia): a tastiera chiusa, se
 l'altezza è sotto quella dello schermo, la pagina si nasconde e si rimostra nello stesso istante e iOS la rimisura; gli scorrimenti
