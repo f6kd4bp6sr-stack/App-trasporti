@@ -666,6 +666,7 @@ function render3(fn){const L=deps3(),day=new Date().getDay();
 // pagine 4–7: Fermate vicine, Linee, Agenzie, Gestione (vicino.js, lo stesso delle app di Family); si disegnano quando le apri
 function vicine(i){if(!window.VICINO||i<4||i>7)return;const s=VICINO.SEZ[i-4][0],el=$("vic-"+s);if(el)VICINO.pagina(s,el,{dati:"fermate.json",strade:"strade.json",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),vai:x=>{const k=VICINO.SEZ.findIndex(z=>z[0]===x);const b=document.querySelector('.pgt [data-p="'+(4+k)+'"]');if(b)b.click()}})}
 window.mvVicine=()=>vicine(pagina());// chiamata quando vicino.js è caricato
+window.mvAvvisi=()=>avvisi.linee.filter(a=>!scad(a));// avvisi GTT validi, anche per il riquadro di Oggi
 // pagine: scorri da destra a sinistra o tocca le linguette
 (function(){const pg=$("pager"),tabs=[...document.querySelectorAll(".pgt button")];
  const pages=[$("pg1"),$("pg2"),$("pg3"),$("pg4"),$("pg5"),$("pg6"),$("pg7"),$("pg8")];let cur=0;
@@ -889,7 +890,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    attivi=FM.CODICI.filter(k=>{if(k==="r")return false;const d=FM.tutti()[k];if(!d||!d.at)return false;const t=new Date(d.at);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")===ok}).length;
   FM.setVista("marco");
   const pres=c?FM.presenti(c):0;
-  let h=tramHtml()+`<div class="oggi-griglia">`+
+  let h=`<div id="fmVic"></div><div class="oggi-griglia">`+
    tile("messaggi","💬 Messaggi",`<span class="gr">${n}</span>`,n?(n===1?"da leggere":"da leggere"):"nessuno nuovo",n?"nuovo":"")+
    tile("calendario","🗓️ Calendario",ev?`<b>${E(FM.titoloEv(ev))}</b>`:"<b>Niente in programma</b>",ev?E(FM.quandoTxt(ev.q)):"aggiungi un appuntamento")+
    (c&&(!ev||c.id!==ev.id)?tile("calendario","🍝 Cena",`<b>${E(FM.quandoTxt(c.q))}</b>`,pres?pres+(pres===1?" presente":" presenti"):"nessuna risposta"):"")+
@@ -900,6 +901,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    tile("regia","🧭 Regia",`<span class="gr">${rq}</span>`,(rq?(rq===1?"richiesta nuova":"richieste nuove"):"nessuna richiesta")+" · "+attivi+" attivi oggi","regia")+
    (FM.puoPallino()&&!FM.badgeOk()?tile("pallino","🔴 Pallino","","attiva il numero delle novità sull'icona"):"")+`</div>`;
   el.innerHTML=h;
+  /* in alto: bus, tram e metro più vicini (vicino.js); un tocco apre Fermate vicine o Metro in Muoviti */
+  if(window.VICINO)VICINO.pagina("oggi",$f("fmVic"),{dati:"fermate.json",strade:"strade.json",avvisi:()=>window.mvAvvisi?mvAvvisi():[],apri:dove=>{vaiTab("muoviti");setTimeout(()=>{if(dove==="metro"&&$f("metroBox"))FM.ui.metro($f("metroBox"));const b=document.querySelector('.pgt [data-p="'+(dove==="metro"?3:4)+'"]');if(b)b.click()},60)}});
   /* i riassunti dei moduli arrivano appena caricati */
   const manca=noi.concat(ang).filter(id=>!FM.moduli[id]&&!provati.has(id));if(manca.length){manca.forEach(id=>provati.add(id));const prima=Object.keys(FM.moduli).length;FM.caricaModuli(manca).then(()=>{if(Object.keys(FM.moduli).length>prima&&tab==="oggi"&&sub==="oggi"&&!scrive())disegna()})}
   el.onclick=async e=>{const t=e.target.closest("[data-t]");if(t){vaiTab(t.dataset.t);return}const g=e.target.closest("[data-go]");if(!g)return;const k=g.dataset.go;

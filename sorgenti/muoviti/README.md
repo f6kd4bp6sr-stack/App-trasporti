@@ -19,6 +19,12 @@ Web app per iPhone (GitHub Pages): https://f6kd4bp6sr-stack.github.io/mie-app/mu
 ## Apertura con Face ID
 Impostazioni → «Apertura con Face ID»: passkey del telefono (WebAuthn, nessun server) + codice di riserva 4–8 cifre. Si riblocca dopo 5 minuti fuori dall'app. Protegge l'apertura, non cifra i dati (la pagina resta pubblica su GitHub Pages).
 
+## Oggi (Family di Regia): in alto le fermate vicine
+Al posto del riquadro del tram 10 c'è «📍 Fermate vicine» (`VICINO.pagina("oggi", …)`): le due fermate di bus e tram più vicine
+e la stazione della metro più vicina (entro 2 km), con distanza e linee; «🔄 Aggiorna orario» chiede i prossimi passaggi (poi da solo
+ogni minuto per 10 minuti). Se la posizione è già permessa si rileva da sola aprendo Oggi, altrimenti c'è il tasto.
+Un tocco su una fermata apre Muoviti → Fermate vicine con quella fermata evidenziata; sulla metro apre Metro con quella stazione.
+
 ## Family dentro Muoviti
 Una barra in basso unica per tutta l'app: 🏠 **Oggi** · 🚋 **Muoviti** · 💬 **Messaggi** · 🧭 **Regia**.
 
