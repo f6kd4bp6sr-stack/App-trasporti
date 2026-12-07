@@ -45,6 +45,10 @@ già il grigio chiaro (in tema scuro il grigio scuro). Restano solo i bordi che 
 passaggio in corso), i campi da scrivere e le linee di separazione nelle liste. Calendario: oggi in colore tenue invece del riquadro,
 linguetta del giorno scelto corta («Domani · 8 dic») per non tagliarla; nei disegni niente contorni e testi piccoli un po' più grandi.
 
+## Barra in basso più bassa (7/12/2026)
+Icone 20–21 px, meno margini e meno vuoto sotto: sotto le etichette resta la zona della linea Home meno 14 px (almeno 4 px).
+In Muoviti, se dopo la tastiera iOS lascia la pagina spostata in su (barra sollevata con un vuoto sotto), alla chiusura si rimette a posto.
+
 ## 🎆 La piccola festa (24 dicembre e compleanni)
 `festa.js` (lo stesso in Muoviti): fuochi d'artificio su canvas con un testo al centro; un'animazione sola, cambia solo il testo.
 - 24 dicembre: «Buon Natale!», «Auguri da tutta la famiglia 🎄».

@@ -218,6 +218,12 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 /* meno contorni (7/12/2026): riquadri e tasti si distinguono già dal grigio chiaro; restano i bordi che indicano uno stato (scelto, nuovo) */
 html.mv-chiaro .pal,html.mv-chiaro .sum,html.mv-chiaro .card,html.mv-chiaro details,html.mv-chiaro .live a,html.mv-chiaro .live button,html.mv-chiaro .sfbtn,html.mv-chiaro #fmRegia .tile:not(.regia),html.mv-chiaro #fmRegia .oggi-tram{border-color:transparent}
 html.mv-chiaro .sfbtn{background:#fff}
+/* barra in basso più bassa (7/12/2026): icone più piccole e meno vuoto sotto; le etichette restano leggibili */
+html #fmTab{padding:3px 4px max(4px,calc(env(safe-area-inset-bottom) - 14px))}
+html #fmTab button{min-height:0;gap:1px}
+html #fmTab button span{font-size:21px;padding:3px 13px;border-radius:13px}
+html.con-tab main{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+html #fmRegia .fb{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 html.mv-chiaro .pgt button:not([aria-selected=true]),html.mv-chiaro #fmChips button:not(.on):not([aria-pressed=true]){background:#f2f2f4;border-color:transparent}
 html.mv-chiaro .palv,html.mv-chiaro .gtt{border-color:transparent;background:color-mix(in srgb,var(--or) 12%,transparent)}
 html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html.mv-chiaro .dy:not(:has(input:checked)),html.mv-chiaro .lockset button,html.mv-chiaro .vacb button:not(:first-child){border-color:transparent}
@@ -1044,7 +1050,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
  function festa(){if(!window.FM_FESTA||!FM.cfg()||document.querySelector(".fm-festa"))return;if(document.documentElement.classList.contains("locked")){setTimeout(festa,1500);return}
   let f=null,k="";try{f=FM_FESTA.oggi(FM,"r");k=localStorage.getItem("fm-r-festa")||""}catch(e){}if(!f||k===f.k)return;try{localStorage.setItem("fm-r-festa",f.k)}catch(e){}FM_FESTA.mostra(f)}
- setTimeout(festa,700);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(festa,700)});
+ setTimeout(festa,700);
+ document.addEventListener("focusout",()=>setTimeout(()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(document.documentElement.classList.contains("fm-aperta")&&scrollY)scrollTo(0,0)},150));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(festa,700)});
  /* il tram di Oggi resta aggiornato */
  setInterval(()=>{if(tab==="oggi"&&sub==="oggi"&&!document.hidden){const b=R.querySelector(".oggi-tram");if(b)b.outerHTML=tramHtml()}},20000);
  let via=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){via=Date.now();badge();return}
