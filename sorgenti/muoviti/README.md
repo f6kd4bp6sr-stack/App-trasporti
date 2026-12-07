@@ -120,3 +120,4 @@ Linguette: niente pastiglia nera; la pagina aperta prende un colore tenue (tram 
   bastava un campo compilato (pausa, paga, ore previste dei Turni) per rimandarlo all'infinito. La versione ora cambia anche quando
   cambia solo un modulo di Family (i moduli si caricano con `?v=versione`).
 - Turni più compatti, «⚙️ Orario previsto e paga» apri/chiudi, tastiera numerica con correttore al posto delle rotelle.
+- Turni secondo il contratto (Commercio, Ristorazione, Personalizzato; part-time; cambio da una data), tre pagine da scorrere 🗓 Turni · 💶 Mese · 📋 Contratto con normativa in breve e legenda; turno spezzato, notte, festivi, avvisi.

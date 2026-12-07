@@ -5,3 +5,5 @@ Sezione 🗓️ Per me (solo nell'app di chi ce l'ha). Calendario del mese con t
 Regia: sola lettura dei calendari di chi usa il modulo; «✏️ I miei turni» apre il calendario dei turni di Regia/Marco (resta nel suo file). Nel proprio calendario compaiono gli appuntamenti di famiglia («In famiglia», ⚠️ se cadono in un turno); i turni compaiono a loro volta nel Calendario di famiglia.
 
 Caselline in alto: ore del mese, straordinario (oltre l'orario previsto, che è il default dei nuovi turni), giorni, paga del mese e del giorno scelto (paga oraria da inserire), ore della settimana.
+
+Tre pagine da scorrere: 🗓 Turni · 💶 Mese · 📋 Contratto. Contratto Commercio, Ristorazione o Personalizzato, tempo pieno o part-time, cambio di contratto da una data, normativa in breve e legenda; conti di ore normali, supplementari, straordinario, notte, domeniche e festivi (maggiorazioni non cumulabili), paga lorda, mance, buoni pasto e avvisi di legge.

@@ -685,10 +685,10 @@
   function turnoDel(g) { if (io() !== "r" && !moduliAttivi(io()).includes("turni")) return null; const d = datiModulo("turni"), t = d && d.turni && d.turni[g];
     return t && typeof t === "object" && TURNO[t.tipo] ? t : null; }
   const turnoCorto = t => t.tipo === "lavoro" && t.da ? t.da : TURNO[t.tipo][0];
-  const turnoTesto = t => t.tipo === "lavoro" ? "💼 turno" + (t.da ? " " + t.da + (t.a ? "–" + t.a : "") : "") : TURNO[t.tipo].join(" ");
+  const turnoTesto = t => t.tipo === "lavoro" ? "💼 turno" + (t.da ? " " + t.da + (t.a ? "–" + t.a : "") : "") + (t.da2 ? " e " + t.da2 + (t.a2 ? "–" + t.a2 : "") : "") : TURNO[t.tipo].join(" ");
   function inTurno(q) { // q = "AAAA-MM-GGTHH:MM" → il turno di lavoro che copre quell'ora (anche una notte cominciata il giorno prima)
     const g = String(q || "").slice(0, 10), x = minDi(String(q || "").slice(11, 16)); if (x == null) return null;
-    const t = turnoDel(g); if (t && t.tipo === "lavoro") { const a = minDi(t.da), b = minDi(t.a); if (a != null && b != null && (b > a ? x >= a && x < b : x >= a)) return t; }
+    const t = turnoDel(g); if (t && t.tipo === "lavoro") for (const [da, aa] of [[t.da, t.a], [t.da2, t.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && (b > a ? x >= a && x < b : x >= a)) return t; } // anche la seconda fascia (turno spezzato)
     const p = turnoDel(iso(new Date(new Date(g + "T12:00").getTime() - 864e5))); if (p && p.tipo === "lavoro") { const a = minDi(p.da), b = minDi(p.a); if (a != null && b != null && b <= a && x < b) return p; }
     return null; }
   const prossimoEvento = () => eventi().find(x => new Date(x.q).getTime() >= Date.now() - 3 * 3600000) || null;

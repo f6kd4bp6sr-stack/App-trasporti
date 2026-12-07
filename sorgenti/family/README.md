@@ -263,3 +263,27 @@ Aggiornamento automatico (7/12/2026): rimandato solo da un campo attivo, non pi�
 - Si salva subito ma la pagina si ridisegna quando non si sta più scrivendo, così passando da un campo all'altro la tastiera resta
   aperta. Il disegno in cima si aggiorna dopo ogni salvataggio (`window.FM_DIS_RINFRESCA`, in Muoviti e nelle app di famiglia).
 
+## Turni secondo il contratto, tre pagine da scorrere (7/12/2026)
+La pagina dei turni ha tre pagine da scorrere di lato (o con le linguette): 🗓 Turni · 💶 Mese · 📋 Contratto.
+- 📋 Contratto: Commercio/supermercati, Ristorazione/bar o Personalizzato; tempo pieno o part-time (ore a settimana); paga oraria;
+  straordinario oltre le ore della settimana o oltre il previsto del giorno; orario previsto; «％ Percentuali e notte» (straordinario e
+  soglia della 48ª ora, straordinario di notte e festivo, notte, festivo, domenica, supplementari, fascia di notte, patrono) con
+  «↺ Valori del contratto»; «🔁 Cambia contratto da una data» (i mesi prima restano con il contratto di allora) e storico.
+  «Normativa in breve» con i valori in uso e la legenda.
+- Valori di partenza (modificabili, da controllare sulla busta paga): Commercio 40 h, straordinario +15% fino alla 48ª ora e +20% oltre,
+  domenica/festivo +30%, notte (22–6) +50%; notte normale +15%, festivo +30%, domenica +30%; supplementari part-time +35%.
+  Ristorazione 40 h, straordinario +30%, di notte (24–6) +60%; notte normale +25%, festività +20%; supplementari +30% (da verificare).
+  Personalizzato: straordinario oltre il previsto del giorno, maggiorazioni a scelta (0 = nessuna). Senza contratto scelto si conta
+  come prima.
+- Conti minuto per minuto, settimana per settimana (lunedì–domenica): ore normali fino alle ore del contratto, poi supplementari
+  (part-time, fino a 40), poi straordinario (prima e seconda fascia); notte secondo la fascia; domeniche; festivi (nazionali, Pasqua,
+  Pasquetta, patrono). Le maggiorazioni non si sommano: per ogni minuto vale la più alta. Paga lorda = ore × paga + maggiorazioni.
+- 💶 Mese: caselline (ore, normali, straordinario, supplementari, notte, festivi, giorni, paga del mese, media al giorno), paga lorda
+  voce per voce, mance e buoni pasto, settimane con le ore, avvisi del mese.
+- Avvisi (solo segnalazioni): meno di 11 ore di riposo tra due turni, 7° giorno di fila, settimana oltre 48 ore, più di 6 ore
+  senza pausa. ⚠️ nelle celle; festivi con il numero in rosso.
+- 🗓 Turni: turno spezzato («＋ fascia», modello «Spezzato» 11–15 e 18:30–23), nel giorno ore, notte, festivo, straordinario, paga
+  del giorno, avvisi, mance e 🍽 buono pasto.
+- Dati del modulo: `contratti` = [{ dal, tipo, pt, ore, base, str1, soglia, str2, strNotte, strFest, notte, notteDa, notteA, fest, dom,
+  supp, patrono, paga }], per giorno anche `da2`, `a2`, `mance`, `bp`. `inTurno` del motore guarda anche la seconda fascia.
+
