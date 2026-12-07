@@ -57,6 +57,8 @@ l'altezza è sotto quella dello schermo, la pagina si nasconde e si rimostra nel
 restano dove erano; alla stessa altezza non si riprova.
 
 ## 🎆 La piccola festa (24 dicembre e compleanni)
+Conto alla rovescia in Oggi (tutte le app, `FM_FESTA.conto`): quando alla prossima festa mancano da 1 a 10 giorni compare un riquadrino
+blu notte, ad esempio «🎄 Natale · tra 7 giorni» oppure «🎂 Compleanno di … · compie 25 anni · domani» («Il tuo compleanno · compirai …»).
 `festa.js` (lo stesso in Muoviti): fuochi d'artificio su canvas con un testo al centro; un'animazione sola, cambia solo il testo.
 - 24 dicembre: «Buon Natale!», «Auguri da tutta la famiglia 🎄».
 - Compleanni: la data di nascita la scrive Regia in «🎂 Compleanni» (anche la propria), nel suo file cifrato (`comp`: "AAAA-MM-GG",
@@ -85,6 +87,7 @@ e `storie-raccontami` (da tenere).
 - Muoviti: in ogni linea «il tuo mezzo: quando passa» con il tasto «🔄 Aggiorna orario» che funziona davvero e la bolla con i minuti veri
   (🚌 per i bus, 🚋 per i tram); Metro; Fermate vicine; Linee. Il disegno c'è solo nella pagina aperta.
 - Si riscrive solo se cambia qualcosa, così l'animazione non riparte a ogni sincronizzazione; con «Riduci movimento» resta fermo.
+- Scritte più leggibili (7/12/2026): linguette 15 px con icone 22 px; titoli dei disegni 14, testi del disegno delle Linee 12,5.
 - Linguette dei trasporti più basse e colorate: linee arancio, Metro azzurro, Fermate vicine e Linee verde, Agenzie e Gestione lavanda.
 - Barra in basso: la pagina aperta sta su una pastiglia nel colore dell'app e fa un piccolo salto.
 
