@@ -184,3 +184,12 @@ Sotto «🔄 Aggiorna orario» di ogni linea: gli avvisi GTT di quella linea e g
 sulla linea … · controllato …». Il tasto chiede insieme orari e avvisi; gli avvisi si controllano comunque una volta al giorno
 all'apertura. Corretto anche un errore di avvio: `festaDiOggi` era una costante usata da Oggi prima di essere definita, e l'app
 aperta su Oggi si fermava al primo disegno (ora è una funzione).
+
+## Messaggi: eliminare e doppia spunta (7/12/2026)
+- Toccando un proprio messaggio compare «🗑 Elimina per tutti»: il messaggio sparisce dal proprio file (e quindi dai telefoni degli
+  altri alla sincronizzazione); il suo id va in `via`, così un altro telefono della stessa persona non lo fa ricomparire.
+  Solo i propri messaggi; Regia non può eliminare quelli degli altri.
+- Spunte sui propri messaggi: ✓ inviato, ✓✓ letto (nei gruppi e in «Famiglia» «✓✓ 2/4» finché non l'hanno letto tutti).
+  Ognuno scrive nel proprio file cifrato `lett` = { conversazione: fin dove ha letto }, solo quando apre una conversazione con
+  messaggi nuovi di altri; tra due telefoni della stessa persona vince il più avanti. Regia che guarda le conversazioni degli altri
+  non le segna come lette per loro.

@@ -42,7 +42,7 @@
   function setCfg(c) { if (c) jset(CFG, c); else { try { localStorage.removeItem(CFG); } catch (e) {} } idb(c ? JSON.stringify(c) : null); }
   async function ripristina() { try { if (!localStorage.getItem(CFG)) { let v = await idb(); if (!v && NS) { const w = await idb(undefined, "family"); try { if (w && JSON.parse(w).me === NS) v = w; } catch (e) {} } if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, uso: { g: {}, s: {} } });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, uso: { g: {}, s: {} } });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
   ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.moduliT || typeof mio.moduliT !== "object") mio.moduliT = {}; if (!mio.scelte || typeof mio.scelte !== "object") mio.scelte = {}; if (!mio.modT || typeof mio.modT !== "object") mio.modT = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
   let tutti = jget(TUTTI, {});
@@ -155,11 +155,11 @@
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
-        const impronta = x => JSON.stringify([x.msgs, x.ck, x.rq, x.prof, x.ris, x.nomi, x.comp, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT]);
+        const impronta = x => JSON.stringify([x.msgs, x.ck, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT]);
         if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) > jget(K("visto"), 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
-        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT]);
+        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT]);
         if (uguale) { ultimoPush = h; jset(K("hash"), h); } // stessi dati dell'altro dispositivo: niente da rimandare
         if (unito || indietro || h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
           mio.at = Date.now(); mio.w = DEV; salvaMio();
@@ -199,6 +199,7 @@
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
     ["ris", "nomi", "comp", "rsvp", "moduli", "moduliT", "scelte", "fotoIniz", "chiavi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
       Object.keys(L0).forEach(j => { if (j in R0) out[k][j] = piuNuovo(R0[j], L0[j]); }); });
+    out.lett = {}; [remoto.lett || {}, locale.lett || {}].forEach(o => Object.keys(o).forEach(k => { const v = +o[k] || 0; if (v > (out.lett[k] || 0)) out.lett[k] = v; })); // letto fino a: vince il più avanti
     out.prof = ((remoto.prof || {}).t || 0) > ((locale.prof || {}).t || 0) ? Object.assign({}, locale.prof || {}, remoto.prof) : Object.assign({}, remoto.prof || {}, locale.prof || {});
     /* dati dei moduli tra due dispositivi della stessa persona: per ogni modulo vince l'ultimo salvato (così i due telefoni arrivano allo stesso risultato) */
     const rT = remoto.modT || {}, lT = locale.modT || {}, rM = remoto.mod || {}, lM = locale.mod || {}; out.mod = {}; out.modT = Object.assign({}, rT, lT);
@@ -215,6 +216,7 @@
     testo = String(testo || "").trim().slice(0, 2000); if (!testo) return;
     mio.msgs.push({ id: id(), t: Date.now(), a: chat, x: testo }); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto();
   }
+  function eliminaMsg(mid) { if (!mio.msgs.some(m => m.id === mid)) return; mio.msgs = mio.msgs.filter(m => m.id !== mid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([mid]).slice(-500); salvaMio(); avvisa(); presto(); }
   function checkin(k, x, pos) { mio.ck.push({ id: id(), t: Date.now(), k, x: String(x || "").slice(0, 200), pos: pos || null }); mio.ck = mio.ck.slice(-MAXCK); salvaMio(); avvisa(); presto(); }
   function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
   function profilo(p) { mio.prof = Object.assign({}, mio.prof, p, { t: Date.now() }); salvaMio(); avvisa(); presto(); }
@@ -278,7 +280,15 @@
     return Object.values(map).sort((x, y) => (y.ultimo ? y.ultimo.t : 0) - (x.ultimo ? x.ultimo.t : 0));
   }
   const nonLetti = () => conversazioni().reduce((s, c) => s + c.nonLetti, 0);
-  const segnaLetto = k => { const l = jget(LETTI, {}); l[k] = Date.now(); jset(LETTI, l); };
+  const membriChat = k => k === "tutti" ? CODICI.filter(c => c === io() || c === "r" || tutti[c]) : gruppo(k) || k.split("-");
+  const segnaLetto = k => { const l = jget(LETTI, {}); l[k] = Date.now(); jset(LETTI, l);
+    if (!membriChat(k).includes(io())) return; // Regia che guarda una conversazione degli altri non «legge» per loro
+    const ultimo = messaggi().filter(m => m.chat === k && m.da !== io()).reduce((t, m) => Math.max(t, m.t), 0);
+    mio.lett = mio.lett || {}; if (ultimo && ultimo > (mio.lett[k] || 0)) { mio.lett[k] = Math.max(ultimo, Date.now()); salvaMio(); presto(); } };
+  /* spunte dei miei messaggi: ✓ inviato, ✓✓ letto (nei gruppi «✓✓ 2/4» finché non l'hanno letto tutti) */
+  const spunte = (m, k) => { const dest = membriChat(k).filter(c => c !== io() && (c === "r" || tutti[c] || k !== "tutti"));
+    const letto = dest.filter(c => (((tutti[c] || {}).lett || {})[k] || 0) >= m.t).length;
+    return !dest.length || !letto ? `<span class="sp" title="Inviato">✓</span>` : letto === dest.length ? `<span class="sp letto" title="Letto">✓✓</span>` : `<span class="sp" title="Letto da ${letto} su ${dest.length}">✓✓ ${letto}/${dest.length}</span>`; };
   const titoloChat = k => k === "tutti" ? "Famiglia" : gruppo(k) ? gruppo(k).filter(c => c !== io()).map(nome).join(", ") : k.split("-").filter(c => c !== io()).map(nome).join(" e ") || nome(k);
   const destinatario = k => k === "tutti" ? "tutti" : gruppo(k) ? k : (k.split("-").find(c => c !== io()) || "");
   const puoScrivere = k => k === "tutti" || (gruppo(k) ? gruppo(k).includes(io()) : k.split("-").includes(io()));
@@ -336,7 +346,9 @@
 .fm input,.fm textarea,.fm select{width:100%;font:16px -apple-system,system-ui,sans-serif;padding:11px 12px;border-radius:12px;border:1px solid var(--fm-line,#e3e0da);background:var(--fm-bg,#f6f4f0);color:var(--fm-ink,#1c1c1e);box-sizing:border-box}
 .fm textarea{min-height:84px;resize:vertical}
 .fm .thread{display:flex;flex-direction:column;gap:6px;padding:4px 0 8px}
-.fm .msg{max-width:82%;padding:8px 12px;border-radius:16px;background:var(--fm-card,#fff);border:1px solid var(--fm-line,#e3e0da);align-self:flex-start;white-space:pre-wrap;word-wrap:break-word}
+.fm .msg{max-width:82%;padding:8px 12px;border-radius:16px;background:var(--fm-card,#fff);border:1px solid transparent;align-self:flex-start;white-space:pre-wrap;word-wrap:break-word}
+.fm .msg.me i{opacity:.9}.fm .msg .sp{margin-left:4px;font-size:14px;font-weight:700;font-style:normal;letter-spacing:-2px;opacity:.65}.fm .msg.me .sp.letto{opacity:1;color:#fff;font-weight:900;text-shadow:0 0 2px rgba(255,255,255,.8)}.fm .msg.me[data-mid]{cursor:pointer}
+.fm .msg .del{display:block;margin:8px 0 2px auto;padding:6px 12px;border:0;border-radius:12px;background:rgba(255,255,255,.92);color:#c62828;font:700 14px -apple-system,system-ui,sans-serif}
 .fm .msg.me{align-self:flex-end;background:var(--a);color:#fff;border-color:transparent}.fm .msg b{display:block;font-size:12px;opacity:.8}.fm .msg i{display:block;font-size:11px;opacity:.7;font-style:normal;text-align:right}
 .fm .compose{display:flex;gap:8px;position:sticky;bottom:0;padding:8px 0;background:var(--fm-bg,#f6f4f0)}.fm .compose textarea{min-height:44px;height:44px}
 .fm .ck{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fm .ck button{padding:16px 8px;font-size:17px}
@@ -409,9 +421,13 @@
     if (chatAperta) {
       const k = chatAperta, lista = messaggi().filter(m => m.chat === k), me = io(); segnaLetto(k);
       el.innerHTML = `<button class="back" data-a="indietro">‹ Conversazioni</button><h2>${esc(titoloChat(k))}</h2>` +
-        `<div class="thread">${lista.length ? lista.map(m => `<div class="msg ${m.da === me ? "me" : ""}">${m.da !== me && (k === "tutti" || gruppo(k) || me === "r" && !k.split("-").includes("r")) ? `<b>${esc(nome(m.da))}</b>` : ""}${esc(m.x)}<i>${ora(m.t)}</i></div>`).join("") : `<p class="mut">Ancora nessun messaggio.</p>`}</div>` +
+        `<div class="thread">${lista.length ? lista.map(m => `<div class="msg ${m.da === me ? "me" : ""}"${m.da === me ? ` data-mid="${esc(m.id)}" role="button" tabindex="0" aria-label="Tuo messaggio: tocca per eliminarlo"` : ""}>${m.da !== me && (k === "tutti" || gruppo(k) || me === "r" && !k.split("-").includes("r")) ? `<b>${esc(nome(m.da))}</b>` : ""}${esc(m.x)}<i>${ora(m.t)}${m.da === me ? " " + spunte(m, k) : ""}</i></div>`).join("") : `<p class="mut">Ancora nessun messaggio.</p>`}</div>` +
+        (lista.some(m => m.da === me) ? `<p class="mut" style="font-size:13px;margin:6px 0 0">Tocca un tuo messaggio per eliminarlo · ✓ inviato · ✓✓ letto</p>` : "") +
         (puoScrivere(k) ? `<div class="compose"><textarea id="fmTxt" placeholder="Scrivi…" rows="1"></textarea><button data-a="invia">Invia</button></div>` : `<p class="mut">Conversazione tra ${esc(titoloChat(k))}: in Regia la leggi soltanto.</p>`);
-      el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return;
+      el.onclick = e => { const a = e.target.closest("[data-a]");
+        if (!a) { const mm = e.target.closest(".msg[data-mid]"); if (!mm) return; const g = mm.querySelector(".del"); el.querySelectorAll(".msg .del").forEach(x => x.remove());
+          if (!g) mm.insertAdjacentHTML("beforeend", `<button type="button" class="del" data-a="elimina" data-id="${esc(mm.dataset.mid)}">🗑 Elimina per tutti</button>`); return; }
+        if (a.dataset.a === "elimina") { if (confirm("Eliminare questo messaggio? Sparisce anche dai telefoni degli altri.")) { eliminaMsg(a.dataset.id); uiMessaggi(el); } return; }
         if (a.dataset.a === "indietro") { chatAperta = null; uiMessaggi(el); }
         if (a.dataset.a === "invia") { const t = el.querySelector("#fmTxt"); invia(destinatario(k), t.value); t.value = ""; uiMessaggi(el); } };
       const ta = el.querySelector("#fmTxt"); if (ta) ta.onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) el.querySelector('[data-a="invia"]').click(); };
@@ -887,7 +903,7 @@
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
-    invia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
+    invia, eliminaMsg, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
     chiudiChat: () => { chatAperta = null; } };
 })();
