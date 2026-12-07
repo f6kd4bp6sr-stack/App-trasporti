@@ -105,4 +105,12 @@ Linguette: niente pastiglia nera; la pagina aperta prende un colore tenue (tram 
   ogni 20 secondi con una conversazione aperta. Dettagli nel README di Family.
 - Regia → 💼 Turni → «✏️ Prova tu»: calendario dei turni di prova per valutare il modulo (resta in Regia).
 - Barra in basso più vicina al bordo; rimedio più forte al bug di iOS 26 che dopo la tastiera lascia la barra sollevata.
+- Barra in basso: 🏠 Oggi · 🚋 Muoviti · 💬 Messaggi · 🗓️ Calendario · 💼 **Turni** (al posto di Regia). Turni apre la pagina dei turni
+  (titolo «Turni», senza le linguette di Regia), con il calendario di prova «✏️ Prova tu»; il modulo si carica sempre, anche se nessuno
+  lo ha acceso (prima compariva «Nessun ampliamento acceso per ora»). Regia resta nel menu ☰; il numero delle richieste da guardare
+  è ora sul ☰.
+- Striscia vuota in basso: era il bug di iOS 26 WebKit 301108 (app sulla schermata Home con barra di stato trasparente: la pagina parte
+  più corta dello schermo di quanto è alta la barra dell'ora, 59 punti, e sotto iOS non disegna nulla, nemmeno il menu). Rimedio: nell'app
+  installata `html` alto 100vh e `body` almeno 100vh (nelle schede di Safari non cambia nulla). In Impostazioni la riga «Misure» mostra
+  schermo e pagina (✓ se coincidono).
 

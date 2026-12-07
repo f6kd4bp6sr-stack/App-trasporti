@@ -14,6 +14,10 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Family</title>
 <style>
+/* iOS 26, app sulla schermata Home con barra di stato trasparente (WebKit 301108): la pagina parte più corta dello schermo
+   di quanto è alta la barra dell'ora (59 punti) e sotto resta una striscia vuota. Con la radice alta 100vh (nell'app installata
+   è tutto lo schermo) iOS la porta a piena altezza; nelle schede di Safari non cambia nulla. */
+@media (display-mode:standalone),(display-mode:fullscreen){html{height:100vh}body{min-height:100vh;box-sizing:border-box}}
 :root{--fm-sotto:max(60px,calc(env(safe-area-inset-bottom) + 42px));--c:__COLORE__;--fm-acc:__COLORE__;--fm-bg:#fff;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8}
 @media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]){--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}}
 :root[data-tema=scuro]{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}

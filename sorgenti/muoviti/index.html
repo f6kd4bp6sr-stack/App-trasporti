@@ -204,7 +204,7 @@ html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,h
 #fmRegia .fh{background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid #e3e3e8}
 #fmRegia .fh .in{justify-content:flex-start}#fmRegia .fh h1,#fmRegia.regia .fh h1{flex:1;color:#1c1c1e;font:700 24px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 #fmRegia .dot{flex:none;width:32px;height:32px;border-radius:10px;background:var(--fm-acc);color:#fff;display:grid;place-items:center;font:700 16px -apple-system,system-ui,sans-serif}
-#fmMenuBtn{border:0;background:none;font-size:24px;padding:4px 6px;color:#1c1c1e;cursor:pointer}
+#fmMenuBtn{position:relative;border:0;background:none;font-size:24px;padding:4px 6px;color:#1c1c1e;cursor:pointer}#fmMenuBtn em{position:absolute;top:-2px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
 #fmChips button{color:#6e6e73;border-color:#e3e3e8}#fmChips button.on,#fmRegia.regia #fmChips button.on{background:var(--fm-acc);border-color:var(--fm-acc);color:#fff}
 #fmRegia .oggi-tram .l{color:#fff}#fmRegia .oggi-tram .num,#fmRegia .tile .gr{color:var(--fm-acc)}#fmRegia .oggi-tram .l{background:var(--fm-acc)}#fmRegia .tile.nuovo{border-color:var(--fm-acc)}#fmRegia .tile.regia{border-color:#e8c25a}
 html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}html.fm-aperta #fmTab button{color:#6e6e73}html.fm-aperta #fmTab button.on{color:var(--fm-acc-m,#ff7a33)}html.fm-aperta #fmTab button.on.regia{color:#d99a00}
@@ -221,6 +221,10 @@ html.mv-chiaro .sfbtn{background:#fff}
 .rtst .agg{margin-left:6px;padding:6px 12px;border:0;border-radius:14px;background:color-mix(in srgb,var(--or) 18%,transparent);color:var(--or);font:700 14px var(--ui);cursor:pointer;vertical-align:middle}.rtst .agg[disabled]{opacity:.6}
 /* barra in basso più bassa (7/12/2026): icone più piccole e meno vuoto sotto; le etichette restano leggibili */
 html .pgt button{min-height:52px;gap:2px;font-size:15px}html .pgt button span{font-size:22px}
+/* iOS 26, app sulla schermata Home con barra di stato trasparente (WebKit 301108): la pagina parte più corta dello schermo
+   di quanto è alta la barra dell'ora (59 punti) e sotto resta una striscia vuota. Con la radice alta 100vh (nell'app installata
+   è tutto lo schermo) iOS la porta a piena altezza; nelle schede di Safari non cambia nulla. */
+@media (display-mode:standalone),(display-mode:fullscreen){html{height:100vh}body{min-height:100vh;box-sizing:border-box}}
 html{--fm-sotto:max(60px,calc(env(safe-area-inset-bottom) + 42px))}
 html #fmTab{padding:4px 4px max(6px,calc(env(safe-area-inset-bottom) - 16px))}
 html #fmTab button{min-height:0;gap:1px;line-height:1.1}
@@ -345,7 +349,7 @@ html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html
   <label for="sCasa">Partenza da casa (mattina)</label><input id="sCasa" type="time" value="07:00">
   <label for="sOut">Uscita dall'ufficio (pomeriggio)</label><input id="sOut" type="time" value="14:00">
   <label for="sWalk">Minuti a piedi fermata ↔ Corso IV Novembre 40</label><input id="sWalk" type="number" min="0" max="20" value="4">
-  <label for="sHome">Minuti a piedi casa (Corso Umbria 14) ↔ Statuto</label><input id="sHome" type="number" min="0" max="30" value="8">
+  <label for="sHome">Minuti a piedi casa (Corso Umbria 14) ↔ Statuto</label><input id="sHome" type="number" min="0" max="30" value="8"><p class="tag" id="misure"></p>
 <p class="lab">Apertura con Face ID</p>
   <div class="lockset"><input id="lkNew" type="password" inputmode="numeric" maxlength="8" placeholder="codice di riserva (4–8 cifre)" aria-label="Codice di riserva"><button type="button" id="lkOn">Attiva Face ID</button><button type="button" id="lkOff">Disattiva</button><p class="tag" id="lkSt"></p></div>
 <p class="lab">Giorni di lavoro (popup)</p>
@@ -552,6 +556,9 @@ function plan(d,from){const w=W(),h=H(),start=from??startDef(d);
  const at=start+w,dep=first(at),down=dep+RIDE;
  return{start,at,dep,tr:dep,down,end:down+h,wa:w,wb:h,rows:[["Esci","dall'ufficio",start,0],["Fermata","Caprera · "+w+"′",at,0],["Tram 10","verso Statuto",dep,1],["Scendi","Statuto Nord",down,0],["Casa","a piedi "+h+"′",down+h,0]]}}
 const palV=()=>dir==="A"?"951":"387";
+/* misure dello schermo (per il bug di iOS 26 della striscia vuota in basso) */
+const misure=()=>{const e=$("misure");if(!e)return;const sa=navigator.standalone===true,corta=sa&&innerWidth===screen.width&&innerHeight<screen.height-4;e.textContent=`Misure: schermo ${screen.height} · pagina ${innerHeight}${sa?" · app installata":""}${corta?` · mancano ${screen.height-innerHeight} punti in basso`:" ✓"}`};
+addEventListener("resize",misure);setTimeout(misure,1500);
 /* messaggi rapidi di Family legati al tram: «Sono sul tram 10, arrivo alle…» (dopo «Salgo sul tram») oppure «Prendo il tram 10 delle…» */
 window.FM_RAPIDI=()=>{const n=nowF(),out=[],dove=d=>d==="A"?"in ufficio":"a casa";try{const c=jget("corsa",null,v=>v&&(v.d==="A"||v.d==="R")&&typeof v.ms==="number");
  if(c&&Date.now()-c.ms<90*60000){const s=new Date(c.ms),m=s.getHours()*60+s.getMinutes();out.push(`🚋 Sono sul tram 10, arrivo ${dove(c.d)} alle ${m2s(m+RIDE+(c.d==="A"?W():H()))}`)}
@@ -923,8 +930,8 @@ setInterval(checkVer,30*60000);
 /* per la pagina «Oggi» di Family: il prossimo tram 10, dagli stessi dati di questa pagina (sola lettura) */
 window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,n);if(!up.length)return null;return{min:up[0]-n,ora:m2s(up[0]),dopo:up[1]!=null?m2s(up[1]):"",ferm:d==="A"?"Statuto → Caprera":"Caprera → Statuto",q:qualeT(K10(d),up[0]),dom:up[0]>=1440}}catch(e){return null}};
 }</script>
-<div id="fmRegia" hidden aria-label="Family"><div class="fh"><div class="in"><div class="dot" aria-hidden="true">M</div><h1 id="fmTit">Oggi</h1><button type="button" id="fmMenuBtn" aria-label="Menu" aria-expanded="false">☰</button></div><div id="fmChips" role="tablist"></div></div><div class="fb"><div id="fmDis" class="dis"></div><div id="fmCorpo"></div></div></div>
-<nav id="fmTab" hidden aria-label="Sezioni dell'app"><button type="button" data-t="oggi"><span>🏠</span>Oggi</button><button type="button" data-t="muoviti"><span>🚋</span>Muoviti</button><button type="button" data-t="messaggi"><span>💬</span>Messaggi<em id="fmN" hidden></em></button><button type="button" data-t="calendario"><span>🗓️</span>Calendario</button><button type="button" data-t="regia" class="regia"><span>🧭</span>Regia<em id="fmNr" hidden></em></button></nav>
+<div id="fmRegia" hidden aria-label="Family"><div class="fh"><div class="in"><div class="dot" aria-hidden="true">M</div><h1 id="fmTit">Oggi</h1><button type="button" id="fmMenuBtn" aria-label="Menu" aria-expanded="false">☰<em id="fmNr" hidden></em></button></div><div id="fmChips" role="tablist"></div></div><div class="fb"><div id="fmDis" class="dis"></div><div id="fmCorpo"></div></div></div>
+<nav id="fmTab" hidden aria-label="Sezioni dell'app"><button type="button" data-t="oggi"><span>🏠</span>Oggi</button><button type="button" data-t="muoviti"><span>🚋</span>Muoviti</button><button type="button" data-t="messaggi"><span>💬</span>Messaggi<em id="fmN" hidden></em></button><button type="button" data-t="calendario"><span>🗓️</span>Calendario</button><button type="button" data-t="regia" data-k="turni" class="regia"><span>💼</span>Turni</button></nav>
 <div id="fmMenu" aria-hidden="true"><div class="velo"></div><div class="pann" role="dialog" aria-label="Menu"><h2>Family</h2><div id="fmMenuV"></div></div></div>
 <script src="family-qr.js"></script>
 <script>window.FM_NS="r"</script>
@@ -1010,7 +1017,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   oggi:{oggi:["🏠 Oggi",oggi],checkin:["📍 Check-in",el=>FM.ui.checkin(el)],imp:["⚙️ Impostazioni",impostazioni]},
   messaggi:{messaggi:["💬 Messaggi",el=>FM.ui.messaggi(el)]},
   calendario:{calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)]},
-  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{if(!FM.sezioneAperta())FM.apriModulo("turni");FM.ui.sezione(el,"mio",()=>{})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
+  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{el.classList.add("fm");el.onclick=null;el.onchange=null;const g=el.dataset.giro;FM.caricaModuli(["turni"]).then(()=>{if(el.dataset.giro!==g)return;const m=FM.moduli.turni;if(!m){el.innerHTML='<div class="card"><p>Non riesco a caricare il modulo dei turni: controlla la connessione e riprova.</p></div>';return}el.innerHTML='<div id="fmMod"></div>';try{m.pagina(el.querySelector("#fmMod"))}catch(e){el.innerHTML='<div class="card"><p>Il modulo dei turni ha dati che non riesce a leggere.</p></div>'}})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
  const TIT={oggi:"Oggi",messaggi:"Messaggi",calendario:"Calendario",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});return o};
  /* l'app parte sempre da Oggi (e ci torna dopo 5 minuti in background) */
@@ -1021,12 +1028,12 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length;
   const a=$f("fmN"),b=$f("fmNr");a.hidden=!n;a.textContent=n>99?"99+":String(n);b.hidden=!r;b.textContent=r>99?"99+":String(r);if(FM.badgeOk())FM.pallino(n+r);return n}
  function disegna(){T.hidden=false;root.classList.add("con-tab");
-  T.querySelectorAll("button").forEach(b=>{b.classList.toggle("on",b.dataset.t===tab);b.setAttribute("aria-current",b.dataset.t===tab?"page":"false")});
+  T.querySelectorAll("button").forEach(b=>{const on=b.dataset.t===tab&&(!b.dataset.k||b.dataset.k===sub);b.classList.toggle("on",on);b.setAttribute("aria-current",on?"page":"false")});
   if(tab==="muoviti"){R.hidden=true;root.classList.remove("fm-aperta");FM.chiudiChat();disFam();return badge()}
   R.hidden=false;root.classList.add("fm-aperta");R.classList.toggle("regia",tab==="regia");FM.setVista(tab==="regia"?"regia":"marco");
   const P=pagine();if(!P[sub])sub=Object.keys(P)[0];
-  const ks=Object.keys(P);$f("fmChips").innerHTML=tab==="regia"?ks.map(k=>`<button type="button" role="tab" data-k="${k}" class="${k===sub?"on":""}" aria-selected="${k===sub}">${E(P[k][0])}${tab==="regia"&&k==="richieste"&&!$f("fmNr").hidden?`<em>${E($f("fmNr").textContent)}</em>`:""}</button>`).join(""):"";
-  $f("fmTit").textContent=tab==="regia"?"Regia · "+P[sub][0].replace(/^\S+\s/,""):sub===Object.keys(P)[0]?TIT[tab]:P[sub][0].replace(/^\S+\s/,"");$f("fmRegia").querySelector(".dot").textContent=tab==="regia"?"R":"M";
+  const solo=tab==="regia"&&sub==="turni",ks=Object.keys(P);$f("fmChips").innerHTML=tab==="regia"&&!solo?ks.map(k=>`<button type="button" role="tab" data-k="${k}" class="${k===sub?"on":""}" aria-selected="${k===sub}">${E(P[k][0])}${tab==="regia"&&k==="richieste"&&!$f("fmNr").hidden?`<em>${E($f("fmNr").textContent)}</em>`:""}</button>`).join(""):"";
+  $f("fmTit").textContent=solo?"Turni":tab==="regia"?"Regia · "+P[sub][0].replace(/^\S+\s/,""):sub===Object.keys(P)[0]?TIT[tab]:P[sub][0].replace(/^\S+\s/,"");$f("fmRegia").querySelector(".dot").textContent=tab==="regia"?"R":"M";
   const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});disFam();const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;P[sub][1](c);badge()}
  /* disegno della pagina di Family (sopra il contenuto); si riscrive solo se cambia pagina, così l'animazione non riparte a ogni aggiornamento */
  const DIS={oggi:{oggi:"oggi",noi:"noi",angolo:"angolo"},messaggi:{messaggi:"messaggi"},calendario:{calendario:"calendario"},regia:{bacheca:"regia",messaggi:"messaggi",calendario:"calendario",turni:"turni"}};
@@ -1043,7 +1050,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione()}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
   if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
- T.onclick=e=>{const b=e.target.closest("button");if(b){if(b.dataset.t===tab&&tab!=="muoviti"&&sub!==Object.keys(pagine())[0]){vaiSub(Object.keys(pagine())[0]);return}vaiTab(b.dataset.t)}};
+ T.onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.k){if(b.dataset.t!==tab)vaiTab(b.dataset.t);if(sub!==b.dataset.k)vaiSub(b.dataset.k);return}if(b){if(b.dataset.t===tab&&tab!=="muoviti"&&sub!==Object.keys(pagine())[0]){vaiSub(Object.keys(pagine())[0]);return}vaiTab(b.dataset.t)}};
  $f("fmChips").onclick=e=>{const b=e.target.closest("button");if(b)vaiSub(b.dataset.k)};
  /* menu ☰ da destra (anche scorrendo verso sinistra): tutte le pagine, poi quelle di Regia */
  const M=$f("fmMenu");

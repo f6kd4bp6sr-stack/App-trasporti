@@ -51,6 +51,9 @@ Colori vivi: icone a colori pieni anche quando non scelte; la pagina aperta ha l
 alone, icona più satura ed etichetta in grassetto. Tinte di linguette, calendario e disegni un po' più piene.
 In alto il titolo sta subito sotto la fascia dell'ora e della batteria (margine = zona superiore, almeno 24 px), mai dentro:
 lì iOS sfuma quello che c'è sotto perché l'ora resti leggibile, e il titolo veniva sfocato.
+Striscia vuota in basso (iOS 26, WebKit 301108): con barra di stato trasparente e viewport-fit=cover l'app installata parte più corta
+dello schermo di quanto è alta la barra dell'ora e sotto iOS non disegna nulla. Rimedio nel CSS di ogni app: nell'app installata
+(`display-mode: standalone`) `html` alto 100vh e `body` almeno 100vh; iOS porta la pagina a piena altezza.
 Bug di iOS nelle app installate: dopo la prima tastiera la pagina può restare più bassa di 50–60 punti fino alla chiusura dell'app
 (barra sollevata, fascia vuota sotto). Rimedio in `motore.js` (vale per Muoviti e per le app di famiglia): a tastiera chiusa, se
 l'altezza è sotto quella dello schermo, la pagina (e un elemento invisibile alto quanto lo schermo) si nasconde e si rimostra nello

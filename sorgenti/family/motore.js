@@ -1048,7 +1048,7 @@
     const y = scrollY, b = document.body, prima = b.style.display, mv = document.querySelector('meta[name="viewport"]');
     /* un elemento alto quanto lo schermo, invisibile: farlo sparire e riapparire costringe iOS a rimisurare la finestra */
     let alto = document.getElementById("fmAlto"); if (!alto) { alto = document.createElement("div"); alto.id = "fmAlto"; alto.setAttribute("aria-hidden", "true");
-      alto.style.cssText = "position:fixed;top:0;left:0;width:1px;height:100vh;height:100dvh;pointer-events:none;visibility:hidden;z-index:-1"; document.documentElement.appendChild(alto); }
+      alto.style.cssText = "position:fixed;top:0;left:0;width:1px;height:100vh;pointer-events:none;visibility:hidden;z-index:-1"; document.documentElement.appendChild(alto); }
     alto.style.display = "none"; b.style.display = "none"; void b.offsetHeight; alto.style.display = ""; b.style.display = prima; void b.offsetHeight;
     if (mv) { const c = mv.getAttribute("content"); mv.setAttribute("content", c + " "); mv.setAttribute("content", c); }
     sc.forEach(([e, t, l]) => { e.scrollTop = t; e.scrollLeft = l; });
