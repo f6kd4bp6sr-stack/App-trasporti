@@ -39,6 +39,14 @@ Nel questionario e in Impostazioni → Aspetto si sceglie Bianco o un colore ten
 All'apertura (e quando si torna dopo 5 minuti) compare il benvenuto con l'etichetta «🎁 Regalo di Natale 2026»; si entra toccando o dopo 4 secondi.
 Compare fino al 26 dicembre 2026 compreso (`FINE_BANNER`), poi non più.
 
+## 🎆 La piccola festa (24 dicembre e compleanni)
+`festa.js` (lo stesso in Muoviti): fuochi d'artificio su canvas con un testo al centro; un'animazione sola, cambia solo il testo.
+- 24 dicembre: «Buon Natale!», «Auguri da tutta la famiglia 🎄».
+- Compleanni: giorno e mese li scrive Regia in Collegamenti (anche il proprio), nel suo file cifrato (`comp`, `FM.compleanni()`).
+  Chi compie gli anni vede «Tanti auguri, nome!», gli altri «Oggi è il compleanno di nome!» con l'invito a scrivere gli auguri.
+- Compare alla prima apertura del giorno (dopo Face ID), al posto del banner; chiave `fm-<lettera>-festa`. Si entra toccando
+  o si chiude da sola dopo 11 secondi; quel giorno in Oggi c'è «🎆 Rivedi la festa». Con «Riduci movimento» scintille ferme e testo.
+
 ## Pulizia del 7/12/2026 (versione finale)
 Tolti i rami non più usati: album di famiglia (gist delle foto, cache, griglia e vista a schermo intero: la sezione Foto non c'era più;
 un album già creato si cancella con «Rinnova lo spazio»), versione semplificata (nessun ingresso la usava), `nuovaCena`, `caricaLive`,

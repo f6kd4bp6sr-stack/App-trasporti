@@ -892,6 +892,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
 <script src="family-motore.js?v=__VER__"></script>
 <script src="vicino.js?v=__VER__"></script>
 <script src="disegni.js?v=__VER__"></script>
+<script src="festa.js?v=__VER__"></script>
 <script>if(window.mvDisegni)mvDisegni()</script>
 <script>
 /* Family dentro Muoviti (variante B): una sola barra in basso per tutta l'app.
@@ -1033,6 +1034,10 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   if(!c)FM.nuovoEvento({id:"natale26",k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
  addEventListener("fm-sync",natale);
  disegna();if(tab!=="muoviti")FM.sync();
+ /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
+ function festa(){if(!window.FM_FESTA||!FM.cfg()||document.querySelector(".fm-festa"))return;if(document.documentElement.classList.contains("locked")){setTimeout(festa,1500);return}
+  let f=null,k="";try{f=FM_FESTA.oggi(FM,"r");k=localStorage.getItem("fm-r-festa")||""}catch(e){}if(!f||k===f.k)return;try{localStorage.setItem("fm-r-festa",f.k)}catch(e){}FM_FESTA.mostra(f)}
+ setTimeout(festa,700);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(festa,700)});
  /* il tram di Oggi resta aggiornato */
  setInterval(()=>{if(tab==="oggi"&&sub==="oggi"&&!document.hidden){const b=R.querySelector(".oggi-tram");if(b)b.outerHTML=tramHtml()}},20000);
  let via=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){via=Date.now();badge();return}
