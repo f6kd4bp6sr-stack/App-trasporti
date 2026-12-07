@@ -85,7 +85,7 @@ Bozze approvate il 7/12/2026 (sole tolto da Oggi, niente disegno per il Check-in
   mese in piccolo) e sotto il prossimo appuntamento vero con i tasti per rispondere e i presenti.
 
 ## 🎨 Sfondo di Muoviti
-In Gestione (ultima linguetta): sette fondi scuri (Nero, Notte, Mare, Bosco, Prugna, Tramonto, Grafite) o una propria foto, ridotta a
-1400 px e sempre scurita; chiavi `mv-sfondo` e `mv-sfondo-foto`, solo su questo telefono. Lo strato è `#mvSf` (fisso, dietro a tutto);
-con uno sfondo la barra in alto diventa semitrasparente.
-
+In Gestione (ultima linguetta), solo su questo telefono (`mv-sfondo`, `mv-sfondo-foto`). Il nero non c'è più: si parte da **Chiaro**.
+- Chiari: Chiaro, Sabbia, Cielo, Menta → Muoviti in versione chiara (`html.mv-chiaro`: stesse variabili di colore rovesciate; in alto una
+  sfumatura grigia dietro l'ora del telefono, che resta bianca). La classe si mette già nel `<head>`, così niente lampo nero all'avvio.
+- Scuri: Notte, Mare, Bosco, Prugna, Tramonto, Grafite; oppure una propria foto (ridotta a 1400 px e sempre scurita).

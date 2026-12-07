@@ -110,4 +110,6 @@ Come in Oggi di Regia: al posto del riquadro della linea c'è «📍 Fermate vic
 di bus e tram più vicine e la metro più vicina (entro 2 km); orari solo con «🔄 Aggiorna orario». Se la posizione è già permessa si
 rileva da sola aprendo Oggi. Un tocco apre Muoviti su Fermate vicine (fermata evidenziata) o su Metro (con quella stazione).
 Compare se tra le cose in evidenza c'è «mezzi» o se non ne è scelta nessuna.
+Agenzie (in tutte le app): per ogni collegamento «Serve» (a che cosa) e «Trovi» (che cosa c'è sulla pagina GTT), più il collegamento
+a biglietti e tariffe preso da agency.txt del GTFS; Servizio Ferroviario spiegato con il tratto Germagnano–Ceres di GTT e i treni Trenitalia (SFMA).
 

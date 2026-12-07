@@ -57,12 +57,10 @@
 .fm .vc-mappa{display:block;width:100%;max-width:340px;margin:0 auto;background:var(--fm-card);border-radius:50%}
 .fm .vc-lgr{display:flex;flex-wrap:wrap;gap:6px}
 .fm .vc-lgr button{min-width:52px;min-height:44px;border-radius:10px;border:1px solid var(--fm-line);background:var(--fm-card);color:var(--fm-ink);font:700 16px system-ui,-apple-system,sans-serif;cursor:pointer}
-.fm .vc-ag{display:flex;align-items:center;gap:12px;padding:14px 12px;background:var(--fm-card);border:1px solid var(--fm-line);border-radius:14px;margin:0 0 8px;color:var(--fm-ink);text-decoration:none}
-.fm .vc-ag span{font-size:24px}
-.fm .vc-ag div{flex:1}
-.fm .vc-ag b{display:block}
-.fm .vc-ag small{color:var(--fm-mut)}
-.fm .vc-ag i{font-style:normal;color:var(--fm-mut);font-size:20px}
+.fm .vc-ag{padding:12px 14px;background:var(--fm-card);border:1px solid var(--fm-line);border-radius:14px;margin:0 0 10px;color:var(--fm-ink)}
+.fm .vc-ag>a{display:flex;align-items:center;gap:10px;color:var(--fm-ink);text-decoration:none;min-height:40px}.fm .vc-ag>a span{font-size:24px}.fm .vc-ag>a b{flex:1;font-size:16px}.fm .vc-ag>a i{font-style:normal;color:var(--a);font-size:22px;font-weight:800}
+.fm .vc-ag p{margin:4px 0 0;font-size:14px;line-height:1.4;color:var(--fm-mut)}.fm .vc-ag em{font-style:normal;font-weight:800;color:var(--fm-ink)}
+.fm .vc-ag2{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:16px;border:1px solid var(--fm-line);color:var(--a);font-size:13px;font-weight:700;text-decoration:none}
 .fm .vc-oggi{background:var(--fm-card);border:1px solid var(--fm-line);border-radius:18px;padding:12px 14px;margin:0 0 12px}
 .fm .vc-oh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.fm .vc-oh b{font-size:17px}
 .fm .vc-oh .vc-pos{border:1px solid var(--fm-line);background:none;color:var(--fm-mut);border-radius:20px;padding:6px 10px;font-size:13px;font-weight:500}
@@ -204,11 +202,26 @@
       <p class="mut" style="font-size:12px">Minuti tra le fermate dall'orario GTT (corsa più completa della linea).</p>`;
   }
   function sezAgenzie() {
-    /* le quattro agenzie come in agency.txt del GTFS GTT */
-    const A = [["🚌", "GTT Servizio Extraurbano", "Linee della città metropolitana", "https://www.gtt.to.it/cms/percorari/extraurbano"], ["🚆", "GTT Servizio Ferroviario", "Ferrovie GTT", "https://www.gtt.to.it/cms/percorari/ferrovie"],
-      ["🚋", "GTT Servizi Turistici", "Tram storici e servizi turistici", "https://www.gtt.to.it/cms/turismo"], ["🚍", "GTT Servizio Urbano", "Bus, tram e metro di Torino e cintura", "https://www.gtt.to.it/cms/percorari/urbano"],
-      ["⚠️", "Avvisi e informazioni di servizio", "Deviazioni, lavori, scioperi", "https://www.gtt.to.it/cms/avvisi-e-informazioni-di-servizio/torino-e-cintura"], ["📞", "Numero verde GTT", "800 019 152", "tel:800019152"]];
-    return A.map(x => `<a class="vc-ag" href="${x[3]}"><span>${x[0]}</span><div><b>${esc(x[1])}</b><small>${esc(x[2])}</small></div><i>›</i></a>`).join("");
+    /* le quattro agenzie di agency.txt del GTFS GTT (indirizzi, tariffe e numero verde da lì), più gli avvisi; per ognuna a che cosa serve e che cosa trovi */
+    const A = [
+      ["🚍", "GTT Servizio Urbano", "https://www.gtt.to.it/cms/percorari/urbano", "Per muoverti a Torino e nei comuni intorno con bus, tram e metro.",
+        "Tutte le linee urbane e suburbane, anche notturne, navette e funicolare: per ognuna percorso, orari e accessibilità. In giallo le linee con deviazioni in corso; poi le variazioni programmate e la mappa della ZTL.",
+        ["Biglietti e carnet", "https://www.gtt.to.it/cms/biglietti-abbonamenti/biglietti/biglietti-carnet"]],
+      ["🚌", "GTT Servizio Extraurbano", "https://www.gtt.to.it/cms/percorari/extraurbano", "Per andare nei paesi della città metropolitana e del Piemonte, fuori dalla cintura.",
+        "Le linee extraurbane, ognuna con percorso e orari; le linee con variazioni sono segnalate. Dal menu del sito anche la ricerca per comune e gli arrivi in fermata.",
+        ["Tariffe extraurbane", "https://www.gtt.to.it/cms/biglietti-abbonamenti/biglietti/tariffe-extraurbano"]],
+      ["🚆", "GTT Servizio Ferroviario", "https://www.gtt.to.it/cms/percorari/ferrovie", "Per la ferrovia delle Valli di Lanzo (Torino–Ceres).",
+        "Orari, avvisi e tariffe del tratto che fa GTT, Germagnano–Ceres. Da Torino all'aeroporto di Caselle e fino a Germagnano i treni sono di Trenitalia (linea SFMA), con i loro biglietti.",
+        ["Tariffe ferrovie", "https://www.gtt.to.it/cms/biglietti-abbonamenti/biglietti/tariffe-ferrovie"]],
+      ["🚋", "GTT Servizi Turistici", "https://www.gtt.to.it/cms/turismo", "Per una gita in città, con ospiti o nel tempo libero.",
+        "La tranvia a dentiera Sassi–Superga, l'ascensore della Mole Antonelliana, la linea 7 storica, il Venaria Express per la Reggia, le cene sul tram ristorante e il noleggio dei tram storici.",
+        ["Tariffe dei tram storici", "https://www.gtt.to.it/cms/turismo/noleggio-tram-storici#tariffe"]],
+      ["⚠️", "Avvisi e informazioni di servizio", "https://www.gtt.to.it/cms/avvisi-e-informazioni-di-servizio/torino-e-cintura", "Prima di partire, per sapere se oggi qualcosa è diverso dal solito.",
+        "Deviazioni, lavori, cambi di percorso, orari della metro, giornate gratuite e sconti: dal più recente, con data e tipo (metro, bus, tram); tocchi un avviso per i dettagli.", null],
+      ["📞", "Numero verde GTT · 800 019 152", "tel:800019152", "Per chiedere a una persona di GTT.",
+        "Informazioni su linee, orari, biglietti e abbonamenti, quando sul sito non trovi la risposta.", null]];
+    return `<p class="mut" style="margin:0 0 10px;font-size:14px">I collegamenti aprono il sito di GTT. Per ognuno: a che cosa serve e che cosa trovi.</p>` +
+      A.map(x => `<div class="vc-ag"><a href="${x[2]}"><span>${x[0]}</span><b>${esc(x[1])}</b><i>›</i></a><p><em>Serve:</em> ${esc(x[3])}</p><p><em>Trovi:</em> ${esc(x[4])}</p>${x[5] ? `<a class="vc-ag2" href="${x[5][1]}">💶 ${esc(x[5][0])} ›</a>` : ""}</div>`).join("");
   }
   function sezGestione() {
     const d = VIC.dati, imp = vImp();
