@@ -113,3 +113,10 @@ Compare se tra le cose in evidenza c'è «mezzi» o se non ne è scelta nessuna.
 Agenzie (in tutte le app): per ogni collegamento «Serve» (a che cosa) e «Trovi» (che cosa c'è sulla pagina GTT), più il collegamento
 a biglietti e tariffe preso da agency.txt del GTFS; Servizio Ferroviario spiegato con il tratto Germagnano–Ceres di GTT e i treni Trenitalia (SFMA).
 
+## 🛒 Liste (modulo «lista», 7/12/2026)
+Più liste, ognuna con nome ed emoji (proposta dal nome, es. «Natale» → 🎄, o scelta fra 20). Quando una lista è tutta spuntata:
+«📦 Tienila per la prossima spesa» (messa da parte), «🧹 Svuotala e ricomincia» o «🗑️ Non serve più». Le messe da parte si riprendono
+con «↺ Riprendi»: tornano fra le liste con tutte le voci da prendere. Dati per persona: `voci` (con `l` = lista; senza, è «🛒 Spesa»),
+`spunte`, `liste` {id: {n, e, nata, vuota, arch, via, t}}; per ogni lista vale la modifica più recente di chiunque.
+La sezione «noi» si chiama con i due nomi veri presi da Regia (es. «A e R» → i nomi), altrimenti «Noi due».
+

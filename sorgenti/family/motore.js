@@ -748,7 +748,7 @@
   const SEZIONI = { mio: { i: "🗓️", n: "Per me" }, angolo: { i: "⭐", n: "Il mio angolo" }, noi: { i: "💞", n: "Noi due" }, altro: { i: "🧩", n: "Altro" } };
   /* «angolo»: la sezione di un membro (proprietario nel catalogo), vista anche da Marco e da chi ce l'ha accesa */
   const proprietario = sez => (CATALOGO.find(x => x.sezione === sez && x.proprietario) || {}).proprietario || "";
-  const nomeSezione = sez => { if (sez === "angolo") { const p = proprietario(sez); return io() === p ? "Il mio angolo" : (p ? nome(p) : "Angolo"); } if (sez === "noi" && !["r", "a"].includes(io())) return "Condivisi"; if (sez === "mio" && io() === "r") return "Turni"; return (SEZIONI[sez] || SEZIONI.altro).n; };
+  const nomeSezione = sez => { if (sez === "angolo") { const p = proprietario(sez); return io() === p ? "Il mio angolo" : (p ? nome(p) : "Angolo"); } if (sez === "noi") { if (!["r", "a"].includes(io())) return "Condivisi"; const na = nomi().a, nr = nomi().r; return na && nr ? na + " e " + nr : "Noi due"; } /* i nomi veri, da Regia */ if (sez === "mio" && io() === "r") return "Turni"; return (SEZIONI[sez] || SEZIONI.altro).n; };
   const sezioneDi = mid => ((CATALOGO.find(x => x.id === mid) || {}).sezione) || "altro";
   const compagni = mid => CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid));
   const conRegia = (c, mid) => { if (sezioneDi(mid) !== "noi") return true; const sc = scelteRegia(c), x = CATALOGO.find(y => y.id === mid);
