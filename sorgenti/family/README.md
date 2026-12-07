@@ -35,6 +35,18 @@ Come Muoviti: pagina bianca e riquadri grigio chiarissimo (tema chiaro di base; 
 Nel questionario e in Impostazioni → Aspetto si sceglie Bianco o un colore tenue (Sabbia, Pesca, Rosa, Lavanda, Cielo, Menta) oppure una foto
 (ridotta e salvata solo sul telefono). Chiavi `fm-<lettera>-tinta` e `fm-<lettera>-sfondo`; col tema scuro i colori tenui non si usano.
 
+## Banner all'apertura «🎁 Regalo di Natale 2026»
+All'apertura (e quando si torna dopo 5 minuti) compare il benvenuto con l'etichetta «🎁 Regalo di Natale 2026»; si entra toccando o dopo 4 secondi.
+Compare fino al 26 dicembre 2026 compreso (`FINE_BANNER`), poi non più.
+
+## Pulizia del 7/12/2026 (versione finale)
+Tolti i rami non più usati: album di famiglia (gist delle foto, cache, griglia e vista a schermo intero: la sezione Foto non c'era più;
+un album già creato si cancella con «Rinnova lo spazio»), versione semplificata (nessun ingresso la usava), `nuovaCena`, `caricaLive`,
+l'alias `ui.cena`, esportazioni mai usate, CSS del vecchio selettore delle sotto-pagine di Vicine, del check-in in Oggi di Regia e degli
+sfondi scuri di Muoviti, il vecchio passo di `pubblica.py` per la Regia della Fase 0. Restano apposta le migrazioni delle memorie
+vecchie (`migra`, pagine `VECCHIE`) per i telefoni che avevano già una versione di prova. Nel repository ci sono solo i rami `main`
+e `storie-raccontami` (da tenere).
+
 ## Disegni animati (dal 7/12/2026, come in Muoviti)
 `disegni.js` (lo stesso di Muoviti, copiato da `pubblica.py` in ogni cartella) disegna una striscia animata sopra la pagina:
 - Oggi: i quattro riquadri sono scorciatoie (Fermate vicine, Messaggi, Calendario e, come quarto, la lista della spesa se accesa, altrimenti

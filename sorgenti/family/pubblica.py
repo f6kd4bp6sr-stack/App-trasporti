@@ -18,13 +18,12 @@ MEMBRI = [  # lettera dell'ingresso, linee GTT già pronte, colore, versione sem
     {"code": "e", "linee": [{"lin": "10", "pal": []}, {"lin": "60", "pal": []}], "colore": "#ff5fa2"},
 ]
 
-def icona_svg(colore, lettera=""):
+def icona_svg(colore):
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <rect width="512" height="512" rx="112" fill="{colore}"/>
 <g fill="#fff" fill-opacity=".85"><circle cx="166" cy="196" r="50"/><path d="M88 410v-60a78 78 0 0 1 156 0v60z"/>
 <circle cx="346" cy="196" r="50"/><path d="M268 410v-60a78 78 0 0 1 156 0v60z"/></g>
 <g fill="#fff" stroke="{colore}" stroke-width="14"><circle cx="256" cy="262" r="42"/><path d="M190 424v-46a66 66 0 0 1 132 0v46z"/></g>
-{f'<text x="256" y="104" font-family="Helvetica,Arial,sans-serif" font-size="64" font-weight="700" fill="#fff" text-anchor="middle">{lettera}</text>' if lettera else ''}
 </svg>"""
 
 def icone(cartella, colore):
@@ -85,9 +84,6 @@ def main():
     mods = b"".join(f.read_bytes() for f in sorted((SRC / "moduli").rglob("*")) if f.is_file())
     perc = json.loads((SRC / "percorsi.json").read_text(encoding="utf-8"))  # elenchi delle fermate GTT per la simulazione del viaggio
     ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + disegni.encode() + mods + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
-    # la vecchia Regia della Fase 0 (family/index.html, sw.js) non esiste più: Regia è dentro Muoviti
-    for f in ("index.html", "sw.js", "manifest.webmanifest", "version.json", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"):
-        (OUT / f).unlink(missing_ok=True)
     for m in MEMBRI:
         p = dict(m, ruolo="membro", titolo="Family")
         mie = [l if isinstance(l, str) else l["lin"] for l in m.get("linee", [])]

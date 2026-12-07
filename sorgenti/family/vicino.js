@@ -15,11 +15,8 @@
   const adessoM = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
   const hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
   const VC_CSS = `
-.fm .vc-sez button,.fm .vc-seg button,.fm .vc-ico button,.fm .vc-adesso button{border:1px solid var(--fm-line);background:none;color:var(--fm-mut);border-radius:20px;padding:8px 12px;font:600 14px/1.1 system-ui,-apple-system,sans-serif;white-space:nowrap;cursor:pointer;min-height:40px}
-.fm .vc-sez{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 12px}
-.fm .vc-sez button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:54px;padding:6px 2px;border-radius:14px;font-size:12.5px;overflow:hidden}
-.fm .vc-sez button span{font-size:20px;line-height:1}
-.fm .vc-sez button.on,.fm .vc-seg button.on,.fm .vc-ico button.on{background:var(--a);border-color:var(--a);color:#fff}
+.fm .vc-seg button,.fm .vc-ico button,.fm .vc-adesso button{border:1px solid var(--fm-line);background:none;color:var(--fm-mut);border-radius:20px;padding:8px 12px;font:600 14px/1.1 system-ui,-apple-system,sans-serif;white-space:nowrap;cursor:pointer;min-height:40px}
+.fm .vc-seg button.on,.fm .vc-ico button.on{background:var(--a);border-color:var(--a);color:#fff}
 .fm .vc-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .fm .vc-seg{display:flex;gap:3px;flex-wrap:wrap;background:var(--fm-card);border:1px solid var(--fm-line);border-radius:22px;padding:3px}.fm .vc-seg button{border:0;min-height:36px}
 .fm .vc-ico{display:flex;gap:4px}
