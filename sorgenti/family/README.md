@@ -238,3 +238,15 @@ Nel modulo dei turni, al contrario, compaiono gli appuntamenti di famiglia: emoj
 Funzioni in `motore.js`: `turnoDel(giorno)`, `turnoTesto`, `turnoCorto`, `inTurno("AAAA-MM-GGTHH:MM")`; in `disegni.js`: `datiTurni(FM)`.
 Solo i propri turni: nessuno vede quelli degli altri nel proprio calendario.
 
+## Turni: ore del mese, straordinario e paga (7/12/2026)
+In cima al calendario dei turni sei caselline: ⏱ ore del mese (fatte fino a oggi), ➕ straordinario, 📅 giorni di lavoro (riposi,
+ferie), 💶 paga del mese, 💶 paga del giorno scelto (le due di paga evidenziate), 🗓 ore della settimana.
+- «Orario previsto al giorno» (inizio, fine, pausa): diventa l'orario di ogni nuovo turno di lavoro. Le ore oltre il previsto sono
+  straordinario. Nel giorno scelto «Ore previste» si può cambiare per quel giorno solo (vuoto = quello generale).
+- «Paga oraria €»: paga del giorno = ore lavorate × paga; paga del mese = ore del mese × paga (straordinario alla stessa tariffa,
+  indicato a parte). Contano solo i giorni di lavoro.
+- Finché mancano orario previsto o paga il riquadro per inserirli resta aperto; poi una riga «Previsto 08:00–14:00 (6 h) · 12,50 €/ora»
+  con «✏️ Cambia». Nelle celle del mese «+2h» in arancione nei giorni con straordinario.
+- Dati nel file del modulo: `imp` = { da, a, p, paga }, per giorno `pr` = minuti previsti (se cambiati). Regia che guarda il calendario
+  di un altro vede le ore ma non la paga.
+

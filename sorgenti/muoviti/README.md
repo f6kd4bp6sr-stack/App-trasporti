@@ -115,4 +115,4 @@ Linguette: niente pastiglia nera; la pagina aperta prende un colore tenue (tram 
   schermo e pagina (✓ se coincidono).
 - Calendario e Turni si parlano: i turni di «✏️ I miei turni» compaiono nel Calendario (griglia, settimana, elenco, ⚠️ se un
   appuntamento cade in un turno) e gli appuntamenti di famiglia nei Turni; il disegno dei Turni mostra la settimana vera.
-
+- Turni: caselline con ore del mese, straordinario, giorni, paga del mese e del giorno; orario previsto (default dei nuovi turni) e paga oraria.
