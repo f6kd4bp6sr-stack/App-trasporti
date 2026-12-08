@@ -14,7 +14,7 @@
   È una pagina a sé: non carica niente dell'app di famiglia, non ha chiavi, non salva e non invia niente, non installa niente.
   Il nome, la firma e la lettera stanno nel QR stesso, dopo il «#» dell'indirizzo: quella parte non viene mai spedita a nessun
   server, la legge solo questa pagina sul telefono di chi inquadra. Senza «#» mostra una festa generica.
-  Formato: #N1.<base64url di deflate(JSON {n: nome, f: firma, x: lettera})> oppure #N0.<base64url del JSON non compresso>.
+  Formato: #N1.<base64url di deflate(JSON {n: nome, f: firma, x: lettera, m: canzone})> oppure #N0.<base64url del JSON non compresso>.
   Lo spettacolo: regalo da toccare, fuochi, «Buon Natale» scritto con le scintille, poi arriva Babbo Natale con la slitta e lascia
   cadere un dono; dal dono esce la busta, la busta si apre e compare la lettera. Da lì i fuochi smettono e parte una canzone di
   Natale suonata dalla pagina stessa (melodie tradizionali di pubblico dominio, nessuna registrazione): 🎵 cambia canzone.
@@ -65,7 +65,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #testo{font:400 clamp(18px,5vw,21px)/1.5 "Noteworthy","Bradley Hand","Segoe Print","Comic Sans MS",cursive}
 #testo p{margin:0 0 .85em}
 #lettera .auguri{margin:16px 0 0;padding-top:14px;border-top:1px dashed #d8c9a3;text-align:center;font:400 clamp(27px,8vw,36px)/1.15 "Snell Roundhand","Savoye LET",Georgia,serif;color:#b3261e}
-#lettera .tasti{flex:none;display:flex;gap:10px}
+#lettera .tasti{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 button.tasto{min-height:46px;padding:0 20px;border:1px solid rgba(255,255,255,.22);border-radius:23px;background:rgba(255,255,255,.14);color:#fff;font:700 16px -apple-system,system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 button.tasto:active{background:rgba(255,255,255,.3)}
 #suono,#salta{position:absolute;top:max(12px,env(safe-area-inset-top));z-index:5;min-height:40px;min-width:40px;padding:0 12px;border:0;border-radius:20px;background:rgba(255,255,255,.12);color:#fff;font:700 15px -apple-system,system-ui,sans-serif}
@@ -95,7 +95,6 @@ button.tasto:active{background:rgba(255,255,255,.3)}
 #busta.aperta .sigillo{opacity:0}
 #busta .perchi{z-index:1;position:absolute;left:0;right:0;bottom:9%;margin:0;text-align:center;color:#7a5a1e;font:400 clamp(20px,6.4vw,28px)/1 "Snell Roundhand","Savoye LET",Georgia,serif}
 #canzone{max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#lettera .tasti{flex-wrap:wrap;justify-content:center}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){#regalo,#intro .tocca{animation:none}#lettera,#lettera article{transition-duration:.01s}}
 </style>
@@ -135,7 +134,7 @@ async function leggi() {
   let b = Uint8Array.from(atob(m[2].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
   if (m[1] === "1") { if (typeof DecompressionStream === "undefined") return; b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()); }
   const o = JSON.parse(new TextDecoder().decode(b)), t = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
-  DATI = { n: t(o.n, 40), f: t(o.f, 40), x: t(o.x, 3000) };
+  DATI = { n: t(o.n, 40), f: t(o.f, 40), x: t(o.x, 3000) }; if (Number.isInteger(o.m) && CANZONI[o.m]) quale = o.m; /* la canzone scelta per questa persona */
 }
 function scrivi() {
   $("nome").textContent = DATI.n ? "per " + DATI.n : ""; $("perChi").textContent = "Buon Natale"; if (!DATI.n) { $("perChi").style.fontSize = "0"; $("nome").textContent = "Buon Natale"; }
@@ -171,7 +170,7 @@ function sonagli(tra, durata) { if (!AC || muto) return; for (let q = 0; q < dur
    nessun compressore sulla musica, un'eco leggera al posto del riverbero. Melodie tradizionali di pubblico dominio.
    n = note [altezza MIDI, durata in unità]; lev = unità prima della prima battuta; acc = accordi [nome, unità]; u = secondi per unità */
 const ACC = { A: [45, 57, 61, 64], E: [40, 56, 59, 62], D: [50, 57, 62, 66], C: [48, 55, 60, 64], G: [43, 55, 59, 62], F: [41, 57, 60, 65], Re: [50, 54, 57, 60] };
-const rip = (a, n) => { let o = []; for (let i = 0; i < n; i++) o = o.concat(a); return o; }, bat = (s, len) => s.split(" ").map(c => [c, len]);
+const bat = (s, len) => s.split(" ").map(c => [c, len]);
 const JB_RIT1 = [[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5]];
 const JB_STR = [[55,1],[64,1],[62,1],[60,1],[55,3],[55,.5],[55,.5],[55,1],[64,1],[62,1],[60,1],[57,4],[57,1],[65,1],[64,1],[62,1],[59,4],[67,1],[67,1],[65,1],[62,1],[64,4],
   [55,1],[64,1],[62,1],[60,1],[55,4],[55,1],[64,1],[62,1],[60,1],[57,3],[57,1],[57,1],[65,1],[64,1],[62,1],[67,1],[67,1],[67,1],[67,1],[69,1],[67,1],[65,1],[62,1],[60,2],[67,2]];
@@ -215,7 +214,7 @@ const REGALO = id => `<svg viewBox="0 0 120 120"><defs>
   <linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7466"/><stop offset="1" stop-color="#c2241a"/></linearGradient></defs>
   <ellipse cx="60" cy="112" rx="40" ry="5" fill="#000" opacity=".28"/>
   <g class="scatola"><rect x="20" y="52" width="80" height="58" rx="6" fill="url(#${id}a)"/><rect x="20" y="52" width="80" height="12" fill="#000" opacity=".16"/><rect x="24" y="66" width="10" height="40" rx="4" fill="#fff" opacity=".13"/>
-    <rect x="51" y="52" width="18" height="58" fill="url(#${id}b)"/><rect x="20" y="76" width="80" height="10" fill="url(#${id}b)" opacity=".0"/></g>
+    <rect x="51" y="52" width="18" height="58" fill="url(#${id}b)"/></g>
   <g class="coperchio"><rect x="13" y="36" width="94" height="20" rx="6" fill="url(#${id}c)"/><rect x="17" y="39" width="60" height="4" rx="2" fill="#fff" opacity=".28"/><rect x="51" y="36" width="18" height="20" fill="url(#${id}b)"/>
     <path d="M60 37C50 8 22 8 26 24c3 11 22 13 34 13z" fill="url(#${id}b)"/><path d="M60 37c10-29 38-29 34-13-3 11-22 13-34 13z" fill="url(#${id}b)"/><path d="M60 37C52 20 36 16 33 23c-2 6 14 12 27 14zM60 37c8-17 24-21 27-14 2 6-14 12-27 14z" fill="#8a5d10" opacity=".35"/>
     <path d="M60 37l-12 20 8-2 4 6 4-6 8 2z" fill="url(#${id}b)"/><rect x="53" y="30" width="14" height="11" rx="4.5" fill="#f7d26a" stroke="#a87717" stroke-width="1"/></g></svg>`;

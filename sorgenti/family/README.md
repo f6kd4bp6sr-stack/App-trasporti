@@ -439,3 +439,25 @@ rete, non ha service worker né manifest; `controlla.sh` si ferma se nella pagin
   neve, l'albero addobbato con i regali e il pupazzo di neve. Il dono di Babbo Natale atterra sulla riva.
 - Tolto «Rivedi» (su iPhone dopo il secondo giro l'audio non ripartiva); la canzone di partenza è «Jingle Bells», 🎵 passa alle
   altre. Ogni canzone ha la sua uscita audio (si spegne quella, non il canale) e il contesto audio viene risvegliato a ogni tocco.
+
+## Console delle lettere, lettere stampate, prima apertura e dimostrazione (8/12/2026)
+- **Regia → 🎄 Biglietti è la console delle lettere.** Una riga per persona con lo stato (caratteri, firma, canzone, se è nell'app);
+  toccandola si apre il suo pannello: la lettera da correggere, le varianti (firma «papà»/nome, canzone della festa), **il suo QR a
+  schermo** (tocca per ingrandirlo e inquadrarlo da un altro telefono), «🎆 Prova la festa», «🖨 Stampa la lettera», «✉️ Prova la
+  busta», «📭 Consegna nell'app». «📋 Incolla dagli appunti» mette le cinque bozze al loro posto in un tocco (testo con [A] … [E] su
+  righe da sole). Nel codice non c'è nessun testo personale: le bozze stanno solo sul telefono di Regia (`lettB`, `lettF`, `lettM`).
+- **La canzone è per persona**: nel QR c'è anche `m` (0 Tu scendi dalle stelle, 1 Astro del ciel, 2 Jingle Bells; di partenza 2).
+- **🖨 Lettere vere: mezzo foglio A4 a colori** (`stampaLettere`): due per foglio A4 verticale, da tagliare lungo il tratteggio. A
+  sinistra la lettera su carta avorio con l'agrifoglio e «Buon Natale da …»; a destra la notte di Torino (Alpi, tetti, Mole) con il
+  QR della festa di quella persona. Il carattere si adatta perché la lettera stia tutta. Il vecchio biglietto A4 piegato è stato tolto.
+- **Prima apertura dell'app di ognuno**: dopo la preparazione (e la busta, se la lettera è stata consegnata) la prima pagina è
+  **📖 Come funziona**: in alto la lettera personale, poi una voce per ogni parte dell'app (Oggi, Muoviti, Messaggi, Calendario,
+  Check-in, le sezioni accese per quella persona con i loro ampliamenti, Le mie idee, Impostazioni), ognuna si apre con un tocco.
+  Compare una volta (`guida`), poi resta nel menu ☰.
+- **Dimostrazione delle app personali**: `…/family/<lettera>/#demo` apre l'app di quell'ingresso con una famiglia finta (nomi
+  inventati, qualche messaggio, una cena proposta, un sondaggio, una lettera di prova), **senza collegamento e senza GitHub**.
+  Serve a vedere il percorso completo (benvenuto, domande, busta, «Come funziona», le pagine) e a decidere le varianti. Usa una
+  memoria a parte (`fmd-…`), toglie `#demo` dall'indirizzo, mostra «🧪 Demo ↻» per ricominciare, e non parte se in quel browser
+  l'app vera è già collegata. Regia non ha dimostrazione. Linee e colori sono quelli veri dell'ingresso (stanno già nel codice).
+- Pulizia: tolti il biglietto piegato con il suo stile, l'albero di palline, le funzioni e le regole non più usate nella festa.
+- Prove: `dimostrazione_t` (le cinque dimostrazioni, la prima apertura dell'app vera), `biglietti_t` e `festa_natale_t` aggiornate.

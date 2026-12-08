@@ -70,6 +70,10 @@ nav[hidden]{display:none}
 #sfondo{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;display:none}
 #sfondo.on{display:block}#sfondo.tinta::after{display:none}#sfondo.on::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--fm-bg) 55%,transparent)}
 html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transparent}html.con-tinta body{background:transparent}html.con-sfondo header{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--fm-bg) 60%,transparent)}
+.fm .g-voce{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--fm-ink);background:var(--fm-card);padding:12px 14px;margin:0 0 8px;border-radius:16px}
+.fm .g-voce .g-i{flex:none;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:color-mix(in srgb,var(--a) 14%,transparent);font-size:23px}
+.fm .g-voce .g-t{flex:1;min-width:0}.fm .g-voce b{display:block;font-size:16px}.fm .g-voce small{display:block;margin-top:2px;font-size:13px;font-weight:400;line-height:1.35;color:var(--fm-mut)}.fm .g-voce i{flex:none;font-style:normal;color:var(--fm-mut);font-size:20px}
+.fm .g-carta{margin:4px 0 2px;padding:16px 16px 6px;border-radius:6px;background:#fffaf0;color:#2a2622;font:17px/1.5 "Noteworthy","Bradley Hand","Segoe Print",cursive;box-shadow:inset 0 0 0 1px rgba(176,138,46,.5),0 2px 8px rgba(0,0,0,.12)}.fm .g-carta p{margin:0 0 .8em;color:inherit}
 .benv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--fm-bg) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:appare .3s ease-out}
 .benv.via{opacity:0;transition:opacity .4s}.benv>div{max-width:420px;width:100%}
 .benv .regalo{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:8px 16px;border-radius:999px;background:linear-gradient(90deg,#c62828,#2e7d32);color:#fff;font:800 15px -apple-system,system-ui,sans-serif;letter-spacing:.2px;box-shadow:0 4px 14px rgba(198,40,40,.25)}.benv .regalo span{font-size:20px}
@@ -124,8 +128,14 @@ const VER = "__VER__"; window.FM_VER = VER;
 const P = __PROFILO__;
 window.FM_NS = P.code; // memoria propria di questo ingresso: non tocca le altre app né Regia
 const $ = id => document.getElementById(id);
-const L = { get(k, d) { try { const v = localStorage.getItem("fm-" + P.code + "-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-            set(k, v) { try { localStorage.setItem("fm-" + P.code + "-" + k, JSON.stringify(v)); } catch (e) {} } };
+/* Dimostrazione (indirizzo che finisce con #demo): l'app di questo ingresso con una famiglia finta, senza collegamento e senza rete.
+   Serve a vedere come funziona. Usa una memoria a parte («fmd-») e non parte se su questo browser l'app vera è già collegata. */
+const DEMO = (() => { try { if (/^#demo\b/i.test(location.hash)) { sessionStorage.setItem("fm-demo-" + P.code, "1"); history.replaceState(null, "", location.pathname); }
+  return sessionStorage.getItem("fm-demo-" + P.code) === "1" && !localStorage.getItem("fm-" + P.code + "-cfg"); } catch (e) { return false; } })();
+window.FM_DEMO = DEMO;
+const PRE = (DEMO ? "fmd-" : "fm-") + P.code + "-";
+const L = { get(k, d) { try { const v = localStorage.getItem(PRE + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+            set(k, v) { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) {} } };
 const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 
 /* ---------- Face ID (dallo stesso schema di Muoviti: passkey del telefono, nessun server) ---------- */
@@ -359,6 +369,7 @@ function wizard(el) {
       <div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, legge come tutti la chat di famiglia (è una sola, per tutti) e vede tutto il calendario, check-in, linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili. Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>
       <button class="w" data-a="ok">Ho letto e accetto, entro</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
+  } else if (passo === "collega" && DEMO) { avanti(); /* nella dimostrazione non c'è niente da collegare */
   } else if (passo === "collega") {
     el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra Marco dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
       <textarea id="cod" placeholder="FM1:…" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p>${FM.cfg() ? `<button class="w alt" data-a="annulla">Annulla, resto collegato</button>` : ""}</div>`;
@@ -501,10 +512,29 @@ const VECCHIE = { cena: "calendario", foto: "casa" }; // pagine di prima, ricord
 /* ---------- ampliamenti accesi da Regia: sezioni 💞 Noi due e 🧩 Altro (motore comune) ---------- */
 const sezioniAttive = () => Object.keys(FM.SEZIONI).filter(k => FM.idsSezione(k).length);
 const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: k === "angolo" && FM.proprietario(k) === P.code ? "Angolo" : FM.nomeSezione(k).slice(0, 30), f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
-const NASCOSTE = { checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, moduli: { i: "🧩", n: "Moduli", f: el => FM.ui.mieiModuli(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } };
+/* 📖 Come funziona: in alto la lettera personale (quando Regia l'ha consegnata), poi che cosa c'è nell'app, con un tocco per aprire
+   ogni cosa. Compare da sola alla prima apertura (una volta); dopo resta nel menu. */
+const GUIDA = () => [
+  ["casa", "🏠", "Oggi", "La tua giornata in una pagina: il prossimo mezzo, i messaggi nuovi, il prossimo appuntamento."],
+  ["trasporti", "🚋", "Muoviti", "I tuoi mezzi GTT con gli orari veri, le fermate vicine e gli avvisi. «Aggiorna orari» quando ti serve."],
+  ["messaggi", "💬", "Messaggi", "Una sola chat per tutta la famiglia. «🍝 Proponi» una cena o una festa e ognuno risponde con un tocco; «📊 Sondaggio» per decidere insieme. Tocca un messaggio per ❤️, rispondere o fissarlo in alto."],
+  ["calendario", "🗓️", "Calendario", "Cene, feste e impegni di tutti. Rispondi «Ci sono» e scrivi che cosa porti."],
+  ["checkin", "📍", "Check-in", "Un tocco per dire «sono arrivato» o «sono a casa»."]
+].concat(sezioniAttive().map(k => [k, FM.SEZIONI[k].i, FM.nomeSezione(k), FM.idsSezione(k).map(id => { const c = (FM.catalogo() || []).find(m => m.id === id); return c ? c.icona + " " + c.nome + ": " + c.descrizione : ""; }).filter(Boolean).join(" · ") || "Le cose pensate per te."]), [
+  ["idee", "💡", "Le mie idee", "Manca qualcosa? Scrivilo qui: arriva a " + FM.nome("r") + ", che lo costruisce."],
+  ["imp", "⚙️", "Impostazioni", "Nome e foto, colori e sfondo, blocco con Face ID, pallino delle novità sull'icona."]]);
+function uiGuida(el) { const lett = FM.lettera ? FM.lettera(P.code).trim() : "", prima = !L.get("guida", 0);
+  el.innerHTML = (lett ? `<div class="card g-lett"><h3>📩 La tua lettera</h3><div class="g-carta">${ESC(lett).split(/\n{2,}/).map(p => "<p>" + p.replace(/\n/g, "<br>") + "</p>").join("")}</div><button type="button" class="w alt" data-g="busta">✉️ Riapri la busta</button></div>` : "") +
+    `<p class="big" style="margin:14px 4px 4px">Come funziona la tua app</p><p class="mut" style="margin:0 4px 10px">Tocca una voce per aprirla. In basso trovi sempre Oggi, Muoviti, Messaggi e Calendario; il resto è nel menu ☰ in alto.</p>` +
+    GUIDA().map(v => `<button type="button" class="card g-voce" data-g="${ESC(v[0])}"><span class="g-i">${ESC(v[1])}</span><span class="g-t"><b>${ESC(v[2])}</b><small>${ESC(v[3])}</small></span><i>›</i></button>`).join("") +
+    `<div class="card"><h3>🔒 Solo nostra</h3><p>Quello che scriviamo viaggia cifrato: fuori dalla famiglia non lo legge nessuno. Niente pubblicità, niente estranei.</p></div>` +
+    `<button type="button" class="w" data-g="casa">${prima ? "Ho capito, entro" : "Vai a Oggi"}</button>`;
+  el.onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; if (b.dataset.g === "busta") { FM.mostraLettera(); return; } apri(b.dataset.g); }; }
+const NASCOSTE = { guida: { i: "📖", n: "Come funziona", f: uiGuida }, checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, moduli: { i: "🧩", n: "Moduli", f: el => FM.ui.mieiModuli(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } };
 let pagina = L.get("pagina", null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
+if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e come funziona l'app */
 pgT = L.get("pgT", 0);
-function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
+function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
 const disSezione = k => { const ids = FM.idsSezione(k); return k === "noi" ? "noi" : k === "angolo" || ids.includes("zaino") ? "angolo" : ids.includes("turni") ? "turni" : ""; };
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
@@ -528,7 +558,8 @@ $("fmDis").addEventListener("click", e => { const g = e.target.closest("[data-va
 $("fmDis").addEventListener("keydown", e => { const g = e.target.closest && e.target.closest("[data-vai]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); vaiDa(g.dataset.vai); } });
 function render() {
   const el = $("main"), fine = L.get("passo", 0) >= PASSI.length && FM.cfg();
-  if (!standalone && !L.get("browserOk", false)) {
+  if (fine && !L.get("guida", 0)) pagina = "guida"; /* finita la preparazione, la prima pagina è «Come funziona», con la lettera */
+  if (!standalone && !L.get("browserOk", false) && !DEMO) {
     $("nav").hidden = true; disPagina(false);
     el.innerHTML = `<p class="big">Installa Family</p>${L.get("codice", null) ? `<div class="card"><h3>🎁 Questo è il tuo link personale</h3><p>Installala da questa pagina: l'app si collegherà alla famiglia da sola.</p></div>` : ""}<div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari.<br>2. Scegli <b>«Aggiungi alla schermata Home»</b>.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="b"]')) { L.set("browserOk", true); render(); } }; return;
@@ -548,7 +579,7 @@ function render() {
 FM.osservaPieghe($("main"));
 $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) apri(b.dataset.k); });
 /* menu laterale: entra da destra (☰ o scorrendo verso sinistra), con tutte le sezioni */
-function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { moduli: NASCOSTE.moduli, idee: NASCOSTE.idee, imp: NASCOSTE.imp }); }
+function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { moduli: NASCOSTE.moduli, idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
 function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
   $("menuV").innerHTML = ks.map((k, i) => (k === "checkin" || k === "moduli" ? "<hr>" : "") + `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>`).join("");
   $("menu").classList.add("aperto"); $("menu").setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); }
@@ -680,7 +711,9 @@ async function controlla() {
       const a = document.activeElement, attivo = (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector(".fm-busta,.fm-festa,.benv,#fmStampa") || !!(FM.occupato && FM.occupato()); // un campo attivo, la busta, la festa o un modulo aperto rimandano l'aggiornamento
       if (n < 1 && !attivo) { try { sessionStorage.setItem(k, "1"); } catch (e) {} location.reload(); } } } catch (e) {}
 }
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (DEMO) { const b = document.createElement("button"); b.id = "demoP"; b.type = "button"; b.textContent = "🧪 Demo ↻"; b.setAttribute("aria-label", "Dimostrazione: ricomincia da capo"); b.setAttribute("style", "position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 78px);z-index:70;border:0;border-radius:16px;padding:7px 12px;background:#1c1c1e;color:#fff;font:700 12px -apple-system,system-ui,sans-serif;opacity:.88;box-shadow:0 2px 10px rgba(0,0,0,.3)");
+  b.onclick = () => { if (!confirm("Ricominciare la dimostrazione da capo? (Sono dati finti: non tocca nessuna app vera.)")) return; try { Object.keys(localStorage).filter(k => k.startsWith("fmd-" + P.code + "-")).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); }; document.body.appendChild(b); }
 controlla(); document.addEventListener("visibilitychange", () => { if (!document.hidden) controlla(); });
 </script>
 </body>

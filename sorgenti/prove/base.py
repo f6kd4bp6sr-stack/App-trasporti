@@ -35,11 +35,14 @@ async def ctx(b):
     await c.route('https://api.github.com/**',gh); await c.route(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo).*'),gtt)
     p=await c.new_page(); errs=[]; p.on('pageerror',lambda e:errs.append(str(e))); p.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     return p,errs
-async def entra(b, R, k):
+async def entra(b, R, k, guida=False):
     M,e=await ctx(b); await M.goto(await R.evaluate(f'FM.linkInstallazione("{k}")')); await M.wait_for_timeout(500)
     await M.click('[data-a=b]'); await M.click('[data-a=ok]'); await M.wait_for_timeout(300); await M.fill('#cod', M.url); await M.click('[data-a=inc]'); await M.wait_for_timeout(1300)
     for _ in range(5): await M.click('[data-a=ok]')
-    await M.wait_for_timeout(1200); return M,e
+    await M.wait_for_timeout(1200)
+    # alla prima apertura l'app mostra «Come funziona» (con la lettera): le prove partono da Oggi, tranne quella che la controlla (guida=True)
+    if not guida: await M.evaluate("typeof pagina !== 'undefined' && pagina === 'guida' && apri('casa')"); await M.wait_for_timeout(300)
+    return M,e
 
 def hm(k): return (datetime.datetime.now()+datetime.timedelta(minutes=k)).strftime('%H:%M')
 CH=[]
