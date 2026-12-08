@@ -8,7 +8,7 @@ async def main():
     global ctx
     ctx=ctx3
     async with async_playwright() as pw:
-        b=await pw.chromium.launch(); R,eR=await ctx(b); await R.set_viewport_size({'width':393,'height':852})
+        b=await pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']); R,eR=await ctx(b); await R.set_viewport_size({'width':393,'height':852})
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         await R.evaluate("FM.impostaNome('b','Bice'); FM.impostaNome('a','Anna')"); await R.evaluate("(x)=>{FM.salvaLettera('b',x);FM.salvaLettera('a','Cara Anna, prova.')}", LETT)
@@ -36,11 +36,28 @@ async def main():
         await F.evaluate("document.getElementById('regalo').click()"); await F.wait_for_timeout(1500)
         s=await F.evaluate("JSON.stringify(__festa.stato())"); print('dopo il tocco:', s[:90]); atteso(await F.evaluate("__festa.stato().attiva && __festa.stato().stelle>100"), 'al tocco partono i fuochi')
         await F.screenshot(path=os.path.join(TMP,'fn_1.png'))
-        await F.click('#salta'); await F.wait_for_timeout(1500)
+        # sul finale arriva Babbo Natale, lascia il dono, dal dono esce la busta, poi la lettera: i fuochi smettono e parte la canzone
+        await F.evaluate("__festa.avanti(23.3)"); await F.wait_for_timeout(1500); st=await F.evaluate("__festa.stato()"); print('finale:', {k:st[k] for k in ['babbo','dono','lettera']})
+        atteso(st['babbo'] and await F.evaluate("!document.getElementById('slitta').hidden"), 'sul finale arriva la slitta di Babbo Natale')
+        await F.screenshot(path=os.path.join(TMP,'fn_babbo.png'))
+        visti={'dono':False,'busta':False}
+        for _ in range(140):
+            st=await F.evaluate("__festa.stato()"); visti['dono']=visti['dono'] or st['dono']; visti['busta']=visti['busta'] or bool(st['busta'])
+            if st['lettera']: break
+            await F.wait_for_timeout(100)
+        atteso(visti['dono'] and visti['busta'] and st['lettera'], 'Babbo Natale lascia il dono, esce la busta, poi compare la lettera: '+str(visti))
+        await F.wait_for_timeout(1800); st=await F.evaluate("__festa.stato()"); print('con la lettera:', {k:st[k] for k in ['attiva','razzi','canzone','note','babbo']})
+        atteso(not st['attiva'] and st['razzi']==0 and not st['babbo'], 'con la lettera i fuochi smettono')
+        atteso(st['canzone']=='Tu scendi dalle stelle' and st['note']>0, 'con la lettera parte la canzone di Natale')
+        await F.click('#canzone'); await F.wait_for_timeout(700); atteso((await F.evaluate("__festa.stato()"))['canzone']=='Astro del ciel' and 'Astro del ciel' in await F.inner_text('#canzone'), '🎵 cambia canzone')
+        await F.click('#suono'); await F.wait_for_timeout(200); await F.click('#suono'); await F.wait_for_timeout(300)
+        cz=await F.evaluate("JSON.stringify(__festa.canzoni.map(c=>[c.n.reduce((s,x)=>s+x[1],0)-c.lev, c.acc.reduce((s,x)=>s+x[1],0)]))"); print('melodia e accordi (unità):', cz)
+        atteso(cz=='[[155,156],[72,72],[192,192]]', 'melodie e accompagnamenti delle tre canzoni combaciano')
         t=await F.inner_text('#lettera'); print('lettera:', t.replace('\n',' | ')[:200])
         atteso('Per Bice'.upper() in t.upper() and 'accenti: è, à, ù' in t and 'Buon Natale da papà' in t, 'alla fine la lettera, con «Buon Natale da papà»')
         await F.screenshot(path=os.path.join(TMP,'fn_2.png'))
-        await F.click('#rivedi'); await F.wait_for_timeout(600); atteso(await F.evaluate("document.getElementById('lettera').hidden"), '«Rivedi i fuochi» ricomincia')
+        await F.click('#rivedi'); await F.wait_for_timeout(600); atteso(await F.evaluate("document.getElementById('lettera').hidden && __festa.stato().canzone===''"), '«Rivedi» ricomincia i fuochi e ferma la canzone')
+        await F.click('#salta'); await F.wait_for_timeout(1200); atteso(await F.evaluate("__festa.stato().lettera && !__festa.stato().babbo && document.getElementById('slitta').hidden"), '«Salta» porta subito alla lettera')
         fuori=[u for u in rq if '/festa/' not in u]; print('richieste fuori dalla pagina:', fuori); atteso(not fuori, 'la pagina della festa non chiede niente in rete e non carica niente di Family')
         atteso(await F.evaluate("typeof FM")=='undefined', 'nella pagina della festa Family non esiste')
         # firma con il nome

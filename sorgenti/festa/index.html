@@ -15,6 +15,9 @@
   Il nome, la firma e la lettera stanno nel QR stesso, dopo il «#» dell'indirizzo: quella parte non viene mai spedita a nessun
   server, la legge solo questa pagina sul telefono di chi inquadra. Senza «#» mostra una festa generica.
   Formato: #N1.<base64url di deflate(JSON {n: nome, f: firma, x: lettera})> oppure #N0.<base64url del JSON non compresso>.
+  Lo spettacolo: regalo da toccare, fuochi, «Buon Natale» scritto con le scintille, poi arriva Babbo Natale con la slitta e lascia
+  cadere un dono; dal dono esce la busta, la busta si apre e compare la lettera. Da lì i fuochi smettono e parte una canzone di
+  Natale suonata dalla pagina stessa (melodie tradizionali di pubblico dominio, nessuna registrazione): 🎵 cambia canzone.
   Pensata per iPhone (Safari, aperta dalla Fotocamera): schermo intero con le aree sicure, suoni creati sul momento (partono al
   tocco, come vuole iOS, e tacciono con l'interruttore del silenzioso), movimento ridotto rispettato, ferma quando la pagina è nascosta.
 -->
@@ -50,6 +53,28 @@ button.tasto{min-height:46px;padding:0 20px;border:0;border-radius:23px;backgrou
 button.tasto:active{background:rgba(255,255,255,.3)}
 #suono,#salta{position:absolute;top:max(12px,env(safe-area-inset-top));z-index:5;min-height:40px;min-width:40px;padding:0 12px;border:0;border-radius:20px;background:rgba(255,255,255,.12);color:#fff;font:700 15px -apple-system,system-ui,sans-serif}
 #suono{right:max(12px,env(safe-area-inset-right))}#salta{left:max(12px,env(safe-area-inset-left))}
+#slitta{position:absolute;left:0;top:0;width:min(90vw,430px);pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+#slitta svg{display:block;width:100%;height:auto;overflow:visible}
+#slitta .zampa{transform-box:fill-box;transform-origin:50% 0;animation:galoppo .46s ease-in-out infinite alternate}#slitta .zampa.b{animation-delay:-.23s}
+#slitta .braccio{transform-box:fill-box;transform-origin:10% 90%;animation:saluto .5s ease-in-out infinite alternate}
+#slitta .ohoh{position:absolute;left:8%;top:-20%;margin:0;padding:6px 12px;border-radius:16px 16px 16px 4px;background:#fff;color:#b3261e;font:800 16px -apple-system,system-ui,sans-serif;white-space:nowrap;opacity:0;transform:scale(.7);transform-origin:0 100%;transition:opacity .3s,transform .3s}
+#slitta.parla .ohoh{opacity:1;transform:none}
+@keyframes galoppo{from{transform:rotate(26deg)}to{transform:rotate(-30deg)}}
+@keyframes saluto{from{transform:rotate(-8deg)}to{transform:rotate(22deg)}}
+#dono{position:absolute;left:0;top:0;width:74px;height:74px;margin:-37px 0 0 -37px;pointer-events:none;will-change:transform;filter:drop-shadow(0 0 16px rgba(255,205,110,.8))}
+#dono svg{width:100%;height:100%;overflow:visible}#dono .coperchio{transform-box:fill-box;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.2,.9,.3,1),opacity .6s}
+#dono.aperto .coperchio{transform:translateY(-120%) rotate(-24deg);opacity:0}#dono.aperto{transition:opacity .8s .5s;opacity:0}
+#busta{position:absolute;left:50%;top:46%;width:min(62vw,250px);aspect-ratio:3/2;margin:0;pointer-events:none;transform:translate(-50%,60%) scale(.15);opacity:0;transition:transform .9s cubic-bezier(.2,.9,.25,1.15),opacity .4s;perspective:700px}
+#busta.su{transform:translate(-50%,-50%) scale(1);opacity:1}#busta.via{opacity:0;transform:translate(-50%,-50%) scale(1.25);transition:transform .7s,opacity .7s}
+#busta .corpo{position:absolute;inset:0;border-radius:8px;background:linear-gradient(#fff8e8,#f1e2bf);box-shadow:0 12px 34px rgba(0,0,0,.55)}
+#busta .pieghe{position:absolute;inset:0;border-radius:8px;background:linear-gradient(to top right,transparent calc(50% - 1px),rgba(120,90,30,.25) 50%,transparent calc(50% + 1px)),linear-gradient(to top left,transparent calc(50% - 1px),rgba(120,90,30,.25) 50%,transparent calc(50% + 1px))}
+#busta .lembo{position:absolute;left:0;right:0;top:0;height:58%;background:linear-gradient(#f6e9c8,#ead8ac);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transition:transform .7s ease-in;backface-visibility:hidden}
+#busta.aperta .lembo{transform:rotateX(178deg)}
+#busta .sigillo{position:absolute;left:50%;top:50%;width:21%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8554a,#a3160f);box-shadow:0 2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:clamp(18px,6vw,26px);transition:opacity .3s}
+#busta.aperta .sigillo{opacity:0}
+#busta .perchi{position:absolute;left:0;right:0;bottom:9%;margin:0;text-align:center;color:#7a5a1e;font:400 clamp(20px,6.4vw,28px)/1 "Snell Roundhand","Savoye LET",Georgia,serif}
+#canzone{max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lettera .tasti{flex-wrap:wrap;justify-content:center}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){#regalo,#intro .tocca{animation:none}#lettera,#lettera article{transition-duration:.01s}}
 </style>
@@ -72,9 +97,35 @@ button.tasto:active{background:rgba(255,255,255,.3)}
   </button>
   <p class="tocca">Tocca il regalo</p>
 </div>
+<div id="slitta" hidden aria-hidden="true">
+  <p class="ohoh">Oh oh oh! Buon Natale!</p>
+  <svg viewBox="0 0 560 190">
+    <defs><g id="renna">
+      <g stroke="#6b4423" stroke-width="7" stroke-linecap="round"><path class="zampa" d="M30 60v34"/><path class="zampa b" d="M42 60v34"/><path class="zampa b" d="M84 60v34"/><path class="zampa" d="M96 60v34"/></g>
+      <ellipse cx="63" cy="52" rx="42" ry="19" fill="#8a5a2b"/><path d="M92 46l20-30 14 8-12 30z" fill="#8a5a2b"/><ellipse cx="124" cy="18" rx="17" ry="11" fill="#8a5a2b"/><circle cx="139" cy="19" r="4" fill="#3b2412"/><circle cx="127" cy="14" r="2.2" fill="#1b1008"/>
+      <path d="M116 9c-4-12-2-20 4-26m-2 14c-7-3-11-8-12-14m20 24c2-10 8-16 15-19m-9 9c1-7 0-12-3-16" fill="none" stroke="#c9a66b" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M24 46q-10-2-12 8" fill="none" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><path d="M84 40q14 8 28 2" fill="none" stroke="#c62828" stroke-width="5"/><circle cx="98" cy="45" r="4" fill="#f6c453"/></g></defs>
+    <path d="M215 96 L395 92" stroke="#f6c453" stroke-width="2.5" fill="none"/><path d="M215 100 L275 98" stroke="#f6c453" stroke-width="2.5" fill="none"/>
+    <use href="#renna" x="255" y="46"/><use href="#renna" x="390" y="34"/>
+    <!-- la slitta -->
+    <path d="M30 150q-18 0-18-16M40 150h150q22 0 30-20" fill="none" stroke="#f6c453" stroke-width="6" stroke-linecap="round"/><path d="M70 150v-14M160 150v-14" stroke="#f6c453" stroke-width="5"/>
+    <path d="M38 78q-6 58 26 60h118q34-2 40-44q-22 10-44-4l-14-12z" fill="#c62828"/><path d="M38 78q-6 58 26 60h118q34-2 40-44" fill="none" stroke="#f6c453" stroke-width="5" stroke-linecap="round"/>
+    <!-- il sacco con i doni -->
+    <path d="M44 84q-22-44 12-66q26-12 46 8q16 22 2 58z" fill="#7a4a21"/><rect x="50" y="10" width="26" height="22" rx="3" fill="#2e7d32" transform="rotate(-14 63 21)"/><path d="M61 8l5 24" stroke="#f6c453" stroke-width="4"/><rect x="78" y="4" width="22" height="20" rx="3" fill="#1565c0" transform="rotate(10 89 14)"/><path d="M90 3l-3 22" stroke="#fff" stroke-width="3.5"/>
+    <!-- Babbo Natale -->
+    <path d="M112 132q-10-56 26-62q38 2 36 62z" fill="#d32f2f"/><path d="M110 118h66v12h-66z" fill="#1b1b1b"/><rect x="136" y="116" width="16" height="16" rx="3" fill="#f6c453"/>
+    <g class="braccio"><path d="M160 88q22-10 30-34" fill="none" stroke="#d32f2f" stroke-width="15" stroke-linecap="round"/><circle cx="191" cy="50" r="8.5" fill="#fff"/><circle cx="193" cy="40" r="7.5" fill="#f1c9a5"/></g>
+    <circle cx="140" cy="52" r="20" fill="#f1c9a5"/><path d="M119 54q2 36 22 36q20 0 21-36q-8 10-21 10q-13 0-22-10z" fill="#fff"/><path d="M128 56q12 8 24 0" fill="none" stroke="#e7e7e7" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="133" cy="48" r="2.4" fill="#222"/><circle cx="148" cy="48" r="2.4" fill="#222"/><circle cx="141" cy="55" r="3.6" fill="#e08a7a"/>
+    <path d="M119 44q2-30 30-28q20 4 16 26z" fill="#d32f2f"/><path d="M149 16q-22-14-40 6" fill="none" stroke="#d32f2f" stroke-width="12" stroke-linecap="round"/><circle cx="107" cy="24" r="8" fill="#fff"/><path d="M117 38q24-8 50 2" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+  </svg>
+</div>
+<div id="dono" hidden aria-hidden="true"><svg viewBox="0 0 100 100"><g class="scatola"><rect x="16" y="44" width="68" height="48" rx="5" fill="#c62828"/><rect x="43" y="44" width="14" height="48" fill="#f6c453"/></g>
+  <g class="coperchio"><rect x="10" y="30" width="80" height="17" rx="5" fill="#e53935"/><rect x="43" y="30" width="14" height="17" fill="#f6c453"/><path d="M50 30C38 8 20 14 26 24c4 7 16 6 24 6zM50 30c12-22 30-16 24-6-4 7-16 6-24 6z" fill="#f6c453"/></g></svg></div>
+<div id="busta" hidden aria-hidden="true"><div class="corpo"></div><div class="pieghe"></div><p class="perchi" id="bPer"></p><div class="lembo"></div><div class="sigillo">🎄</div></div>
 <div id="lettera" hidden>
   <article><p class="per" id="lPer"></p><div id="testo"></div><p class="auguri" id="auguri"></p></article>
-  <div class="tasti"><button type="button" class="tasto" id="rivedi">🎆 Rivedi i fuochi</button></div>
+  <div class="tasti"><button type="button" class="tasto" id="canzone" aria-label="Cambia canzone">🎵</button><button type="button" class="tasto" id="rivedi">🎆 Rivedi</button></div>
 </div>
 <button type="button" id="salta" hidden>Salta ›</button>
 <button type="button" id="suono" aria-label="Suono acceso">🔊</button>
@@ -97,7 +148,7 @@ function scrivi() {
   $("nome").textContent = DATI.n ? "per " + DATI.n : ""; $("perChi").textContent = "Buon Natale"; if (!DATI.n) { $("perChi").style.fontSize = "0"; $("nome").textContent = "Buon Natale"; }
   $("lPer").textContent = DATI.n ? "Per " + DATI.n : "Per te"; const T = $("testo"); T.textContent = "";
   (DATI.x || "Che sia un Natale pieno di luce, di calma e delle persone a cui vuoi bene.").split(/\n{2,}/).forEach(par => { const p = document.createElement("p"); par.split("\n").forEach((r, i) => { if (i) p.appendChild(document.createElement("br")); p.appendChild(document.createTextNode(r)); }); T.appendChild(p); });
-  $("auguri").textContent = "Buon Natale" + (DATI.f ? " da " + DATI.f : "") + " 🎄";
+  $("auguri").textContent = "Buon Natale" + (DATI.f ? " da " + DATI.f : "") + " 🎄"; $("bPer").textContent = DATI.n ? "per " + DATI.n : "per te"; $("canzone").textContent = "🎵 " + CANZONI[quale].t + " ›";
   document.title = "Buon Natale" + (DATI.n ? ", " + DATI.n : "");
 }
 
@@ -117,6 +168,50 @@ function crepitio(tra, quanti, durata) { if (!AC || muto) return; for (let i = 0
 function fischio(tra, durata) { if (!AC || muto) return; const t = AC.currentTime + tra, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
   s.buffer = rumore; f.type = "bandpass"; f.Q.value = 7; f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(2300, t + durata);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .08); g.gain.exponentialRampToValueAtTime(.0008, t + durata); s.connect(f); f.connect(g); g.connect(master); s.start(t, rnd(0, .5)); s.stop(t + durata + .05); }
+
+/* i sonagli della slitta */
+function sonagli(tra, durata) { if (!AC || muto) return; for (let q = 0; q < durata; q += .15) [2750, 4100, 5350].forEach(f0 => { const t = AC.currentTime + tra + q + rnd(0, .02), o = AC.createOscillator(), g1 = AC.createGain(), k = .5 + .5 * Math.sin(Math.PI * q / durata);
+  o.frequency.value = f0 * rnd(.985, 1.015); g1.gain.setValueAtTime(.0001, t); g1.gain.linearRampToValueAtTime(.022 * k + .004, t + .004); g1.gain.setTargetAtTime(0, t + .004, .035); o.connect(g1); g1.connect(master); o.start(t); o.stop(t + .3); }); }
+
+/* ---------- la canzone di Natale: suonata qui, nota per nota, con un timbro da carillon ----------
+   Niente file audio. Per non avere distorsione: onde pure (seno) con volume basso e tanto margine, attacco e rilascio morbidi,
+   nessun compressore sulla musica, un'eco leggera al posto del riverbero. Melodie tradizionali di pubblico dominio.
+   n = note [altezza MIDI, durata in unità]; lev = unità prima della prima battuta; acc = accordi [nome, unità]; u = secondi per unità */
+const ACC = { A: [45, 57, 61, 64], E: [40, 56, 59, 62], D: [50, 57, 62, 66], C: [48, 55, 60, 64], G: [43, 55, 59, 62], F: [41, 57, 60, 65], Re: [50, 54, 57, 60] };
+const rip = (a, n) => { let o = []; for (let i = 0; i < n; i++) o = o.concat(a); return o; }, bat = (s, len) => s.split(" ").map(c => [c, len]);
+const JB_RIT1 = [[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5]];
+const JB_STR = [[55,1],[64,1],[62,1],[60,1],[55,3],[55,.5],[55,.5],[55,1],[64,1],[62,1],[60,1],[57,4],[57,1],[65,1],[64,1],[62,1],[59,4],[67,1],[67,1],[65,1],[62,1],[64,4],
+  [55,1],[64,1],[62,1],[60,1],[55,4],[55,1],[64,1],[62,1],[60,1],[57,3],[57,1],[57,1],[65,1],[64,1],[62,1],[67,1],[67,1],[67,1],[67,1],[69,1],[67,1],[65,1],[62,1],[60,2],[67,2]];
+const JB_RIT = JB_RIT1.concat([[64,1],[62,1],[62,1],[64,1],[62,2],[67,2]], JB_RIT1, [[67,1],[67,1],[65,1],[62,1],[60,4]]);
+const JB_ACC_RIT = bat("C C C C C C C C F F C C Re Re G G C C C C C C C C F F C C G G C C", 2), JB_ACC_STR = bat("C C C C C C F F F F G G G G C C C C C C C C F F F F G G G G C G", 2);
+const CANZONI = [
+  { t: "Tu scendi dalle stelle", u: .36, tr: 0, lev: 1, passo: 1,
+    n: [[76,1],[76,2],[78,1],[76,2],[74,1],[74,1],[73,4],[71,1],[73,1],[74,1],[76,1],[76,1],[74,1],[73,1],[71,5],[73,1],[71,2],[73,1],[74,2],[73,1],[71,3],[78,2],[78,1],[76,1],[78,1],[76,1],[74,1],[73,1],[71,1],[73,5],[73,1],
+      [71,2],[73,1],[74,2],[73,1],[71,3],[78,2],[78,1],[76,1],[78,1],[76,1],[74,1],[73,1],[71,1],[69,3],[73,2],[76,1],[74,2],[74,1],[71,1],[73,1],[74,1],[73,2],[73,1],[73,1],[74,1],[76,1],[74,2],[74,1],[71,1],[73,1],[74,1],[73,5],[73,1],
+      [73,1],[71,1],[73,1],[76,1],[74,1],[73,1],[71,5],[73,1],[71,2],[73,1],[74,2],[73,1],[71,3],[78,3],[76,1],[78,1],[76,1],[74,1],[73,1],[71,1],[73,5],[73,1],[71,2],[73,1],[74,2],[73,1],[71,3],[78,3],[76,1],[78,1],[76,1],[74,1],[73,1],[71,1],[69,5]],
+    acc: bat("A A A A A A E E E E E D E E A A E E E D E E A A E E A A E E A A A A E E E E E D E E A A E E E D E E A A", 3) },
+  { t: "Astro del ciel", u: .6, tr: 7, lev: 0, passo: 1,
+    n: [[67,1.5],[69,.5],[67,1],[64,3],[67,1.5],[69,.5],[67,1],[64,3],[74,2],[74,1],[71,3],[72,2],[72,1],[67,3],[69,2],[69,1],[72,1.5],[71,.5],[69,1],[67,1.5],[69,.5],[67,1],[64,3],[69,2],[69,1],[72,1.5],[71,.5],[69,1],[67,1.5],[69,.5],[67,1],[64,3],
+      [74,2],[74,1],[77,1.5],[74,.5],[71,1],[72,3],[76,3],[72,1.5],[67,.5],[64,1],[67,1.5],[65,.5],[62,1],[60,6]],
+    acc: bat("C C C C G G C C F F C C F F C C G G C C C G C C", 3) },
+  { t: "Jingle Bells", u: .27, tr: 12, lev: 0, passo: 1, n: JB_RIT.concat(JB_STR, JB_RIT), acc: JB_ACC_RIT.concat(JB_ACC_STR, JB_ACC_RIT) }
+];
+let musica = null, canale = null, quale = 0;
+function canaleMusica() { if (canale) return canale; canale = AC.createGain(); canale.gain.value = muto ? 0 : .95; canale.connect(AC.destination);
+  const eco = AC.createDelay(1), ritorno = AC.createGain(), filtro = AC.createBiquadFilter(), bagnato = AC.createGain(); eco.delayTime.value = .31; ritorno.gain.value = .26; filtro.type = "lowpass"; filtro.frequency.value = 2400; bagnato.gain.value = .2;
+  canale.eco = AC.createGain(); canale.eco.connect(canale); canale.eco.connect(eco); eco.connect(filtro); filtro.connect(ritorno); ritorno.connect(eco); filtro.connect(bagnato); bagnato.connect(canale); return canale; }
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function campanella(m, t, vol, coda) { const out = canaleMusica().eco, g1 = AC.createGain(); g1.gain.setValueAtTime(0, t); g1.gain.linearRampToValueAtTime(vol, t + .008); g1.gain.setTargetAtTime(0, t + .008, coda); g1.connect(out);
+  [[1, 1], [2, .22], [4, .07]].forEach(([k, a]) => { const o = AC.createOscillator(), g2 = AC.createGain(); o.frequency.value = hz(m) * k; g2.gain.value = a; if (k > 1) g2.gain.setTargetAtTime(0, t, coda * .35); o.connect(g2); g2.connect(g1); o.start(t); o.stop(t + coda * 6 + .1); }); }
+function morbida(m, t, vol, dur) { const out = canaleMusica().eco, o = AC.createOscillator(), g1 = AC.createGain(); o.frequency.value = hz(m); g1.gain.setValueAtTime(0, t); g1.gain.linearRampToValueAtTime(vol, t + .03); g1.gain.setTargetAtTime(0, t + Math.max(.05, dur * .6), .22); o.connect(g1); g1.connect(out); o.start(t); o.stop(t + dur + 1.6); }
+function pianifica() { const M = musica; if (!M || !AC || AC.state !== "running") return; const c = M.c, fino = AC.currentTime + 1.2;
+  while (M.tn < fino) { if (M.i >= c.n.length) { const fine = Math.max(M.tn, M.ta) + 3.2; M.i = 0; M.j = 0; M.tn = fine; M.ta = fine + c.lev * c.u; continue; }
+    const [m, d] = c.n[M.i++]; if (m) { campanella(m + c.tr, M.tn, .16, Math.min(1.1, .32 + d * c.u * .7)); campanella(m + c.tr + 12, M.tn, .035, .3); } M.tn += d * c.u; }
+  while (M.ta < fino && M.j < c.acc.length) { const [nome, len] = c.acc[M.j++], a = ACC[nome]; morbida(a[0], M.ta, .1, len * c.u);
+    for (let k = 1; k * c.passo < len; k++) { const t = M.ta + k * c.passo * c.u; a.slice(1).forEach(x => morbida(x, t, .034, c.u * c.passo)); } M.ta += len * c.u; } }
+function suona(k) { fermaMusica(); if (!AC) return; quale = ((k % CANZONI.length) + CANZONI.length) % CANZONI.length; const c = CANZONI[quale], t0 = AC.currentTime + .25; canaleMusica().gain.cancelScheduledValues(AC.currentTime); canale.gain.setValueAtTime(muto ? 0 : .95, AC.currentTime);
+  musica = { c, i: 0, j: 0, tn: t0, ta: t0 + c.lev * c.u, timer: setInterval(pianifica, 180) }; pianifica(); $("canzone").textContent = "🎵 " + c.t + " ›"; }
+function fermaMusica() { if (!musica) return; clearInterval(musica.timer); musica = null; if (canale && AC) { canale.gain.cancelScheduledValues(AC.currentTime); canale.gain.setTargetAtTime(0, AC.currentTime, .12); } }
 
 /* ---------- cielo: stelle che tremolano e neve leggera ---------- */
 const cielo = $("cielo"), gc = cielo.getContext("2d"), tela = $("fuochi"), g = tela.getContext("2d"), bagl = $("bagliore");
@@ -167,7 +262,9 @@ function scritta(righe, durata) { const c = document.createElement("canvas"), k 
   botto(.9, .05); crepitio(.9, 40, 2.4); }
 
 /* ---------- il passo del tempo ---------- */
-let prima = 0, orologio = 0, attiva = false, raf = 0; const coda = [];
+let prima = 0, orologio = 0, attiva = false, raf = 0, bn = null, dono = null; const coda = [], SL = $("slitta"), DN = $("dono"), BU = $("busta");
+function babbo() { bn = { t: 0, lasciato: false }; dono = null; SL.hidden = false; SL.classList.remove("parla"); SL.style.transform = "translate3d(-120vw,0,0)"; sonagli(0, 6.6); }
+function sgombra() { bn = null; dono = null; SL.hidden = true; DN.hidden = true; DN.className = ""; }
 const tra = (t, f) => coda.push({ t: orologio + t, f });
 function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.05, (ora - prima) / 1000 || 0); prima = ora; if (document.hidden) return; orologio += dt;
   /* telefono in affanno (o risparmio energetico, che dimezza i fotogrammi): meno scintille, niente teste luminose */
@@ -196,6 +293,24 @@ function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.0
     const u = Math.min(1, p.eta / 1.15), e = 1 - Math.pow(1 - u, 3), x = p.sx + (p.tx - p.sx) * e, y = p.sy + (p.ty - p.sy) * e - Math.sin(u * Math.PI) * 26 * S, br = .55 + .45 * Math.sin(p.eta * 9 + p.fase);
     const q = (u < 1 ? 1.7 : 1.9) * S; g.fillStyle = `hsla(${p.tinta},100%,58%,${u < 1 ? .08 : .03 + .05 * br})`; g.fillRect(x - q * 1.6, y - q * 1.6, q * 3.2, q * 3.2); /* alone */
     g.fillStyle = `hsla(${p.tinta},100%,${u < 1 ? 78 : 56 + 22 * br}%,${u < 1 ? .9 : .28 + .4 * br})`; g.fillRect(x - q / 2, y - q / 2, q, q); }
+  /* Babbo Natale: entra da sinistra, si ferma a salutare, lascia cadere il dono, riparte verso l'alto a destra */
+  if (bn) { bn.t += dt; const D = 7.6, w = SL.offsetWidth || 300, h = w * .34, u = bn.t / D, ea = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x;
+    const xc = W / 2 - w * .5, yc = H * .56 - h / 2; let x, y, rot;
+    if (u < .4) { const k = ea(u / .4); x = -w * 1.05 + (xc + w * 1.05) * k; y = H * .3 + (yc - H * .3) * k; rot = 9 * (1 - k); }
+    else if (u < .6) { x = xc + Math.sin((u - .4) * 31) * 3; y = yc + Math.sin(bn.t * 4.2) * 5; rot = 0; }
+    else { const k = ei((u - .6) / .4); x = xc + (W + w * .3 - xc) * k; y = yc + (H * .06 - yc) * k; rot = -13 * k; }
+    y += Math.sin(bn.t * 6) * 3; SL.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${rot.toFixed(1)}deg)`; SL.classList.toggle("parla", u > .36 && u < .62);
+    if (!PIANO) for (let k = 0; k < 2; k++) stella(x + w * rnd(.02, .3), y + h * rnd(.75, .95), rnd(-70, -10), rnd(-10, 40), { tinta: rnd(38, 52), lum: 72, vita: rnd(.5, 1.1), w: 1.3, attrito: 1.6, peso: 60, lampeggio: Math.random() < .5 ? rnd(22, 34) : 0, bianco: 0 });
+    if (!bn.lasciato && u >= .47) { bn.lasciato = true; dono = { t: 0, x0: x + w * .13, y0: y + h * .32 }; DN.className = ""; DN.hidden = false; }
+    if (u >= 1) { bn = null; SL.hidden = true; } }
+  if (dono) { dono.t += dt; const T = 1.75, tx = W / 2, ty = H * .7, k = Math.min(1, dono.t / T), x = dono.x0 + (tx - dono.x0) * (1 - Math.pow(1 - k, 2)), y = dono.y0 + (ty - dono.y0) * k * k;
+    const salto = dono.t > T && dono.t < T + .45 ? -Math.sin((dono.t - T) / .45 * Math.PI) * 14 : 0;
+    DN.style.transform = `translate3d(${x.toFixed(1)}px,${(y + salto).toFixed(1)}px,0) rotate(${(Math.sin(dono.t * 7) * 11 * (1 - k)).toFixed(1)}deg) scale(${(.55 + .45 * k).toFixed(2)})`;
+    if (k < 1 && !PIANO) stella(x, y - 20, rnd(-20, 20), rnd(-60, -20), { tinta: rnd(38, 52), lum: 74, vita: rnd(.4, .8), w: 1.2, attrito: 2, peso: 40, bianco: 0 });
+    if (k >= 1 && !dono.giu) { dono.giu = true; for (let i = 0; i < 40; i++) { const a = -Math.PI * rnd(.08, .92), v = rnd(90, 260) * S; stella(tx, ty, Math.cos(a) * v, Math.sin(a) * v, { tinta: rnd(36, 54), lum: 72, vita: rnd(.6, 1.2), w: 1.6, attrito: 2.2, peso: 190, lampeggio: Math.random() < .4 ? 30 : 0, bianco: .2 }); } if (AC && !muto) { campanella(88, AC.currentTime + .02, .12, .5); campanella(93, AC.currentTime + .16, .1, .7); } }
+    if (dono.t > T + .9 && !dono.aperto) { dono.aperto = true; DN.classList.add("aperto"); BU.className = ""; BU.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => BU.classList.add("su"))); }
+    if (dono.t > T + 2.0 && !dono.lembo) { dono.lembo = true; BU.classList.add("aperta"); }
+    if (dono.t > T + 2.9) { dono = null; DN.hidden = true; mostraLettera(); } }
   bagl.style.opacity = PIANO ? 0 : Math.min(.9, luce); if (luce > .02 && !PIANO) bagl.style.background = `radial-gradient(circle at ${Math.round(lx * 100)}% ${Math.round(ly * 100)}%, hsla(${Math.round(lt)},100%,74%,.34), hsla(${Math.round(lt)},90%,55%,.1) 45%, transparent 75%)`;
   disegnaCielo(orologio, dt, Math.min(1, luce)); }
 
@@ -213,17 +328,21 @@ function spettacolo() { coda.length = 0; const L = (t, tipo, x, y, tinta, m) => 
   const fin = ["peonia", "crisantemo", "uova", "lampi", "peonia", "anello", "crisantemo", "peonia"]; for (let i = 0; i < (PIANO ? 8 : 20); i++) L(15.6 + i * (PIANO ? .4 : .17) + rnd(0, .07), fin[i % fin.length], rnd(.12, .88), rnd(.14, .36), COL[i % COL.length], rnd(.9, 1.25));
   M(16.4, .2, 50, 1); M(16.5, .8, 50, 1); M(17.6, .35, 0, 1); M(17.7, .65, 215, 1); M(18.6, .5, 42, 1.15);
   L(19.0, "salice", .24, .2, 42, 1.35); L(19.1, "salice", .5, .14, 42, 1.5); L(19.2, "salice", .76, .2, 42, 1.35); L(19.5, "palma", .5, .26, 38, 1.2);
-  tra(22.2, () => scritta(DATI.n ? ["Buon Natale", DATI.n] : ["Buon Natale"], 4.6));
-  tra(28.2, mostraLettera); }
-function quiete() { const giro = () => { if (!attiva) return; lancia(scegli(["peonia", "crisantemo", "anello", "salice"]), rnd(.15, .85), rnd(.12, .3), scegli(COL), rnd(.7, 1)); tra(rnd(2.6, 4.2), giro); }; tra(1.5, giro); }
-function mostraLettera() { coda.length = 0; $("salta").hidden = true; const l = $("lettera"); l.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => l.classList.add("su"))); if (!PIANO) quiete(); }
-function parti() { suonoAvvia(); attiva = true; $("regalo").classList.add("aperto"); $("intro").classList.add("via"); const l = $("lettera"); l.classList.remove("su"); l.hidden = true; $("salta").hidden = false; stelle.length = razzi.length = scritte.length = 0; spettacolo(); }
+  tra(22.2, () => scritta(DATI.n ? ["Buon Natale", DATI.n] : ["Buon Natale"], 4.4));
+  /* sul finale arriva Babbo Natale: lascia il dono, dal dono esce la busta, la busta si apre: la lettera (la fa partire il dono, nel passo del tempo) */
+  tra(23.2, babbo); }
+/* la lettera: i fuochi smettono (niente più lanci; quello che è in aria si spegne da solo) e parte la canzone */
+function mostraLettera() { coda.length = 0; razzi.length = 0; scritte.length = 0; sgombra(); $("salta").hidden = true; BU.classList.add("via"); setTimeout(() => { BU.hidden = true; }, 800);
+  const l = $("lettera"); l.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => l.classList.add("su"))); attiva = false; if (AC) { if (AC.state === "suspended") AC.resume(); setTimeout(() => suona(quale), 500); } }
+function parti() { suonoAvvia(); fermaMusica(); sgombra(); BU.hidden = true; BU.className = ""; attiva = true; $("regalo").classList.add("aperto"); $("intro").classList.add("via"); const l = $("lettera"); l.classList.remove("su"); l.hidden = true; $("salta").hidden = false; stelle.length = razzi.length = scritte.length = 0; spettacolo(); }
 
 $("regalo").onclick = parti; $("rivedi").onclick = parti; $("salta").onclick = () => { suonoAvvia(); mostraLettera(); };
-$("suono").onclick = () => { muto = !muto; $("suono").textContent = muto ? "🔇" : "🔊"; $("suono").setAttribute("aria-label", muto ? "Suono spento" : "Suono acceso"); if (master) master.gain.value = muto ? 0 : .6; else if (!muto) suonoAvvia(); };
+$("suono").onclick = () => { muto = !muto; $("suono").textContent = muto ? "🔇" : "🔊"; $("suono").setAttribute("aria-label", muto ? "Suono spento" : "Suono acceso"); if (master) master.gain.value = muto ? 0 : .6; else if (!muto) suonoAvvia();
+  if (canale && AC) { canale.gain.cancelScheduledValues(AC.currentTime); canale.gain.setTargetAtTime(muto ? 0 : .95, AC.currentTime, .05); } if (!muto && !musica && !$("lettera").hidden && AC) suona(quale); };
+$("canzone").onclick = () => { suonoAvvia(); if (muto) $("suono").onclick(); if (AC) suona(quale + 1); };
 addEventListener("resize", () => { const w = innerWidth, h = innerHeight; if (Math.abs(w - W) > 2 || Math.abs(h - H) > 120) misura(); });
-document.addEventListener("visibilitychange", () => { if (AC) { if (document.hidden) AC.suspend(); else if (attiva) AC.resume(); } prima = performance.now(); });
-window.__festa = { stato: () => ({ attiva, stelle: stelle.length, razzi: razzi.length, scritte: scritte.length, orologio, dati: DATI, audio: AC ? AC.state : "no", max: MAX }) };
+document.addEventListener("visibilitychange", () => { if (AC) { if (document.hidden) AC.suspend(); else if (attiva || musica) AC.resume(); } prima = performance.now(); });
+window.__festa = { stato: () => ({ attiva, stelle: stelle.length, razzi: razzi.length, scritte: scritte.length, orologio, dati: DATI, audio: AC ? AC.state : "no", max: MAX, babbo: !!bn, dono: !!dono, busta: !BU.hidden && BU.className, lettera: !$("lettera").hidden, canzone: musica ? musica.c.t : "", note: musica ? musica.i : 0 }), canzoni: CANZONI, avanti: sec => { orologio += sec; }, canale: () => canale, ac: () => AC };
 misura(); leggi().catch(() => {}).then(() => { scrivi(); prima = performance.now(); raf = requestAnimationFrame(passo); });
 })();
 </script>

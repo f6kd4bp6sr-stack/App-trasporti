@@ -418,3 +418,14 @@ rete, non ha service worker né manifest; `controlla.sh` si ferma se nella pagin
   su un iPhone più vecchio restano i fuochi e un augurio generico.
 - In Regia → 🎄 Biglietti: «🎆 Prova la festa» per ognuno e una riga che dice quanto è fitto il QR (avvisa se la lettera è troppo lunga).
 - Prova: `festa_natale_t` (il QR stampato viene letto e confrontato, la pagina non chiede niente in rete, il testo resta testo).
+
+### Aggiunte alla festa (8/12/2026, pomeriggio)
+- **Babbo Natale sul finale**: dopo la scritta di scintille entra la slitta con due renne (disegno fatto qui, in SVG), si ferma
+  a salutare («Oh oh oh! Buon Natale!»), lascia cadere un dono che atterra tra le scintille; dal dono esce una busta «per …»,
+  la busta si apre e compare la lettera. Sonagli creati sul momento.
+- **Con la lettera i fuochi smettono e parte una canzone di Natale**, suonata dalla pagina nota per nota (nessun file audio):
+  «Tu scendi dalle stelle», «Astro del ciel», «Jingle Bells» — melodie tradizionali di pubblico dominio; 🎵 passa alla successiva.
+  Per non avere distorsione: onde pure a volume basso (picco misurato intorno a metà del massimo), attacchi e rilasci morbidi,
+  nessun compressore sulla musica, un'eco leggera. La melodia di «Tu scendi dalle stelle» è stata controllata su una trascrizione
+  pubblica (26 battute in 6/8).
+- `__festa.avanti(secondi)` manda avanti lo spettacolo (serve alla prova `festa_natale_t`).
