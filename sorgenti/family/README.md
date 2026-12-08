@@ -365,3 +365,18 @@ Restano da decidere (non sono errori del codice): il nome di Regia e le etichett
 attività di esempio nei moduli Zaino e Settimana; la prova di stampa del biglietto dall'app sulla schermata Home; i limiti d'uso di
 GitHub con una sola chiave per tutti; al massimo 300 messaggi propri conservati; il codice di collegamento resta nella memoria di
 Safari dopo l'installazione; il PIN di blocco non ha un numero massimo di tentativi.
+
+## Messaggi: una sola chat di famiglia (8/12/2026)
+Sostituisce «Messaggi compatti» e tutto quello che riguardava più conversazioni (a due, di gruppo, elenco, ricerca, ✏️ Nuovo,
+silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, non nascosto.
+- **Una chat, tutti dentro.** 💬 Messaggi apre subito «👪 Famiglia» con la casella per scrivere. Serve a mettersi d'accordo (la cena,
+  una festa). Ogni messaggio sta nel file di chi lo scrive con `a: "tutti"` (`CHAT`); `FM.invia(testo, risposta)`.
+- **Tutti scrivono; ognuno modifica (✏️) ed elimina (🗑) i propri messaggi quando vuole**: il limite dei 5 minuti non c'è più.
+  Modifica ed eliminazione valgono per tutti (il messaggio cambia o sparisce anche dagli altri telefoni). Sui messaggi degli altri:
+  reazione, ↩︎ rispondi, 📌 fissa in alto (uno solo, vale l'ultima scelta: è il posto della decisione presa).
+- Restano: separatori dei giorni, ✓ inviato / ✓✓ letto da tutti (✓✓ 2/4 finché manca qualcuno), bozza sul telefono, messaggi rapidi
+  (ora con «✅ Ci sono» e «❌ Non riesco»), controllo ogni 20 secondi a chat aperta, aggiornamento mentre si scrive.
+- **I messaggi di prima a una sola persona o ad alcuni non si mostrano più a nessuno**, nemmeno a Regia: restano, cifrati, nel file
+  di chi li aveva scritti (escono via via che se ne scrivono di nuovi, oltre i 300).
+- Lo stato della sincronizzazione compare nella chat solo se qualcosa non va (non collegato, errore, iPhone da aggiornare).
+- Ampliamenti: «Zaino pronto» ha `"solo": ["a","b"]` nel catalogo: lo vedono Regia e quei due ingressi, agli altri non si può accendere.

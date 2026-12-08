@@ -40,7 +40,7 @@ async def main():
             await X.evaluate("apri('calendario')"); await X.wait_for_timeout(500)
             if 'Cena di Natale' not in await X.inner_text('#main'): problemi.append((k,'Natale non in calendario'))
             await X.evaluate("apri('messaggi')"); await X.wait_for_timeout(300)
-            if not await X.locator('#main [data-a=nuovaApri]').count(): problemi.append((k,'manca nuovo messaggio'))
+            if not await X.locator('#main #fmTxt').count() or await X.locator('#main #fmLista').count(): problemi.append((k,'manca la chat di famiglia (casella per scrivere, nessun elenco di conversazioni)'))
             await X.evaluate("apri('checkin')"); await X.wait_for_timeout(300)
             if await X.evaluate("!!document.getElementById('fmPos')"): problemi.append((k,'posizione ancora presente'))
             await X.evaluate("apri('imp')"); await X.wait_for_timeout(300)

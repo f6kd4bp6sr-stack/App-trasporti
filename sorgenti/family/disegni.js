@@ -98,10 +98,10 @@
   /* 💬 Messaggi: come si usa in un colpo d'occhio. A sinistra una mini conversazione (reazione ❤️, risposta che cita, 📌 fissato, ✓✓ letto);
      a destra la barra che compare toccando un messaggio: le azioni si accendono una alla volta con il loro nome. */
   D.messaggi = () => {
-    const dur = 10, az = [["❤️", "reazione"], ["↩︎", "rispondi"], ["📌", "fissa in alto"], ["✏️", "modifica entro 5′"], ["🗑", "elimina per tutti"]];
+    const dur = 10, az = [["❤️", "reazione"], ["↩︎", "rispondi"], ["📌", "fissa in alto"], ["✏️", "modifica i tuoi"], ["🗑", "elimina i tuoi"]];
     const fase = i => { const a = +(i / 5 + .002).toFixed(3), b = +((i + 1) / 5 - .002).toFixed(3); return ciclo("opacity", "0;0;1;1;0;0", `0;${a};${(a + .01).toFixed(3)};${(b - .01).toFixed(3)};${b};1`, dur); };
     const vedi = t => `<g opacity="${fermo() ? 1 : 0}">${appare(t, dur, .97)}`;
-    return S("Messaggi: tocca un messaggio per una reazione, per rispondere citandolo, per fissarlo in alto, per modificarlo nei primi 5 minuti o per eliminarlo; una spunta vuol dire inviato, due spunte letto",
+    return S("Messaggi: tocca un messaggio per una reazione, per rispondere citandolo, per fissarlo in alto; i tuoi puoi modificarli o eliminarli; una spunta vuol dire inviato, due spunte letto",
       T(12, 14, 14, "tocca un messaggio", { a: "start", b: 800 }) + T(348, 14, 11.5, "✓ inviato · ✓✓ letto", { a: "end", b: 700, op: .75 }) +
       `<rect x="8" y="24" width="136" height="22" rx="11" fill="currentColor" fill-opacity=".09"/>` + T(18, 39.5, 12, "🚋 Arrivo alle 8:21", { a: "start" }) +
       vedi(.04) + `<rect x="120" y="40" width="24" height="17" rx="8.5" fill="var(--fm-bg, #fff)" stroke="currentColor" stroke-opacity=".18"/>${E(132, 52.5, 10.5, "❤️")}</g>` +
@@ -113,7 +113,7 @@
       az.map(([e], i) => { const x = 225 + i * 28; return (fermo() ? "" : `<g opacity="0">${fase(i)}<circle cx="${x}" cy="39" r="13" fill="${AC}" fill-opacity=".24"/></g>`) + E(x, 44.5, 14.5, e); }).join("") +
       (fermo() ? T(281, 74, 12.5, "reagisci · rispondi · fissa", { b: 800, c: AC })
         : az.map(([, t], i) => `<g opacity="0">${fase(i)}${T(281, 74, 12.5, t, { b: 800, c: AC })}</g>`).join("")) +
-      T(281, 92, 11.5, "⋯ silenzia o archivia", { b: 600, op: .75 }), 100);
+      T(281, 92, 11.5, "una chat sola, per tutti", { b: 600, op: .75 }), 100);
   };
 
   /* 🗓️ Calendario: sempre la settimana di oggi (oggi pieno, i giorni con appuntamenti segnati), il mese in piccolo

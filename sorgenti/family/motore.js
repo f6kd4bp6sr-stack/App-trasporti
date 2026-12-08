@@ -245,25 +245,25 @@
   ripristina().then(sync);
 
   /* ---------- azioni ---------- */
-  function invia(chat, testo, risp) {
+  /* un messaggio nella chat di famiglia (l'unica): risp = id del messaggio a cui si risponde */
+  function invia(testo, risp) {
     testo = String(testo || "").trim().slice(0, 2000); if (!testo) return;
-    const m = { id: id(), t: Date.now(), a: chat, x: testo }; if (risp && typeof risp === "string") m.r = risp.slice(0, 40);
+    const m = { id: id(), t: Date.now(), a: CHAT, x: testo }; if (risp && typeof risp === "string") m.r = risp.slice(0, 40);
     mio.msgs.push(m); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto();
   }
-  /* modifica: solo i propri messaggi e solo nei primi 5 minuti */
-  const MODIFICA_MIN = 5;
-  const modificabile = m => !!m && m.da === io() && Date.now() - m.t <= MODIFICA_MIN * 60000;
-  function modificaMsg(mid, testo) { testo = String(testo || "").trim().slice(0, 2000); const m = mio.msgs.find(x => x.id === mid);
-    if (!testo || !m || Date.now() - m.t > MODIFICA_MIN * 60000) return false; m.x = testo; m.ed = Date.now(); salvaMio(); avvisa(); presto(); return true; }
+  /* modifica ed eliminazione: ognuno i propri messaggi, quando vuole (ogni telefono scrive solo il proprio file) */
+  const modificabile = m => !!m && m.da === io();
+  function modificaMsg(mid, testo) { testo = String(testo || "").trim().slice(0, 2000); const m = mio.msgs.find(x => x.id === mid && x.a === CHAT);
+    if (!testo || !m) return false; if (m.x !== testo) { m.x = testo; m.ed = Date.now(); salvaMio(); avvisa(); presto(); } return true; }
   /* reazione (una per persona e messaggio; la stessa di nuovo la toglie) */
   function reagisci(mid, e) { mio.reaz = mio.reaz || {}; const ora = (mio.reaz[mid] || {}).e; mio.reaz[mid] = { e: ora === e ? "" : String(e).slice(0, 8), t: Date.now() };
     const ids = new Set(messaggi().map(m => m.id)); Object.keys(mio.reaz).forEach(k => { if (!ids.has(k)) delete mio.reaz[k]; });
     const tieni = Object.entries(mio.reaz).sort((a, b) => b[1].t - a[1].t).slice(0, 300); mio.reaz = Object.fromEntries(tieni); salvaMio(); avvisa(); presto(); }
   const reazioniDi = mid => { const out = []; for (const [da, d] of Object.entries(tutto())) { const r = (d.reaz || {})[mid]; if (r && REAZ.includes(r.e)) out.push({ da, e: r.e }); } return out; }; // solo le reazioni previste: il valore finisce nella pagina
-  /* messaggio fissato in alto in una conversazione: vale l'ultima scelta di chiunque ne faccia parte (id vuoto = tolto) */
-  function fissa(chat, mid) { mio.fiss = mio.fiss || {}; mio.fiss[chat] = { id: mid || "", t: Date.now() }; salvaMio(); avvisa(); presto(); }
-  const fissatoDi = chat => { let best = null; for (const [, d] of Object.entries(tutto())) { const f = (d.fiss || {})[chat]; if (f && (!best || f.t > best.t)) best = f; }
-    return best && best.id ? messaggi().find(m => m.id === best.id && m.chat === chat) || null : null; };
+  /* messaggio fissato in alto (es. la decisione presa): vale l'ultima scelta di chiunque (id vuoto = tolto) */
+  function fissa(mid) { mio.fiss = mio.fiss || {}; mio.fiss[CHAT] = { id: mid || "", t: Date.now() }; salvaMio(); avvisa(); presto(); }
+  const fissatoDi = () => { let best = null; for (const [, d] of Object.entries(tutto())) { const f = (d.fiss || {})[CHAT]; if (f && (!best || f.t > best.t)) best = f; }
+    return best && best.id ? messaggi().find(m => m.id === best.id) || null : null; };
   function eliminaMsg(mid) { if (!mio.msgs.some(m => m.id === mid)) return; mio.msgs = mio.msgs.filter(m => m.id !== mid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([mid]).slice(-500); salvaMio(); avvisa(); presto(); }
   function checkin(k, x, pos) { mio.ck.push({ id: id(), t: Date.now(), k, x: String(x || "").slice(0, 200), pos: pos || null }); mio.ck = mio.ck.slice(-MAXCK); salvaMio(); avvisa(); presto(); }
   function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
@@ -302,54 +302,32 @@
 
   /* tutti i dati, propri compresi */
   const tutto = () => Object.assign({}, tutti, io() ? { [io()]: mio } : {});
-  /* chat: «tutti», a due («a-r») o di gruppo («g:» + lettere di chi c'è, mittente compreso) */
-  const gruppo = k => typeof k === "string" && /^g:[a-z]{3,6}$/.test(k) && [...k.slice(2)].every(c => CODICI.includes(c)) ? [...k.slice(2)] : null;
-  const chiaveGruppo = sel => { const me = io(), altri = [...new Set(sel)].filter(c => CODICI.includes(c) && c !== me);
-    if (!altri.length) return ""; if (altri.length === CODICI.length - 1) return "tutti"; if (altri.length === 1) return [me, altri[0]].sort().join("-");
-    return "g:" + altri.concat([me]).sort().join(""); };
-  const chatDi = (da, m) => m.a === "tutti" ? "tutti" : gruppo(m.a) ? m.a : [da, m.a].sort().join("-");
-  /* vista di Marco dentro Muoviti: «regia» vede tutto, «marco» solo ciò che riguarda Marco */
+  /* una sola chat, quella di famiglia: ogni messaggio sta nel file di chi lo scrive con a: "tutti". I messaggi a una o ad alcune persone
+     della versione precedente (dicembre 2026) non si mostrano più a nessuno, nemmeno a Regia: restano, cifrati, nel file di chi li aveva scritti */
+  const CHAT = "tutti";
+  /* vista di Marco dentro Muoviti: «regia» vede tutto il calendario, «marco» solo ciò che riguarda Marco */
   let VISTA = "regia";
   const tuttoVisibile = () => io() === "r" && VISTA === "regia";
   function messaggi() {
-    const me = io(), out = [], tv = tuttoVisibile();
-    for (const [da, d] of Object.entries(tutto())) (d.msgs || []).forEach(m => {
-      const g = gruppo(m.a); if (typeof m.a === "string" && m.a.startsWith("g:") && (!g || !g.includes(da))) return;
-      if (tv || m.a === "tutti" || m.a === me || da === me || (g && g.includes(me))) out.push(Object.assign({}, m, { da, chat: chatDi(da, m) }));
-    });
+    const out = [];
+    for (const [da, d] of Object.entries(tutto())) (d.msgs || []).forEach(m => { if (m.a === CHAT) out.push(Object.assign({}, m, { da, chat: CHAT })); });
     return out.sort((x, y) => x.t - y.t);
   }
-  function conversazioni() {
-    const me = io(), map = {};
-    const base = me === "r" ? ["tutti"].concat(CODICI.filter(c => c !== "r" && (VISTA === "regia" || tutti[c])).map(c => ["r", c].sort().join("-"))) : ["tutti", ["r", me].sort().join("-")].concat(CODICI.filter(c => c !== me && c !== "r" && tutti[c]).map(c => [me, c].sort().join("-")));
-    base.forEach(k => map[k] = { k, ultimo: null, nonLetti: 0 });
-    /* non letto = arrivato da un altro e mai mostrato in una conversazione aperta (l'elenco degli id visti sta su questo telefono);
-       la data di prima (e quella sincronizzata, per un telefono nuovo) vale come «già letto fin qui» */
-    const letti = jget(LETTI, {}), sinc = OGG(mio.lett), vistiM = jget(K("vistiM"), {});
-    Object.keys(sinc).forEach(k => { if ((+sinc[k] || 0) > (letti[k] || 0)) letti[k] = +sinc[k]; });
-    messaggi().forEach(m => { const v = map[m.chat] || (map[m.chat] = { k: m.chat, ultimo: null, nonLetti: 0 }); v.ultimo = m; if (m.da !== me && m.t > (letti[m.chat] || 0) && !(Array.isArray(vistiM[m.chat]) && vistiM[m.chat].includes(m.id))) v.nonLetti++; });
-    return Object.values(map).sort((x, y) => (y.ultimo ? y.ultimo.t : 0) - (x.ultimo ? x.ultimo.t : 0));
-  }
-  const MUTI = K("muti"), ARCH = K("arch"), BOZZE = K("bozze");
-  const muta = k => { const m = jget(MUTI, []); jset(MUTI, m.includes(k) ? m.filter(x => x !== k) : m.concat([k])); avvisa(); };
-  const archivia = (k, si) => { const a = jget(ARCH, {}); if (si) a[k] = Date.now(); else delete a[k]; jset(ARCH, a); avvisa(); };
-  const nonLetti = () => { const mu = jget(MUTI, []); return conversazioni().filter(c => !mu.includes(c.k)).reduce((s, c) => s + c.nonLetti, 0); }; // le silenziate non contano nel pallino
-  const membriChat = k => k === "tutti" ? CODICI.filter(c => c === io() || c === "r" || tutti[c]) : gruppo(k) || k.split("-");
-  /* si segnano letti solo i messaggi davvero mostrati (per id), e solo con l'app davanti agli occhi: non in secondo piano né bloccata.
-     Prima si segnava «letto fino ad adesso»: un messaggio spedito prima ma arrivato dopo non risultava mai da leggere e chi l'aveva
-     scritto vedeva ✓✓ */
-  const segnaLetto = k => { if (document.hidden || document.documentElement.classList.contains("locked")) return;
-    const altri = messaggi().filter(m => m.chat === k && m.da !== io()), ultimo = altri.reduce((t, m) => Math.max(t, m.t), 0);
-    const v = jget(K("vistiM"), {}), ids = altri.map(m => m.id), prima = Array.isArray(v[k]) ? v[k] : []; if (ids.some(i => !prima.includes(i)) || prima.length !== ids.length) { v[k] = ids; jset(K("vistiM"), v); }
-    if (!membriChat(k).includes(io())) return; // Regia che guarda una conversazione degli altri non «legge» per loro
-    mio.lett = mio.lett || {}; if (ultimo && ultimo > (mio.lett[k] || 0)) { mio.lett[k] = ultimo; salvaMio(); presto(); } };
-  /* spunte dei miei messaggi: ✓ inviato, ✓✓ letto (nei gruppi «✓✓ 2/4» finché non l'hanno letto tutti) */
-  const spunte = (m, k) => { const dest = membriChat(k).filter(c => c !== io() && (c === "r" || tutti[c] || k !== "tutti"));
-    const letto = dest.filter(c => (((tutti[c] || {}).lett || {})[k] || 0) >= m.t).length;
-    return !dest.length || !letto ? `<span class="sp" title="Inviato">✓</span>` : letto === dest.length ? `<span class="sp letto" title="Letto">✓✓</span>` : `<span class="sp" title="Letto da ${letto} su ${dest.length}">✓✓ ${letto}/${dest.length}</span>`; };
-  const titoloChat = k => k === "tutti" ? "Famiglia" : gruppo(k) ? gruppo(k).filter(c => c !== io()).map(nome).join(", ") : k.split("-").filter(c => c !== io()).map(nome).join(" e ") || nome(k);
-  const destinatario = k => k === "tutti" ? "tutti" : gruppo(k) ? k : (k.split("-").find(c => c !== io()) || "");
-  const puoScrivere = k => k === "tutti" || (gruppo(k) ? gruppo(k).includes(io()) : k.split("-").includes(io()));
+  const BOZZE = K("bozze");
+  /* non letto = arrivato da un altro e mai mostrato con la chat aperta (l'elenco degli id visti sta su questo telefono);
+     la data di prima (e quella sincronizzata, per un telefono nuovo) vale come «già letto fin qui» */
+  const nonLetti = () => { const me = io(), fin = Math.max(+(jget(LETTI, {})[CHAT]) || 0, +(OGG(mio.lett)[CHAT]) || 0), v = jget(K("vistiM"), {})[CHAT], visti = Array.isArray(v) ? v : [];
+    return messaggi().filter(m => m.da !== me && m.t > fin && !visti.includes(m.id)).length; };
+  const membriChat = () => CODICI.filter(c => c === io() || c === "r" || tutti[c]);
+  /* si segnano letti solo i messaggi davvero mostrati (per id), e solo con l'app davanti agli occhi: non in secondo piano né bloccata */
+  const segnaLetto = () => { if (document.hidden || document.documentElement.classList.contains("locked")) return;
+    const altri = messaggi().filter(m => m.da !== io()), ultimo = altri.reduce((t, m) => Math.max(t, m.t), 0);
+    const v = jget(K("vistiM"), {}), ids = altri.map(m => m.id), prima = Array.isArray(v[CHAT]) ? v[CHAT] : []; if (ids.some(i => !prima.includes(i)) || prima.length !== ids.length) { v[CHAT] = ids; jset(K("vistiM"), v); }
+    mio.lett = mio.lett || {}; if (ultimo && ultimo > (mio.lett[CHAT] || 0)) { mio.lett[CHAT] = ultimo; salvaMio(); presto(); } };
+  /* spunte dei miei messaggi: ✓ inviato, ✓✓ letto da tutti («✓✓ 2/4» finché non l'hanno letto tutti) */
+  const spunte = m => { const dest = membriChat().filter(c => c !== io());
+    const letto = dest.filter(c => (((tutti[c] || {}).lett || {})[CHAT] || 0) >= m.t).length;
+    return !dest.length || !letto ? `<span class="sp" title="Inviato">✓</span>` : letto === dest.length ? `<span class="sp letto" title="Letto da tutti">✓✓</span>` : `<span class="sp" title="Letto da ${letto} su ${dest.length}">✓✓ ${letto}/${dest.length}</span>`; };
 
   /* ---------- collegamento ---------- */
   function codiceCollegamento(c) {
@@ -410,16 +388,8 @@
 .fm .msg.me{align-self:flex-end;background:var(--a);color:#fff;border-color:transparent}.fm .msg b{display:block;font-size:12px;opacity:.8}.fm .msg i{float:right;margin:5px 0 0 10px;font-size:11px;line-height:1.2;opacity:.7;font-style:normal;white-space:nowrap}
 .fm .compose{display:flex;gap:6px;align-items:flex-end;padding:4px 0 6px}.fm .compose textarea{min-height:40px;height:40px;margin:0;padding:9px 14px;border-radius:20px;resize:none}.fm .compose button{width:44px;min-width:44px;height:40px;padding:0;border-radius:20px;font-size:18px}
 /* messaggi compatti (7/12/2026) */
-.fm .mtop{display:flex;gap:8px;align-items:center;margin:0 0 8px}.fm .mtop input{flex:1;min-width:0;min-height:40px;margin:0;padding:8px 12px;border-radius:12px;font-size:16px}
-.fm .w2{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:12px;background:var(--a);color:#fff;font:700 15px -apple-system,system-ui,sans-serif}
-.fm .card.cc{padding:2px 12px}.fm .card.nuova{padding:10px 12px}.fm .conv{gap:10px;padding:8px 0;cursor:pointer}.fm .conv .fm-av{width:40px;height:40px;flex:none}.fm .conv .t{flex:1;min-width:0}
-.fm .conv .nm{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fm .conv small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fm .conv .dx{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.fm .conv .dx .mut{font-size:12px}.fm .piu{flex:none;width:30px;height:32px;margin-right:-6px;border:0;background:none;color:var(--fm-mut);font-size:18px}
-.fm .bdg.muto{background:var(--fm-mut)}.fm .bozza{color:#c62828}.fm mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
-.fm .opz-conv{display:flex;gap:8px;padding:0 0 8px 50px}.fm .opz-conv button{border:0;border-radius:10px;padding:7px 10px;background:var(--fm-line);color:var(--fm-ink);font:600 14px -apple-system,system-ui,sans-serif}
-.fm .arch-t{display:block;width:100%;margin:2px 0 8px;padding:8px 4px;border:0;background:none;color:var(--fm-mut);font:700 14px -apple-system,system-ui,sans-serif;text-align:left}
-.fm .chat-h{display:flex;align-items:center;gap:8px;margin:0 0 6px}.fm .chat-h b{flex:1;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fm .chat-h .back{padding:0 4px 0 0;font-size:30px;line-height:1}.fm .chat-h .fm-av{width:32px;height:32px;font-size:15px;flex:none}.fm .ico{border:0;background:none;font-size:20px;padding:4px 2px}
+.fm .chat-h{display:flex;align-items:center;gap:8px;margin:0 0 6px}.fm .chat-h b{flex:none;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fm .chat-h .fm-av{width:32px;height:32px;font-size:15px;flex:none}.fm .chat-h .mut{flex:0 1 auto;min-width:0;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm .giorno{text-align:center;margin:6px 0 2px}.fm .giorno span{display:inline-block;padding:2px 10px;border-radius:10px;background:var(--fm-line);color:var(--fm-mut);font:700 12px -apple-system,system-ui,sans-serif}
 .fm .msg.conrz{margin-bottom:12px}.fm .msg .rz{position:absolute;bottom:-13px;right:8px;padding:1px 6px;border-radius:10px;background:var(--fm-bg,#fff);color:var(--fm-ink);box-shadow:0 1px 4px rgba(0,0,0,.18);font-size:13px;line-height:1.4}
 .fm .msg:not(.me) .rz{right:auto;left:8px}
@@ -496,124 +466,90 @@
   const fotoRegia = c => okFoto(((io() === "r" ? mio : tutti.r) || {}).fotoIniz ? ((io() === "r" ? mio : tutti.r).fotoIniz || {})[c] : "");
   const fotoDi = c => { const d = tutto()[c]; return okFoto(d && d.prof && d.prof.foto) || fotoRegia(c); };
   const av = c => fotoDi(c) ? `<img class="fm-av" alt="" src="${esc(fotoDi(c))}">` : `<div class="fm-av" style="background:${COLORI[c] || "#888"}">${esc(c === "tutti" ? "F" : (nome(c).startsWith("Ingresso ") ? String(c).toUpperCase() : nome(c)[0] || "?"))}</div>`;
-  const avChat = k => k === "tutti" ? `<div class="fm-av" style="background:var(--a)">👪</div>` : gruppo(k) ? `<div class="fm-av" style="background:var(--a)">👥</div>` : av(destinatario(k) || k.split("-")[0]);
   function statoHtml() {
     const s = STATO.fase === "ok" ? `<span class="tag ok">sincronizzato ${ora(STATO.ts)}</span>` : STATO.fase === "errore" ? `<span class="tag ko">${esc(STATO.err)}</span>` : STATO.fase === "scollegato" ? `<span class="tag">non collegato</span>` : `<span class="tag">…</span>`;
     const vecchio = typeof DecompressionStream === "undefined" ? ` <span class="tag ko">questo iPhone va aggiornato (iOS 16.4 o più recente): i dati degli altri non si leggono</span>` : "";
     return `<div style="margin:4px 4px 10px">${s}${vecchio}</div>`;
   }
 
-  /* ---------- messaggi ----------
-     Tocca un messaggio: reazioni, ↩︎ rispondi, 📌 fissa in alto, ✏️ modifica (solo i tuoi, nei primi 5 minuti), 🗑 elimina per tutti.
-     ✓ inviato, ✓✓ letto. Bozza, conversazioni silenziate (non contano nel pallino) e archiviate restano su questo telefono.
-     Con una conversazione aperta i messaggi nuovi si controllano ogni 20 secondi. */
-  let chatAperta = null, rispostaA = null, inModifica = null, azioniDi = null, cercaTxt = "", nuovaApri = false, archApri = false, opzDi = null, pollChat = 0, scorriA = null, ultimaChat = "";
+  /* ---------- messaggi: la chat di famiglia ----------
+     Una sola conversazione, tutti dentro: serve a mettersi d'accordo (la cena, una festa). Tocca un messaggio: reazioni, ↩︎ rispondi,
+     📌 fissa in alto (la decisione presa), ✏️ modifica e 🗑 elimina (i propri, quando si vuole; spariscono o cambiano per tutti).
+     ✓ inviato, ✓✓ letto da tutti. La bozza resta su questo telefono. Con la chat aperta i messaggi nuovi si controllano ogni 20 secondi. */
+  let chatAperta = false, rispostaA = null, inModifica = null, azioniDi = null, pollChat = 0, chatEl = null;
   const REAZ = ["❤️", "👍", "😂", "😮", "🙏", "✅"];
-  const RAPIDI = ["👍 Ok", "📍 Sono arrivato", "🏠 Sono a casa", "⏰ Faccio tardi", "📞 Chiamami"];
+  const RAPIDI = ["👍 Ok", "✅ Ci sono", "❌ Non riesco", "⏰ Faccio tardi", "🏠 Sono a casa", "📞 Chiamami"];
   const rapidi = () => { let x = []; try { x = typeof window.FM_RAPIDI === "function" ? (window.FM_RAPIDI() || []).map(String).filter(Boolean) : []; } catch (e) {} return x.slice(0, 3).concat(RAPIDI); };
   const corto = (x, n) => { x = String(x || "").replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1) + "…" : x; };
   const oraMsg = t => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
   const giornoSep = t => { const d = new Date(t), o = new Date(), g = new Date(t); o.setHours(0, 0, 0, 0); g.setHours(0, 0, 0, 0); const n = Math.round((o - g) / 864e5);
     return n === 0 ? "Oggi" : n === 1 ? "Ieri" : GIORNI[d.getDay()] + " " + d.getDate() + " " + MESI[d.getMonth()] + (d.getFullYear() !== o.getFullYear() ? " " + d.getFullYear() : ""); };
-  const bozza = (k, v) => { const b = jget(BOZZE, {}); if (v === undefined) return b[k] || ""; if (v) b[k] = String(v).slice(0, 2000); else delete b[k]; jset(BOZZE, b); };
-  const evidenzia = (x, q) => { const s = esc(corto(x, 120)), i = s.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 || !q ? s : s.slice(0, i) + "<mark>" + s.slice(i, i + esc(q).length) + "</mark>" + s.slice(i + esc(q).length); };
+  const bozza = v => { const b = jget(BOZZE, {}); if (v === undefined) return b[CHAT] || ""; if (v) b[CHAT] = String(v).slice(0, 2000); else delete b[CHAT]; jset(BOZZE, b); };
   function vaiAlMsg(el, mid) { const m = el.querySelector(`#m-${CSS.escape ? CSS.escape(mid) : mid}`); if (!m) return; m.scrollIntoView({ block: "center", behavior: "smooth" }); m.classList.remove("trova"); void m.offsetWidth; m.classList.add("trova"); }
   function uiMessaggi(el) {
     stile(); el.classList.add("fm");
-    if (chatAperta) return uiChat(el);
-    clearInterval(pollChat); pollChat = 0; delete el.dataset.firma;
-    const me = io(), mu = jget(MUTI, []), ar = jget(ARCH, {}), cv = conversazioni(), scr = !(me === "r" && VISTA === "regia"), bz = jget(BOZZE, {});
-    const archiviata = c => ar[c.k] && !(c.ultimo && c.ultimo.t > ar[c.k]);
-    const riga = c => { const muto = mu.includes(c.k), arc = archiviata(c), u = c.ultimo;
-      const sotto = bz[c.k] ? `<span class="bozza">✏️ Bozza: ${esc(corto(bz[c.k], 60))}</span>` : u ? esc(corto((u.da === me ? "Tu: " : (c.k === "tutti" || gruppo(c.k) ? nome(u.da) + ": " : "")) + u.x, 80)) : "nessun messaggio";
-      return `<div class="row conv" data-k="${esc(c.k)}">${avChat(c.k)}<div class="t"><span class="nm">${esc(titoloChat(c.k))}${muto ? " 🔕" : ""}</span><small>${sotto}</small></div>` +
-        `<div class="dx">${u ? `<span class="mut">${esc(ora(u.t))}</span>` : ""}${c.nonLetti ? `<span class="bdg${muto ? " muto" : ""}">${c.nonLetti}</span>` : ""}</div><button type="button" class="piu" data-piu="${esc(c.k)}" aria-label="Opzioni della conversazione">⋯</button></div>` +
-        (opzDi === c.k ? `<div class="opz-conv"><button type="button" data-muta="${esc(c.k)}">${muto ? "🔔 Riattiva" : "🔕 Silenzia"}</button><button type="button" data-arch="${esc(c.k)}" data-si="${arc ? "" : "1"}">${arc ? "↩ Ripristina" : "📦 Archivia"}</button></div>` : ""); };
-    const lista = () => { const q = cercaTxt.trim().toLowerCase();
-      if (q.length >= 2) { const tr = messaggi().filter(m => String(m.x).toLowerCase().includes(q)).sort((a, b) => b.t - a.t).slice(0, 40);
-        return tr.length ? `<div class="card cc">${tr.map(m => `<div class="row conv" data-k="${esc(m.chat)}" data-trova="${esc(m.id)}">${avChat(m.chat)}<div class="t"><span class="nm">${esc(titoloChat(m.chat))}</span><small>${m.da === me ? "Tu: " : esc(nome(m.da)) + ": "}${evidenzia(m.x, cercaTxt.trim())}</small></div><div class="dx"><span class="mut">${esc(ora(m.t))}</span></div></div>`).join("")}</div>` : `<p class="mut" style="text-align:center">Nessun messaggio con «${esc(cercaTxt.trim())}»</p>`; }
-      const vis = cv.filter(c => !archiviata(c)), arc = cv.filter(archiviata);
-      return `<div class="card cc">${vis.map(riga).join("") || `<p class="mut">Nessuna conversazione.</p>`}</div>` +
-        (arc.length ? `<button type="button" class="arch-t" data-a="archApri">📦 Archiviate (${arc.length}) ${archApri ? "▴" : "▾"}</button>${archApri ? `<div class="card cc">${arc.map(riga).join("")}</div>` : ""}` : ""); };
-    el.innerHTML = statoHtml() + `<div class="mtop"><input type="search" id="fmCerca" placeholder="🔍 Cerca nei messaggi" value="${esc(cercaTxt)}" autocomplete="off">${scr ? `<button type="button" class="w2" data-a="nuovaApri" aria-expanded="${nuovaApri}">✏️ Nuovo</button>` : ""}</div>` +
-      (scr && nuovaApri ? `<div class="card nuova"><p class="q" style="margin:0 0 6px">A chi scrivi?</p>${scegliPersone("msg", [])}<button class="w" data-a="nuova">Scrivi</button></div>` : "") + `<div id="fmLista">${lista()}</div>`;
-    el.oninput = e => { if (e.target.id === "fmCerca") { cercaTxt = e.target.value; el.querySelector("#fmLista").innerHTML = lista(); } };
-    el.onclick = e => { if (premiPersona(e)) return; const a = e.target.closest("[data-a]");
-      if (a && a.dataset.a === "nuovaApri") { nuovaApri = !nuovaApri; uiMessaggi(el); return; }
-      if (a && a.dataset.a === "archApri") { archApri = !archApri; el.querySelector("#fmLista").innerHTML = lista(); return; }
-      if (a && a.dataset.a === "nuova") { const k = chiaveGruppo(personeScelte(el, "msg")); if (!k) return alert("Scegli almeno una persona"); nuovaApri = false; chatAperta = k; scorriA = null; uiMessaggi(el); window.scrollTo(0, 0); return; }
-      const p = e.target.closest("[data-piu]"); if (p) { opzDi = opzDi === p.dataset.piu ? null : p.dataset.piu; el.querySelector("#fmLista").innerHTML = lista(); return; }
-      const mt = e.target.closest("[data-muta]"); if (mt) { muta(mt.dataset.muta); opzDi = null; uiMessaggi(el); return; }
-      const ah = e.target.closest("[data-arch]"); if (ah) { archivia(ah.dataset.arch, !!ah.dataset.si); opzDi = null; uiMessaggi(el); return; }
-      const r = e.target.closest("[data-k]"); if (r) { chatAperta = r.dataset.k; scorriA = r.dataset.trova || null; azioniDi = rispostaA = inModifica = null; uiMessaggi(el); window.scrollTo(0, 0); } };
-  }
-  function uiChat(el) {
-    const k = chatAperta, me = io(), lista = messaggi().filter(m => m.chat === k), scrive = puoScrivere(k), fis = fissatoDi(k), mu = jget(MUTI, []).includes(k);
-    segnaLetto(k);
+    const me = io(), lista = messaggi(), fis = fissatoDi(), prima = chatAperta && chatEl === el; chatAperta = true; chatEl = el;
+    segnaLetto();
     if (azioniDi && !lista.some(m => m.id === azioniDi)) azioniDi = null;
     if (rispostaA && !lista.some(m => m.id === rispostaA)) rispostaA = null;
-    const conNome = k === "tutti" || !!gruppo(k) || (me === "r" && !k.split("-").includes("r"));
     const rm = rispostaA && lista.find(m => m.id === rispostaA), mm = inModifica && lista.find(m => m.id === inModifica);
     if (inModifica && !modificabile(mm)) inModifica = null;
-    const firma = JSON.stringify([k, lista.map(m => [m.id, m.ed || 0, reazioniDi(m.id).map(x => x.da + x.e).join(), m.da === me ? spunte(m, k) : ""]), fis && fis.id, azioniDi, rispostaA, inModifica, mu, scrive]);
+    /* lo stato si mostra solo se c'è qualcosa che non va (non collegato, errore, iPhone vecchio): l'ora dell'ultima sincronizzazione cambierebbe la pagina a ogni giro */
+    const stato = STATO.fase === "errore" || STATO.fase === "scollegato" || typeof DecompressionStream === "undefined" ? statoHtml() : "", chi = membriChat();
+    const firma = JSON.stringify([lista.map(m => [m.id, m.ed || 0, reazioniDi(m.id).map(x => x.da + x.e).join(), m.da === me ? spunte(m) : ""]), fis && fis.id, azioniDi, rispostaA, inModifica, stato, chi.map(nome)]);
     const uguale = el.dataset.firma === firma && !!el.querySelector(".thread"); // niente di nuovo: la pagina resta com'è (anche lo scorrimento)
-    const nuovi = !uguale && (ultimaChat !== k || el.dataset.n !== String(lista.length)); el.dataset.firma = firma; el.dataset.n = String(lista.length); ultimaChat = k;
-    const bolla = m => { const mio_ = m.da === me, rz = reazioniDi(m.id), cit = m.r ? messaggi().find(x => x.id === m.r) : null, tipi = [...new Set(rz.map(x => x.e))];
+    const nuovi = !uguale && (!prima || el.dataset.n !== String(lista.length)); el.dataset.firma = firma; el.dataset.n = String(lista.length);
+    const bolla = m => { const mio_ = m.da === me, rz = reazioniDi(m.id), cit = m.r ? lista.find(x => x.id === m.r) : null, tipi = [...new Set(rz.map(x => x.e))];
       return `<div class="msg${mio_ ? " me" : ""}${azioniDi === m.id ? " sel" : ""}${rz.length ? " conrz" : ""}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}">` +
-        (!mio_ && conNome ? `<b>${esc(nome(m.da))}</b>` : "") +
+        (!mio_ ? `<b>${esc(nome(m.da))}</b>` : "") +
         (m.r ? `<span class="cit" data-vai="${esc(m.r)}">↩ ${cit ? esc(nome(cit.da)) + ": " + esc(corto(cit.x, 70)) : "messaggio eliminato"}</span>` : "") +
-        esc(m.x) + `<i>${m.ed ? "modificato " : ""}${oraMsg(m.t)}${mio_ ? " " + spunte(m, k) : ""}</i>` +
+        esc(m.x) + `<i>${m.ed ? "modificato " : ""}${oraMsg(m.t)}${mio_ ? " " + spunte(m) : ""}</i>` +
         (rz.length ? `<span class="rz" title="${esc(rz.map(x => nome(x.da) + " " + x.e).join(", "))}">${tipi.map(e => e + (rz.filter(x => x.e === e).length > 1 ? rz.filter(x => x.e === e).length : "")).join(" ")}</span>` : "") + `</div>`; };
     const azioni = m => `<div class="azz${m.da === me ? " me" : ""}" role="toolbar" aria-label="Azioni sul messaggio">${REAZ.map(e => `<button type="button" data-rz="${e}" aria-label="Reazione ${e}">${e}</button>`).join("")}` +
       `<button type="button" data-a="rispondi" aria-label="Rispondi">↩︎</button><button type="button" data-a="fissa" aria-label="${fis && fis.id === m.id ? "Togli dall'alto" : "Fissa in alto"}">${fis && fis.id === m.id ? "📍" : "📌"}</button>` +
-      (modificabile(m) ? `<button type="button" data-a="modifica" aria-label="Modifica">✏️</button>` : "") + (m.da === me ? `<button type="button" data-a="elimina" aria-label="Elimina per tutti">🗑</button>` : "") + `</div>`;
-    let corpo = "", gg = ""; lista.forEach(m => { const g = giornoSep(m.t); if (g !== gg) { gg = g; corpo += `<div class="giorno"><span>${esc(g)}</span></div>`; } corpo += bolla(m); if (azioniDi === m.id && scrive) corpo += azioni(m); });
-    const testo = inModifica ? mm.x : bozza(k);
-    const fissoHtml = fis ? `<div class="fisso" data-vai="${esc(fis.id)}">📌<span><b>${esc(nome(fis.da))}:</b> ${esc(corto(fis.x, 90))}</span>${scrive ? `<button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button>` : ""}</div>` : "";
+      (m.da === me ? `<button type="button" data-a="modifica" aria-label="Modifica">✏️</button><button type="button" data-a="elimina" aria-label="Elimina per tutti">🗑</button>` : "") + `</div>`;
+    let corpo = "", gg = ""; lista.forEach(m => { const g = giornoSep(m.t); if (g !== gg) { gg = g; corpo += `<div class="giorno"><span>${esc(g)}</span></div>`; } corpo += bolla(m); if (azioniDi === m.id) corpo += azioni(m); });
+    const vuota = `<p class="mut" style="text-align:center">Ancora nessun messaggio. Scrivi tu il primo: lo leggono tutti.</p>`;
+    const testo = inModifica ? mm.x : bozza();
+    const fissoHtml = fis ? `<div class="fisso" data-vai="${esc(fis.id)}">📌<span><b>${esc(nome(fis.da))}:</b> ${esc(corto(fis.x, 90))}</span><button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button></div>` : "";
     /* si sta scrivendo nella casella: si aggiornano solo i messaggi e il fissato, la casella (con tastiera e cursore) resta com'è */
-    const firmaC = JSON.stringify([k, rispostaA, inModifica, scrive, mu]), at = document.activeElement, scrivendo = !!(at && at.id === "fmTxt" && el.contains(at));
-    chatEl = el;
-    if (!uguale && scrivendo && el.dataset.firmaC === firmaC && el.querySelector(".thread")) { const th = el.querySelector(".thread"); th.innerHTML = corpo || `<p class="mut">Ancora nessun messaggio.</p>`; const vf = el.querySelector(".fisso"); if (vf) vf.remove(); if (fissoHtml) th.insertAdjacentHTML("beforebegin", fissoHtml); }
-    else if (!uguale) el.innerHTML = `<div class="chat-h"><button class="back" data-a="indietro" aria-label="Torna alle conversazioni">‹</button>${avChat(k)}<b>${esc(titoloChat(k))}</b><button type="button" class="ico" data-a="muta" aria-label="${mu ? "Riattiva le notifiche" : "Silenzia"}">${mu ? "🔕" : "🔔"}</button></div>` +
+    const firmaC = JSON.stringify([rispostaA, inModifica, stato, chi.map(nome)]), at = document.activeElement, scrivendo = !!(at && at.id === "fmTxt" && el.contains(at));
+    if (!uguale && scrivendo && el.dataset.firmaC === firmaC && el.querySelector(".thread")) { const th = el.querySelector(".thread"); th.innerHTML = corpo || vuota; const vf = el.querySelector(".fisso"); if (vf) vf.remove(); if (fissoHtml) th.insertAdjacentHTML("beforebegin", fissoHtml); }
+    else if (!uguale) el.innerHTML = stato + `<div class="chat-h"><div class="fm-av" style="background:var(--a)">👪</div><b>Famiglia</b><span class="mut" style="margin-left:auto;font-size:13px">${esc(chi.map(c => c === me ? "tu" : nome(c)).join(", "))}</span></div>` +
       fissoHtml +
-      `<div class="thread">${corpo || `<p class="mut">Ancora nessun messaggio.</p>`}</div>` +
-      (scrive ? `<p class="mhint">Tocca un messaggio: ❤️ ↩︎ rispondi · 📌 fissa · ✏️ entro ${MODIFICA_MIN}′ · 🗑</p>` +
-        `<div class="compose2">${rm ? `<div class="cbar"><span>↩ <b>${esc(nome(rm.da))}:</b> ${esc(corto(rm.x, 60))}</span><button type="button" data-a="annulla" aria-label="Annulla la risposta">✕</button></div>` : inModifica ? `<div class="cbar"><span>✏️ Modifica del messaggio</span><button type="button" data-a="annulla" aria-label="Annulla la modifica">✕</button></div>` : ""}` +
-        `${inModifica ? "" : `<div class="rapidi" aria-label="Messaggi rapidi">${rapidi().map(t => `<button type="button" data-rapido="${esc(t)}">${esc(t)}</button>`).join("")}</div>`}` +
-        `<div class="compose"><textarea id="fmTxt" placeholder="Scrivi…" rows="1" aria-label="Messaggio">${esc(testo)}</textarea><button data-a="invia" aria-label="${inModifica ? "Salva la modifica" : "Invia"}">${inModifica ? "✓" : "➤"}</button></div></div>`
-        : `<p class="mut">Conversazione tra ${esc(titoloChat(k))}: in Regia la leggi soltanto.</p>`);
+      `<div class="thread">${corpo || vuota}</div>` +
+      `<p class="mhint">Tocca un messaggio: ❤️ · ↩︎ rispondi · 📌 fissa · ✏️ 🗑 i tuoi</p>` +
+      `<div class="compose2">${rm ? `<div class="cbar"><span>↩ <b>${esc(nome(rm.da))}:</b> ${esc(corto(rm.x, 60))}</span><button type="button" data-a="annulla" aria-label="Annulla la risposta">✕</button></div>` : inModifica ? `<div class="cbar"><span>✏️ Modifica del messaggio</span><button type="button" data-a="annulla" aria-label="Annulla la modifica">✕</button></div>` : ""}` +
+      `${inModifica ? "" : `<div class="rapidi" aria-label="Messaggi rapidi">${rapidi().map(t => `<button type="button" data-rapido="${esc(t)}">${esc(t)}</button>`).join("")}</div>`}` +
+      `<div class="compose"><textarea id="fmTxt" placeholder="Scrivi a tutta la famiglia…" rows="1" aria-label="Messaggio">${esc(testo)}</textarea><button data-a="invia" aria-label="${inModifica ? "Salva la modifica" : "Invia"}">${inModifica ? "✓" : "➤"}</button></div></div>`;
     el.dataset.firmaC = firmaC;
     const ta = el.querySelector("#fmTxt");
-    el.oninput = e => { if (e.target === ta && !inModifica) bozza(k, ta.value); };
+    el.oninput = e => { if (e.target === ta && !inModifica) bozza(ta.value); };
     if (ta) ta.onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) el.querySelector('[data-a="invia"]').click(); };
     el.onclick = e => {
-      const v = e.target.closest("[data-vai]"); if (v) { vaiAlMsg(el, v.dataset.vai); return; }
-      const rz = e.target.closest("[data-rz]"); if (rz && azioniDi) { reagisci(azioniDi, rz.dataset.rz); azioniDi = null; uiChat(el); return; }
-      const rp = e.target.closest("[data-rapido]"); if (rp && ta) { ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + rp.dataset.rapido; bozza(k, ta.value); return; }
       const a = e.target.closest("[data-a]");
-      if (!a) { const b = e.target.closest(".msg[data-mid]"); if (!b || !scrive) return; azioniDi = azioniDi === b.dataset.mid ? null : b.dataset.mid; uiChat(el); return; }
+      const v = !a && e.target.closest("[data-vai]"); if (v) { vaiAlMsg(el, v.dataset.vai); return; }
+      const rz = e.target.closest("[data-rz]"); if (rz && azioniDi) { reagisci(azioniDi, rz.dataset.rz); azioniDi = null; uiMessaggi(el); return; }
+      const rp = e.target.closest("[data-rapido]"); if (rp && ta) { ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + rp.dataset.rapido; bozza(ta.value); return; }
+      if (!a) { const b = e.target.closest(".msg[data-mid]"); if (!b) return; azioniDi = azioniDi === b.dataset.mid ? null : b.dataset.mid; uiMessaggi(el); return; }
       const x = a.dataset.a;
-      if (x === "indietro") { chatAperta = azioniDi = rispostaA = inModifica = null; clearInterval(pollChat); pollChat = 0; uiMessaggi(el); return; }
-      if (x === "muta") { muta(k); uiChat(el); return; }
-      if (x === "rispondi") { rispostaA = azioniDi; inModifica = null; azioniDi = null; uiChat(el); const t = el.querySelector("#fmTxt"); if (t) t.focus(); return; }
-      if (x === "fissa") { fissa(k, fis && fis.id === azioniDi ? "" : azioniDi); azioniDi = null; uiChat(el); return; }
-      if (x === "sfissa") { fissa(k, ""); uiChat(el); return; }
-      if (x === "modifica") { inModifica = azioniDi; rispostaA = null; azioniDi = null; uiChat(el); const t = el.querySelector("#fmTxt"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } return; }
-      if (x === "elimina") { const id_ = azioniDi; if (id_ && confirm("Eliminare questo messaggio? Sparisce anche dai telefoni degli altri.")) { eliminaMsg(id_); azioniDi = null; uiChat(el); } return; }
-      if (x === "annulla") { rispostaA = inModifica = null; uiChat(el); return; }
+      if (x === "rispondi") { rispostaA = azioniDi; inModifica = null; azioniDi = null; uiMessaggi(el); const t = el.querySelector("#fmTxt"); if (t) t.focus(); return; }
+      if (x === "fissa") { fissa(fis && fis.id === azioniDi ? "" : azioniDi); azioniDi = null; uiMessaggi(el); return; }
+      if (x === "sfissa") { fissa(""); uiMessaggi(el); return; }
+      if (x === "modifica") { inModifica = azioniDi; rispostaA = null; azioniDi = null; uiMessaggi(el); const t = el.querySelector("#fmTxt"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } return; }
+      if (x === "elimina") { const id_ = azioniDi; if (id_ && confirm("Eliminare questo messaggio? Sparisce anche dai telefoni degli altri.")) { eliminaMsg(id_); azioniDi = null; uiMessaggi(el); } return; }
+      if (x === "annulla") { rispostaA = inModifica = null; uiMessaggi(el); return; }
       if (x === "invia" && ta) { const t = ta.value;
-        if (inModifica) { if (!modificaMsg(inModifica, t)) alert(`Si può modificare solo nei primi ${MODIFICA_MIN} minuti.`); inModifica = null; }
-        else { invia(destinatario(k), t, rispostaA); bozza(k, ""); rispostaA = null; }
-        uiChat(el); } };
-    if (uguale) {} else if (scorriA) { const id_ = scorriA; scorriA = null; setTimeout(() => vaiAlMsg(el, id_), 60); }
-    else if (nuovi) setTimeout(() => { const tutte = el.querySelectorAll(".thread .msg"), last = tutte[tutte.length - 1]; if (last) last.scrollIntoView({ block: "end" }); }, 30);
-    /* conversazione aperta: messaggi nuovi ogni 20 secondi (finché la pagina mostra questa conversazione) */
+        if (inModifica) { modificaMsg(inModifica, t); inModifica = null; }
+        else { invia(t, rispostaA); bozza(""); rispostaA = null; }
+        uiMessaggi(el); } };
+    if (!uguale && nuovi) setTimeout(() => { const tutte = el.querySelectorAll(".thread .msg"), last = tutte[tutte.length - 1]; if (last) last.scrollIntoView({ block: "end" }); }, 30);
+    /* chat aperta: messaggi nuovi ogni 20 secondi (finché la pagina la mostra) */
     if (!pollChat) pollChat = setInterval(() => { if (!chatAperta || !el.isConnected || !el.querySelector(".thread")) { clearInterval(pollChat); pollChat = 0; return; } if (!document.hidden) sync(); }, 20000);
   }
-  /* le app non ridisegnano la pagina mentre si scrive: la conversazione aperta si aggiorna da qui (solo i messaggi) */
-  let chatEl = null;
-  window.addEventListener("fm-sync", () => { try { const a = document.activeElement; if (chatAperta && chatEl && chatEl.isConnected && chatEl.querySelector(".thread") && a && a.id === "fmTxt" && chatEl.contains(a)) uiChat(chatEl); } catch (e) {} });
-  /* scelta delle persone (messaggi e calendario): «Tutti» o solo alcuni */
+  /* le app non ridisegnano la pagina mentre si scrive: la chat aperta si aggiorna da qui (solo i messaggi) */
+  window.addEventListener("fm-sync", () => { try { const a = document.activeElement; if (chatAperta && chatEl && chatEl.isConnected && chatEl.querySelector(".thread") && a && a.id === "fmTxt" && chatEl.contains(a)) uiMessaggi(chatEl); } catch (e) {} });
+  /* scelta delle persone (calendario): «Tutti» o solo alcuni */
   function scegliPersone(g, sel, conTutti) {
     const altri = CODICI.filter(c => c !== io()), tuttiSel = sel === "tutti";
     return `<div class="persone" data-gruppo="${g}"><button type="button" class="pers" data-tutti="1" aria-pressed="${tuttiSel}">👪 Tutti</button>` +
@@ -1271,7 +1207,7 @@
     const membri = CODICI.filter(k => k !== "r"), oggi = new Date(), giorni = [...Array(14)].map((_, i) => { const d = new Date(oggi); d.setDate(d.getDate() - 13 + i); return giornoIso(d); });
     const dopo = n => Date.now() - n * 864e5, dati = membri.map(k => { const d = tutti[k], u = (d && d.uso) || { g: {}, s: {} }, g = u.g || {};
       const ultimi = n => Object.keys(g).filter(x => x >= giornoIso(new Date(dopo(n - 1)))), aperture = n => ultimi(n).reduce((s, x) => s + (+g[x] || 0), 0);
-      return { k, d, g, a7: aperture(7), a30: aperture(30), gg30: ultimi(30).length, msg7: d ? (d.msgs || []).filter(m => m.t > dopo(7)).length : 0, ck7: d ? (d.ck || []).filter(m => m.t > dopo(7)).length : 0,
+      return { k, d, g, a7: aperture(7), a30: aperture(30), gg30: ultimi(30).length, msg7: d ? (d.msgs || []).filter(m => m.a === CHAT && m.t > dopo(7)).length : 0, ck7: d ? (d.ck || []).filter(m => m.t > dopo(7)).length : 0,
         idee: d ? (d.rq || []).length : 0, sez: Object.entries(u.s || {}).sort((a, b) => b[1] - a[1]).slice(0, 3) }; });
     const attiviOggi = dati.filter(x => x.g[giornoIso(oggi)]).length, attivi7 = dati.filter(x => x.a7).length, max = Math.max(1, ...dati.flatMap(x => giorni.map(d => +x.g[d] || 0)));
     const NS2 = { casa: "Home", messaggi: "Messaggi", trasporti: "Trasporti", foto: "Foto", cena: "Cena", checkin: "Check-in", idee: "Idee", imp: "Impostazioni", noi: "Noi due", angolo: "Angolo", mio: "Per me", altro: "Altro" };
@@ -1296,10 +1232,10 @@
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
-    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, muta, archivia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
+    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
     lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, occupato, moduloDaRidisegnare,
-    chiudiChat: () => { chatAperta = null; } };
+    chiudiChat: () => { chatAperta = false; azioniDi = rispostaA = inModifica = null; clearInterval(pollChat); pollChat = 0; } };
 })();
 
 /* iPhone, app sulla schermata Home: dopo la tastiera (o tornando nell'app) iOS a volte lascia la pagina più bassa di 50–60 punti
