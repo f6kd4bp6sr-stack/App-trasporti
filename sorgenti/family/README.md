@@ -293,9 +293,10 @@ unita come gli altri dati: vince la più recente). Nel codice nessun testo perso
 con [A] … [E] su righe da sole.
 - 🖨 Biglietto: due pagine A4 verticali per persona, da stampare fronte e retro (lato lungo) e piegare a metà. Fuori: retro («Family ·
   Natale 2026 · con affetto, …») e copertina (albero di palline, «Buon Natale 2026», «per …»); dentro: la lettera (scritta a mano,
-  carattere che si adatta allo spazio) e «La tua app» con il QR di installazione e quattro passi. Le metà sono ruotate (fuori di 90°
+  carattere che si adatta allo spazio) e il riquadro «🎆 La festa di Natale» (QR della festa, in preparazione). Dall'8/12 sul
+  biglietto non c'è più il QR di installazione: chi legge il biglietto potrebbe inquadrarlo. Family si installa solo da 🔗 Collegamenti, di persona. Le metà sono ruotate (fuori di 90°
   in un senso, dentro nell'altro) così il biglietto viene giusto senza scegliere l'orientamento orizzontale. Anteprima a schermo, poi
-  «Stampa» (AirPrint o PDF). Il QR contiene la chiave di famiglia: si crea solo sul telefono di Regia.
+  «Stampa» (AirPrint o PDF). La festa sarà una pagina staccata da Family, senza chiave né dati.
 - ✉️ La busta: nell'app di ognuno, la prima volta che la lettera c'è (anche se arriva con la sincronizzazione dopo l'apertura), una busta
   con il sigillo 🎄 che si apre toccandola; il foglio esce e diventa la lettera, poi «Entra nella tua app». Fino al 6 gennaio in Oggi
   «📩 La lettera di Natale · Rileggila». In Regia «Prova la busta».

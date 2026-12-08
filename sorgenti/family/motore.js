@@ -1037,7 +1037,7 @@
   function stampaBiglietti(ks, qrcode) {
     stileBiglietti(); const vec = document.getElementById("fmStampa"); if (vec) vec.remove();
     const firma = nome("r"), fogli = ks.map(k => { const col = COLORI[k] || "#c0392b", n = nome(k), x = letteraDi(k), L = x.length;
-      let qr = ""; try { const g = qrcode(0, "M"); g.addData(linkInstallazione(k)); g.make(); qr = g.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { qr = `<p style="width:58mm">QR non disponibile</p>`; }
+      /* il QR del biglietto porterà solo alla festa di Natale, staccata da Family (in preparazione): mai il link di installazione con la chiave */
       const fs = L <= 650 ? 14 : L <= 950 ? 12.5 : L <= 1350 ? 11 : 9.5;
       return `<div class="fms-foglio fuori" style="--bc:${col}"><span class="fms-etic">${esc(n)} · fuori (pagina 1)</span><div class="fms-land">
           <div class="fms-meta fms-retro">${alberoSvg(col, 16)}<b>Family</b>Natale 2026<br><span style="font-size:9pt">con affetto, ${esc(firma)}</span></div>
@@ -1045,9 +1045,8 @@
           <span class="fms-piega" style="top:0"></span><span class="fms-piega" style="bottom:0"></span></div></div>
         <div class="fms-foglio dentro" style="--bc:${col}"><span class="fms-etic">${esc(n)} · dentro (pagina 2, sul retro)</span><div class="fms-land">
           <div class="fms-meta fms-lett" style="font-size:${fs}pt">${x ? testoLettera(x) : `<p style="color:#999">(la lettera è ancora da scrivere in Regia → 🎄 Biglietti)</p>`}</div>
-          <div class="fms-meta fms-app"><h2>🎁 La tua app</h2><div class="fms-ic"><span>${esc((n[0] || "F").toUpperCase())}</span>Family · ${esc(n)}</div><div class="fms-qr">${qr}</div>
-            <ol class="fms-passi"><li><i>1</i>Apri la Fotocamera dell'iPhone e inquadra il codice.</li><li><i>2</i>Tocca il link che compare: si apre Safari.</li><li><i>3</i>Tocca Condividi ⬆︎ e poi «Aggiungi alla schermata Home».</li><li><i>4</i>Apri Family dalla schermata Home: dentro c'è una sorpresa.</li></ol>
-            <p class="fms-nota">Questo codice è solo tuo e contiene la chiave della famiglia:<br>non fotografarlo e non darlo ad altri.</p></div></div></div>`; }).join("");
+          <div class="fms-meta fms-app"><h2>🎆 La festa di Natale</h2><div class="fms-qr" style="width:58mm;height:58mm;display:flex;align-items:center;justify-content:center;border-style:dashed;color:#999;font-size:10pt">QR della festa<br>(in preparazione)</div>
+            <p class="fms-nota" style="font-size:10.5pt;color:#555">Inquadralo con la Fotocamera dell'iPhone:<br>si apre una piccola festa. Non serve installare niente.</p></div></div></div>`; }).join("");
     const o = document.createElement("div"); o.id = "fmStampa"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Biglietti da stampare");
     o.innerHTML = `<div class="fms-barra"><button class="ok" data-a="stampa">🖨 Stampa</button><p>A4 normale, fronte e retro (lato lungo). Poi piega a metà con la copertina fuori. Prima una prova su carta normale.</p><button class="no" data-a="chiudi" aria-label="Chiudi">✕</button></div><div class="fms-anteprima">${fogli}</div>`;
     document.body.appendChild(o);
@@ -1079,8 +1078,8 @@
     stile(); el.classList.add("fm");
     if (io() !== "r") { el.innerHTML = `<p class="mut">Solo Regia.</p>`; return; }
     const ks = CODICI.filter(k => k !== "r");
-    el.innerHTML = statoHtml() + `<div class="card"><h3>🎄 Biglietti di Natale</h3><p>Per ognuno la tua lettera e il QR della sua app. Si stampano su A4 normale, fronte e retro; poi si piegano a metà: fuori la copertina, dentro la lettera e il QR. La stessa lettera compare nell'app al primo avvio, dentro una busta che si apre.</p>
-        <p class="mut">Il QR contiene la chiave di famiglia: il biglietto si consegna a mano e non si fotografa. Le lettere restano cifrate, come i messaggi.</p></div>
+    el.innerHTML = statoHtml() + `<div class="card"><h3>🎄 Biglietti di Natale</h3><p>Per ognuno la tua lettera. Si stampa su A4 normale, fronte e retro; poi si piega a metà: fuori la copertina, dentro la lettera e il QR della festa di Natale (in preparazione). La stessa lettera compare nell'app al primo avvio, dentro una busta che si apre.</p>
+        <p class="mut">Sul biglietto non c'è niente di Family: l'app si installa solo da 🔗 Collegamenti, di persona. Le lettere restano cifrate, come i messaggi.</p></div>
       <details class="card"><summary><b>📋 Incolla le bozze di Claude</b></summary><p class="mut">Incolla tutto il testo, con [A] … [E] su righe da sole: ogni lettera va al suo posto (poi la puoi cambiare qui sotto).</p>
         <textarea id="fmBozze" rows="5" placeholder="[A]&#10;Cara …&#10;[B]&#10;…"></textarea><button class="w" data-a="distribuisci">Metti le lettere al loro posto</button><p class="mut" id="fmBozzeEsito"></p></details>` +
       ks.map(k => `<div class="card"><div class="row" style="border:0">${av(k)}<div class="t">${esc(nome(k))}<small>${letteraDi(k).trim() ? letteraDi(k).length + " caratteri" : "lettera da scrivere"}${tutti[k] ? " · app già collegata" : ""}</small></div></div>
@@ -1095,7 +1094,7 @@
         for (let i = 1; i < parti.length; i += 2) { const k = parti[i].toLowerCase(), x = (parti[i + 1] || "").trim(); if (ks.includes(k) && x) { salvaLettera(k, x); n++; } }
         el.querySelector("#fmBozzeEsito").textContent = n ? `Fatto: ${n} ${n === 1 ? "lettera" : "lettere"} al loro posto.` : "Non trovo [A] … [E] su righe da sole."; if (n) { el.querySelector("#fmBozze").value = ""; setTimeout(() => uiBiglietti(el, qrcode), 900); } return; }
       const b = e.target.closest("[data-busta]"); if (b) { const t = el.querySelector(`[data-lett="${b.dataset.busta}"]`); if (t) salvaLettera(b.dataset.busta, t.value); mostraLettera(null, b.dataset.busta); return; }
-      const st = e.target.closest("[data-stampa]"); if (st) { el.querySelectorAll("[data-lett]").forEach(t => salvaLettera(t.dataset.lett, t.value)); if (typeof qrcode !== "function") { alert("Il generatore del QR non è disponibile."); return; } stampaBiglietti(st.dataset.stampa === "tutti" ? ks : [st.dataset.stampa], qrcode); }
+      const st = e.target.closest("[data-stampa]"); if (st) { el.querySelectorAll("[data-lett]").forEach(t => salvaLettera(t.dataset.lett, t.value)); stampaBiglietti(st.dataset.stampa === "tutti" ? ks : [st.dataset.stampa], qrcode); }
     };
   }
   function uiCollegamenti(el, qrcode) {
