@@ -429,3 +429,8 @@ rete, non ha service worker né manifest; `controlla.sh` si ferma se nella pagin
   nessun compressore sulla musica, un'eco leggera. La melodia di «Tu scendi dalle stelle» è stata controllata su una trascrizione
   pubblica (26 battute in 6/8).
 - `__festa.avanti(secondi)` manda avanti lo spettacolo (serve alla prova `festa_natale_t`).
+- **Grafica rifatta** (8/12/2026): luna con alone, nuvole leggere, stelle colorate con luccichio, neve su due piani; paesaggio
+  innevato a strati (montagne, colle con paese e chiesa dalle finestre accese, pini con la neve, albero di Natale con le luci che
+  si accendono, pupazzo di neve) che prende il colore dei fuochi; alone morbido attorno alle scie; regalo, slitta, Babbo Natale e
+  renne ridisegnati con sfumature e dettagli (barba, guance, cappello, sacco con i doni, zampe che galoppano, braccio che saluta);
+  busta con interno rosso da cui esce il foglio; lettera con bordo dorato e agrifoglio. Tutti disegni SVG fatti nella pagina.
