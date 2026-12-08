@@ -434,3 +434,8 @@ rete, non ha service worker né manifest; `controlla.sh` si ferma se nella pagin
   si accendono, pupazzo di neve) che prende il colore dei fuochi; alone morbido attorno alle scie; regalo, slitta, Babbo Natale e
   renne ridisegnati con sfumature e dettagli (barba, guance, cappello, sacco con i doni, zampe che galoppano, braccio che saluta);
   busta con interno rosso da cui esce il foglio; lettera con bordo dorato e agrifoglio. Tutti disegni SVG fatti nella pagina.
+- **Torino al posto del paesaggio alpino** (8/12/2026): le Alpi con il Monviso sullo sfondo, la collina con Superga, i tetti con
+  le finestre accese, la Mole illuminata con la stella, il tram che passa sul lungo Po, il fiume con i riflessi; davanti, sulla
+  neve, l'albero addobbato con i regali e il pupazzo di neve. Il dono di Babbo Natale atterra sulla riva.
+- Tolto «Rivedi» (su iPhone dopo il secondo giro l'audio non ripartiva); la canzone di partenza è «Jingle Bells», 🎵 passa alle
+  altre. Ogni canzone ha la sua uscita audio (si spegne quella, non il canale) e il contesto audio viene risvegliato a ogni tocco.
