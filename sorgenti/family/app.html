@@ -708,7 +708,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { nas
 async function controlla() {
   try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()).v;
     if (v && v !== VER) { const k = "fm-rl-" + P.code + "-" + v; let n = 0; try { n = +sessionStorage.getItem(k) || 0; } catch (e) {}
-      const a = document.activeElement, attivo = (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector(".fm-busta,.fm-festa,.benv,#fmStampa") || !!(FM.occupato && FM.occupato()); // un campo attivo, la busta, la festa o un modulo aperto rimandano l'aggiornamento
+      const a = document.activeElement, attivo = (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector(".fm-busta,.fm-festa,.benv") || !!(FM.occupato && FM.occupato()); // un campo attivo, la busta, la festa o un modulo aperto rimandano l'aggiornamento
       if (n < 1 && !attivo) { try { sessionStorage.setItem(k, "1"); } catch (e) {} location.reload(); } } } catch (e) {}
 }
 if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});

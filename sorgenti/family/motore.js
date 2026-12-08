@@ -1117,56 +1117,7 @@
 .fm-busta .fb-carta p{margin:0 0 12px}.fm-busta .fb-carta p:last-child{margin:0}
 .fm-busta .fb-entra{flex:none;min-height:52px;border:0;border-radius:16px;background:#fff;color:#1c1c1e;font:800 18px -apple-system,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 @keyframes fbOnda{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-6px) rotate(1deg)}}
-@media (prefers-reduced-motion:reduce){.fm-busta .fb-busta{animation:none}.fm-busta *{transition:none!important}}
-#fmStampa{position:fixed;inset:0;z-index:2147483000;overflow:auto;-webkit-overflow-scrolling:touch;background:#d9d9de;font-family:-apple-system,system-ui,sans-serif}
-#fmStampa .fms-barra{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px 10px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 1px 0 rgba(0,0,0,.1)}
-#fmStampa .fms-barra button{min-height:42px;padding:0 14px;border:0;border-radius:12px;font:700 16px -apple-system,system-ui,sans-serif}
-#fmStampa .fms-barra .ok{background:#1c1c1e;color:#fff}#fmStampa .fms-barra .no{background:#e5e5ea;color:#1c1c1e}#fmStampa .fms-barra p{flex:1;margin:0;font-size:12px;color:#555;line-height:1.3}
-#fmStampa .fms-anteprima{padding:12px;transform-origin:top left}
-#fmStampa .fms-foglio{position:relative;width:210mm;height:297mm;margin:0 0 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);overflow:hidden;color:#222}
-#fmStampa .fms-taglio{position:absolute;left:0;right:0;top:148.5mm;border-top:.25mm dashed #aaa}#fmStampa .fms-taglio::after{content:"✂";position:absolute;left:3mm;top:-3.2mm;font-size:9pt;color:#999;background:#fff}
-#fmStampa .fms-carta{position:absolute;left:7mm;width:196mm;height:134.5mm;display:flex;border-radius:4mm;overflow:hidden;box-shadow:0 0 0 .3mm #c9b98f}
-#fmStampa .fms-carta.su{top:7mm}#fmStampa .fms-carta.giu{top:155.5mm}
-#fmStampa .fms-lato{position:relative;flex:1.42;min-width:0;display:flex;flex-direction:column;padding:9mm 9mm 7mm;background:linear-gradient(rgba(180,140,60,.1),rgba(180,140,60,.02) 45%,rgba(180,140,60,.1)),#fffaf0;box-shadow:inset 0 0 0 .35mm rgba(176,138,46,.6),inset 0 0 0 1.7mm #fffaf0,inset 0 0 0 2mm rgba(176,138,46,.35)}
-#fmStampa .fms-per{margin:0 16mm 3mm 0;font:700 8.5pt -apple-system,system-ui,sans-serif;letter-spacing:1.2mm;text-transform:uppercase;color:#b08a2e}
-#fmStampa .fms-lett{flex:1;min-height:0;overflow:hidden;font-family:${MANO};line-height:1.42;color:#262626}#fmStampa .fms-lett p{margin:0 0 .7em}
-#fmStampa .fms-aug{margin:2mm 0 0;padding-top:2.5mm;border-top:.25mm dashed #d8c9a3;text-align:center;font:400 21pt/1.1 "Snell Roundhand","Savoye LET",Georgia,serif;color:#b3261e}
-#fmStampa .fms-agr{position:absolute;right:4mm;top:3.5mm;width:17mm;height:13.6mm;transform:rotate(8deg)}
-#fmStampa .fms-notte{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:8mm 5mm 0;color:#fff;text-align:center}
-#fmStampa .fms-notte>svg{position:absolute;inset:0;width:100%;height:100%}
-#fmStampa .fms-notte h1{position:relative;margin:0;font:700 27pt/1.05 "Snell Roundhand","Savoye LET",Georgia,serif;color:#f6d37a}
-#fmStampa .fms-notte .chi{position:relative;margin:.5mm 0 3mm;font:700 9pt -apple-system,system-ui,sans-serif;letter-spacing:.9mm;text-transform:uppercase;color:#dfe8ff}
-#fmStampa .fms-qr{position:relative;padding:2.5mm;border-radius:3mm;background:#fff;box-shadow:0 0 0 .5mm #f3c24d}#fmStampa .fms-qr svg{display:block;width:46mm;height:46mm}
-#fmStampa .fms-nota{position:relative;margin:2.5mm 0 0;font:600 8.5pt/1.35 -apple-system,system-ui,sans-serif;color:#fff}
-@media print{@page{size:A4 portrait;margin:0}
-  html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}
-  body>*:not(#fmStampa){display:none!important}
-  #fmStampa{position:static!important;overflow:visible!important;background:#fff!important}#fmStampa .fms-barra{display:none!important}
-  #fmStampa .fms-anteprima{padding:0!important;transform:none!important;height:auto!important;width:auto!important}
-  #fmStampa .fms-foglio{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
-  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`; document.head.appendChild(st); }
-  /* il lato «notte» della lettera stampata: cielo, luna, Alpi, i tetti di Torino con la Mole, la neve (misure in millimetri) */
-  function notteSvg() { let seme = 11; const caso = () => (seme = (seme * 16807) % 2147483647) / 2147483647; let stelle = "", case_ = "", x = -2;
-    for (let i = 0; i < 60; i++) stelle += `<circle cx="${(caso() * 88).toFixed(1)}" cy="${(caso() * 100).toFixed(1)}" r="${(.12 + caso() * .28).toFixed(2)}" fill="#fff" opacity="${(.5 + caso() * .5).toFixed(2)}"/>`;
-    while (x < 90) { const w = 3 + caso() * 3.500, h = 4.500 + caso() * 6; if (x + w < 38 || x > 50) { case_ += `<rect x="${x.toFixed(1)}" y="${(134 - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${caso() < .5 ? "#1b1736" : "#231d42"}"/><path d="M${(x - .2).toFixed(1)} ${(134 - h).toFixed(1)}h${(w + .4).toFixed(1)}" stroke="#e9f0ff" stroke-width=".35"/>`;
-        for (let yy = 134 - h + 1; yy < 133; yy += 1.700) for (let xx = x + .6; xx < x + w - .8; xx += 1.300) if (caso() < .4) case_ += `<rect x="${xx.toFixed(1)}" y="${yy.toFixed(1)}" width=".6" height=".9" fill="#ffd98a"/>`; } x += w; }
-    return `<svg viewBox="0 0 88 134.5" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
-      <linearGradient id="ctCielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03040f"/><stop offset=".55" stop-color="#0b1236"/><stop offset="1" stop-color="#1b2a66"/></linearGradient>
-      <linearGradient id="ctMuro" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffeec4"/><stop offset=".55" stop-color="#e7cd95"/><stop offset="1" stop-color="#a98a54"/></linearGradient>
-      <linearGradient id="ctCupola" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e6e2d6"/><stop offset=".5" stop-color="#b9b4a8"/><stop offset="1" stop-color="#77736d"/></linearGradient>
-      <radialGradient id="ctLuna" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fffef4"/><stop offset="1" stop-color="#d8cc9e"/></radialGradient>
-      <radialGradient id="ctAlone"><stop offset="0" stop-color="#ffdf9a" stop-opacity=".4"/><stop offset="1" stop-color="#ffdf9a" stop-opacity="0"/></radialGradient></defs>
-      <rect width="88" height="134.500" fill="url(#ctCielo)"/>${stelle}<circle cx="13" cy="92" r="8" fill="#fff4c8" opacity=".12"/><circle cx="13" cy="92" r="4.500" fill="url(#ctLuna)"/><circle cx="14.200" cy="90.800" r=".8" fill="#c9bf98" opacity=".6"/><circle cx="11.800" cy="93.200" r=".9" fill="#c9bf98" opacity=".5"/>
-      <path d="M-2 126V112L6 106 11 109 20 97 26 104 34 99 42 107 50 101 58 110 66 96 73 106 80 101 90 109V126Z" fill="#26386f"/><path d="M20 97l-3.500 5 2.300-.6 1.500 2 1.900-2.400 2.200 1.300ZM66 96l-3.500 5 2.300-.6 1.500 2 1.900-2.400 2.200 1.300ZM50 101l-2.600 3.700 1.800-.4 1.100 1.500 1.400-1.800 1.700 1ZM34 99l-2.600 3.700 1.800-.4 1.100 1.500 1.400-1.800 1.700 1Z" fill="#eef3ff" opacity=".85"/>
-      <path d="M-2 126v-8q14-6 30-2t32-1 30 2v9z" fill="#121a44"/>${case_}
-      <g transform="translate(44 134) scale(.27)"><ellipse cx="0" cy="-66" rx="50" ry="84" fill="url(#ctAlone)"/><rect x="-23" y="-24" width="46" height="24" fill="url(#ctMuro)"/><rect x="-11" y="-21" width="22" height="21" fill="#fff3d0"/>${[-9, -5.400, -1.800, 1.800, 5.400, 9].map(c => `<rect x="${c - .7}" y="-20" width="1.400" height="20" fill="#c9ab72"/>`).join("")}<path d="M-12.500-24.500h25l-12.500-5z" fill="#f4e1b0"/><rect x="-24.500" y="-26" width="49" height="2.400" fill="#fff6dc"/>
-        <rect x="-20.500" y="-41" width="41" height="15" fill="url(#ctMuro)"/>${Array.from({ length: 12 }, (_, i) => `<rect x="${(-18.600 + i * 3.320).toFixed(2)}" y="-39" width="1.300" height="13" fill="#b89a60"/>`).join("")}<rect x="-22" y="-43" width="44" height="2.300" fill="#fff6dc"/><rect x="-19.500" y="-48" width="39" height="5" fill="url(#ctMuro)"/><rect x="-20.500" y="-49.500" width="41" height="1.800" fill="#fff6dc"/>
-        <path d="M-19.500-49.500C-19-66-11.500-82-6.800-93H6.800C11.500-82 19-66 19.500-49.500Z" fill="url(#ctCupola)"/><path d="M-13-49.500C-12.500-66-7.500-82-4.500-93M0-49.500V-93M13-49.500C12.500-66 7.500-82 4.500-93" fill="none" stroke="#fff" stroke-width=".6" opacity=".45"/>
-        <rect x="-8.500" y="-95" width="17" height="2.200" fill="#fff6dc"/><rect x="-7" y="-104" width="14" height="9" fill="url(#ctMuro)"/><rect x="-8.500" y="-106" width="17" height="2.200" fill="#fff6dc"/><rect x="-5" y="-113" width="10" height="7" fill="url(#ctMuro)"/><rect x="-6.200" y="-114.800" width="12.400" height="1.900" fill="#fff6dc"/>
-        <path d="M-3.400-114.800h6.800L.7-158h-1.400Z" fill="url(#ctMuro)"/><rect x="-4.200" y="-124" width="8.400" height="1.600" fill="#fff6dc"/><rect x="-3.400" y="-133" width="6.800" height="1.500" fill="#fff6dc"/><rect x="-2.600" y="-141.500" width="5.200" height="1.400" fill="#fff6dc"/>
-        <path d="M0-167.500l1.500 3.500 3.800.3-2.900 2.500.9 3.700L0-159.500l-3.300 2 .9-3.700-2.900-2.500 3.800-.3z" fill="#fff3b0"/></g>
-      <path d="M-2 134.500v-1.800q20-1.300 44-.6t46-.8v3.200z" fill="#dfe8ff"/></svg>`; }
-  const AGRIFOGLIO = `<svg class="fms-agr" viewBox="0 0 70 56" aria-hidden="true"><path d="M33 30C22 30 18 22 8 24c4 3 3 7 0 9 6 0 7 4 6 8 5-3 9-1 11 3 1-6 5-8 10-8z" fill="#1f7a3d"/><path d="M37 30C40 19 50 17 50 6c3 4 7 4 10 2-1 6 3 8 7 8-4 4-3 8 0 11-6 0-9 4-10 9-3-5-10-8-20-6z" fill="#2a9150"/><circle cx="33" cy="33" r="5.200" fill="#d32f2f"/><circle cx="40" cy="38" r="5.200" fill="#e53935"/><circle cx="31" cy="42" r="5.200" fill="#c62828"/></svg>`;
+@media (prefers-reduced-motion:reduce){.fm-busta .fb-busta{animation:none}.fm-busta *{transition:none!important}}`; document.head.appendChild(st); }
   /* 🎆 La festa di Natale del biglietto: una pagina a sé (../festa/), senza niente di Family. Nome, firma e lettera viaggiano dentro
      l'indirizzo, dopo «#» (quella parte non arriva a nessun server: la legge solo la pagina, sul telefono di chi inquadra il QR).
      N1 = JSON compresso (deflate), N0 = non compresso. La firma («papà» o il nome di Regia) si sceglie per ognuno, su questo telefono. */
@@ -1177,29 +1128,16 @@
   const CANZONI_FESTA = ["Tu scendi dalle stelle", "Astro del ciel", "Jingle Bells"], MUSICHE = K("lettM");
   const canzoneDi = k => { const m = jget(MUSICHE, {})[k]; return Number.isInteger(m) && m >= 0 && m < CANZONI_FESTA.length ? m : 2; };
   const impostaCanzone = (k, m) => { const o = jget(MUSICHE, {}); o[k] = +m; jset(MUSICHE, o); };
-  async function linkFesta(k) { const n = nome(k), o = { n: /^Ingresso /.test(n) ? "" : n, f: firmaDi(k), x: letteraDi(k).trim(), m: canzoneDi(k) }, raw = new TextEncoder().encode(JSON.stringify(o)); let pre = "N0.", b = raw;
+  async function tokenFesta(k) { const n = nome(k), o = { n: /^Ingresso /.test(n) ? "" : n, f: firmaDi(k), x: letteraDi(k).trim(), m: canzoneDi(k) }, raw = new TextEncoder().encode(JSON.stringify(o)); let pre = "N0.", b = raw;
     try { if (typeof CompressionStream !== "undefined") { const c = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); if (c.length < raw.length) { b = c; pre = "N1."; } } } catch (e) {}
-    return new URL("../festa/", location.href).href + "#" + pre + b64u(b); }
+    return pre + b64u(b); }
+  const linkFesta = async k => new URL("../festa/", location.href).href + "#" + await tokenFesta(k);
+  /* 🖨 la stampa: una pagina a sé (../stampa/), fuori dall'app, che si apre in Safari (dalle app sulla schermata Home l'iPhone non
+     stampa). Riceve dopo «#» i dati dei QR della festa delle persone scelte, separati da «~»: mezzo A4 a colori per lettera. */
+  const linkStampa = async ks => { const t = []; for (const k of ks) t.push(await tokenFesta(k)); return new URL("../stampa/", location.href).href + "#" + t.join("~"); };
   /* il QR della festa: correzione media se resta leggibile, altrimenti bassa; lato = quadretti per lato (più sono, più va stampato nitido) */
   const qrFesta = (qrcode, link) => { let g = null; for (const liv of ["M", "L"]) { try { g = qrcode(0, liv); g.addData(link); g.make(); } catch (e) { g = null; } if (g && (liv === "L" || g.getModuleCount() <= 97)) break; }
     return g ? { svg: g.createSvgTag(3, 2), lato: g.getModuleCount() } : { svg: "", lato: 0 }; };
-  /* 🖨 le lettere vere: mezzo foglio A4 a colori ciascuna (due per foglio, da tagliare a metà). A sinistra la lettera su carta color
-     avorio, con «Buon Natale da …»; a destra la notte di Torino con il QR della festa di quella persona. Mai il link di installazione. */
-  async function stampaLettere(ks, qrcode) { const links = {}; for (const k of ks) links[k] = await linkFesta(k);
-    stileBiglietti(); const vec = document.getElementById("fmStampa"); if (vec) vec.remove();
-    const carta = (k, dove) => { const n = nome(k), x = letteraDi(k), q = qrcode ? qrFesta(qrcode, links[k]).svg : "";
-      return `<div class="fms-carta ${dove}"><div class="fms-lato">${AGRIFOGLIO}<p class="fms-per">Per ${esc(/^Ingresso /.test(n) ? "te" : n)}</p><div class="fms-lett">${x.trim() ? testoLettera(x) : `<p style="color:#999">(lettera ancora da scrivere)</p>`}</div><p class="fms-aug">Buon Natale da ${esc(firmaDi(k))}</p></div>
-        <div class="fms-notte">${notteSvg()}<h1>Buon Natale</h1><p class="chi">c'è una sorpresa per te</p><div class="fms-qr">${q || `<div style="width:46mm;height:46mm;display:flex;align-items:center;justify-content:center;color:#999;font-size:9pt">QR non disponibile</div>`}</div><p class="fms-nota">Inquadra il QR con la fotocamera<br>e alza il volume 🔊</p></div></div>`; };
-    let fogli = ""; for (let i = 0; i < ks.length; i += 2) fogli += `<div class="fms-foglio">${carta(ks[i], "su")}${ks[i + 1] ? carta(ks[i + 1], "giu") : ""}<span class="fms-taglio"></span></div>`;
-    const o = document.createElement("div"); o.id = "fmStampa"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Lettere da stampare");
-    o.innerHTML = `<div class="fms-barra"><button class="ok" data-a="stampa">🖨 Stampa</button><p>A4 a colori, una facciata, al 100% (senza «adatta alla pagina»). Poi taglia a metà lungo il tratteggio: ogni lettera è mezzo foglio.</p><button class="no" data-a="chiudi" aria-label="Chiudi">✕</button></div><div class="fms-anteprima">${fogli}</div>`;
-    document.body.appendChild(o);
-    const ant = o.querySelector(".fms-anteprima"), scala = () => { const w = ant.firstElementChild ? ant.firstElementChild.offsetWidth : 794, sc = Math.min(1, (o.clientWidth - 24) / w); ant.style.transform = `scale(${sc})`; ant.style.height = (ant.scrollHeight * sc) + "px"; ant.style.width = (w + 24) + "px"; };
-    /* la lettera riempie il suo spazio: si parte grandi e si scende finché non sta tutta */
-    o.querySelectorAll(".fms-lett").forEach(x => { let f = 15; x.style.fontSize = f + "pt"; while (f > 7.5 && x.scrollHeight > x.clientHeight + 1) { f -= .5; x.style.fontSize = f + "pt"; } });
-    requestAnimationFrame(scala); addEventListener("resize", scala);
-    o.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "stampa") { try { window.print(); } catch (x) {} } if (a.dataset.a === "chiudi") { removeEventListener("resize", scala); o.remove(); } };
-  }
   /* la busta che si apre: al primo avvio dell'app (una volta), da «Rileggi la lettera», e in Regia per provarla */
   function mostraLettera(poi, k) {
     k = k || io(); const x = letteraDi(k); if (!x.trim() || document.querySelector(".fm-busta")) { if (poi) poi(); return; }
@@ -1232,26 +1170,28 @@
         <p class="lt-eti">Firma</p><div class="rsvp">${[["papa", "papà"], ["nome", nome("r") || "il mio nome"]].map(([v, t]) => `<button type="button" class="mini ${fp === (v === "papa") ? "" : "alt"}" data-firma="${v}" data-per="${k}" aria-pressed="${fp === (v === "papa")}">Buon Natale da ${esc(t)}</button>`).join("")}</div>
         <p class="lt-eti">Canzone alla fine</p><div class="rsvp">${CANZONI_FESTA.map((t, i) => `<button type="button" class="mini ${cz === i ? "" : "alt"}" data-canz="${i}" data-per="${k}" aria-pressed="${cz === i}">${esc(t)}</button>`).join("")}</div>
         <p class="lt-eti">Il suo QR (porta solo alla sua festa)</p><div class="lt-qr"><button type="button" class="lt-qrb" data-qrgr="${k}" aria-label="Ingrandisci il QR"><span data-qrbox="${k}"></span></button><div><p class="mut" data-qrinfo="${k}" style="font-size:12px;margin:0 0 6px"></p><a class="btn" data-festa="${k}" target="_blank" rel="noopener" href="../festa/" style="padding:8px 12px;font-size:14px;border-radius:9px">🎆 Prova la festa</a><p class="mut" style="font-size:12px;margin:6px 0 0">Tocca il QR per ingrandirlo e inquadrarlo da un altro telefono.</p></div></div>
-        <div class="rsvp" style="margin-top:10px"><button class="mini" data-stampa="${k}">🖨 Stampa la lettera</button><button class="mini alt" data-busta="${k}">✉️ Prova la busta nell'app</button><button class="mini ${cons ? "" : "alt"}" data-consegna="${k}" aria-pressed="${cons}">${cons ? "📬 Nell'app · ritira" : "📭 Consegna nell'app"}</button></div></div>`; };
+        <div class="rsvp" style="margin-top:10px"><a class="btn" data-stampa="${k}" target="_blank" rel="noopener" href="../stampa/" style="padding:7px 10px;font-size:14px;border-radius:9px">🖨 Stampa la lettera</a><button class="mini alt" data-busta="${k}">✉️ Prova la busta nell'app</button><button class="mini ${cons ? "" : "alt"}" data-consegna="${k}" aria-pressed="${cons}">${cons ? "📬 Nell'app · ritira" : "📭 Consegna nell'app"}</button></div></div>`; };
     el.innerHTML = statoHtml() + `<div class="card"><h3>🎄 Lettere di Natale</h3><p>Per ognuno una lettera con il suo QR. Stampata: mezzo foglio A4 a colori, con la lettera e il QR. Inquadrato con l'iPhone, il QR apre la festa (fuochi, Babbo Natale, la busta) e alla fine la stessa lettera. «📭 Consegna nell'app» la fa comparire anche in Family, alla prima apertura.</p>
         <p class="mut">${scritte} su ${ks.length} scritte · ${consegnate} nell'app. Le bozze restano solo su questo telefono. Nel QR ci sono solo nome, firma, canzone e lettera: niente di Family, che si installa da 🔗 Collegamenti, di persona.</p></div>
       <details class="card"${scritte ? "" : " open"}><summary><b>📋 Incolla le bozze</b></summary><p class="mut">Copia tutto il testo delle bozze (con [A] … [E] su righe da sole) e tocca «Incolla dagli appunti»: ogni lettera va al suo posto, poi le correggi una per una.</p>
         <button class="w" data-a="appunti">📋 Incolla dagli appunti</button><textarea id="fmBozze" rows="4" placeholder="…oppure incolla qui: [A]&#10;Cara …&#10;[B]&#10;…" style="margin-top:8px"></textarea><button class="w alt" data-a="distribuisci">Metti le lettere al loro posto</button><p class="mut" id="fmBozzeEsito"></p></details>` +
       ks.map(k => { const n = letteraDi(k).trim().length, ap = bigApri === k; return `<div class="card lt-card"><button type="button" class="lt-riga" data-apri="${k}" aria-expanded="${ap}">${av(k)}<span class="t">${esc(nome(k))}<small>${n ? "✍️ " + n + " caratteri" : "✏️ da scrivere"} · da ${esc(firmaDi(k))} · 🎵 ${esc(CANZONI_FESTA[canzoneDi(k)])}${letteraConsegnata(k) ? " · 📬 nell'app" : ""}${tutti[k] ? " · app collegata" : ""}</small></span><i>${ap ? "▴" : "▾"}</i></button>${ap ? pannello(k) : ""}</div>`; }).join("") +
-      `<button class="w" data-stampa="tutti">🖨 Stampa tutte le lettere (due per foglio A4)</button>` +
+      `<a class="btn" data-stampa="tutti" target="_blank" rel="noopener" href="../stampa/" style="display:block;margin-top:8px">🖨 Stampa tutte le lettere (due per foglio A4)</a><p class="mut" style="font-size:12px;text-align:center;margin:6px 0 0">Si apre una pagina in Safari con le lettere pronte: lì «Stampa», oppure Condividi → Stampa.</p>` +
       (bigQR ? `<div class="lt-grande" data-a="qrchiudi" role="dialog" aria-label="QR della festa di ${esc(nome(bigQR))}"><p>La festa di ${esc(nome(bigQR))}</p><span data-qrbox="${bigQR}" data-grande="1"></span><p class="mut">Inquadralo con la Fotocamera di un altro iPhone. Tocca per chiudere.</p></div>` : "");
     /* QR e collegamenti si rifanno quando cambiano lettera, firma o canzone */
     const festeAggiorna = only => ks.filter(k => (!only || k === only) && (k === bigApri || k === bigQR)).forEach(k => linkFesta(k).then(u => { const a = el.querySelector(`[data-festa="${k}"]`), i = el.querySelector(`[data-qrinfo="${k}"]`), q = qrcode ? qrFesta(qrcode, u) : { svg: "", lato: 0 }; if (a) a.href = u;
       el.querySelectorAll(`[data-qrbox="${k}"]`).forEach(b => { b.innerHTML = q.svg || "QR non disponibile"; });
       if (i) i.textContent = !letteraDi(k).trim() ? "La lettera è ancora vuota: il QR apre la festa con un augurio generico." : q.lato > 113 ? `⚠️ Lettera lunga: QR molto fitto (${q.lato}×${q.lato}). Accorciala un po' o prova a inquadrarlo stampato.` : `QR ${q.lato}×${q.lato} quadretti: si legge bene.`; }).catch(() => {}));
     festeAggiorna();
+    const stampeAggiorna = () => { linkStampa(ks).then(u => { const a = el.querySelector('[data-stampa="tutti"]'); if (a) a.href = u; }).catch(() => {}); if (bigApri) linkStampa([bigApri]).then(u => { const a = el.querySelector(`[data-stampa="${bigApri}"]`); if (a) a.href = u; }).catch(() => {}); };
+    stampeAggiorna();
     const salvaAperta = () => el.querySelectorAll("[data-lett]").forEach(t => salvaLettera(t.dataset.lett, t.value));
     const distribuisci = testo => { const parti = String(testo || "").split(/^[ \t]*\[([A-Ea-e])\][ \t]*$/m); let n = 0, saltate = 0;
       for (let i = 1; i < parti.length; i += 2) { const k = parti[i].toLowerCase(), x = (parti[i + 1] || "").trim(); if (!ks.includes(k) || !x) continue; if (letteraConsegnata(k)) { saltate++; continue; } salvaLettera(k, x); n++; }
       const es = el.querySelector("#fmBozzeEsito"); if (es) es.textContent = n ? `Fatto: ${n} ${n === 1 ? "lettera" : "lettere"} al loro posto.${saltate ? " " + saltate + " già consegnate non toccate." : ""}` : "Non trovo [A] … [E] su righe da sole.";
       if (n) { const b = el.querySelector("#fmBozze"); if (b) b.value = ""; setTimeout(() => uiBiglietti(el, qrcode), 900); } return n; };
-    el.oninput = e => { const t = e.target.closest("[data-lett]"); if (t) { clearTimeout(t._t); t._t = setTimeout(() => { salvaLettera(t.dataset.lett, t.value); festeAggiorna(t.dataset.lett); }, 700); } };
-    el.onchange = e => { const t = e.target.closest("[data-lett]"); if (t) { salvaLettera(t.dataset.lett, t.value); festeAggiorna(t.dataset.lett); } };
+    el.oninput = e => { const t = e.target.closest("[data-lett]"); if (t) { clearTimeout(t._t); t._t = setTimeout(() => { salvaLettera(t.dataset.lett, t.value); festeAggiorna(t.dataset.lett); stampeAggiorna(); }, 700); } };
+    el.onchange = e => { const t = e.target.closest("[data-lett]"); if (t) { salvaLettera(t.dataset.lett, t.value); festeAggiorna(t.dataset.lett); stampeAggiorna(); } };
     el.onclick = async e => {
       const a = e.target.closest("[data-a]");
       if (a && a.dataset.a === "qrchiudi") { bigQR = null; uiBiglietti(el, qrcode); return; }
@@ -1265,7 +1205,8 @@
         if (si && !letteraDi(k).trim()) { alert("Prima scrivi la lettera."); return; }
         if (!si || confirm(`Consegnare la lettera a ${nome(k)}? La troverà nella sua app, alla prima apertura.`)) { consegnaLettera(k, si); uiBiglietti(el, qrcode); } return; }
       const b = e.target.closest("[data-busta]"); if (b) { salvaAperta(); mostraLettera(null, b.dataset.busta); return; }
-      const st = e.target.closest("[data-stampa]"); if (st) { salvaAperta(); stampaLettere(st.dataset.stampa === "tutti" ? ks : [st.dataset.stampa], qrcode); }
+      /* «Stampa» è un collegamento vero (si apre in Safari): qui si salva solo quello che si stava scrivendo; l'indirizzo è già aggiornato */
+      if (e.target.closest("[data-stampa]")) salvaAperta();
     };
   }
   /* ---------- 🛟 copie di ripristino (solo Regia) ----------
@@ -1395,7 +1336,7 @@
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, promemoriaHtml, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
-    lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, stampaLettere, occupato, moduloDaRidisegnare,
+    lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare,
     chiudiChat: () => { chatAperta = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();
 

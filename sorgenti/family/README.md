@@ -461,3 +461,8 @@ rete, non ha service worker né manifest; `controlla.sh` si ferma se nella pagin
   l'app vera è già collegata. Regia non ha dimostrazione. Linee e colori sono quelli veri dell'ingresso (stanno già nel codice).
 - Pulizia: tolti il biglietto piegato con il suo stile, l'albero di palline, le funzioni e le regole non più usate nella festa.
 - Prove: `dimostrazione_t` (le cinque dimostrazioni, la prima apertura dell'app vera), `biglietti_t` e `festa_natale_t` aggiornate.
+- **La stampa è una pagina a sé** (`stampa/`, sorgente `sorgenti/stampa/index.html`, pubblicata da `sorgenti/festa/pubblica.py`
+  insieme a `qr.js`): dalle app messe sulla schermata Home l'iPhone non stampa (`window.print()` non fa niente), quindi «🖨 Stampa»
+  nella console è un collegamento che si apre in Safari. La pagina riceve dopo `#` i dati dei QR della festa delle persone scelte
+  (separati da `~`), disegna le lettere a mezzo A4 e ha il tasto «Stampa» (o Condividi → Stampa). Come la festa, non carica niente
+  di Family, non salva e non invia niente; `controlla.sh` lo verifica. La stampa interna di prima (`#fmStampa`) è stata tolta.

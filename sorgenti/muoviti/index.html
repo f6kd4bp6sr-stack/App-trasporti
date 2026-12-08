@@ -920,7 +920,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.service
 let nuova=null;
 /* si aggiorna quando non si sta scrivendo (un campo attivo) e non c'è il popup della partenza; i campi già compilati
    (pausa, paga, note dei turni…) non bloccano più l'aggiornamento */
-const libero=()=>{const a=document.activeElement;return $("pop").hidden&&$("go").hidden&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!document.querySelector(".fm-busta,.fm-festa,#fmStampa")&&!(window.FM&&FM.occupato&&FM.occupato())};
+const libero=()=>{const a=document.activeElement;return $("pop").hidden&&$("go").hidden&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!document.querySelector(".fm-busta,.fm-festa")&&!(window.FM&&FM.occupato&&FM.occupato())};
 function aggiorna(v){let n=0;try{n=+sessionStorage.getItem("mv-rl-"+v)||0}catch(e){}
  if(n>=1)return; // già tentato per questa versione: niente loop, riprova alla prossima apertura
  try{sessionStorage.setItem("mv-rl-"+v,String(n+1))}catch(e){}

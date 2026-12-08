@@ -21,14 +21,13 @@ async def main():
         await R.click('[data-qrgr=b]'); await R.wait_for_timeout(600); atteso(await R.evaluate("!!document.querySelector('.lt-grande svg')"), 'il QR si ingrandisce a tutto schermo per inquadrarlo'); await R.click('.lt-grande'); await R.wait_for_timeout(500)
         atteso(await R.evaluate("FM.firmaFesta('b')")=='papà' and await R.evaluate("FM.firmaFesta('a')")==await R.evaluate("FM.nome('r')"), 'firma: papà per tutti, il nome per due ingressi')
         print('impaginazione Biglietti:', await R.evaluate(CHK)); atteso(not await R.evaluate(CHK), 'la pagina Biglietti non esce di lato')
-        # il QR stampato si legge e dice proprio quel collegamento
-        await R.click('[data-stampa=b]'); await R.wait_for_timeout(900); await R.add_script_tag(path=os.path.join(QUI,'..','..','licenze','jsqr.js'))
-        letto=await R.evaluate("""new Promise(ok=>{const sv=document.querySelector('#fmStampa .fms-qr svg'); if(!sv) return ok('nessun QR'); const x=new XMLSerializer().serializeToString(sv), im=new Image();
+        # il QR sulla lettera da stampare si legge e dice proprio quel collegamento
+        S=await (await b.new_context(viewport={'width':900,'height':1200})).new_page(); await S.goto(await R.evaluate("document.querySelector('[data-stampa=b]').href")); await S.wait_for_timeout(1000); await S.add_script_tag(path=os.path.join(QUI,'..','..','licenze','jsqr.js'))
+        letto=await S.evaluate("""new Promise(ok=>{const sv=document.querySelector('.fms-qr svg'); if(!sv) return ok('nessun QR'); const x=new XMLSerializer().serializeToString(sv), im=new Image();
           im.onload=()=>{const c=document.createElement('canvas'); c.width=c.height=900; const k=c.getContext('2d'); k.fillStyle='#fff'; k.fillRect(0,0,900,900); k.drawImage(im,0,0,900,900); const d=k.getImageData(0,0,900,900); const r=jsQR(d.data,900,900); ok(r?r.data:'non letto')};
           im.onerror=()=>ok('immagine non caricata'); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)})""")
-        atteso(letto==link, 'il QR del biglietto, letto, è il collegamento della festa: '+letto[:60])
-        st=await R.evaluate("document.getElementById('fmStampa').innerHTML"); atteso('in preparazione' not in st and 'Buon Natale da papà' in st and 'accenti: è, à, ù' in st, 'sulla lettera stampata ci sono il testo, la firma e il QR')
-        await R.click('#fmStampa [data-a=chiudi]')
+        atteso(letto==link, 'il QR della lettera da stampare, letto, è il collegamento della festa: '+letto[:60])
+        st=await S.inner_text('#fogli'); atteso('Buon Natale da papà' in st and 'accenti: è, à, ù' in st and 'PER BICE' in st.upper(), 'sulla lettera da stampare ci sono il nome, il testo e la firma'); await S.close()
         # --- la pagina della festa, come la vede chi inquadra
         c=await b.new_context(viewport={'width':390,'height':844},has_touch=True); F=await c.new_page(); eF=[]; F.on('pageerror',lambda e:eF.append(str(e))); rq=[]; F.on('request',lambda r:rq.append(r.url))
         await F.goto(link); await F.wait_for_timeout(800)
