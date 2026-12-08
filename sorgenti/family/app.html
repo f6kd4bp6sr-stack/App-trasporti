@@ -84,7 +84,8 @@ html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transpare
 .fm .tile>*{display:block}.tile h3{margin:0;font-size:15px}.tile b{font-size:16px;line-height:1.25}.tile .gr{font:700 38px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c)}.tile small{color:var(--fm-mut);font-size:13px;line-height:1.3}
 .fm .tile.nuovo{border-color:var(--c)}
 html.con-sfondo .fm .tile,html.con-sfondo .fm .oggi-tram,html.con-sfondo .fm .vc-oggi,html.con-sfondo .fm .card{background:color-mix(in srgb,var(--fm-card) 86%,transparent)}
-.fm .rivedi{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;margin:0 0 12px;padding:12px 16px;border:0;border-radius:16px;background:linear-gradient(100deg,#1c2766,#0d1336);color:#fff;font:700 16px -apple-system,system-ui,sans-serif;text-align:left}.fm .rivedi span{font-weight:500;font-size:13px;color:#c9d0f5}
+.fm .rivedi.lett{background:linear-gradient(100deg,#8b1e1e,#4a0f0f)}
+.rivedi{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;margin:0 0 12px;padding:12px 16px;border:0;border-radius:16px;background:linear-gradient(100deg,#1c2766,#0d1336);color:#fff;font:700 16px -apple-system,system-ui,sans-serif;text-align:left}.fm .rivedi span{font-weight:500;font-size:13px;color:#c9d0f5}
 .fm a.avv{display:block;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff4d6;color:#7a4b00;font-size:15px;text-decoration:none}.fm a.avv span{font-size:13px;opacity:.85}
 :root[data-tema=scuro] .fm a.avv{background:#3a2c0a;color:#ffd98a}.fm .avvok{margin:10px 0 0;font-size:13px}
 .ckveloce{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.fm .ckveloce button{min-height:50px}
@@ -450,10 +451,10 @@ function uiCasa(el) {
   const sez = sezioniAttive().map(k => tile(k, ESC(FM.SEZIONI[k].i + " " + (k === "angolo" && FM.proprietario(k) === P.code ? "Il mio angolo" : FM.nomeSezione(k))), "", riass(FM.idsSezione(k).filter(x => x !== "lista")).join("<br>") || "apri")).join("");
   const ordine = ev.filter(k => T[k]).concat(Object.keys(T).filter(k => !ev.includes(k)));
   const fe = festaDiOggi();
-  el.innerHTML = `<div class="ciao">${f ? `<img src="${ESC(f)}" alt="">` : ""}<p class="big">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + (fe ? `<button type="button" class="rivedi" data-festa>🎆 ${ESC(fe.titolo)} <span>Rivedi la festa</span></button>` : (window.FM_FESTA ? FM_FESTA.conto(FM, P.code) : "")) + (vicini ? `<div id="fmVic"></div>` : "") +
+  el.innerHTML = `<div class="ciao">${f ? `<img src="${ESC(f)}" alt="">` : ""}<p class="big">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + (fe ? `<button type="button" class="rivedi" data-festa>🎆 ${ESC(fe.titolo)} <span>Rivedi la festa</span></button>` : (window.FM_FESTA ? FM_FESTA.conto(FM, P.code) : "")) + (FM.lettera && FM.lettera(P.code).trim() && new Date() < new Date(2027, 0, 7) ? `<button type="button" class="rivedi lett" data-lettera>📩 La lettera di Natale <span>Rileggila</span></button>` : "") + (vicini ? `<div id="fmVic"></div>` : "") +
     `<div class="griglia-oggi">${spesa}${ordine.map(k => T[k]).join("")}${sez}</div>` +
     `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`;
-  el.onclick = e => { if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
+  el.onclick = e => { if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } if (e.target.closest("[data-lettera]")) { FM.mostraLettera(); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
   if (vicini && window.VICINO) VICINO.pagina("oggi", el.querySelector("#fmVic"), { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [],
     apri: dove => { pgT = linee().length + (dove === "metro" ? 0 : 1); L.set("pgT", pgT); apri("trasporti"); window.scrollTo(0, 0); } });
   /* moduli e passaggi: si ridisegna solo se è arrivato qualcosa di nuovo (senza rete niente giri a vuoto) */
@@ -643,6 +644,8 @@ function festaDiOggi() { try { return window.FM_FESTA ? FM_FESTA.oggi(FM, P.code
 function benvenutoApertura(poi) {
   if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".benv,.fm-festa")) return poi && poi();
   if (document.documentElement.classList.contains("locked")) { setTimeout(() => benvenutoApertura(poi), 1500); return; } // prima Face ID, poi il benvenuto
+  /* la lettera di Natale di Regia: una busta che si apre, la prima volta che c'è */
+  if (FM.lettera && FM.lettera(P.code).trim() && !L.get("lettera", "")) { L.set("lettera", "1"); FM.mostraLettera(() => benvenutoApertura(poi)); return; }
   const fe = festaDiOggi(); if (fe && L.get("festa", "") !== fe.k) { L.set("festa", fe.k); FM_FESTA.mostra(fe, poi); return; }
   if (new Date() >= FINE_BANNER) return poi && poi();
   const t = TESTO_BENVENUTO(), f = document.createElement("div"); f.className = "benv fm"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", "Regalo di Natale 2026");
@@ -652,6 +655,8 @@ function benvenutoApertura(poi) {
 }
 const domande = () => { if (!proposteIniziali()) chiediIdea(); };
 setTimeout(() => benvenutoApertura(domande), 300);
+/* la lettera può arrivare con la prima sincronizzazione, dopo l'apertura: appena c'è, si apre la busta */
+window.addEventListener("fm-sync", () => { if (FM.lettera && FM.lettera(P.code).trim() && !L.get("lettera", "") && !document.querySelector(".benv,.fm-festa,.fm-busta")) benvenutoApertura(); });
 /* una volta al giorno, all'apertura (o al ritorno nell'app in un giorno nuovo), il controllo degli avvisi GTT anche senza toccare niente */
 const avvisiDelGiorno = () => { if (!window.FM_AVVISI || FM_AVVISI.oggiFatto()) return; FM_AVVISI.aggiorna(false).then(() => { if (pagina === "trasporti") aggiornaLive($("main")); }).catch(() => {}); };
 setTimeout(avvisiDelGiorno, 1500); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(avvisiDelGiorno, 800); });
