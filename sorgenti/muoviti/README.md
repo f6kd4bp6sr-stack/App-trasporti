@@ -122,6 +122,7 @@ Linguette: niente pastiglia nera; la pagina aperta prende un colore tenue (tram 
 - Turni più compatti, «⚙️ Orario previsto e paga» apri/chiudi, tastiera numerica con correttore al posto delle rotelle.
 - Turni secondo il contratto (Commercio, Ristorazione, Personalizzato; part-time; cambio da una data), tre pagine da scorrere 🗓 Turni · 💶 Mese · 📋 Contratto con normativa in breve e legenda; turno spezzato, notte, festivi, avvisi.
 - Regia → 🎄 Biglietti: lettere di Natale per ognuno (cifrate), biglietto A4 fronte/retro da piegare con il QR dell'app, busta che si apre al primo avvio dell'app.
+- 8/12/2026: Zaino pronto nascosto per tutti (catalogo `nascosto`), al suo posto 😂 Libro delle barzellette; ⚽ Calcio per due ingressi (Per me). Dettagli nel README di Family.
 - 8/12/2026: 💬 Messaggi è una sola chat di famiglia (tolto «Messaggi di tutti» da Regia); Zaino pronto solo per Regia e due ingressi.
 - 8/12/2026: menu ☰ anche nella pagina Muoviti (accanto all'orologio); Regia → Collegamenti → 🛟 Copia di ripristino; prove automatiche
   in `sorgenti/prove/` e `sorgenti/controlla.sh` (da lanciare prima di ogni pubblicazione). Dettagli nel README di Family.

@@ -381,6 +381,15 @@ silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, n
 - Lo stato della sincronizzazione compare nella chat solo se qualcosa non va (non collegato, errore, iPhone da aggiornare).
 - Ampliamenti: «Zaino pronto» ha `"solo": ["a","b"]` nel catalogo: lo vedono Regia e quei due ingressi, agli altri non si può accendere.
 
+## Zaino nascosto, Libro delle barzellette, Calcio (8/12/2026)
+- **Zaino pronto** per ora non si usa: nel catalogo ha `"nascosto": true` e `setCatalogo` lo toglie a tutti (anche a Regia). I dati
+  già scritti restano dove sono. Il disegno in alto delle sezioni si mostra solo se l'ampliamento di cui parla c'è ed è quello aperto.
+- **😂 Libro delle barzellette** (angolo di B, visto da A e da Regia) al suo posto: vedi `moduli/barzellette/LEGGIMI.md`.
+- **⚽ Calcio** (Per me, solo D ed E): Serie A letta dal telefono a richiesta, vedi `moduli/calcio/LEGGIMI.md`. `app.html`:
+  «trascina verso il basso» ora vale anche per l'ampliamento aperto che espone `aggiorna()`; `aperturaModuli()` chiama `apertura()`
+  degli ampliamenti accesi all'avvio e al ritorno nell'app; la Content-Security-Policy ammette `site.api.espn.com` (dati) e
+  `a.espncdn.com` (stemmi). Il servizio non è ufficiale: se smette, la pagina mostra l'ultima copia e «non riuscito».
+
 ## Chat di famiglia: proporre, votare, decidere (8/12/2026)
 La chat serve a decidere una cena o una festa. Nella riga dei messaggi rapidi ci sono due tasti; al posto della casella si apre un modulo.
 - **🍝 Proponi** (cena o festa, giorno e ora — parte da sabato alle 20 — e dove): `FM.proponi({k,q,d})` crea l'appuntamento nel

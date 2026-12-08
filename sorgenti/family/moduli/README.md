@@ -10,9 +10,11 @@ sorgenti/family/moduli/
   regali/              Regali per i ragazzi (Noi due)
   agenda/              Agenda di coppia (Noi due)
   note/                Note e promemoria (Noi due)
-  zaino/               Zaino pronto (angolo di B)
+  zaino/               Zaino pronto (angolo di B) — per ora nascosto ("nascosto": true nel catalogo)
+  barzellette/         Libro delle barzellette (angolo di B, al posto dello zaino)
   settimana/           La mia settimana (angolo di B)
   turni/               Calendario e turni (Per me, D ed E)
+  calcio/              Calcio: Serie A, squadre, classifica, giocatori (Per me, D ed E)
   <nuovo>/modulo.js    un ampliamento nuovo
 ```
 
@@ -24,6 +26,10 @@ sorgenti/family/moduli/
 `"sezione": "angolo"` con `"proprietario": "b"` è la sezione ⭐ di un membro: per lui «Il mio angolo», per Marco e per chi ce l'ha accesa il suo nome.
 
 `"sezione": "mio"` è la sezione 🗓️ **Per me**: compare solo nell'app di chi ce l'ha accesa, non in Regia; i dati restano nel proprio file.
+
+`"nascosto": true` toglie l'ampliamento a tutti, Regia compresa, senza cancellarne i dati: per rimetterlo basta togliere il campo.
+
+Un ampliamento può esporre, oltre a `riassunto()` e `pagina(el)`: `aggiorna(forza)` (usata da «trascina verso il basso») e `apertura()` (chiamata all'apertura dell'app e quando ci si torna: per chi legge dati da fuori, come Calcio).
 
 ## Accensione
 Il campo `per` del catalogo accende l'ampliamento di partenza per quelle lettere (es. `"per": ["a"]`). Quando Regia accende o spegne un ampliamento per un membro in «Moduli», vale la sua scelta per quell'ampliamento; gli altri continuano a seguire il catalogo.

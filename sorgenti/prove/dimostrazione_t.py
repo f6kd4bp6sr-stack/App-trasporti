@@ -30,7 +30,7 @@ async def main():
             atteso('Prova' in await D.inner_text('.thread'), f'{k}: nella dimostrazione si può scrivere e rispondere')
             await D.evaluate("apri('casa')"); await D.wait_for_timeout(600); atteso('Ciao' in await D.inner_text('#main'), f'{k}: Oggi si apre')
             vere=await D.evaluate("Object.keys(localStorage).filter(x=>x.startsWith('fm-%s-')).join(',')" % k); atteso(vere=='', f'{k}: la dimostrazione non scrive nella memoria dell\'app vera ({vere})')
-        atteso(sez=='[["turni"]]', 'e: nella dimostrazione ci sono i turni: '+sez)
+        atteso(sez=='[["turni","calcio"]]', 'e: nella dimostrazione ci sono i turni e il calcio: '+sez)
         gh_=[u for u in rq if 'github' in u]; atteso(not gh_, 'la dimostrazione non contatta GitHub: '+str(gh_[:2]))
         # ricomincia
         await D.click('#demoP'); await D.wait_for_timeout(1500); atteso(await D.evaluate("FM.demo===true") and 'Benvenuto' in await D.inner_text('#main'), '«Demo ↻» ricomincia da capo')

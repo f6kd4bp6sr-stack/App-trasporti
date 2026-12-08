@@ -1,0 +1,209 @@
+/* Ampliamento «Calcio» (sezione 🗓️ Per me): la Serie A di chi tifa.
+   Una pagina per ogni squadra seguita (si scorre a destra e a sinistra) e una per tutta la Serie A:
+   partita in corso o prossima, ultime partite, prossime, classifica, giocatori (con infortunati e squalificati),
+   formazioni e marcatori toccando una partita.
+   I dati sono pubblici e si leggono dal telefono, a richiesta, come gli orari dei mezzi: tasto «Aggiorna», trascinando la pagina
+   verso il basso, e da soli quando si apre l'app (non più di una volta ogni 5 minuti; ogni minuto se una partita seguita è in corso).
+   Fonte: il servizio pubblico dei risultati di ESPN (nessuna chiave, nessun dato personale inviato). Sul telefono resta una copia
+   dell'ultimo aggiornamento, così la pagina si apre subito e funziona anche senza rete.
+   Nei dati propri (cifrati, sincronizzati) c'è solo la scelta: per quale squadra si tifa e quali squadre si seguono. */
+(function () {
+  const ID = "calcio", API = "https://site.api.espn.com/apis", LEGA = "soccer/ita.1", MEM = "fm-calcio-v1";
+  /* squadre già pronte per ingresso (come le linee dei mezzi): d le due di Milano, con la domanda «per quale tifi?»; e una sola */
+  const PRONTE = { d: ["103", "110"], e: ["111"] };
+  const NOME_IT = { "AC Milan": "Milan", "Internazionale": "Inter", "AS Roma": "Roma", "Hellas Verona": "Verona", "Inter Milan": "Inter" };
+  const BASE = { "103": "Milan", "110": "Inter", "111": "Juventus" };
+  const esc = t => FM.esc(t == null ? "" : String(t)), it = n => NOME_IT[n] || n || "";
+  /* come il servizio descrive chi non gioca, in italiano */
+  const FUORI = [[/suspen|ban/i, "squalificato"], [/doubt|question|day.to.day/i, "in dubbio"], [/out|injur/i, "infortunato"]];
+  const fuoriIt = t => { const f = FUORI.find(x => x[0].test(t)); return f ? f[1] : String(t || "non disponibile").toLowerCase(); };
+  const RUOLI = [["G", "Portieri"], ["D", "Difensori"], ["M", "Centrocampisti"], ["F", "Attaccanti"]];
+  const GG = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"], MM = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+  const due = n => String(n).padStart(2, "0");
+  const giorno = d => { const o = new Date(); o.setHours(0, 0, 0, 0); const g = new Date(d); g.setHours(0, 0, 0, 0); const n = Math.round((g - o) / 864e5); return n === 0 ? "oggi" : n === 1 ? "domani" : n === -1 ? "ieri" : GG[d.getDay()] + " " + d.getDate() + " " + MM[d.getMonth()]; };
+  const quando = s => { const d = new Date(s); return isNaN(d) ? "" : giorno(d) + " " + due(d.getHours()) + ":" + due(d.getMinutes()); };
+  const oraHM = t => { const d = new Date(t); return due(d.getHours()) + ":" + due(d.getMinutes()); };
+
+  /* ---------- memoria sul telefono: l'ultima copia dei dati pubblici ---------- */
+  let M = { t: {}, classifica: [], giornata: [], squadre: {}, rose: {}, formazioni: {}, stagione: "" };
+  try { const v = JSON.parse(localStorage.getItem(MEM) || "null"); if (v && typeof v === "object") M = Object.assign(M, v); } catch (e) {}
+  const salva = () => { try { localStorage.setItem(MEM, JSON.stringify(M)); } catch (e) {} };
+  const STATO = { inCorso: false, err: "" };
+
+  /* ---------- scelte di chi usa l'app (dati propri) ---------- */
+  const scelte = () => { const d = FM.datiModulo(ID) || {}, pronte = PRONTE[FM.io()] || [];
+    const sq = Array.isArray(d.squadre) && d.squadre.length ? d.squadre.filter(x => /^\d{1,7}$/.test(x)).slice(0, 4) : pronte.slice();
+    const tifo = typeof d.tifo === "string" && sq.includes(d.tifo) ? d.tifo : (sq.length === 1 ? sq[0] : "");
+    return { squadre: tifo ? [tifo].concat(sq.filter(x => x !== tifo)) : sq, tifo, chiesto: !!d.chiesto || sq.length === 1 }; };
+  const scegli = o => FM.salvaModulo(ID, Object.assign({}, FM.datiModulo(ID) || {}, o, { chiesto: true }));
+  const nomeSq = id => { const c = M.classifica.find(x => x.id === id); return c ? c.nome : BASE[id] || "Squadra"; };
+  const logoSq = id => { const c = M.classifica.find(x => x.id === id); return c && c.logo ? c.logo : "https://a.espncdn.com/i/teamlogos/soccer/500/" + id + ".png"; };
+
+  /* ---------- lettura dei dati ---------- */
+  async function prendi(percorso) { const ctl = typeof AbortController !== "undefined" ? new AbortController() : null, t = setTimeout(() => ctl && ctl.abort(), 12000);
+    try { const r = await fetch(API + percorso, { cache: "no-store", signal: ctl ? ctl.signal : undefined }); if (!r.ok) throw new Error("risposta " + r.status); return await r.json(); } finally { clearTimeout(t); } }
+  const num = v => { const n = typeof v === "object" && v ? (v.value != null ? v.value : v.displayValue) : v; return n == null || n === "" || isNaN(+n) ? null : +n; };
+  function leggiClassifica(j) { const E = (((j.children || [])[0] || {}).standings || {}).entries || []; if (!E.length) throw new Error("classifica vuota");
+    M.stagione = String((((j.children || [])[0] || {}).abbreviation) || M.stagione || "").slice(0, 12);
+    return E.map(e => { const s = {}; (e.stats || []).forEach(x => { s[x.name] = x.value; }); const T = e.team || {};
+      return { id: String(T.id || ""), nome: it(T.displayName).slice(0, 30), sigla: String(T.abbreviation || "").slice(0, 4), logo: ((T.logos || [])[0] || {}).href || "", g: s.gamesPlayed | 0, v: s.wins | 0, n: s.ties | 0, p: s.losses | 0, gf: s.pointsFor | 0, gs: s.pointsAgainst | 0, pt: s.points | 0, pos: s.rank | 0 }; })
+      .filter(x => x.id).sort((a, b) => (a.pos || 99) - (b.pos || 99) || b.pt - a.pt); }
+  function leggiPartita(ev) { const c = (ev.competitions || [])[0] || {}, st = (c.status || ev.status || {}), ty = st.type || {}, lato = w => { const x = (c.competitors || []).find(k => k.homeAway === w) || {}, T = x.team || {};
+      return { id: String(T.id || ""), nome: it(T.shortDisplayName === "Inter Milan" ? "Inter" : T.displayName || T.shortDisplayName).slice(0, 30), sigla: String(T.abbreviation || "").slice(0, 4), logo: T.logo || ((T.logos || [])[0] || {}).href || "", gol: num(x.score) }; };
+    const casa = lato("home"), fuori = lato("away");
+    const fatti = (c.details || []).filter(d => d && (d.scoringPlay || d.redCard)).map(d => ({ min: String((d.clock || {}).displayValue || "").slice(0, 8), chi: String(((d.athletesInvolved || [])[0] || {}).displayName || "").slice(0, 40), sq: String((d.team || {}).id || ""), gol: !!d.scoringPlay, rig: !!d.penaltyKick, aut: !!d.ownGoal, rosso: !!d.redCard })).slice(0, 30);
+    return { id: String(ev.id || ""), q: ev.date || c.date || "", stato: ty.state === "in" ? "in" : ty.state === "post" || ty.completed ? "post" : "pre", nomeStato: String(ty.name || ""), min: String(st.displayClock || ty.shortDetail || "").slice(0, 10), casa, fuori, stadio: String((c.venue || {}).fullName || "").slice(0, 50), fatti }; }
+  const leggiPartite = j => (j.events || []).map(leggiPartita).filter(p => p.id && p.casa.id && p.fuori.id);
+  function leggiRosa(j) { let A = j.athletes || []; if (A.length && A[0] && Array.isArray(A[0].items)) A = A.flatMap(x => x.items || []);
+    return A.map(a => { const st = {}; ((((a.statistics || {}).splits || {}).categories) || []).forEach(c => (c.stats || []).forEach(x => { st[x.name] = x.value; }));
+      const inf = (a.injuries || [])[0], stato = (a.status || {}).type || "active";
+      return { id: String(a.id || ""), nome: String(a.displayName || a.fullName || "").slice(0, 40), n: String(a.jersey || "").slice(0, 3), r: String(((a.position || {}).abbreviation) || "").slice(0, 2).toUpperCase(), eta: a.age | 0, naz: String(a.citizenship || "").slice(0, 30),
+        pres: st.appearances | 0, gol: st.totalGoals | 0, ass: st.goalAssists | 0, gia: st.yellowCards | 0, ros: st.redCards | 0, par: st.saves | 0,
+        fuori: inf ? fuoriIt(String(inf.status || (inf.type || {}).description || "infortunato")).slice(0, 40) : stato !== "active" ? fuoriIt(String((a.status || {}).name || stato)).slice(0, 40) : "", rientro: inf && inf.date ? String(inf.date).slice(0, 10) : "" }; }).filter(x => x.nome); }
+  function leggiFormazioni(j) { return (j.rosters || []).map(r => ({ sq: String((r.team || {}).id || ""), modulo: String(r.formation || "").slice(0, 12),
+      gioc: (r.roster || []).map(p => ({ nome: String(((p.athlete || {}).displayName) || "").slice(0, 40), n: String(p.jersey || "").slice(0, 3), r: String(((p.position || {}).abbreviation) || "").slice(0, 4), tit: !!p.starter, entrato: !!p.subbedIn, uscito: !!p.subbedOut })).filter(p => p.nome) })).filter(r => r.sq && r.gioc.length); }
+
+  const AAAAMMGG = d => d.getFullYear() + due(d.getMonth() + 1) + due(d.getDate());
+  const inCorso = () => { const s = scelte().squadre, ora = Date.now(); return [].concat(M.giornata || [], ...s.map(id => ((M.squadre[id] || {}).prossime || []).slice(0, 1)))
+    .some(p => (s.includes(p.casa.id) || s.includes(p.fuori.id)) && (p.stato === "in" || (p.stato === "pre" && Math.abs(new Date(p.q).getTime() - ora) < 3 * 3600000 && new Date(p.q).getTime() < ora + 5 * 60000))); };
+  /* aggiornamento: classifica, giornata (da 4 giorni fa a 8 giorni avanti), e per ogni squadra seguita le partite fatte e le prossime.
+     Le rose (pesanti) solo se hanno più di 12 ore, o se le si chiede. Niente richieste a raffica: una alla volta ogni 5 minuti, 1 se si gioca. */
+  let giro = null;
+  function aggiorna(forza, conRose) { if (giro) return giro; const ora = Date.now(), attesa = inCorso() ? 60000 : 5 * 60000;
+    if (!forza && ora - (M.t.tutto || 0) < attesa) return Promise.resolve(false);
+    STATO.inCorso = true; STATO.err = ""; avvisa();
+    giro = (async () => { const s = scelte().squadre, da = new Date(ora - 4 * 864e5), a = new Date(ora + 8 * 864e5); let riusciti = 0;
+      const prova = async f => { try { await f(); riusciti++; } catch (e) { STATO.err = String(e && e.message || e).slice(0, 80); } };
+      await Promise.all([
+        prova(async () => { M.classifica = leggiClassifica(await prendi("/v2/sports/" + LEGA + "/standings")); M.t.classifica = Date.now(); }),
+        prova(async () => { /* prima tutte le partite dei giorni intorno a oggi; se il servizio non accetta l'intervallo, quelle del giorno (e per un giorno non si riprova) */
+          let j = null; if (Date.now() - (M.t.senzaIntervallo || 0) > 864e5) { try { j = await prendi("/site/v2/sports/" + LEGA + "/scoreboard?dates=" + AAAAMMGG(da) + "-" + AAAAMMGG(a)); M.t.senzaIntervallo = 0; } catch (e) { M.t.senzaIntervallo = Date.now(); } }
+          if (!j) j = await prendi("/site/v2/sports/" + LEGA + "/scoreboard");
+          M.giornata = leggiPartite(j).sort((x, y) => x.q < y.q ? -1 : 1); M.t.giornata = Date.now(); })
+      ].concat(s.map(id => prova(async () => { const [f, p] = await Promise.all([prendi("/site/v2/sports/" + LEGA + "/teams/" + id + "/schedule"), prendi("/site/v2/sports/" + LEGA + "/teams/" + id + "/schedule?fixture=true").catch(() => ({ events: [] }))]);
+        const fatte = leggiPartite(f).filter(x => x.stato === "post").sort((x, y) => x.q < y.q ? 1 : -1).slice(0, 8), viste = new Set(fatte.map(x => x.id));
+        const prossime = leggiPartite(p).concat(leggiPartite(f)).filter(x => x.stato !== "post" && !viste.has(x.id) && (x.stato === "in" || new Date(x.q).getTime() > Date.now() - 4 * 3600000)).filter((x, i, v) => v.findIndex(y => y.id === x.id) === i).sort((x, y) => x.q < y.q ? -1 : 1).slice(0, 5);
+        M.squadre[id] = { fatte, prossime, t: Date.now() }; }))));
+      if (conRose || s.some(id => Date.now() - ((M.rose[id] || {}).t || 0) > 12 * 3600000)) await Promise.all(s.map(id => (conRose || Date.now() - ((M.rose[id] || {}).t || 0) > 12 * 3600000) ? prova(async () => { M.rose[id] = { v: leggiRosa(await prendi("/site/v2/sports/" + LEGA + "/teams/" + id + "/roster")), t: Date.now() }; }) : null));
+      Object.keys(M.squadre).forEach(k => { if (!s.includes(k)) delete M.squadre[k]; }); Object.keys(M.rose).forEach(k => { if (!s.includes(k)) delete M.rose[k]; });
+      const tieni = Object.entries(M.formazioni || {}).sort((x, y) => (y[1].t || 0) - (x[1].t || 0)).slice(0, 6); M.formazioni = Object.fromEntries(tieni);
+      if (riusciti) { M.t.tutto = Date.now(); STATO.err = riusciti < 2 ? STATO.err : ""; salva(); } else if (!STATO.err) STATO.err = "nessuna risposta";
+      return riusciti > 0; })().finally(() => { giro = null; STATO.inCorso = false; avvisa(); });
+    return giro; }
+  async function formazioni(pid) { const c = (M.formazioni || {})[pid], viva = (M.giornata || []).some(p => p.id === pid && p.stato === "in"); if (c && Date.now() - c.t < (viva ? 4 * 60000 : 6 * 3600000)) return c.v;
+    const v = leggiFormazioni(await prendi("/site/v2/sports/" + LEGA + "/summary?event=" + encodeURIComponent(pid))); M.formazioni = M.formazioni || {}; M.formazioni[pid] = { v, t: Date.now() }; salva(); return v; }
+
+  /* ---------- la pagina ---------- */
+  let elAperto = null, pag = 0, aperta = null, rosaTutta = {}, timer = 0;
+  const avvisa = () => { try { if (elAperto && elAperto.isConnected && elAperto._disegna) elAperto._disegna(); } catch (e) {} };
+  function stile() { if (document.getElementById("caStile")) return; const st = document.createElement("style"); st.id = "caStile"; st.textContent = `
+.fm .ca .ca-su{display:flex;align-items:center;gap:8px;margin:0 0 8px}.fm .ca .ca-su .mut{flex:1;min-width:0;font-size:12.5px;line-height:1.25}.fm .ca .ca-su button{flex:none;padding:8px 12px;font-size:14px;border-radius:10px}
+.fm .ca .ca-tabs{display:flex;gap:6px;margin:0 0 8px;overflow-x:auto;scrollbar-width:none}.fm .ca .ca-tabs::-webkit-scrollbar{display:none}
+.fm .ca .ca-tabs button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:12px;background:var(--fm-line);color:var(--fm-ink);font-size:14px;font-weight:700;white-space:nowrap}
+.fm .ca .ca-tabs button.on{background:var(--a);color:#fff}.fm .ca .ca-tabs img{width:20px;height:20px;object-fit:contain}
+.fm .ca .calpg{padding:0 1px}.fm .ca img.ca-l{width:26px;height:26px;object-fit:contain;flex:none}
+.fm .ca .ca-testa{display:flex;align-items:center;gap:12px}.fm .ca .ca-testa img{width:54px;height:54px;object-fit:contain;flex:none}.fm .ca .ca-testa b{display:block;font-size:22px;line-height:1.1}.fm .ca .ca-testa small{display:block;margin-top:3px;color:var(--fm-mut);font-size:13.5px}
+.fm .ca .ca-forma{display:flex;gap:4px;margin-top:6px}.fm .ca .ca-forma i{width:20px;height:20px;border-radius:6px;font:800 11px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;color:#fff}
+.fm .ca .V{background:#2fa84f}.fm .ca .N{background:#8e8e93}.fm .ca .P{background:#d9453d}
+.fm .ca .ca-big{text-align:center}.fm .ca .ca-big .eti{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--fm-mut)}.fm .ca .ca-big .eti.viva{color:#d9453d}
+.fm .ca .ca-vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.fm .ca .ca-vs .sq{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;font-weight:700;font-size:14.5px;text-align:center;line-height:1.15}
+.fm .ca .ca-vs .sq img{width:46px;height:46px;object-fit:contain}.fm .ca .ca-vs .ris{font:800 34px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;white-space:nowrap}.fm .ca .ca-vs .ris.ora{font-size:24px;color:var(--a)}
+.fm .ca .ca-big .sotto{margin:8px 0 0;font-size:13px;color:var(--fm-mut)}.fm .ca .ca-gol{margin:8px 0 0;font-size:13.5px;line-height:1.5;text-align:left}
+.fm .ca .ca-p{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:6px;width:100%;padding:8px 2px;border-bottom:1px solid var(--fm-line);background:none;color:var(--fm-ink);border-radius:0;font-size:14.5px;font-weight:600;text-align:left}
+.fm .ca .ca-p:last-child{border-bottom:0}.fm .ca .ca-p .q{grid-column:1/-1;font-size:11.5px;font-weight:600;color:var(--fm-mut);margin:0}.fm .ca .ca-p .a{text-align:right}.fm .ca .ca-p .r{min-width:44px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.fm .ca .ca-p .es{width:20px;height:20px;border-radius:6px;font:800 11px/20px -apple-system,system-ui,sans-serif;text-align:center;color:#fff}.fm .ca .ca-p .viva{color:#d9453d}
+.fm .ca table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}.fm .ca th{font-size:11px;font-weight:700;color:var(--fm-mut);text-align:center;padding:3px 2px}
+.fm .ca td{padding:6px 2px;text-align:center;border-top:1px solid var(--fm-line)}.fm .ca td.sq{text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;width:46%}.fm .ca td.sq img{width:18px;height:18px;object-fit:contain;vertical-align:-4px;margin-right:6px}
+.fm .ca td.pt{font-weight:800}.fm .ca tr.mia td{background:color-mix(in srgb,var(--a) 14%,transparent)}.fm .ca tr.mia td.sq{font-weight:800}
+.fm .ca td.pos{width:22px;color:var(--fm-mut);font-weight:700}.fm .ca tr.z1 td.pos{color:#1f7ae0}.fm .ca tr.z2 td.pos{color:#e08a1f}.fm .ca tr.z3 td.pos{color:#d9453d}
+.fm .ca .ca-g{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--fm-line);font-size:14.5px}.fm .ca .ca-g:first-of-type{border-top:0}
+.fm .ca .ca-g .n{font-weight:800;color:var(--fm-mut);text-align:center}.fm .ca .ca-g .nm{min-width:0;font-weight:600}.fm .ca .ca-g .nm small{display:block;font-weight:400;font-size:12px;color:var(--fm-mut)}
+.fm .ca .ca-g .st{font-size:12.5px;color:var(--fm-mut);white-space:nowrap}.fm .ca .ca-g.ko .nm{color:#b3261e}.fm .ca .ca-r{margin:12px 0 2px;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--fm-mut)}
+.fm .ca .ca-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;font-size:13px;text-align:left}.fm .ca .ca-form b{display:block;margin-bottom:3px}.fm .ca .ca-form span{display:block;line-height:1.45}.fm .ca .ca-form .pan{color:var(--fm-mut)}
+.fm .ca .ca-scelta{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fm .ca .ca-scelta button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;background:var(--fm-line);color:var(--fm-ink);font-size:17px}.fm .ca .ca-scelta img{width:64px;height:64px;object-fit:contain}`; document.head.appendChild(st); }
+
+  const img = (u, cls) => u ? `<img${cls ? ` class="${cls}"` : ""} src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
+  const esito = (p, id) => { if (p.stato !== "post" || p.casa.gol == null || p.fuori.gol == null) return ""; const io = p.casa.id === id ? p.casa.gol : p.fuori.gol, lui = p.casa.id === id ? p.fuori.gol : p.casa.gol; return io > lui ? "V" : io < lui ? "P" : "N"; };
+  const risultato = p => p.stato === "pre" ? (/POSTPONED/.test(p.nomeStato) ? "rinv." : oraHM(p.q)) : (p.casa.gol == null ? "–" : p.casa.gol) + "–" + (p.fuori.gol == null ? "–" : p.fuori.gol);
+  const marcatori = p => { const g = p.fatti.filter(f => f.gol || f.rosso); if (!g.length) return ""; const riga = sq => g.filter(f => f.sq === sq).map(f => `${f.rosso ? "🟥" : "⚽"} ${esc(f.chi || "—")} ${esc(f.min)}${f.rig ? " (rig.)" : f.aut ? " (aut.)" : ""}`).join("<br>");
+    return `<div class="ca-form"><span>${riga(p.casa.id)}</span><span>${riga(p.fuori.id)}</span></div>`; };
+  const rigaPartita = (p, id) => { const e = id ? esito(p, id) : "", viva = p.stato === "in";
+    return `<button type="button" class="ca-p" data-partita="${esc(p.id)}"><span class="q">${viva ? `<b class="viva">● in corso ${esc(p.min)}</b>` : esc(giorno(new Date(p.q)))}${p.stadio && p.stato === "pre" ? " · " + esc(p.stadio) : ""}</span>${img(p.casa.logo, "ca-l")}<span>${esc(p.casa.nome)}</span><span class="r${viva ? " viva" : ""}">${esc(risultato(p))}</span><span class="a">${esc(p.fuori.nome)}</span>${e ? `<span class="es ${e}">${e}</span>` : img(p.fuori.logo, "ca-l")}</button>` +
+      (aperta === p.id ? `<div class="ca-det" data-det="${esc(p.id)}">${marcatori(p)}<div data-formaz="${esc(p.id)}"><p class="mut" style="font-size:12.5px;margin:6px 0">Carico le formazioni…</p></div></div>` : ""); };
+  const grande = (p, id) => { const viva = p.stato === "in", fatta = p.stato === "post";
+    return `<div class="card ca-big"><p class="eti${viva ? " viva" : ""}">${viva ? "● In corso · " + esc(p.min) : fatta ? "Ultima partita · " + esc(giorno(new Date(p.q))) : "Prossima partita · " + esc(giorno(new Date(p.q)))}</p>
+      <div class="ca-vs"><span class="sq">${img(p.casa.logo)}${esc(p.casa.nome)}</span><span class="ris${p.stato === "pre" ? " ora" : ""}">${esc(risultato(p))}</span><span class="sq">${img(p.fuori.logo)}${esc(p.fuori.nome)}</span></div>
+      ${p.stato === "pre" ? (p.stadio ? `<p class="sotto">${esc(p.stadio)}</p>` : "") : marcatori(p)}
+      <button type="button" class="mini alt" data-partita="${esc(p.id)}" style="margin-top:10px">${aperta === p.id ? "Chiudi" : "Formazioni"}</button>${aperta === p.id ? `<div data-formaz="${esc(p.id)}" style="text-align:left"><p class="mut" style="font-size:12.5px;margin:6px 0">Carico le formazioni…</p></div>` : ""}</div>`; };
+  const tabella = (righe, mie, breve) => `<table><thead><tr><th></th><th style="text-align:left">Squadra</th><th>G</th>${breve ? "" : "<th>V</th><th>N</th><th>P</th>"}<th>Gol</th><th>Pt</th></tr></thead><tbody>${righe.map(r => `<tr class="${mie.includes(r.id) ? "mia " : ""}${r.pos <= 4 ? "z1" : r.pos <= 6 ? "z2" : r.pos >= 18 ? "z3" : ""}"><td class="pos">${r.pos || ""}</td><td class="sq">${img(r.logo)}${esc(r.nome)}</td><td>${r.g}</td>${breve ? "" : `<td>${r.v}</td><td>${r.n}</td><td>${r.p}</td>`}<td>${r.gf}:${r.gs}</td><td class="pt">${r.pt}</td></tr>`).join("")}</tbody></table>`;
+  function paginaSquadra(id, mie) { const C = M.classifica, io = C.find(x => x.id === id), S = M.squadre[id] || { fatte: [], prossime: [] }, G = (M.giornata || []).filter(p => p.casa.id === id || p.fuori.id === id);
+    const viva = G.find(p => p.stato === "in"), prossima = (S.prossime || [])[0] || G.find(p => p.stato === "pre"), ultima = (S.fatte || [])[0] || G.filter(p => p.stato === "post").slice(-1)[0];
+    const arricchisci = p => p && (G.find(x => x.id === p.id) || p); /* la giornata porta anche i marcatori */
+    const forma = (S.fatte || []).slice(0, 5).map(p => esito(p, id)).filter(Boolean).reverse();
+    const i = C.findIndex(x => x.id === id), intorno = i < 0 ? [] : C.slice(Math.max(0, Math.min(i - 2, C.length - 5)), Math.max(5, Math.min(C.length, i + 3)));
+    const R = (M.rose[id] || {}).v || [], fuori = R.filter(g => g.fuori), tutta = !!rosaTutta[id];
+    const gioc = g => `<div class="ca-g${g.fuori ? " ko" : ""}"><span class="n">${esc(g.n || "–")}</span><span class="nm">${esc(g.nome)}${g.fuori ? `<small>${g.fuori === "squalificato" ? "🟥" : "🩹"} ${esc(g.fuori)}${g.rientro ? " · dal " + esc(g.rientro.split("-").reverse().join("/")) : ""}</small>` : ""}</span><span class="st">${g.pres ? g.pres + " pres." : ""}${g.gol ? " · ⚽ " + g.gol : ""}${g.ass ? " · " + g.ass + " assist" : ""}${g.r === "G" && g.par ? " · 🧤 " + g.par : ""}${g.gia ? " · 🟨 " + g.gia : ""}${g.ros ? " · 🟥 " + g.ros : ""}</span></div>`;
+    const migliori = R.filter(g => g.gol).sort((a, b) => b.gol - a.gol || b.ass - a.ass).slice(0, 5);
+    return `<div class="card"><div class="ca-testa">${img(logoSq(id))}<div><b>${esc(nomeSq(id))}</b><small>${io ? io.pos + "ª in classifica · " + io.pt + " punti · " + io.g + " partite" : "classifica non ancora letta"}</small>${forma.length ? `<div class="ca-forma" aria-label="Ultime partite: ${forma.join(" ")}">${forma.map(f => `<i class="${f}">${f}</i>`).join("")}</div>` : ""}</div></div></div>` +
+      (viva ? grande(viva, id) : "") + (!viva && prossima ? grande(arricchisci(prossima), id) : "") + (!viva && ultima ? grande(arricchisci(ultima), id) : "") +
+      ((S.fatte || []).length > 1 ? `<div class="card"><h3>Ultime partite</h3>${S.fatte.slice(viva ? 0 : 1, 6).map(p => rigaPartita(arricchisci(p), id)).join("")}</div>` : "") +
+      ((S.prossime || []).length > 1 ? `<div class="card"><h3>Prossime partite</h3>${S.prossime.slice(viva ? 0 : 1, 5).map(p => rigaPartita(p, "")).join("")}</div>` : "") +
+      (intorno.length ? `<div class="card"><h3>Classifica</h3>${tabella(intorno, mie, true)}<button type="button" class="w alt" data-vai="serie">Tutta la classifica ›</button></div>` : "") +
+      `<div class="card"><h3>Giocatori</h3>${!R.length ? `<p class="mut">Non ancora letti.</p><button type="button" class="w" data-a="rose">Carica i giocatori</button>` :
+        (fuori.length ? `<p class="ca-r" style="margin-top:2px">🩹 Non disponibili (${fuori.length})</p>${fuori.map(gioc).join("")}` : `<p class="mut" style="font-size:13px;margin:0 0 4px">Nessun infortunato o squalificato segnalato.</p>`) +
+        (migliori.length ? `<p class="ca-r">⚽ Marcatori</p>${migliori.map(gioc).join("")}` : "") +
+        (tutta ? RUOLI.concat([["", "Altri"]]).map(([r, t]) => { const v = R.filter(g => r ? g.r === r : !RUOLI.some(x => x[0] === g.r)).sort((a, b) => (+a.n || 99) - (+b.n || 99)); return v.length ? `<p class="ca-r">${t}</p>${v.map(gioc).join("")}` : ""; }).join("") : "") +
+        `<button type="button" class="w alt" data-rosa="${esc(id)}">${tutta ? "Chiudi la rosa" : "Tutta la rosa (" + R.length + ") ›"}</button><p class="mut" style="font-size:12px;margin:6px 0 0">Giocatori letti ${esc(giorno(new Date((M.rose[id] || {}).t || 0)))} alle ${oraHM((M.rose[id] || {}).t || 0)} · <button type="button" class="mini alt" data-a="rose">rileggi</button></p>`}</div>`; }
+  function paginaSerie(mie) { const G = M.giornata || [], perGiorno = {}; G.forEach(p => { const k = giorno(new Date(p.q)); (perGiorno[k] = perGiorno[k] || []).push(p); });
+    return (M.classifica.length ? `<div class="card"><h3>🏆 Serie A ${esc(M.stagione)}</h3>${tabella(M.classifica, mie, false)}<p class="mut" style="font-size:12px;margin:8px 0 0"><span style="color:#1f7ae0">●</span> Champions · <span style="color:#e08a1f">●</span> Europa · <span style="color:#d9453d">●</span> retrocessione</p></div>` : `<div class="card"><p class="mut">Classifica non ancora letta: tocca «Aggiorna».</p></div>`) +
+      (G.length ? `<div class="card"><h3>Partite</h3>${Object.entries(perGiorno).map(([k, v]) => `<p class="ca-r">${esc(k)}</p>${v.map(p => rigaPartita(p, "")).join("")}`).join("")}</div>` : ""); }
+
+  FM.registra({
+    id: ID, nome: "Calcio", icona: "⚽",
+    /* una riga per i riquadri di Oggi: la partita in corso o la prossima della squadra del cuore */
+    riassunto() { const s = scelte(), id = s.tifo || s.squadre[0]; if (!id) return "scegli la tua squadra"; const G = (M.giornata || []).filter(p => p.casa.id === id || p.fuori.id === id), v = G.find(p => p.stato === "in");
+      if (v) return "● " + v.casa.sigla + " " + risultato(v) + " " + v.fuori.sigla + " " + v.min; const p = ((M.squadre[id] || {}).prossime || [])[0] || G.find(x => x.stato === "pre"); if (p) return (p.casa.id === id ? "vs " + p.fuori.nome : "a " + p.casa.nome) + " · " + quando(p.q);
+      const io = M.classifica.find(x => x.id === id); return io ? nomeSq(id) + " " + io.pos + "ª · " + io.pt + " pt" : nomeSq(id); },
+    /* all'apertura dell'app (e quando ci si torna): aggiornamento da solo, senza toccare niente */
+    apertura() { return aggiorna(false, false).catch(() => false); },
+    /* per «trascina per aggiornare» */
+    aggiorna(forza) { return aggiorna(forza !== false, false); },
+    pagina(el) {
+      stile(); elAperto = el; clearInterval(timer);
+      const disegna = () => { const s = scelte(), mie = s.squadre;
+        if (!s.chiesto && mie.length > 1) { /* la prima domanda: per quale squadra tifi? */
+          el.innerHTML = `<div class="ca"><div class="card"><h3>⚽ Per quale squadra tifi?</h3><p>La tua va per prima; l'altra resta a un dito di distanza, scorrendo di lato.</p><div class="ca-scelta">${mie.map(id => `<button type="button" data-tifo="${esc(id)}">${img(logoSq(id))}${esc(nomeSq(id))}</button>`).join("")}</div></div></div>`; return; }
+        if (!mie.length) { const C = M.classifica; el.innerHTML = `<div class="ca"><div class="card"><h3>⚽ Scegli la tua squadra</h3>${C.length ? `<div class="opz">${C.slice().sort((a, b) => a.nome.localeCompare(b.nome)).map(c => `<button type="button" data-tifo="${esc(c.id)}" data-nuova="1">${esc(c.nome)}</button>`).join("")}</div>` : `<p class="mut">${STATO.inCorso ? "Leggo le squadre…" : "Tocca «Aggiorna» per leggere le squadre."}</p><button type="button" class="w" data-a="aggiorna">🔄 Aggiorna</button>`}</div></div>`; if (!C.length && !STATO.inCorso && !M.t.tutto) aggiorna(true).catch(() => {}); return; }
+        const n = mie.length + 1; if (pag >= n) pag = 0;
+        const quandoAgg = M.t.tutto ? "aggiornato " + giorno(new Date(M.t.tutto)) + " alle " + oraHM(M.t.tutto) : "mai aggiornato";
+        const scroll = (el.querySelector(".ca-pag") || {}).scrollLeft; el.style.minHeight = el.offsetHeight + "px"; /* la pagina non «salta» mentre si ridisegna */
+        el.innerHTML = `<div class="ca"><div class="ca-su"><p class="mut">${STATO.inCorso ? "Aggiorno…" : esc(quandoAgg)}${STATO.err && !STATO.inCorso ? ` · <span style="color:#b3261e">non riuscito del tutto (${esc(STATO.err)})</span>` : ""}${inCorso() ? " · si gioca: ogni minuto" : ""}</p><button type="button" data-a="aggiorna"${STATO.inCorso ? " disabled" : ""}>🔄 Aggiorna</button></div>
+          <div class="ca-tabs" role="tablist">${mie.map((id, i) => `<button type="button" role="tab" data-pag="${i}" class="${pag === i ? "on" : ""}" aria-selected="${pag === i}">${img(logoSq(id))}${esc(nomeSq(id))}</button>`).join("")}<button type="button" role="tab" data-pag="${n - 1}" class="${pag === n - 1 ? "on" : ""}" aria-selected="${pag === n - 1}">🏆 Serie A</button></div>
+          <div class="calp ca-pag">${mie.map(id => `<div class="calpg">${paginaSquadra(id, mie)}</div>`).join("")}<div class="calpg">${paginaSerie(mie)}</div></div>
+          ${(PRONTE[FM.io()] || []).length > 1 ? `<p class="mut" style="text-align:center;font-size:12.5px;margin:10px 0 0">Tifi ${esc(nomeSq(s.tifo || mie[0]))} · <button type="button" class="mini alt" data-a="cambia">cambia</button></p>` : ""}
+          <p class="mut" style="text-align:center;font-size:11.5px;margin:8px 0 0">Risultati e classifiche: dati pubblici letti dal telefono quando aggiorni.</p></div>`;
+        const P = el.querySelector(".ca-pag"), tabs = [...el.querySelectorAll("[data-pag]")], adatta = () => { const g = P.children[pag]; if (g) P.style.height = g.offsetHeight + "px"; };
+        const vai = (i, liscio) => { pag = i; tabs.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); }); P.scrollTo({ left: i * P.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); };
+        el._vai = vai; if (scroll != null && Math.abs(scroll - pag * P.clientWidth) < 4) P.scrollLeft = scroll; requestAnimationFrame(() => { vai(pag, false); el.style.minHeight = ""; });
+        let ts = 0; P.onscroll = () => { clearTimeout(ts); ts = setTimeout(() => { const i = Math.round(P.scrollLeft / Math.max(1, P.clientWidth)); if (i !== pag && i >= 0 && i < n) { pag = i; tabs.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); }); adatta(); const on = tabs[i]; if (on && on.scrollIntoView) on.scrollIntoView({ inline: "nearest", block: "nearest" }); } }, 90); };
+        try { new ResizeObserver(adatta).observe(P.children[pag]); } catch (e) {} el.querySelectorAll("img").forEach(i => { const via = () => { if (i.classList.contains("ca-l")) i.style.visibility = "hidden"; else i.style.display = "none"; adatta(); }; if (i.complete) { if (!i.naturalWidth) via(); } else { i.addEventListener("load", adatta, { once: true }); i.addEventListener("error", via, { once: true }); } });
+        if (aperta) formazioni(aperta).then(v => { el.querySelectorAll(`[data-formaz="${CSS.escape(aperta)}"]`).forEach(box => { box.innerHTML = v.length ? `<div class="ca-form">${v.map(r => `<span><b>${esc(nomeSq(r.sq))}${r.modulo ? " · " + esc(r.modulo) : ""}</b>${r.gioc.filter(g => g.tit).map(g => `<span>${esc(g.n)} ${esc(g.nome)}${g.uscito ? " ↓" : ""}</span>`).join("")}${r.gioc.some(g => !g.tit && g.entrato) ? `<span class="pan">Entrati: ${r.gioc.filter(g => !g.tit && g.entrato).map(g => esc(g.nome)).join(", ")}</span>` : ""}</span>`).join("")}</div>` : `<p class="mut" style="font-size:12.5px;margin:6px 0">Formazioni non ancora disponibili.</p>`; }); adatta(); })
+          .catch(() => { el.querySelectorAll(`[data-formaz="${CSS.escape(aperta)}"]`).forEach(box => { box.innerHTML = `<p class="mut" style="font-size:12.5px;margin:6px 0">Formazioni non lette: riprova con «Aggiorna».</p>`; }); adatta(); });
+      };
+      el._disegna = disegna;
+      el.onclick = e => { const b = e.target.closest("[data-a],[data-pag],[data-tifo],[data-partita],[data-rosa],[data-vai]"); if (!b) return;
+        if (b.dataset.tifo) { const s = scelte(); if (b.dataset.nuova) scegli({ squadre: [b.dataset.tifo], tifo: b.dataset.tifo }); else scegli({ squadre: s.squadre, tifo: b.dataset.tifo }); pag = 0; disegna(); aggiorna(true).catch(() => {}); return; }
+        if (b.dataset.pag != null) { if (el._vai) el._vai(+b.dataset.pag, true); return; }
+        if (b.dataset.vai === "serie") { if (el._vai) el._vai(scelte().squadre.length, true); window.scrollTo(0, 0); return; }
+        if (b.dataset.partita) { aperta = aperta === b.dataset.partita ? null : b.dataset.partita; disegna(); return; }
+        if (b.dataset.rosa) { rosaTutta[b.dataset.rosa] = !rosaTutta[b.dataset.rosa]; disegna(); return; }
+        if (b.dataset.a === "aggiorna") { aggiorna(true, false).catch(() => {}); return; }
+        if (b.dataset.a === "rose") { aggiorna(true, true).catch(() => {}); return; }
+        if (b.dataset.a === "cambia") { FM.salvaModulo(ID, Object.assign({}, FM.datiModulo(ID) || {}, { chiesto: false, tifo: "" })); disegna(); return; } };
+      disegna(); aggiorna(false, false).catch(() => {});
+      /* pagina aperta: se una partita seguita è in corso si aggiorna da sola ogni minuto, altrimenti ogni 5 */
+      timer = setInterval(() => { if (!el.isConnected || elAperto !== el) { clearInterval(timer); return; } if (!document.hidden) aggiorna(false, false).catch(() => {}); }, 30000);
+    }
+  });
+  FM.moduli[ID].prova = { leggiClassifica, leggiPartite, leggiRosa, leggiFormazioni, memoria: () => M, scelte };
+})();

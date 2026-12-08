@@ -58,6 +58,24 @@
   "solo": [
    "a",
    "b"
+  ],
+  "nascosto": true
+ },
+ {
+  "id": "barzellette",
+  "nome": "Libro delle barzellette",
+  "icona": "😂",
+  "descrizione": "Colmi, indovinelli e freddure: una al giorno e le tue preferite",
+  "stato": "nuovo",
+  "sezione": "angolo",
+  "proprietario": "b",
+  "per": [
+   "b",
+   "a"
+  ],
+  "solo": [
+   "a",
+   "b"
   ]
  },
  {
@@ -78,6 +96,22 @@
   "nome": "Calendario e turni",
   "icona": "🗓️",
   "descrizione": "Turni di lavoro, ore e giorni di riposo",
+  "stato": "nuovo",
+  "sezione": "mio",
+  "per": [
+   "d",
+   "e"
+  ],
+  "solo": [
+   "d",
+   "e"
+  ]
+ },
+ {
+  "id": "calcio",
+  "nome": "Calcio",
+  "icona": "⚽",
+  "descrizione": "Serie A: la tua squadra, partite, classifica e giocatori, aggiornati quando vuoi",
   "stato": "nuovo",
   "sezione": "mio",
   "per": [

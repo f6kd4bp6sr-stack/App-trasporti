@@ -920,7 +920,7 @@
   const MODULI = {};
   function registra(def) { if (def && def.id && typeof def.pagina === "function") { MODULI[def.id] = def; avvisa(); } }
   let CATALOGO = [];
-  const setCatalogo = c => { if (Array.isArray(c)) CATALOGO = c; };
+  const setCatalogo = c => { if (Array.isArray(c)) CATALOGO = c.filter(m => m && !m.nascosto); }; /* «nascosto» nel catalogo: l'ampliamento resta nel codice (e i suoi dati al loro posto) ma non compare a nessuno, nemmeno in Regia */
   /* scelta di Regia se c'è; altrimenti gli ampliamenti che il catalogo accende di partenza («per») */
   /* scelte di Regia per singolo ampliamento ({id: true/false}); quello che Regia non ha toccato segue il catalogo («per») */
   const scelteRegia = c => { const m = ((io() === "r" ? mio.moduli : (tutti.r || {}).moduli) || {})[c];
@@ -976,6 +976,7 @@
   /* un modulo aperto si ridisegna dopo una sincronizzazione solo se sono cambiati i dati degli altri (es. la lista condivisa) */
   let firmaModulo = "";
   const firmaDelModulo = id => { try { return id + "|" + JSON.stringify(datiModuloTutti(id)); } catch (e) { return id; } };
+  const rinfrescaDisegno = () => { try { if (typeof window.FM_DIS_RINFRESCA === "function") window.FM_DIS_RINFRESCA(); } catch (e) {} }; /* il disegno in alto dipende dall'ampliamento aperto */
   const moduloDaRidisegnare = () => !!(sezAperta && MODULI[sezAperta] && firmaModulo && firmaModulo !== firmaDelModulo(sezAperta));
   /* pagine con cose scritte e non ancora salvate che un ridisegno farebbe perdere: il modulo «＋ Nuovo» del calendario, le bozze incollate */
   const occupato = () => { try { const b = document.getElementById("fmBozze"); return (calPag === 1 && !!document.getElementById("fmEn")) || !!(b && b.value.trim()) || (!!formApri && !!document.querySelector(".prform")); } catch (e) { return false; } };
@@ -986,7 +987,7 @@
       if (sezAperta && MODULI[sezAperta] && ids.includes(sezAperta)) {
         el.onclick = null; el.onchange = null; // i click dentro l'ampliamento sono suoi
         el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(nomeSezione(sez))}</button><div id="fmMod"></div>`;
-        el.querySelector('[data-a="indietro"]').onclick = () => { sezAperta = null; uiSezione(el, sez, titolo); };
+        el.querySelector('[data-a="indietro"]').onclick = () => { sezAperta = null; uiSezione(el, sez, titolo); rinfrescaDisegno(); };
         firmaModulo = firmaDelModulo(sezAperta);
         tit(MODULI[sezAperta].nome); try { MODULI[sezAperta].pagina(el.querySelector("#fmMod")); } catch (e) { el.querySelector("#fmMod").innerHTML = `<div class="card"><p class="mut">Questo modulo ha dati che non riesce a leggere.</p></div>`; } return;
       }
@@ -995,7 +996,7 @@
       const altri = sez === "noi" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== io() && c !== "r") : [];
       el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop ? (chiVede.filter(c => c !== prop).length ? "Qui ci sono le tue cose: le condividi con " + chiVede.filter(c => c !== prop).map(c => esc(nome(c))).join(" e ") + "." : "Qui ci sono le tue cose.") : (chiVede.filter(c => c !== io()).length ? "Lo condividi con " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + "." : "")}</p></div>` : "") + (sez === "noi" && altri.length ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Tu e ${esc(altri.map(nome).join(", "))}</b><small>in Family lo vedete solo voi</small></div></div></div>` : "") +
         (ids.length ? ids.map(mid => { const m = MODULI[mid]; return m ? `<div class="card" data-sezmod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
-      el.onclick = e => { const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uiSezione(el, sez, titolo); } };
+      el.onclick = e => { const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uiSezione(el, sez, titolo); rinfrescaDisegno(); } };
     });
   }
 
