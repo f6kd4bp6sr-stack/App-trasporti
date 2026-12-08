@@ -34,10 +34,20 @@ async def main():
         atteso('Bice' in await F.inner_text('#intro') and await F.evaluate("__festa.stato().attiva")==False, 'prima del tocco: il regalo e il nome')
         print('impaginazione festa:', await F.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
         await F.evaluate("document.getElementById('regalo').click()"); await F.wait_for_timeout(1500)
-        s=await F.evaluate("JSON.stringify(__festa.stato())"); print('dopo il tocco:', s[:90]); atteso(await F.evaluate("__festa.stato().attiva && __festa.stato().stelle>100"), 'al tocco partono i fuochi')
+        s=await F.evaluate("JSON.stringify(__festa.stato())"); print('dopo il tocco:', s[:90]); atteso(await F.evaluate("__festa.stato().attiva && __festa.stato().stelle>40"), 'al tocco il regalo si apre in una manciata di scintille')
+        # l'albero di Natale si costruisce un pezzo alla volta e finisce con la stella in punta; i fuochi sono pochi
+        tp=await F.evaluate("__festa.stato().tempi"); a0=await F.evaluate("__festa.stato().albero"); print('albero a 1,5 s:', a0, '| tempi', tp)
+        atteso('s0' in a0 and 'luci' not in a0 and 'punta' not in a0, 'dopo il tocco comincia a crescere l\'albero, senza ancora luci né stella: '+a0)
+        await F.evaluate("__festa.avanti(4.4)"); await F.wait_for_timeout(700); a1=await F.evaluate("__festa.stato().albero"); atteso('s4' in a1 and 'luci' in a1 and 'punta' not in a1, 'poi i quattro palchi e le luci: '+a1)
+        await F.evaluate("__festa.avanti(__festa.stato().tempi.albero-__festa.stato().orologio+.1)"); await F.wait_for_timeout(900); a2=await F.evaluate("__festa.stato().albero")
+        atteso(all(x in a2 for x in ['palle','punta','accesa']), 'l\'albero finisce con le palline e la stella accesa in punta: '+a2)
+        r=await F.evaluate("(()=>{const a=document.getElementById('albero').getBoundingClientRect(),p=document.querySelector('#albero .punta polygon').getBoundingClientRect();return [Math.round(a.left),Math.round(a.right),Math.round(a.bottom),Math.round(p.top),innerWidth,innerHeight]})()"); print('albero sullo schermo:', r)
+        atteso(r[0]>=0 and r[1]<=r[4] and r[2]<=r[5] and r[3]>r[5]*.4, 'l\'albero sta tutto nello schermo, in basso, e lascia libero il cielo per la scritta: '+str(r))
+        atteso(tp['babbo']-tp['albero']<10, 'dopo l\'albero i fuochi durano pochi secondi: Babbo Natale arriva a %.1f s'%tp['babbo'])
+        await F.screenshot(path=os.path.join(TMP,'fn_albero.png'))
         await F.screenshot(path=os.path.join(TMP,'fn_1.png'))
         # sul finale arriva Babbo Natale, lascia il dono, dal dono esce la busta, poi la lettera: i fuochi smettono e parte la canzone
-        await F.evaluate("__festa.avanti(23.3)"); await F.wait_for_timeout(1500); st=await F.evaluate("__festa.stato()"); print('finale:', {k:st[k] for k in ['babbo','dono','lettera']})
+        await F.evaluate("__festa.avanti(__festa.stato().tempi.babbo-__festa.stato().orologio+.1)"); await F.wait_for_timeout(1500); st=await F.evaluate("__festa.stato()"); print('finale:', {k:st[k] for k in ['babbo','dono','lettera']})
         atteso(st['babbo'] and await F.evaluate("!document.getElementById('slitta').hidden"), 'sul finale arriva la slitta di Babbo Natale')
         await F.screenshot(path=os.path.join(TMP,'fn_babbo.png'))
         visti={'dono':False,'busta':False}
@@ -63,6 +73,7 @@ async def main():
         await R.click('[data-firma=nome][data-per=b]'); await R.wait_for_timeout(500); await R.click('[data-canz="1"][data-per=b]'); await R.wait_for_timeout(700); link2=await R.evaluate("document.querySelector('[data-festa=b]').href")
         await F.goto('about:blank'); await F.goto(link2); await F.wait_for_timeout(600); await F.evaluate("document.getElementById('regalo').click()"); await F.wait_for_timeout(400); await F.click('#salta'); await F.wait_for_timeout(900)
         atteso(await F.evaluate("__festa.stato().lettera && !__festa.stato().babbo && document.getElementById('slitta').hidden"), '«Salta» porta subito alla lettera')
+        atteso('accesa' in await F.evaluate("__festa.stato().albero"), 'saltando, dietro la lettera l\'albero è già tutto addobbato')
         nr=await R.evaluate("FM.nome('r')"); atteso(('Buon Natale da '+nr) in await F.inner_text('#lettera'), 'con l\'altra firma: «Buon Natale da <nome>»')
         await F.wait_for_timeout(900); atteso((await F.evaluate("__festa.stato()"))['canzone']=='Astro del ciel', 'la canzone scelta per quella persona è quella che parte')
         # senza dati, con dati rovinati, con testo «pericoloso»

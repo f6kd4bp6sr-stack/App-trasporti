@@ -403,6 +403,15 @@ silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, n
   Le scelte già fatte restano nei dati; `FM.ui.mieiModuli` resta nel motore per quando servirà.
 - In Regia → Moduli gli ampliamenti personali (sezione «Per me») dicono «Personale…» invece di «Condiviso tra…».
 
+## Pagina della festa: più Natale, meno Capodanno (8/12/2026)
+`sorgenti/festa/index.html`: al tocco il regalo si apre in poche scintille d'oro; poi **l'albero di Natale si costruisce** (base,
+quattro palchi di rami con una nota di carillon ciascuno, fili di luci che si accendono una a una con una spirale di polvere d'oro,
+palline) e finisce con **la stella che scende dal cielo e si posa in punta** (`alberoSvg`, `alberoCostruisci`, classi
+`s0…s4 luci palle punta accesa` su `#albero`; a 10,9 s). Seguono solo sei fuochi nei colori del Natale, la scritta di scintille
+«Buon Natale <nome>» e Babbo Natale (a 19,2 s), che lascia il dono **sotto l'albero**; dal dono la busta, poi la lettera e la canzone.
+L'albero sta a sinistra della Mole (nel paesaggio non c'è più l'alberello); con «Salta» compare già addobbato dietro la lettera.
+`__festa.stato()` dice anche `albero` (le classi) e `tempi`.
+
 ## Chat di famiglia: proporre, votare, decidere (8/12/2026)
 La chat serve a decidere una cena o una festa. Nella riga dei messaggi rapidi ci sono due tasti; al posto della casella si apre un modulo.
 - **🍝 Proponi** (cena o festa, giorno e ora — parte da sabato alle 20 — e dove): `FM.proponi({k,q,d})` crea l'appuntamento nel

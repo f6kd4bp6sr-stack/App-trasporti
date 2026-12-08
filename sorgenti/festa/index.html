@@ -78,6 +78,25 @@ button.tasto:active{background:rgba(255,255,255,.3)}
 #slitta.parla .ohoh{opacity:1;transform:none}
 @keyframes galoppo{from{transform:rotate(34deg)}to{transform:rotate(-36deg)}}
 @keyframes saluto{from{transform:rotate(-10deg)}to{transform:rotate(16deg)}}
+/* l'albero di Natale che si costruisce: base, quattro palchi di rami, fili di luci, palline, stella in punta */
+#albero{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;filter:drop-shadow(0 10px 12px rgba(0,0,0,.45))}
+#albero svg{display:block;width:100%;height:100%;overflow:visible}
+#albero .base{opacity:0;transform:scaleY(.05);transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .25s}
+#albero .palco{opacity:0;transform:scale(.05);transform-box:fill-box;transform-origin:50% 100%;transition:transform .62s cubic-bezier(.2,1.55,.35,1),opacity .2s}
+#albero.s0 .base,#albero.s1 .p0,#albero.s2 .p1,#albero.s3 .p2,#albero.s4 .p3{opacity:1;transform:none}
+#albero .filo{fill:none;stroke:#e9c46a;stroke-width:1.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .8s ease-out;transition-delay:var(--d)}
+#albero.luci .filo{stroke-dashoffset:0}
+#albero .luce{opacity:0}
+#albero.luci .luce{animation:alAccendi .3s both,alBrilla 1.5s ease-in-out infinite alternate;animation-delay:var(--d),calc(var(--d) + .3s)}
+@keyframes alAccendi{from{opacity:0}to{opacity:1}}@keyframes alBrilla{from{opacity:1}to{opacity:.4}}
+#albero .palla{transform:scale(0);transform-box:fill-box;transform-origin:50% 50%;transition:transform .45s cubic-bezier(.2,1.8,.4,1);transition-delay:var(--d)}
+#albero.palle .palla{transform:none}
+#albero .punta{opacity:0;transform:translate(-190px,-330px) scale(.3) rotate(-250deg);transform-box:fill-box;transform-origin:50% 50%;transition:transform 1.25s cubic-bezier(.35,.05,.3,1),opacity .15s}
+#albero.punta .punta{opacity:1;transform:none}
+#albero .alone{opacity:0;transition:opacity .5s}
+#albero.accesa .alone{opacity:1;animation:alPulsa 1.7s ease-in-out infinite alternate}@keyframes alPulsa{from{opacity:.55}to{opacity:1}}
+#albero.accesa .luce{animation-duration:.3s,.9s}
+@media (prefers-reduced-motion:reduce){#albero .luce,#albero .alone{animation-iteration-count:1,1!important}}
 #dono{position:absolute;left:0;top:0;width:92px;height:92px;margin:-62px 0 0 -46px;pointer-events:none;will-change:transform;filter:drop-shadow(0 0 16px rgba(255,205,110,.8))}
 #dono svg{width:100%;height:100%;overflow:visible}#dono .coperchio{transform-box:fill-box;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.2,.9,.3,1),opacity .6s}
 #dono.aperto .coperchio{transform:translateY(-120%) rotate(-24deg);opacity:0}#dono.aperto{transition:opacity .8s .5s;opacity:0}
@@ -106,6 +125,7 @@ button.tasto:active{background:rgba(255,255,255,.3)}
 <canvas id="fuochi" aria-hidden="true"></canvas>
 <div id="luna"></div><div class="nuvola n1"></div><div class="nuvola n2"></div>
 <svg id="suolo" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<div id="albero" hidden aria-hidden="true"></div>
 <div id="riflesso" aria-hidden="true"></div><div id="cornice" aria-hidden="true"></div>
 <div id="intro">
   <p class="per"><small id="perChi">Buon Natale</small><span id="nome"></span></p>
@@ -295,7 +315,7 @@ function paesaggio() {
     <path d="M-20 218C60 198 140 214 210 210 290 205 340 196 420 208" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.600"/>
     <path d="M120 232q30-8 60 0M230 240q34-9 70-2M40 246q26-6 50 0" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.200" stroke-linecap="round"/>
     ${pino(34, 226, .95)}${pino(372, 214, .85)}${pino(8, 236, .7)}${pino(396, 226, .62)}
-    ${albero(98, 224, 1.180)}${pupazzo(308, 220, 1.050)}`;
+    ${pupazzo(308, 220, 1.050)}`; /* l'albero addobbato non è più nel paesaggio: è quello grande, che si costruisce davanti (alberoSvg) */
 }
 /* una renna: f = scurezza (0 vicina, 1 lontana), r = ritardo del galoppo */
 const RENNA = (x, y, f, r) => { const c1 = f ? "#6e4a25" : "#9c6b3a", c2 = f ? "#553718" : "#7a5028", zampa = (hx, d, sc) => `<g transform="translate(${hx} 72)"><g class="zampa" style="animation-delay:-${(r + d).toFixed(2)}s"><path d="M0 0 5 19 0 38" fill="none" stroke="${sc}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-3.6 36h7.4l1 6.5h-9.6z" fill="#23150b"/></g></g>`;
@@ -345,10 +365,37 @@ function slittaSvg() { return `<svg viewBox="-8 -4 452 214"><defs>
   <!-- il braccio che saluta -->
   <g class="braccio"><path d="M162 90C176 82 186 68 190 50" fill="none" stroke="#d42a2a" stroke-width="15" stroke-linecap="round"/><ellipse cx="190" cy="51" rx="10" ry="6.500" fill="#fff" transform="rotate(12 190 51)"/><path d="M182 46q-2-15 10-16 11 3 7 18z" fill="#1f6b3a"/><path d="M183 36q-7-3-7 5l7 3z" fill="#1f6b3a"/></g></svg>`; }
 
+/* ---------- l'albero di Natale grande (SVG 200×320): si monta un pezzo alla volta con le classi s0…s4, luci, palle, punta, accesa ---------- */
+function alberoSvg() {
+  const ax = 100, P = [[150, 268, 84, 6], [108, 212, 68, 5], [70, 158, 52, 4], [36, 106, 36, 3]]; /* punta, orlo, mezza larghezza, frange */
+  const palco = (i, ay, by, hw, n) => { const w = 2 * hw / n; let orlo = ""; for (let k = 0; k < n; k++) orlo += `q${(w / 2).toFixed(1)} ${(-w * .4).toFixed(1)} ${w.toFixed(1)} 0`;
+    const d = `M${ax} ${ay}Q${ax - hw * .32} ${ay + (by - ay) * .64} ${ax - hw} ${by}${orlo}Q${ax + hw * .32} ${ay + (by - ay) * .64} ${ax} ${ay}Z`;
+    return `<g class="palco p${i}"><path d="${d}" fill="url(#alV)"/><path d="${d}" fill="url(#alO)"/><path d="M${ax - hw} ${by}${orlo}" fill="none" stroke="#f4f8ff" stroke-width="4.2" stroke-linecap="round" opacity=".92"/><path d="M${ax - 5} ${ay + 9}Q${ax} ${ay - 2} ${ax + 5} ${ay + 9}" fill="none" stroke="#f4f8ff" stroke-width="3.4" stroke-linecap="round" opacity=".8"/></g>`; };
+  const bez = (a, b, c, t) => [(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * b[0] + t * t * c[0], (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * b[1] + t * t * c[1]];
+  const FILI = [[[40, 240], [100, 266], [160, 234], 7], [[52, 188], [100, 212], [148, 182], 6], [[64, 136], [100, 156], [136, 130], 5], [[76, 88], [100, 102], [124, 82], 3]], TINTE = ["#ff5252", "#ffd23f", "#4fc3ff", "#7be07b", "#ff8fd8"];
+  let fili = "", luci = "", n = 0; FILI.forEach(([a, b, c, q], f) => { fili += `<path class="filo" pathLength="1" style="--d:${(f * .55).toFixed(2)}s" d="M${a[0]} ${a[1]}Q${b[0]} ${b[1]} ${c[0]} ${c[1]}"/>`;
+    for (let k = 0; k < q; k++) { const [x, y] = bez(a, b, c, (k + .5) / q), col = TINTE[n % TINTE.length]; luci += `<g class="luce" style="--d:${(f * .55 + .12 + k * .09).toFixed(2)}s"><circle cx="${x.toFixed(1)}" cy="${(y + 2.5).toFixed(1)}" r="7.5" fill="${col}" opacity=".28"/><circle cx="${x.toFixed(1)}" cy="${(y + 2.5).toFixed(1)}" r="3.3" fill="${col}"/><circle cx="${(x - 1).toFixed(1)}" cy="${(y + 1.4).toFixed(1)}" r="1" fill="#fff" opacity=".85"/></g>`; n++; } });
+  const PALLE = [[64, 254, "R"], [102, 246, "O"], [138, 256, "B"], [78, 202, "O"], [124, 204, "R"], [100, 176, "B"], [86, 148, "R"], [116, 146, "O"], [100, 118, "B"], [100, 66, "R"]];
+  const palle = PALLE.map(([x, y, c], i) => `<g class="palla" style="--d:${(i * .13).toFixed(2)}s"><rect x="${x - 1.6}" y="${y - 10.5}" width="3.2" height="3.4" rx=".8" fill="#d8b24a"/><circle cx="${x}" cy="${y}" r="7.6" fill="url(#alP${c})"/><ellipse cx="${x - 2.6}" cy="${y - 2.8}" rx="2.2" ry="1.5" fill="#fff" opacity=".7"/></g>`).join("");
+  const punte = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 8.2 : 19; punte.push((100 + Math.cos(a) * r).toFixed(1) + " " + (26 + Math.sin(a) * r).toFixed(1)); }
+  return `<svg viewBox="0 0 200 320"><defs>
+    <linearGradient id="alV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa35c"/><stop offset=".55" stop-color="#1f7a43"/><stop offset="1" stop-color="#0f5530"/></linearGradient>
+    <linearGradient id="alO" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#021a10" stop-opacity=".42"/></linearGradient>
+    <radialGradient id="alPR" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8a80"/><stop offset=".5" stop-color="#e53935"/><stop offset="1" stop-color="#8e1414"/></radialGradient>
+    <radialGradient id="alPO" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#9c6a0c"/></radialGradient>
+    <radialGradient id="alPB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b3e5ff"/><stop offset=".5" stop-color="#3d8bfd"/><stop offset="1" stop-color="#173c8f"/></radialGradient>
+    <radialGradient id="alN" cx=".5" cy=".4" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#eef4ff" stop-opacity=".7"/><stop offset="1" stop-color="#e3ecff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="alS" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd54a"/><stop offset="1" stop-color="#e59a12"/></radialGradient>
+    <radialGradient id="alA" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset=".35" stop-color="#ffd54a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></radialGradient></defs>
+    <g class="base"><rect x="90" y="258" width="20" height="42" rx="2" fill="#6b4426"/><rect x="90" y="258" width="7" height="42" fill="#845632"/><ellipse cx="100" cy="301" rx="78" ry="12" fill="url(#alN)"/></g>
+    ${P.map((q, i) => palco(i, q[0], q[1], q[2], q[3])).join("")}
+    ${fili}${luci}${palle}
+    <g class="punta"><circle class="alone" cx="100" cy="26" r="46" fill="url(#alA)"/><polygon points="${punte.join(" ")}" fill="url(#alS)" stroke="#fff3b0" stroke-width="1.2" stroke-linejoin="round"/><circle cx="96" cy="21" r="3" fill="#fff" opacity=".75"/></g></svg>`; }
 /* ---------- cielo: stelle che tremolano e neve leggera ---------- */
 const cielo = $("cielo"), gc = cielo.getContext("2d"), tela = $("fuochi"), g = tela.getContext("2d"), bagl = $("bagliore"), alone = $("alone"), ga = alone.getContext("2d"), rifl = $("riflesso");
-let W = 0, H = 0, DPR = 1, S = 1, TERRA = 0, SUOLO = 250; const astri = [], fiocchi = [];
+let W = 0, H = 0, DPR = 1, S = 1, TERRA = 0, SUOLO = 250, ALB = { cx: 0, base: 0, w: 0, h: 0 }; const astri = [], fiocchi = [];
 function misura() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; S = Math.max(.75, Math.min(1.7, Math.min(W, H) / 390)); SUOLO = Math.max(250, H * .4); TERRA = H - SUOLO * .4;
+  { const h = Math.min(H * .41, W), w = h * 200 / 320, cx = Math.max(w * .5 + 2, W * .26), base = H - SUOLO * .1; ALB = { cx, base, w, h }; const a = $("albero"); a.style.width = w.toFixed(1) + "px"; a.style.height = h.toFixed(1) + "px"; a.style.transform = `translate3d(${(cx - w / 2).toFixed(1)}px,${(base - h * 304 / 320).toFixed(1)}px,0)`; }
   [cielo, tela].forEach(c => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }); alone.width = Math.max(2, Math.round(W / 5)); alone.height = Math.max(2, Math.round(H / 5)); gc.setTransform(DPR, 0, 0, DPR, 0, 0); g.setTransform(DPR, 0, 0, DPR, 0, 0);
   astri.length = 0; for (let i = 0; i < 130; i++) astri.push({ x: Math.random() * W, y: Math.random() * H * .72, r: rnd(.4, 1.25), f: rnd(.6, 2.4), p: rnd(0, TAU), c: scegli(["#fff", "#fff", "#dfe8ff", "#fff3d6", "#cfe0ff"]), croce: Math.random() < .08 });
   fiocchi.length = 0; for (let i = 0; i < (PIANO ? 0 : 54); i++) { const vicino = i % 3 === 0; fiocchi.push({ x: Math.random() * W, y: Math.random() * H, r: vicino ? rnd(2, 3.4) : rnd(.8, 1.9), v: vicino ? rnd(34, 58) : rnd(14, 30), o: rnd(0, TAU), a: vicino ? .55 : .75 }); } }
@@ -399,6 +446,20 @@ let prima = 0, orologio = 0, attiva = false, raf = 0, bn = null, dono = null; co
 function babbo() { bn = { t: 0, lasciato: false }; dono = null; SL.hidden = false; SL.classList.remove("parla"); SL.style.transform = "translate3d(-120vw,0,0)"; sonagli(0, 6.6); }
 function sgombra() { bn = null; dono = null; SL.hidden = true; DN.hidden = true; DN.className = ""; }
 const tra = (t, f) => coda.push({ t: orologio + t, f });
+/* l'albero si costruisce: base, quattro palchi (una nota di carillon ciascuno), i fili di luci con una spirale di polvere d'oro,
+   le palline, e per ultima la stella, che scende dal cielo come una cometa e si posa sulla punta */
+const AL = $("albero"), TA = 1.2, T_ALBERO = TA + 9.7; let cometa = false;
+const oro = (x, y, vx, vy, vita) => stella(x, y, vx, vy, { tinta: rnd(38, 52), lum: 76, vita: vita || rnd(.5, .95), w: 1.5, attrito: 2.2, peso: 55, bianco: .3, lampeggio: Math.random() < .3 ? 26 : 0 });
+const nota = (m, v, d, c) => { if (AC && !muto) campanella(m, AC.currentTime + (d || .02), v || .1, c || .9); };
+function alberoIntero() { cometa = false; AL.hidden = false; AL.classList.add("s0", "s1", "s2", "s3", "s4", "luci", "palle", "punta", "accesa"); }
+function alberoCostruisci() { AL.className = ""; AL.hidden = false; cometa = false;
+  tra(TA, () => AL.classList.add("s0"));
+  [72, 76, 79, 84].forEach((m, i) => tra(TA + .6 + i * .7, () => { AL.classList.add("s" + (i + 1)); nota(m, .11); const y = ALB.base - ALB.h * [.16, .34, .5, .67][i], hw = ALB.w * [.42, .34, .26, .18][i]; for (let k = 0; k < (PIANO ? 5 : 14); k++) oro(ALB.cx + rnd(-hw, hw), y + rnd(-6, 6), rnd(-40, 40), rnd(-70, -10)); }));
+  tra(TA + 3.7, () => { AL.classList.add("luci"); sonagli(0, 2.4); const N = PIANO ? 24 : 70; for (let k = 0; k < N; k++) tra(k * 2.5 / N, () => { const u = k / N, y = ALB.base - ALB.h * (.1 + u * .78), hw = ALB.w * .46 * (1 - u * .86); oro(ALB.cx + Math.sin(u * TAU * 3.3) * hw, y, rnd(-14, 14), rnd(-26, 6)); }); });
+  tra(TA + 6.6, () => { AL.classList.add("palle"); [91, 88, 93, 86, 95, 90].forEach((m, i) => nota(m, .055, .08 + i * .22, .45)); });
+  tra(TA + 8.4, () => { AL.classList.add("punta"); cometa = true; nota(96, .05, .02, 1.2); });
+  tra(T_ALBERO, () => { cometa = false; AL.classList.add("accesa"); const x = ALB.cx, y = ALB.base - ALB.h * .955; for (let k = 0; k < (PIANO ? 16 : 54); k++) { const a = rnd(0, TAU), v = rnd(60, 250) * S; oro(x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(.6, 1.3)); }
+    lampi.push({ x, y, tinta: 46, eta: 0, vita: .7, r: 230 * S, f: .9 }); [84, 88, 91, 96].forEach((m, i) => nota(m, .1, .02 + i * .07, 1.6)); }); }
 function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.05, (ora - prima) / 1000 || 0); prima = ora; if (document.hidden) return; orologio += dt;
   /* telefono in affanno (o risparmio energetico, che dimezza i fotogrammi): meno scintille, niente teste luminose */
   if (attiva && dt > .03) { if (++lenti > 45 && MAX > 1200) { MAX = Math.max(1200, MAX - 500); leggero = true; lenti = 0; } } else if (lenti > 0) lenti--;
@@ -426,7 +487,8 @@ function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.0
     const u = Math.min(1, p.eta / 1.15), e = 1 - Math.pow(1 - u, 3), x = p.sx + (p.tx - p.sx) * e, y = p.sy + (p.ty - p.sy) * e - Math.sin(u * Math.PI) * 26 * S, br = .55 + .45 * Math.sin(p.eta * 9 + p.fase);
     const q = (u < 1 ? 1.7 : 1.9) * S; g.fillStyle = `hsla(${p.tinta},100%,58%,${u < 1 ? .08 : .03 + .05 * br})`; g.fillRect(x - q * 1.6, y - q * 1.6, q * 3.2, q * 3.2); /* alone */
     g.fillStyle = `hsla(${p.tinta},100%,${u < 1 ? 78 : 56 + 22 * br}%,${u < 1 ? .9 : .28 + .4 * br})`; g.fillRect(x - q / 2, y - q / 2, q, q); }
-  /* Babbo Natale: entra da sinistra, si ferma a salutare, lascia cadere il dono, riparte verso l'alto a destra */
+  if (cometa) { const p = AL.querySelector(".punta polygon"); if (p) { const r = p.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (y > -30) for (let k = 0; k < (PIANO ? 1 : 2); k++) oro(x + rnd(-4, 4), y + rnd(-4, 4), rnd(-45, 10), rnd(-50, 20), rnd(.35, .75)); } }
+  /* Babbo Natale: entra da sinistra, si ferma a salutare, lascia cadere il dono (sotto l'albero), riparte verso l'alto a destra */
   if (bn) { bn.t += dt; const D = 7.6, w = SL.offsetWidth || 300, h = w * .47, u = bn.t / D, ea = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x;
     const xc = W / 2 - w * .5, yc = H * .47 - h / 2; let x, y, rot;
     if (u < .4) { const k = ea(u / .4); x = -w * 1.05 + (xc + w * 1.05) * k; y = H * .3 + (yc - H * .3) * k; rot = 9 * (1 - k); }
@@ -436,7 +498,7 @@ function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.0
     if (!PIANO) for (let k = 0; k < 2; k++) stella(x + w * rnd(.03, .32), y + h * rnd(.8, .9), rnd(-70, -10), rnd(-10, 40), { tinta: rnd(38, 52), lum: 72, vita: rnd(.5, 1.1), w: 1.3, attrito: 1.6, peso: 60, lampeggio: Math.random() < .5 ? rnd(22, 34) : 0, bianco: 0 });
     if (!bn.lasciato && u >= .47) { bn.lasciato = true; dono = { t: 0, x0: x + w * .16, y0: y + h * .3 }; DN.className = ""; DN.hidden = false; }
     if (u >= 1) { bn = null; SL.hidden = true; } }
-  if (dono) { dono.t += dt; const T = 1.75, tx = W / 2, ty = H - SUOLO * .1, k = Math.min(1, dono.t / T), x = dono.x0 + (tx - dono.x0) * (1 - Math.pow(1 - k, 2)), y = dono.y0 + (ty - dono.y0) * k * k;
+  if (dono) { dono.t += dt; const T = 1.75, tx = Math.min(W - 54, ALB.cx + ALB.w * .3), ty = ALB.base - 20, k = Math.min(1, dono.t / T), x = dono.x0 + (tx - dono.x0) * (1 - Math.pow(1 - k, 2)), y = dono.y0 + (ty - dono.y0) * k * k;
     const salto = dono.t > T && dono.t < T + .45 ? -Math.sin((dono.t - T) / .45 * Math.PI) * 14 : 0;
     DN.style.transform = `translate3d(${x.toFixed(1)}px,${(y + salto).toFixed(1)}px,0) rotate(${(Math.sin(dono.t * 7) * 11 * (1 - k)).toFixed(1)}deg) scale(${(.55 + .45 * k).toFixed(2)})`;
     if (k < 1 && !PIANO) stella(x, y - 20, rnd(-20, 20), rnd(-60, -20), { tinta: rnd(38, 52), lum: 74, vita: rnd(.4, .8), w: 1.2, attrito: 2, peso: 40, bianco: 0 });
@@ -452,26 +514,23 @@ function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.0
   disegnaCielo(orologio, dt, Math.min(1, luce)); }
 
 /* ---------- lo spettacolo: dall'esplosione di colori al gran finale, poi la scritta e la lettera ---------- */
-const COL = [0, 28, 50, 120, 190, 215, 280, 320];
+const T_BABBO = T_ALBERO + 8.3; /* quando arriva la slitta, in secondi dal tocco */
 function spettacolo() { coda.length = 0; const L = (t, tipo, x, y, tinta, m) => tra(t, () => lancia(tipo, x, y, tinta, m)), M = (t, x, tinta, f) => tra(t, () => mina(x, tinta, f));
-  [.14, .32, .5, .68, .86].forEach((x, i) => M(i * .07, x, COL[(i * 2 + 1) % COL.length], 1)); [.23, .41, .59, .77].forEach((x, i) => M(.55 + i * .06, x, COL[(i * 3) % COL.length], .85));
-  tra(.05, () => crepitio(.2, 30, 1.2));
-  L(1.2, "peonia", .5, .25, 0, 1.2); L(2.3, "crisantemo", .27, .3, 215, 1); L(3.1, "anello", .73, .24, 120, 1); L(4.0, "peonia", .5, .2, 50, 1.25);
-  L(5.0, "cuore", .5, .25, 350, 1.3); L(6.2, "crociera", .28, .28, 190, 1); L(6.6, "crociera", .72, .26, 320, 1); L(7.6, "lampi", .5, .22, 0, 1.15);
-  L(8.6, "peonia", .3, .22, 280, 1); L(8.8, "peonia", .7, .28, 28, 1); L(9.7, "palma", .5, .22, 38, 1.2); L(10.6, "crisantemo", .25, .2, 0, 1.05); L(10.8, "crisantemo", .75, .24, 120, 1.05);
-  L(11.7, "salice", .5, .18, 42, 1.3); L(12.7, "anello", .32, .26, 50, 1); L(12.9, "anello", .68, .22, 190, 1); L(13.3, "uova", .5, .3, 46, 1.1);
-  L(14.2, "peonia", .2, .26, 320, 1.1); L(14.35, "peonia", .5, .18, 215, 1.2); L(14.5, "peonia", .8, .26, 120, 1.1);
-  /* gran finale */
-  const fin = ["peonia", "crisantemo", "uova", "lampi", "peonia", "anello", "crisantemo", "peonia"]; for (let i = 0; i < (PIANO ? 8 : 20); i++) L(15.6 + i * (PIANO ? .4 : .17) + rnd(0, .07), fin[i % fin.length], rnd(.12, .88), rnd(.14, .36), COL[i % COL.length], rnd(.9, 1.25));
-  M(16.4, .2, 50, 1); M(16.5, .8, 50, 1); M(17.6, .35, 0, 1); M(17.7, .65, 215, 1); M(18.6, .5, 42, 1.15);
-  L(19.0, "salice", .24, .2, 42, 1.35); L(19.1, "salice", .5, .14, 42, 1.5); L(19.2, "salice", .76, .2, 42, 1.35); L(19.5, "palma", .5, .26, 38, 1.2);
-  tra(22.2, () => scritta(DATI.n ? ["Buon Natale", DATI.n] : ["Buon Natale"], 4.4));
-  /* sul finale arriva Babbo Natale: lascia il dono, dal dono esce la busta, la busta si apre: la lettera (la fa partire il dono, nel passo del tempo) */
-  tra(23.2, babbo); }
+  /* il regalo si apre: una manciata di scintille d'oro e i sonagli (non più la raffica da Capodanno) */
+  [.3, .5, .7].forEach((x, i) => M(i * .09, x, 44, .7)); tra(.05, () => crepitio(.2, 10, 1)); tra(.1, () => sonagli(0, 1.4));
+  /* poi l'albero si costruisce, fino alla stella in punta */
+  alberoCostruisci();
+  /* pochi fuochi, nei colori del Natale (oro, rosso, verde), sopra l'albero acceso */
+  const F0 = T_ALBERO + .9;
+  L(F0, "peonia", .7, .22, 44, 1.1); L(F0 + 1.1, "cuore", .52, .2, 352, 1.25); L(F0 + 2.2, "anello", .8, .27, 120, 1);
+  if (!PIANO) { L(F0 + 3.1, "crisantemo", .36, .18, 44, 1.05); L(F0 + 3.4, "peonia", .72, .2, 0, 1); } L(F0 + 4.5, "salice", .56, .15, 42, 1.4);
+  tra(F0 + 6.4, () => scritta(DATI.n ? ["Buon Natale", DATI.n] : ["Buon Natale"], 4.4));
+  /* arriva Babbo Natale: lascia il dono sotto l'albero, dal dono esce la busta, la busta si apre: la lettera (la fa partire il dono, nel passo del tempo) */
+  tra(T_BABBO, babbo); }
 /* la lettera: i fuochi smettono (niente più lanci; quello che è in aria si spegne da solo) e parte la canzone */
-function mostraLettera() { coda.length = 0; razzi.length = 0; scritte.length = 0; sgombra(); $("salta").hidden = true; BU.classList.add("via"); setTimeout(() => { BU.hidden = true; }, 800);
+function mostraLettera() { coda.length = 0; razzi.length = 0; scritte.length = 0; sgombra(); alberoIntero(); $("salta").hidden = true; BU.classList.add("via"); setTimeout(() => { BU.hidden = true; }, 800);
   const l = $("lettera"); l.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => l.classList.add("su"))); attiva = false; if (AC) { if (AC.state !== "running") { try { AC.resume(); } catch (e) {} } setTimeout(() => suona(quale), 500); } }
-function parti() { suonoAvvia(); fermaMusica(); sgombra(); BU.hidden = true; BU.className = ""; attiva = true; $("regalo").classList.add("aperto"); $("intro").classList.add("via"); const l = $("lettera"); l.classList.remove("su"); l.hidden = true; $("salta").hidden = false; stelle.length = razzi.length = scritte.length = 0; spettacolo(); }
+function parti() { suonoAvvia(); fermaMusica(); sgombra(); AL.className = ""; cometa = false; BU.hidden = true; BU.className = ""; attiva = true; $("regalo").classList.add("aperto"); $("intro").classList.add("via"); const l = $("lettera"); l.classList.remove("su"); l.hidden = true; $("salta").hidden = false; stelle.length = razzi.length = scritte.length = 0; spettacolo(); }
 
 $("regalo").onclick = parti; $("salta").onclick = () => { suonoAvvia(); mostraLettera(); };
 $("suono").onclick = () => { muto = !muto; $("suono").textContent = muto ? "🔇" : "🔊"; $("suono").setAttribute("aria-label", muto ? "Suono spento" : "Suono acceso"); if (master) master.gain.value = muto ? 0 : .6; else if (!muto) suonoAvvia();
@@ -481,8 +540,8 @@ addEventListener("resize", () => { const w = innerWidth, h = innerHeight; if (Ma
 document.addEventListener("visibilitychange", () => { if (AC) { try { if (document.hidden) AC.suspend(); else if (attiva || musica) AC.resume(); } catch (e) {} } prima = performance.now(); });
 /* iPhone: dopo una chiamata o il blocco schermo l'audio può restare fermo; il primo tocco sulla pagina lo fa ripartire */
 document.addEventListener("touchend", () => { if (AC && AC.state !== "running" && (attiva || musica)) { try { AC.resume(); } catch (e) {} } }, { passive: true });
-window.__festa = { stato: () => ({ attiva, stelle: stelle.length, razzi: razzi.length, scritte: scritte.length, orologio, dati: DATI, audio: AC ? AC.state : "no", max: MAX, babbo: !!bn, dono: !!dono, busta: !BU.hidden && BU.className, lettera: !$("lettera").hidden, canzone: musica ? musica.c.t : "", note: musica ? musica.i : 0 }), canzoni: CANZONI, avanti: sec => { orologio += sec; }, canale: () => canale, ac: () => AC };
-paesaggio(); $("regalo").insertAdjacentHTML("afterbegin", REGALO("r")); DN.innerHTML = REGALO("d"); SL.insertAdjacentHTML("beforeend", slittaSvg());
+window.__festa = { stato: () => ({ attiva, stelle: stelle.length, razzi: razzi.length, scritte: scritte.length, orologio, dati: DATI, audio: AC ? AC.state : "no", max: MAX, albero: AL.hidden ? "" : AL.className, tempi: { albero: T_ALBERO, babbo: T_BABBO }, babbo: !!bn, dono: !!dono, busta: !BU.hidden && BU.className, lettera: !$("lettera").hidden, canzone: musica ? musica.c.t : "", note: musica ? musica.i : 0 }), canzoni: CANZONI, avanti: sec => { orologio += sec; }, canale: () => canale, ac: () => AC };
+paesaggio(); AL.innerHTML = alberoSvg(); $("regalo").insertAdjacentHTML("afterbegin", REGALO("r")); DN.innerHTML = REGALO("d"); SL.insertAdjacentHTML("beforeend", slittaSvg());
 misura(); leggi().catch(() => {}).then(() => { scrivi(); prima = performance.now(); raf = requestAnimationFrame(passo); });
 })();
 </script>
