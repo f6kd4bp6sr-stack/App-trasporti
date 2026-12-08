@@ -204,6 +204,7 @@ html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,h
 #fmRegia .fh{background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid #e3e3e8}
 #fmRegia .fh .in{justify-content:flex-start}#fmRegia .fh h1,#fmRegia.regia .fh h1{flex:1;color:#1c1c1e;font:700 24px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 #fmRegia .dot{flex:none;width:32px;height:32px;border-radius:10px;background:var(--fm-acc);color:#fff;display:grid;place-items:center;font:700 16px -apple-system,system-ui,sans-serif}
+#mvMenuBtn{border:0;background:none;font-size:24px;line-height:1;padding:4px 2px 4px 10px;color:inherit;cursor:pointer}#mvMenuBtn[hidden]{display:none}
 #fmMenuBtn{position:relative;border:0;background:none;font-size:24px;padding:4px 6px;color:#1c1c1e;cursor:pointer}#fmMenuBtn em{position:absolute;top:-2px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
 #fmChips button{color:#6e6e73;border-color:#e3e3e8}#fmChips button.on,#fmRegia.regia #fmChips button.on{background:var(--fm-acc);border-color:var(--fm-acc);color:#fff}
 #fmRegia .oggi-tram .l{color:#fff}#fmRegia .oggi-tram .num,#fmRegia .tile .gr{color:var(--fm-acc)}#fmRegia .oggi-tram .l{background:var(--fm-acc)}#fmRegia .tile.nuovo{border-color:var(--fm-acc)}#fmRegia .tile.regia{border-color:#e8c25a}
@@ -298,7 +299,7 @@ html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html
 })();
 </script>
 <header class="top"><div class="in">
- <div class="hd"><h1>Muoviti</h1><div class="hdr"><div class="clock" id="clk">--:--</div></div></div>
+ <div class="hd"><h1>Muoviti</h1><div class="hdr"><div class="clock" id="clk">--:--</div><button type="button" id="mvMenuBtn" aria-label="Menu" aria-expanded="false" hidden>☰</button></div></div>
  <div class="sw" role="group" aria-label="Direzione"><button id="bA" aria-pressed="true">Andata · mattina</button><button id="bR" aria-pressed="false">Ritorno · pomeriggio</button></div>
  <div class="pgt" role="tablist" aria-label="Pagine"><button role="tab" data-p="0" aria-selected="true"><span aria-hidden="true">🚋</span>Tram 10</button><button role="tab" data-p="1" aria-selected="false"><span aria-hidden="true">🚌</span>60 + 10</button><button role="tab" data-p="2" aria-selected="false"><span aria-hidden="true">🚋</span>Tram 3</button><button role="tab" data-p="3" aria-selected="false"><span aria-hidden="true">Ⓜ️</span>Metro</button><button role="tab" data-p="4" aria-selected="false"><span aria-hidden="true">📍</span>Fermate vicine</button><button role="tab" data-p="5" aria-selected="false"><span aria-hidden="true">🚌</span>Linee</button><button role="tab" data-p="6" aria-selected="false"><span aria-hidden="true">🏢</span>Agenzie</button><button role="tab" data-p="7" aria-selected="false"><span aria-hidden="true">⚙️</span>Gestione</button></div>
 </div></header>
@@ -459,6 +460,7 @@ const live=p=>`https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComp
 function pasqua(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
 function festivo(d){if(d.getDay()===0)return true;const md=String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
  if(["01-01","01-06","04-25","05-01","06-02","06-24","08-15","11-01","12-08","12-25","12-26"].includes(md))return true;
+ if(md==="10-04"&&d.getFullYear()>=2026)return true;/* San Francesco: festa nazionale dal 2026 (legge 151/2025) */
  const p=pasqua(d.getFullYear());p.setDate(p.getDate()+1);return p.toDateString()===d.toDateString()}
 // ---------- Partenze STIMATE (non orario ufficiale): servizio 05:00–24:00 ----------
 // Stime di ripiego (solo senza tempo reale): feriale ogni 7' andata / 8' ritorno, festivo 12'; poi tagliate alle fasce che interessano.
@@ -918,7 +920,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.service
 let nuova=null;
 /* si aggiorna quando non si sta scrivendo (un campo attivo) e non c'è il popup della partenza; i campi già compilati
    (pausa, paga, note dei turni…) non bloccano più l'aggiornamento */
-const libero=()=>{const a=document.activeElement;return $("pop").hidden&&$("go").hidden&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
+const libero=()=>{const a=document.activeElement;return $("pop").hidden&&$("go").hidden&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!document.querySelector(".fm-busta,.fm-festa,#fmStampa")&&!(window.FM&&FM.occupato&&FM.occupato())};
 function aggiorna(v){let n=0;try{n=+sessionStorage.getItem("mv-rl-"+v)||0}catch(e){}
  if(n>=1)return; // già tentato per questa versione: niente loop, riprova alla prossima apertura
  try{sessionStorage.setItem("mv-rl-"+v,String(n+1))}catch(e){}
@@ -952,6 +954,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  FM.osservaPieghe($f("fmCorpo"));
  /* catalogo degli ampliamenti: dalla rete, con una copia dentro la pagina se la rete non risponde */
  const CAT0=__CATALOGO__;
+ let catMem=null;
  const catalogo=()=>fetch("../family/moduli/catalogo.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(c=>Array.isArray(c)&&c.length?c:CAT0).catch(()=>CAT0);
  const oggiK=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
  /* il prossimo tram, dagli stessi dati di Muoviti */
@@ -1019,13 +1022,15 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   oggi:{oggi:["🏠 Oggi",oggi],checkin:["📍 Check-in",el=>FM.ui.checkin(el)],imp:["⚙️ Impostazioni",impostazioni]},
   messaggi:{messaggi:["💬 Messaggi",el=>FM.ui.messaggi(el)]},
   calendario:{calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)]},
-  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{el.classList.add("fm");el.onclick=null;el.onchange=null;const g=el.dataset.giro;FM.caricaModuli(["turni"]).then(()=>{if(el.dataset.giro!==g)return;const m=FM.moduli.turni;if(!m){el.innerHTML='<div class="card"><p>Non riesco a caricare il modulo dei turni: controlla la connessione e riprova.</p></div>';return}el.innerHTML='<div id="fmMod"></div>';try{m.pagina(el.querySelector("#fmMod"))}catch(e){el.innerHTML='<div class="card"><p>Il modulo dei turni ha dati che non riesce a leggere.</p></div>'}})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>FM.ui.ampliamenti(el,c)).catch(()=>FM.ui.ampliamenti(el,[]))}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)],biglietti:["🎄 Biglietti",el=>FM.ui.biglietti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
+  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],messaggi:["💬 Messaggi di tutti",el=>FM.ui.messaggi(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{el.classList.add("fm");el.onclick=null;el.onchange=null;const g=el.dataset.giro;FM.caricaModuli(["turni"]).then(()=>{if(el.dataset.giro!==g)return;const m=FM.moduli.turni;if(!m){el.innerHTML='<div class="card"><p>Non riesco a caricare il modulo dei turni: controlla la connessione e riprova.</p></div>';return}el.innerHTML='<div id="fmMod"></div>';try{m.pagina(el.querySelector("#fmMod"))}catch(e){el.innerHTML='<div class="card"><p>Il modulo dei turni ha dati che non riesce a leggere.</p></div>'}})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{/* il catalogo si scarica una volta per apertura dell'app; a ogni ridisegno si usa quello già letto (niente «Carico…» né salto in cima); se nel frattempo si è cambiata pagina non si disegna */
+   const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)],biglietti:["🎄 Biglietti",el=>FM.ui.biglietti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
  const TIT={oggi:"Oggi",messaggi:"Messaggi",calendario:"Calendario",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});return o};
  /* l'app parte sempre da Oggi (e ci torna dopo 5 minuti in background) */
  let tab="oggi",sub="oggi";
  const scrive=()=>{const a=document.activeElement;if(a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName))return true;
-  return [...R.querySelectorAll("textarea,input:not([type]),input[type=text],input[type=search]")].some(x=>x.value.trim()!=="")};
+  if(FM.occupato&&FM.occupato())return true;/* la casella dei messaggi (bozza salvata), la ricerca e «Porto io…» non bloccano il ridisegno */
+  return [...R.querySelectorAll("textarea,input:not([type]),input[type=text],input[type=search]")].some(x=>x.value.trim()!==""&&!x.matches("#fmTxt,#fmCerca,[data-porto]"))};
  window.FM_SCRIVE=()=>!R.hidden&&scrive();
  function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length;
   const a=$f("fmN"),b=$f("fmNr");a.hidden=!n;a.textContent=n>99?"99+":String(n);b.hidden=!r;b.textContent=r>99?"99+":String(r);if(FM.badgeOk())FM.pallino(n+r);return n}
@@ -1064,6 +1069,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   M.classList.add("aperto");M.setAttribute("aria-hidden","false");$f("fmMenuBtn").setAttribute("aria-expanded","true")}
  function chiudiMenu(){M.classList.remove("aperto");M.setAttribute("aria-hidden","true");$f("fmMenuBtn").setAttribute("aria-expanded","false")}
  $f("fmMenuBtn").onclick=()=>M.classList.contains("aperto")?chiudiMenu():apriMenu();
+ /* il menu ☰ anche nella pagina Muoviti: Regia e le altre pagine a un tocco */
+ {const mb=document.getElementById("mvMenuBtn");if(mb){mb.hidden=false;mb.onclick=()=>M.classList.contains("aperto")?chiudiMenu():apriMenu()}}
  M.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){chiudiMenu();const t=b.dataset.t,k=b.dataset.k;if(t!==tab)vaiTab(t);if(k&&k!==sub)vaiSub(k);return}if(e.target.classList.contains("velo"))chiudiMenu()});
  (function(){let x0=0,y0=0,ok=false;const C=$f("fmCorpo");
   C.addEventListener("touchstart",e=>{ok=!e.target.closest("input,textarea,select,.thread,.pager,.cal-g,.calp");x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
@@ -1074,7 +1081,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  (function(){const pgr=document.getElementById("pager");if(!pgr)return;let x0=0,y0=0,inFondo=false;
   pgr.addEventListener("touchstart",e=>{inFondo=pgr.scrollLeft>=pgr.scrollWidth-pgr.clientWidth-4;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pgr.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(inFondo&&dx<-70&&Math.abs(dy)<50)vaiTab("oggi")},{passive:true})})();
- addEventListener("fm-sync",()=>{if(tab!=="muoviti"&&!scrive()&&!(FM.SEZIONI[sub]&&FM.sezioneAperta()))disegna();else badge()});
+ addEventListener("fm-sync",()=>{const modulo=FM.SEZIONI[sub]&&FM.sezioneAperta();/* modulo aperto: si ridisegna solo se sono cambiati i dati degli altri */
+  if(tab!=="muoviti"&&!scrive()&&(!modulo||(FM.moduloDaRidisegnare&&FM.moduloDaRidisegnare())))disegna();else badge()});
  try{const c=JSON.parse(localStorage.getItem("fm-catalogo")||"[]");FM.setCatalogo(Array.isArray(c)&&c.length?c:CAT0)}catch(e){FM.setCatalogo(CAT0)}
  catalogo().then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(tab!=="muoviti"&&!scrive())disegna()}).catch(()=>{});
  addEventListener("hashchange",()=>{if(location.hash==="#family")vaiTab("oggi")});
@@ -1117,14 +1125,15 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    <div class="card"><h3>Variante</h3><div class="opz" style="display:grid;gap:8px">${Object.keys(PROVE).map(k=>`<button type="button" data-v="${k}" aria-pressed="${p.v===k}" style="text-align:left">${PROVE[k][0]} ${PROVE[k][1]} <span class="mut">· ${E(PROVE[k][2])}</span></button>`).join("")}</div>
    ${p.v==="altri"?`<p class="q" style="margin:12px 0 6px">Chi compie gli anni</p><div class="opz">${altri.map(c=>`<button type="button" data-chi="${c}" aria-pressed="${p.chi===c}">${E(FM.nome(c))}</button>`).join("")}</div>`:""}
    <button type="button" class="w" data-a="pvai" style="margin-top:12px">▶ Fai partire adesso</button></div>`;
-  el.onchange=e=>{const d=e.target.closest("[data-nasc]");if(d){FM.impostaCompleanno(d.dataset.nasc,d.value);provaFesta(el)}};
+  /* la data si salva subito; la pagina si ridisegna quando si esce dal campo (ridisegnare con la rotella aperta la chiudeva) */
+  el.onchange=e=>{const d=e.target.closest("[data-nasc]");if(d){FM.impostaCompleanno(d.dataset.nasc,d.value);if(document.activeElement===d)d.addEventListener("blur",()=>provaFesta(el),{once:true});else provaFesta(el)}};
   el.onclick=e=>{const v=e.target.closest("[data-v]"),c=e.target.closest("[data-chi]"),a=e.target.closest("[data-a]");
    if(v){p.v=v.dataset.v;salvaProva(p);provaFesta(el);return}if(c){p.chi=c.dataset.chi;salvaProva(p);provaFesta(el);return}if(!a)return;
    if(a.dataset.a==="pon"){p.on=!p.on;salvaProva(p);provaFesta(el);if(p.on)lanciaProva(p);return}
    if(a.dataset.a==="pvai")lanciaProva(p)}}
  function festa(){if(!window.FM_FESTA||!FM.cfg()||document.querySelector(".fm-festa"))return;if(document.documentElement.classList.contains("locked")){setTimeout(festa,1500);return}
   const pr=prova();if(pr.on){lanciaProva(pr);return}
-  let f=null,k="";try{f=FM_FESTA.oggi(FM,"r");k=localStorage.getItem("fm-r-festa")||""}catch(e){}if(!f||k===f.k)return;try{localStorage.setItem("fm-r-festa",f.k)}catch(e){}FM_FESTA.mostra(f)}
+  let f=null,k="";try{f=FM_FESTA.oggi(FM,"r");k=localStorage.getItem("fm-r-festa")||""}catch(e){}if(!f||k===f.k)return;FM_FESTA.mostra(f,()=>{try{localStorage.setItem("fm-r-festa",f.k)}catch(e){}})}/* «vista» solo quando si chiude */
  setTimeout(festa,700);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(festa,700)});
  /* il tram di Oggi resta aggiornato */
  setInterval(()=>{if(tab==="oggi"&&sub==="oggi"&&!document.hidden){const b=R.querySelector(".oggi-tram");if(b)b.outerHTML=tramHtml()}},20000);

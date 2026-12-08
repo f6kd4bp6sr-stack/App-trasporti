@@ -42,9 +42,13 @@
   function setCfg(c) { if (c) jset(CFG, c); else { try { localStorage.removeItem(CFG); } catch (e) {} } idb(c ? JSON.stringify(c) : null); }
   async function ripristina() { try { if (!localStorage.getItem(CFG)) { let v = await idb(); if (!v && NS) { const w = await idb(undefined, "family"); try { if (w && JSON.parse(w).me === NS) v = w; } catch (e) {} } if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, lettere: {}, uso: { g: {}, s: {} } });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, lettere: {}, tk: {}, uso: { g: {}, s: {} } });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
   ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.moduliT || typeof mio.moduliT !== "object") mio.moduliT = {}; if (!mio.scelte || typeof mio.scelte !== "object") mio.scelte = {}; if (!mio.modT || typeof mio.modT !== "object") mio.modT = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
+  if (!mio.tk || typeof mio.tk !== "object") mio.tk = {};
+  /* nomi, compleanni, foto iniziali e chiavi sono valori semplici: l'ora dell'ultima modifica (o cancellazione) sta in tk, così due
+     dispositivi della stessa persona (iPhone e iPad di Regia) arrivano allo stesso risultato invece di sovrascriversi a turno */
+  const tocca = (campo, chiave) => { mio.tk = mio.tk || {}; (mio.tk[campo] = mio.tk[campo] || {})[chiave] = Date.now(); };
   let tutti = jget(TUTTI, {});
   const salvaMio = () => jset(MIO, mio);
 
@@ -62,13 +66,13 @@
     for (const [k, d] of Object.entries(Object.assign({}, tutti, io() ? { [io()]: mio } : {}))) { const n = d && d.prof && typeof d.prof.nome === "string" ? d.prof.nome.trim().slice(0, 30) : "";
       if (n && k !== "r" && !Object.entries(o).some(([j, v]) => j !== k && String(v).toLowerCase() === n.toLowerCase())) o[k] = n; } // nessuno può prendere il nome di un altro
     return o; };
-  const impostaNome = (k, n) => { if (io() !== "r" || !CODICI.includes(k)) return; n = String(n || "").trim().slice(0, 30); if (n) mio.nomi[k] = n; else delete mio.nomi[k]; salvaMio(); avvisa(); presto(); };
+  const impostaNome = (k, n) => { if (io() !== "r" || !CODICI.includes(k)) return; n = String(n || "").trim().slice(0, 30); if (n) mio.nomi[k] = n; else delete mio.nomi[k]; tocca("nomi", k); salvaMio(); avvisa(); presto(); };
   /* compleanni: { lettera: "AAAA-MM-GG" (o solo "MM-GG") }, li scrive Regia (Compleanni e festa); tutte le app li leggono dal file di Regia */
   const RE_COMP = /^(?:(19\d\d|20\d\d)-)?(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
   const nascite = () => { const o = (io() === "r" ? mio.comp : (tutti.r || {}).comp) || {}, out = {};
     Object.keys(o).forEach(k => { const m = CODICI.includes(k) && RE_COMP.exec(String(o[k])); if (m) out[k] = { md: m[2] + "-" + m[3], anno: m[1] ? +m[1] : null }; }); return out; };
   const compleanni = () => { const n = nascite(), out = {}; Object.keys(n).forEach(k => { out[k] = n[k].md; }); return out; };
-  const impostaCompleanno = (k, v) => { if (io() !== "r" || !CODICI.includes(k)) return; v = String(v || ""); mio.comp = mio.comp || {}; if (v && RE_COMP.test(v)) mio.comp[k] = v; else if (!v) delete mio.comp[k]; else return; salvaMio(); avvisa(); presto(); };
+  const impostaCompleanno = (k, v) => { if (io() !== "r" || !CODICI.includes(k)) return; v = String(v || ""); mio.comp = mio.comp || {}; if (v && RE_COMP.test(v)) mio.comp[k] = v; else if (!v) delete mio.comp[k]; else return; tocca("comp", k); salvaMio(); avvisa(); presto(); };
   const nomeRegia = c => (io() === "r" ? mio.nomi : ((tutti.r && tutti.r.nomi) || {}))[c] || "";
   const nome = c => c === "tutti" ? "Famiglia" : (nomi()[c] || "Ingresso " + String(c).toUpperCase());
 
@@ -133,7 +137,7 @@
           const txt = testi[L], sig = (F[L + ".sig"] || {}).content, pub = (F[L + ".pub"] || {}).content, nota = pin(L);
           if (!sig || !pub) return !nota; // versioni precedenti senza firma: accettate finché non c'è una chiave nota
           if (!nota) { if (!(await verifica(txt, sig, pub))) return false;
-            const cc = cfg(); if (c.me === "r") { mio.chiavi[L] = pub; salvaMio(); } else if (L === "r") { cc.rpub = pub; setCfg(cc); c.rpub = pub; } else { cc.pins = Object.assign({}, cc.pins, { [L]: pub }); setCfg(cc); c.pins = cc.pins; } return true; }
+            const cc = cfg(); if (c.me === "r") { mio.chiavi[L] = pub; tocca("chiavi", L); salvaMio(); } else if (L === "r") { cc.rpub = pub; setCfg(cc); c.rpub = pub; } else { cc.pins = Object.assign({}, cc.pins, { [L]: pub }); setCfg(cc); c.pins = cc.pins; } return true; }
           if (nota !== pub) { if (c.me === "r") STATO.nuoveChiavi[L] = pub; return false; }
           return verifica(txt, sig, nota);
         };
@@ -143,6 +147,12 @@
         const visti = OGG(jget(K("visti"), {})), MARGINE = 10 * 60000; let proprioScartato = false;
         for (const L of ordine) { if (!testi[L]) continue;
           if (L === c.me && c.me === "r" && c.firma && c.firma.pub) { const sig = (F["r.sig"] || {}).content; if (!sig || !(await verifica(testi[L], sig, c.firma.pub))) { STATO.scartati[L] = Date.now(); proprioScartato = true; continue; } }
+          /* il mio file riscritto da qualcun altro (chi ha la chiave di famiglia ma non la mia firma) non si unisce: lo rimetto io.
+             Vale la mia firma di adesso oppure quella che Regia conosce per me (telefono di prima); al primo collegamento, senza
+             chiavi note, si accetta */
+          if (L === c.me && c.me !== "r") { const sig = (F[L + ".sig"] || {}).content, nota = (((tutti.r || {}).chiavi) || {})[L];
+            if (sig && nota) { let buono = await verifica(testi[L], sig, nota); if (!buono) { try { buono = await verifica(testi[L], sig, (await chiaviFirma()).pub); } catch (e) {} }
+              if (!buono) { STATO.scartati[L] = Date.now(); proprioScartato = true; continue; } } }
           if (L !== c.me && !(await fidato(L))) { if (tutti[L]) nuovi[L] = tutti[L]; STATO.scartati[L] = Date.now(); continue; }
           try { const d = pulisci(await decifra(testi[L], c.key)); if (!d) continue;
             if (L !== c.me) { const at = typeof d.at === "number" ? d.at : 0, prima = typeof visti[L] === "number" ? visti[L] : 0;
@@ -156,7 +166,9 @@
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
         const impronta = x => JSON.stringify([x.msgs, x.ck, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.lettere]);
-        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) > jget(K("visto"), 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
+        /* il file l'ha scritto un altro dispositivo con la stessa lettera e questa versione non è ancora stata unita: si unisce sempre
+           (non solo se «più nuova»: due salvataggi quasi insieme, o un orologio un po' indietro, non devono far perdere niente) */
+        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
         const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere]);
@@ -168,6 +180,7 @@
           ultimoPush = h; jset(K("hash"), h); jset(K("visto"), mio.at);
         }
         STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
+        if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
       } catch (e) { STATO.fase = "errore"; STATO.err = e.message || String(e); }
       avvisa();
     })().finally(() => { inCorso = null; });
@@ -184,9 +197,16 @@
     o.msgs = Array.isArray(d.msgs) ? d.msgs.filter(x => ok(x) && typeof x.x === "string" && typeof x.a === "string") : [];
     o.ck = Array.isArray(d.ck) ? d.ck.filter(x => ok(x) && typeof x.k === "string") : [];
     o.rq = Array.isArray(d.rq) ? d.rq.filter(x => ok(x) && typeof x.x === "string") : [];
-    o.cene = Array.isArray(d.cene) ? d.cene.filter(x => ok(x) && typeof x.q === "string") : [];
+    o.cene = Array.isArray(d.cene) ? d.cene.filter(x => ok(x) && typeof x.q === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x.q)) : [];
+    o.msgs = o.msgs.filter(x => typeof x.t === "number").map(x => x.t > lim ? Object.assign({}, x, { t: Date.now() }) : x); /* orologio avanti: l'ora non può stare nel futuro */
+    o.ver = typeof d.ver === "string" ? d.ver.slice(0, 40) : "";
     o.via = Array.isArray(d.via) ? d.via.filter(x => typeof x === "string") : [];
-    ["prof", "ris", "nomi", "rsvp", "moduli", "moduliT", "fotoIniz", "chiavi", "uso", "reaz", "fiss", "lett", "comp", "lettere"].forEach(k => { o[k] = OGG(d[k]); });
+    ["prof", "ris", "nomi", "rsvp", "moduli", "moduliT", "fotoIniz", "chiavi", "uso", "reaz", "fiss", "lett", "comp", "lettere", "tk"].forEach(k => { o[k] = OGG(d[k]); });
+    o.reaz = frena(o.reaz, lim, 0); o.fiss = frena(o.fiss, lim, 0); o.lettere = frena(o.lettere, lim, 0);
+    { const tk = o.tk; o.tk = {}; Object.keys(tk).forEach(f => { if (f === "__proto__") return; const m = OGG(tk[f]); o.tk[f] = {}; Object.keys(m).forEach(j => { if (j === "__proto__") return; const t = +m[j] || 0; o.tk[f][j] = t > lim ? 0 : t; }); }); }
+    const conti = v => { const m = OGG(v), u = {}; Object.keys(m).slice(0, 400).forEach(j => { if (j !== "__proto__") u[j] = Math.max(0, Math.round(+m[j] || 0)); }); return u; };
+    o.uso = { g: conti(o.uso.g), s: conti(o.uso.s) }; /* solo numeri: finiscono nella pagina delle statistiche */
+    if (o.prof.interessi !== undefined) o.prof = Object.assign({}, o.prof, { interessi: Array.isArray(o.prof.interessi) ? o.prof.interessi.filter(x => typeof x === "string").slice(0, 40) : [] });
     o.mod = frena(OGG(d.mod), lim, 0); Object.keys(o.mod).forEach(k => { o.mod[k] = OGG(o.mod[k]); });
     o.scelte = frena(OGG(d.scelte), lim, 0); o.modT = frena(OGG(d.modT), lim, 0); o.rsvp = frena(o.rsvp, lim, 0); o.ris = frena(o.ris, lim, 0);
     return o;
@@ -197,8 +217,21 @@
     ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || 0) >= (v.get(x.id).ed || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
     /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
-    ["ris", "nomi", "comp", "reaz", "fiss", "rsvp", "moduli", "moduliT", "scelte", "fotoIniz", "chiavi", "lettere"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
+    ["ris", "reaz", "fiss", "rsvp", "scelte", "lettere"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
       Object.keys(L0).forEach(j => { if (j in R0) out[k][j] = piuNuovo(R0[j], L0[j]); }); });
+    /* valori semplici (nomi, compleanni, foto iniziali, chiavi): per ogni voce vince l'ultima modifica segnata in tk, anche quando è una
+       cancellazione; senza ore (dati di prima) resta quello di questo dispositivo */
+    const rK = OGG(remoto.tk), lK = OGG(locale.tk); out.tk = {};
+    ["nomi", "comp", "fotoIniz", "chiavi"].forEach(k => { const R0 = OGG(remoto[k]), L0 = OGG(locale[k]), rt = OGG(rK[k]), lt = OGG(lK[k]); out[k] = {}; out.tk[k] = {};
+      new Set([].concat(Object.keys(R0), Object.keys(L0), Object.keys(rt), Object.keys(lt))).forEach(j => { if (j === "__proto__") return; const a = +rt[j] || 0, b = +lt[j] || 0, usaR = a > b || (!(j in L0) && !b);
+        const da = usaR ? R0 : L0; if (j in da) out[k][j] = da[j]; if (a || b) out.tk[k][j] = Math.max(a, b); }); });
+    /* moduli accesi da Regia: per persona e per modulo vince l'ultima scelta (ora in moduliT) */
+    { const RM = OGG(remoto.moduli), LM = OGG(locale.moduli), RT = OGG(remoto.moduliT), LT = OGG(locale.moduliT); out.moduli = {}; out.moduliT = {};
+      new Set(Object.keys(RM).concat(Object.keys(LM))).forEach(c => { if (c === "__proto__") return; const r = OGG(RM[c]), l = OGG(LM[c]), rt = OGG(RT[c]), lt = OGG(LT[c]); out.moduli[c] = {}; out.moduliT[c] = {};
+        new Set(Object.keys(r).concat(Object.keys(l))).forEach(m => { if (m === "__proto__") return; const a = +rt[m] || 0, b = +lt[m] || 0, usaR = a > b || !(m in l); out.moduli[c][m] = usaR ? r[m] : l[m]; if (a || b) out.moduliT[c][m] = Math.max(a, b); }); }); }
+    /* contatori d'uso: per giorno e per sezione il numero più alto (non si perdono a ogni unione) */
+    { const ru = OGG(remoto.uso), lu = OGG(locale.uso), piu = (x, y) => { const o = {}; [OGG(x), OGG(y)].forEach(v => Object.keys(v).forEach(j => { if (j !== "__proto__") o[j] = Math.max(o[j] || 0, +v[j] || 0); })); return o; };
+      out.uso = { g: piu(ru.g, lu.g), s: piu(ru.s, lu.s) }; }
     out.lett = {}; [remoto.lett || {}, locale.lett || {}].forEach(o => Object.keys(o).forEach(k => { const v = +o[k] || 0; if (v > (out.lett[k] || 0)) out.lett[k] = v; })); // letto fino a: vince il più avanti
     out.prof = ((remoto.prof || {}).t || 0) > ((locale.prof || {}).t || 0) ? Object.assign({}, locale.prof || {}, remoto.prof) : Object.assign({}, remoto.prof || {}, locale.prof || {});
     /* dati dei moduli tra due dispositivi della stessa persona: per ogni modulo vince l'ultimo salvato (così i due telefoni arrivano allo stesso risultato) */
@@ -290,8 +323,11 @@
     const me = io(), map = {};
     const base = me === "r" ? ["tutti"].concat(CODICI.filter(c => c !== "r" && (VISTA === "regia" || tutti[c])).map(c => ["r", c].sort().join("-"))) : ["tutti", ["r", me].sort().join("-")].concat(CODICI.filter(c => c !== me && c !== "r" && tutti[c]).map(c => [me, c].sort().join("-")));
     base.forEach(k => map[k] = { k, ultimo: null, nonLetti: 0 });
-    const letti = jget(LETTI, {});
-    messaggi().forEach(m => { const v = map[m.chat] || (map[m.chat] = { k: m.chat, ultimo: null, nonLetti: 0 }); v.ultimo = m; if (m.da !== me && m.t > (letti[m.chat] || 0)) v.nonLetti++; });
+    /* non letto = arrivato da un altro e mai mostrato in una conversazione aperta (l'elenco degli id visti sta su questo telefono);
+       la data di prima (e quella sincronizzata, per un telefono nuovo) vale come «già letto fin qui» */
+    const letti = jget(LETTI, {}), sinc = OGG(mio.lett), vistiM = jget(K("vistiM"), {});
+    Object.keys(sinc).forEach(k => { if ((+sinc[k] || 0) > (letti[k] || 0)) letti[k] = +sinc[k]; });
+    messaggi().forEach(m => { const v = map[m.chat] || (map[m.chat] = { k: m.chat, ultimo: null, nonLetti: 0 }); v.ultimo = m; if (m.da !== me && m.t > (letti[m.chat] || 0) && !(Array.isArray(vistiM[m.chat]) && vistiM[m.chat].includes(m.id))) v.nonLetti++; });
     return Object.values(map).sort((x, y) => (y.ultimo ? y.ultimo.t : 0) - (x.ultimo ? x.ultimo.t : 0));
   }
   const MUTI = K("muti"), ARCH = K("arch"), BOZZE = K("bozze");
@@ -299,10 +335,14 @@
   const archivia = (k, si) => { const a = jget(ARCH, {}); if (si) a[k] = Date.now(); else delete a[k]; jset(ARCH, a); avvisa(); };
   const nonLetti = () => { const mu = jget(MUTI, []); return conversazioni().filter(c => !mu.includes(c.k)).reduce((s, c) => s + c.nonLetti, 0); }; // le silenziate non contano nel pallino
   const membriChat = k => k === "tutti" ? CODICI.filter(c => c === io() || c === "r" || tutti[c]) : gruppo(k) || k.split("-");
-  const segnaLetto = k => { const l = jget(LETTI, {}); l[k] = Date.now(); jset(LETTI, l);
+  /* si segnano letti solo i messaggi davvero mostrati (per id), e solo con l'app davanti agli occhi: non in secondo piano né bloccata.
+     Prima si segnava «letto fino ad adesso»: un messaggio spedito prima ma arrivato dopo non risultava mai da leggere e chi l'aveva
+     scritto vedeva ✓✓ */
+  const segnaLetto = k => { if (document.hidden || document.documentElement.classList.contains("locked")) return;
+    const altri = messaggi().filter(m => m.chat === k && m.da !== io()), ultimo = altri.reduce((t, m) => Math.max(t, m.t), 0);
+    const v = jget(K("vistiM"), {}), ids = altri.map(m => m.id), prima = Array.isArray(v[k]) ? v[k] : []; if (ids.some(i => !prima.includes(i)) || prima.length !== ids.length) { v[k] = ids; jset(K("vistiM"), v); }
     if (!membriChat(k).includes(io())) return; // Regia che guarda una conversazione degli altri non «legge» per loro
-    const ultimo = messaggi().filter(m => m.chat === k && m.da !== io()).reduce((t, m) => Math.max(t, m.t), 0);
-    mio.lett = mio.lett || {}; if (ultimo && ultimo > (mio.lett[k] || 0)) { mio.lett[k] = Math.max(ultimo, Date.now()); salvaMio(); presto(); } };
+    mio.lett = mio.lett || {}; if (ultimo && ultimo > (mio.lett[k] || 0)) { mio.lett[k] = ultimo; salvaMio(); presto(); } };
   /* spunte dei miei messaggi: ✓ inviato, ✓✓ letto (nei gruppi «✓✓ 2/4» finché non l'hanno letto tutti) */
   const spunte = (m, k) => { const dest = membriChat(k).filter(c => c !== io() && (c === "r" || tutti[c] || k !== "tutti"));
     const letto = dest.filter(c => (((tutti[c] || {}).lett || {})[k] || 0) >= m.t).length;
@@ -330,7 +370,8 @@
     if (atteso && o.c !== atteso) throw new Error("questo codice è per un altro ingresso di Family");
     const prima = cfg();
     if (prima && prima.me && prima.me !== o.c && !confirm("Su questo telefono Family è già collegata come «" + nome(prima.me) + "». Sostituire il collegamento con «" + nome(o.c) + "»?")) throw new Error("collegamento lasciato com'era");
-    setCfg(Object.assign({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() }, o.c !== "r" && o.p ? { rpub: o.p } : {}, o.c === "r" && o.s && o.s.priv ? { firma: o.s } : {}));
+    const stesso = prima && prima.me === o.c && prima.gist === o.g; /* stesso ingresso nello stesso spazio: la firma e le chiavi note restano */
+    setCfg(Object.assign({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() }, stesso && prima.firma ? { firma: prima.firma } : {}, stesso && prima.pins ? { pins: prima.pins } : {}, o.c !== "r" && o.p ? { rpub: o.p } : {}, o.c === "r" && o.s && o.s.priv ? { firma: o.s } : {}));
     if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }); salvaMio(); }
     return sync();
   }
@@ -340,7 +381,7 @@
     const key = b64u(rnd(32)); mio.c = "r"; mio.at = Date.now(); salvaMio();
     const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(mio, key) } } }) }, token);
     const vecchio = cfg();
-    setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() }); mio.chiavi = {};
+    setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() }); mio.chiavi = {}; if (mio.tk) delete mio.tk.chiavi;
     const via = async id => { for (const t of [token, vecchio && vecchio.token]) { if (!t) continue; try { await gh("/gists/" + id, { method: "DELETE" }, t); return; } catch (e) { if (e.status === 404) return; } } };
     if (vecchio && vecchio.gist && vecchio.gist !== g.id) { await via(vecchio.gist); if (mio.album) await via(mio.album); }
     delete mio.album; salvaMio();
@@ -458,7 +499,8 @@
   const avChat = k => k === "tutti" ? `<div class="fm-av" style="background:var(--a)">👪</div>` : gruppo(k) ? `<div class="fm-av" style="background:var(--a)">👥</div>` : av(destinatario(k) || k.split("-")[0]);
   function statoHtml() {
     const s = STATO.fase === "ok" ? `<span class="tag ok">sincronizzato ${ora(STATO.ts)}</span>` : STATO.fase === "errore" ? `<span class="tag ko">${esc(STATO.err)}</span>` : STATO.fase === "scollegato" ? `<span class="tag">non collegato</span>` : `<span class="tag">…</span>`;
-    return `<div style="margin:4px 4px 10px">${s}</div>`;
+    const vecchio = typeof DecompressionStream === "undefined" ? ` <span class="tag ko">questo iPhone va aggiornato (iOS 16.4 o più recente): i dati degli altri non si leggono</span>` : "";
+    return `<div style="margin:4px 4px 10px">${s}${vecchio}</div>`;
   }
 
   /* ---------- messaggi ----------
@@ -527,14 +569,20 @@
       (modificabile(m) ? `<button type="button" data-a="modifica" aria-label="Modifica">✏️</button>` : "") + (m.da === me ? `<button type="button" data-a="elimina" aria-label="Elimina per tutti">🗑</button>` : "") + `</div>`;
     let corpo = "", gg = ""; lista.forEach(m => { const g = giornoSep(m.t); if (g !== gg) { gg = g; corpo += `<div class="giorno"><span>${esc(g)}</span></div>`; } corpo += bolla(m); if (azioniDi === m.id && scrive) corpo += azioni(m); });
     const testo = inModifica ? mm.x : bozza(k);
-    if (!uguale) el.innerHTML = `<div class="chat-h"><button class="back" data-a="indietro" aria-label="Torna alle conversazioni">‹</button>${avChat(k)}<b>${esc(titoloChat(k))}</b><button type="button" class="ico" data-a="muta" aria-label="${mu ? "Riattiva le notifiche" : "Silenzia"}">${mu ? "🔕" : "🔔"}</button></div>` +
-      (fis ? `<div class="fisso" data-vai="${esc(fis.id)}">📌<span><b>${esc(nome(fis.da))}:</b> ${esc(corto(fis.x, 90))}</span>${scrive ? `<button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button>` : ""}</div>` : "") +
+    const fissoHtml = fis ? `<div class="fisso" data-vai="${esc(fis.id)}">📌<span><b>${esc(nome(fis.da))}:</b> ${esc(corto(fis.x, 90))}</span>${scrive ? `<button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button>` : ""}</div>` : "";
+    /* si sta scrivendo nella casella: si aggiornano solo i messaggi e il fissato, la casella (con tastiera e cursore) resta com'è */
+    const firmaC = JSON.stringify([k, rispostaA, inModifica, scrive, mu]), at = document.activeElement, scrivendo = !!(at && at.id === "fmTxt" && el.contains(at));
+    chatEl = el;
+    if (!uguale && scrivendo && el.dataset.firmaC === firmaC && el.querySelector(".thread")) { const th = el.querySelector(".thread"); th.innerHTML = corpo || `<p class="mut">Ancora nessun messaggio.</p>`; const vf = el.querySelector(".fisso"); if (vf) vf.remove(); if (fissoHtml) th.insertAdjacentHTML("beforebegin", fissoHtml); }
+    else if (!uguale) el.innerHTML = `<div class="chat-h"><button class="back" data-a="indietro" aria-label="Torna alle conversazioni">‹</button>${avChat(k)}<b>${esc(titoloChat(k))}</b><button type="button" class="ico" data-a="muta" aria-label="${mu ? "Riattiva le notifiche" : "Silenzia"}">${mu ? "🔕" : "🔔"}</button></div>` +
+      fissoHtml +
       `<div class="thread">${corpo || `<p class="mut">Ancora nessun messaggio.</p>`}</div>` +
       (scrive ? `<p class="mhint">Tocca un messaggio: ❤️ ↩︎ rispondi · 📌 fissa · ✏️ entro ${MODIFICA_MIN}′ · 🗑</p>` +
         `<div class="compose2">${rm ? `<div class="cbar"><span>↩ <b>${esc(nome(rm.da))}:</b> ${esc(corto(rm.x, 60))}</span><button type="button" data-a="annulla" aria-label="Annulla la risposta">✕</button></div>` : inModifica ? `<div class="cbar"><span>✏️ Modifica del messaggio</span><button type="button" data-a="annulla" aria-label="Annulla la modifica">✕</button></div>` : ""}` +
         `${inModifica ? "" : `<div class="rapidi" aria-label="Messaggi rapidi">${rapidi().map(t => `<button type="button" data-rapido="${esc(t)}">${esc(t)}</button>`).join("")}</div>`}` +
         `<div class="compose"><textarea id="fmTxt" placeholder="Scrivi…" rows="1" aria-label="Messaggio">${esc(testo)}</textarea><button data-a="invia" aria-label="${inModifica ? "Salva la modifica" : "Invia"}">${inModifica ? "✓" : "➤"}</button></div></div>`
         : `<p class="mut">Conversazione tra ${esc(titoloChat(k))}: in Regia la leggi soltanto.</p>`);
+    el.dataset.firmaC = firmaC;
     const ta = el.querySelector("#fmTxt");
     el.oninput = e => { if (e.target === ta && !inModifica) bozza(k, ta.value); };
     if (ta) ta.onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) el.querySelector('[data-a="invia"]').click(); };
@@ -562,6 +610,9 @@
     /* conversazione aperta: messaggi nuovi ogni 20 secondi (finché la pagina mostra questa conversazione) */
     if (!pollChat) pollChat = setInterval(() => { if (!chatAperta || !el.isConnected || !el.querySelector(".thread")) { clearInterval(pollChat); pollChat = 0; return; } if (!document.hidden) sync(); }, 20000);
   }
+  /* le app non ridisegnano la pagina mentre si scrive: la conversazione aperta si aggiorna da qui (solo i messaggi) */
+  let chatEl = null;
+  window.addEventListener("fm-sync", () => { try { const a = document.activeElement; if (chatAperta && chatEl && chatEl.isConnected && chatEl.querySelector(".thread") && a && a.id === "fmTxt" && chatEl.contains(a)) uiChat(chatEl); } catch (e) {} });
   /* scelta delle persone (messaggi e calendario): «Tutti» o solo alcuni */
   function scegliPersone(g, sel, conTutti) {
     const altri = CODICI.filter(c => c !== io()), tuttiSel = sel === "tutti";
@@ -689,7 +740,7 @@
   function inTurno(q) { // q = "AAAA-MM-GGTHH:MM" → il turno di lavoro che copre quell'ora (anche una notte cominciata il giorno prima)
     const g = String(q || "").slice(0, 10), x = minDi(String(q || "").slice(11, 16)); if (x == null) return null;
     const t = turnoDel(g); if (t && t.tipo === "lavoro") for (const [da, aa] of [[t.da, t.a], [t.da2, t.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && (b > a ? x >= a && x < b : x >= a)) return t; } // anche la seconda fascia (turno spezzato)
-    const p = turnoDel(iso(new Date(new Date(g + "T12:00").getTime() - 864e5))); if (p && p.tipo === "lavoro") { const a = minDi(p.da), b = minDi(p.a); if (a != null && b != null && b <= a && x < b) return p; }
+    const p = turnoDel(iso(new Date(new Date(g + "T12:00").getTime() - 864e5))); if (p && p.tipo === "lavoro") for (const [da, aa] of [[p.da, p.a], [p.da2, p.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && b <= a && x < b) return p; }
     return null; }
   const prossimoEvento = () => eventi().find(x => new Date(x.q).getTime() >= Date.now() - 3 * 3600000) || null;
   const eventiDelGiorno = g => eventi().filter(x => x.q.slice(0, 10) === g);
@@ -713,9 +764,12 @@
     document.querySelectorAll(".viaggio").forEach(v => { const dep = +v.dataset.dep, tot = +v.dataset.tot; let ora = oraFine(); if (dep >= 1440 && ora < 300) ora += 1440;
       const p = Math.max(0, Math.min(1, (ora - dep) / tot)), m = v.querySelector(".vg-mezzo"), f = v.querySelector(".vg-fatto"), st = v.querySelector(".vg-stato");
       if (m) m.style.top = (p * 100).toFixed(2) + "%"; if (f) f.style.height = (p * 100).toFixed(2) + "%";
-      if (st) st.textContent = ora < dep ? `parte tra ${Math.max(1, Math.round(dep - ora))}′` : ora < dep + tot ? `in viaggio · arrivo tra ${Math.max(1, Math.round(dep + tot - ora))}′` : "arrivato"; });
+      const tx = ora < dep ? `parte tra ${Math.max(1, Math.round(dep - ora))}′` : ora < dep + tot ? `in viaggio · arrivo tra ${Math.max(1, Math.round(dep + tot - ora))}′` : "arrivato";
+      if (st && st.textContent !== tx) st.textContent = tx; }); /* si scrive solo se cambia: scrivere sempre faceva ripartire l'osservatore a ogni fotogramma */
   }
-  setInterval(animaViaggi, 5000); new MutationObserver(() => requestAnimationFrame(animaViaggi)).observe(document.documentElement, { childList: true, subtree: true });
+  let animaInCoda = false;
+  setInterval(animaViaggi, 5000); new MutationObserver(muts => { if (animaInCoda || !document.querySelector(".viaggio")) return; if (!muts.some(mu => [...mu.addedNodes].some(n => n.nodeType === 1))) return;
+    animaInCoda = true; requestAnimationFrame(() => { animaInCoda = false; animaViaggi(); }); }).observe(document.documentElement, { childList: true, subtree: true });
   /* ---------- Metro 1 (Fermi ↔ Bengasi): orari GTT solo a richiesta, con il percorso ---------- */
   const STAZ = [["8210", "Fermi"], ["8211", "Paradiso"], ["8212", "Marche"], ["8213", "Massaua"], ["8214", "Pozzo Strada"], ["8215", "Monte Grappa"], ["8216", "Rivoli"], ["8217", "Racconigi"], ["8218", "Bernini"], ["8219", "Principi d'Acaja"], ["8220", "XVIII Dicembre"], ["8221", "Porta Susa"], ["8222", "Vinzaglio"], ["8223", "Re Umberto"], ["8224", "Porta Nuova"], ["8225", "Marconi"], ["8226", "Nizza"], ["8227", "Dante"], ["8228", "Carducci-Molinette"], ["8229", "Spezia"], ["8230", "Lingotto"], ["8232", "Italia '61"], ["8233", "Bengasi"]];
   const TRA_STAZ = 1.2; // minuti circa tra una stazione e l'altra (sosta compresa)
@@ -867,6 +921,12 @@
     if (MODULI[mid]) return Promise.resolve(); if (caricati[mid]) return caricati[mid];
     return caricati[mid] = new Promise(ok => { const sc = document.createElement("script"); sc.src = BASE_MODULI + encodeURIComponent(mid) + ".js?v=" + encodeURIComponent(window.FM_VER || ""); sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); });
   }
+  /* un modulo aperto si ridisegna dopo una sincronizzazione solo se sono cambiati i dati degli altri (es. la lista condivisa) */
+  let firmaModulo = "";
+  const firmaDelModulo = id => { try { return id + "|" + JSON.stringify(datiModuloTutti(id)); } catch (e) { return id; } };
+  const moduloDaRidisegnare = () => !!(sezAperta && MODULI[sezAperta] && firmaModulo && firmaModulo !== firmaDelModulo(sezAperta));
+  /* pagine con cose scritte e non ancora salvate che un ridisegno farebbe perdere: il modulo «＋ Nuovo» del calendario, le bozze incollate */
+  const occupato = () => { try { const b = document.getElementById("fmBozze"); return (calPag === 1 && !!document.getElementById("fmEn")) || !!(b && b.value.trim()); } catch (e) { return false; } };
   function uiSezione(el, sez, titolo) {
     stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
     const giro = el.dataset.giro;
@@ -875,6 +935,7 @@
         el.onclick = null; el.onchange = null; // i click dentro l'ampliamento sono suoi
         el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(nomeSezione(sez))}</button><div id="fmMod"></div>`;
         el.querySelector('[data-a="indietro"]').onclick = () => { sezAperta = null; uiSezione(el, sez, titolo); };
+        firmaModulo = firmaDelModulo(sezAperta);
         tit(MODULI[sezAperta].nome); try { MODULI[sezAperta].pagina(el.querySelector("#fmMod")); } catch (e) { el.querySelector("#fmMod").innerHTML = `<div class="card"><p class="mut">Questo modulo ha dati che non riesce a leggere.</p></div>`; } return;
       }
       sezAperta = null; tit(nomeSezione(sez));
@@ -965,15 +1026,22 @@
   }
   /* ---------- 🎄 lettere e biglietti di Natale ----------
      Regia scrive una lettera per ognuno (cifrata nel suo file, come tutto il resto: nel codice nessun testo personale). La lettera va
-     1) nel biglietto da stampare: A4 fronte e retro, piegato a metà (fuori retro e copertina, dentro la lettera e il QR dell'app);
-     2) nella busta che si apre al primo avvio dell'app di quella persona. Il QR contiene la chiave di famiglia: si crea solo qui,
-     sul telefono di Regia, e il biglietto si consegna a mano. */
-  /* nell'app di ognuno la lettera compare solo dopo che Regia l'ha «consegnata» (ok): scriverla o provarla non la fa vedere a nessuno */
-  const letteraDi = k => { const f = io() === "r" ? mio : tutti.r, x = f && f.lettere && f.lettere[k]; return x && typeof x.x === "string" && (io() === "r" || x.ok === true) ? x.x : ""; };
+     1) nel biglietto da stampare: A4 fronte e retro, piegato a metà (fuori retro e copertina, dentro la lettera e lo spazio per il QR
+        della festa di Natale: sul biglietto non c'è nessun link di installazione né chiave);
+     2) nella busta che si apre nell'app di quella persona dopo la consegna. */
+  /* Le lettere si scrivono in bozza: le bozze restano SOLO su questo telefono di Regia (non vanno nello spazio di famiglia, quindi
+     nessun altro telefono le riceve). Con «Consegna» il testo entra nel file di Regia con ok:true e l'app di quella persona mostra la
+     busta; «ritira» lo toglie di nuovo dallo spazio. Una lettera consegnata non si modifica: prima si ritira. */
+  const LETT_B = K("lettB"), bozzeLettere = () => OGG(jget(LETT_B, {}));
   const letteraConsegnata = k => { const x = io() === "r" && mio.lettere && mio.lettere[k]; return !!(x && x.ok === true); };
-  function salvaLettera(k, x) { if (io() !== "r" || k === "r" || !CODICI.includes(k)) return; const v = String(x || "").replace(/\r/g, "").slice(0, 3000); if (letteraDi(k) === v) return;
-    mio.lettere = Object.assign({}, mio.lettere, { [k]: { x: v, t: Date.now(), ok: letteraConsegnata(k) } }); salvaMio(); avvisa(); presto(); }
-  function consegnaLettera(k, si) { if (io() !== "r" || k === "r" || !CODICI.includes(k)) return; mio.lettere = Object.assign({}, mio.lettere, { [k]: { x: letteraDi(k), t: Date.now(), ok: !!si } }); salvaMio(); avvisa(); presto(); }
+  const letteraDi = k => { if (io() === "r") { const b = bozzeLettere(); if (typeof b[k] === "string") return b[k]; const x = mio.lettere && mio.lettere[k]; return x && typeof x.x === "string" ? x.x : ""; }
+    const x = tutti.r && tutti.r.lettere && tutti.r.lettere[k]; return x && typeof x.x === "string" && x.ok === true ? x.x : ""; };
+  function salvaLettera(k, x) { if (io() !== "r" || k === "r" || !CODICI.includes(k) || letteraConsegnata(k)) return; const v = String(x || "").replace(/\r/g, "").slice(0, 3000), b = bozzeLettere(); if (b[k] === v) return; b[k] = v; jset(LETT_B, b); }
+  function consegnaLettera(k, si) { if (io() !== "r" || k === "r" || !CODICI.includes(k)) return; const testo = letteraDi(k), b = bozzeLettere(); b[k] = testo; jset(LETT_B, b);
+    mio.lettere = Object.assign({}, mio.lettere, { [k]: si ? { x: testo, t: Date.now(), ok: true } : { x: "", t: Date.now(), ok: false } }); salvaMio(); avvisa(); presto(); }
+  /* lettere scritte con la versione di prima (già nello spazio ma non consegnate): tornano bozze di questo telefono e spariscono dallo spazio */
+  function lettereInBozza() { if (io() !== "r") return; const b = bozzeLettere(); let cambiato = false; Object.keys(OGG(mio.lettere)).forEach(k => { const x = mio.lettere[k]; if (!x || x.ok === true || !x.x) return;
+    if (typeof b[k] !== "string" || !b[k]) b[k] = String(x.x); mio.lettere = Object.assign({}, mio.lettere, { [k]: { x: "", t: Date.now(), ok: false } }); cambiato = true; }); if (cambiato) { jset(LETT_B, b); salvaMio(); presto(); } }
   const testoLettera = x => esc(String(x || "").trim()).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
   const MANO = `"Noteworthy","Bradley Hand","Segoe Print","Comic Sans MS",cursive`;
   function stileBiglietti() { if (document.getElementById("fmBigl")) return; const st = document.createElement("style"); st.id = "fmBigl"; st.textContent = `
@@ -1080,13 +1148,13 @@
   function uiBiglietti(el, qrcode) {
     stile(); el.classList.add("fm");
     if (io() !== "r") { el.innerHTML = `<p class="mut">Solo Regia.</p>`; return; }
-    const ks = CODICI.filter(k => k !== "r");
-    el.innerHTML = statoHtml() + `<div class="card"><h3>🎄 Biglietti di Natale</h3><p>Per ognuno la tua lettera. Si stampa su A4 normale, fronte e retro; poi si piega a metà: fuori la copertina, dentro la lettera e il QR della festa di Natale (in preparazione). La stessa lettera compare nell'app, dentro una busta che si apre, solo quando tocchi «📭 Consegna nell'app» per quella persona: finché non lo fai nessuno la vede, anche se ha già l'app.</p>
+    const ks = CODICI.filter(k => k !== "r"); lettereInBozza();
+    el.innerHTML = statoHtml() + `<div class="card"><h3>🎄 Biglietti di Natale</h3><p>Per ognuno la tua lettera. Si stampa su A4 normale, fronte e retro; poi si piega a metà: fuori la copertina, dentro la lettera e il QR della festa di Natale (in preparazione). La stessa lettera compare nell'app, dentro una busta che si apre, solo quando tocchi «📭 Consegna nell'app» per quella persona: finché non lo fai nessuno la vede, anche se ha già l'app. Le bozze restano solo su questo telefono; una lettera consegnata non si modifica (prima si ritira).</p>
         <p class="mut">Sul biglietto non c'è niente di Family: l'app si installa solo da 🔗 Collegamenti, di persona. Le lettere restano cifrate, come i messaggi.</p></div>
       <details class="card"><summary><b>📋 Incolla le bozze di Claude</b></summary><p class="mut">Incolla tutto il testo, con [A] … [E] su righe da sole: ogni lettera va al suo posto (poi la puoi cambiare qui sotto).</p>
         <textarea id="fmBozze" rows="5" placeholder="[A]&#10;Cara …&#10;[B]&#10;…"></textarea><button class="w" data-a="distribuisci">Metti le lettere al loro posto</button><p class="mut" id="fmBozzeEsito"></p></details>` +
       ks.map(k => `<div class="card"><div class="row" style="border:0">${av(k)}<div class="t">${esc(nome(k))}<small>${letteraDi(k).trim() ? letteraDi(k).length + " caratteri" : "lettera da scrivere"}${tutti[k] ? " · app già collegata" : ""}${letteraConsegnata(k) ? " · 📬 consegnata nell'app" : " · non ancora nell'app"}</small></div></div>
-        <textarea data-lett="${k}" rows="8" maxlength="3000" placeholder="Caro/a ${esc(nome(k))}, …">${esc(letteraDi(k))}</textarea>
+        <textarea data-lett="${k}" rows="8" maxlength="3000" placeholder="Caro/a ${esc(nome(k))}, …"${letteraConsegnata(k) ? " readonly" : ""}>${esc(letteraDi(k))}</textarea>
         <div class="rsvp" style="margin-top:6px"><button class="mini alt" data-busta="${k}">✉️ Prova la busta</button><button class="mini" data-stampa="${k}">🖨 Biglietto</button><button class="mini ${letteraConsegnata(k) ? "" : "alt"}" data-consegna="${k}" aria-pressed="${letteraConsegnata(k)}">${letteraConsegnata(k) ? "📬 Consegnata · ritira" : "📭 Consegna nell'app"}</button></div></div>`).join("") +
       `<button class="w" data-stampa="tutti">🖨 Tutti i biglietti</button>`;
     el.oninput = e => { const t = e.target.closest("[data-lett]"); if (t) { clearTimeout(t._t); t._t = setTimeout(() => salvaLettera(t.dataset.lett, t.value), 700); } };
@@ -1094,7 +1162,7 @@
     el.onclick = e => {
       const a = e.target.closest("[data-a]");
       if (a && a.dataset.a === "distribuisci") { const s = el.querySelector("#fmBozze").value, parti = s.split(/^[ \t]*\[([A-Ea-e])\][ \t]*$/m); let n = 0;
-        for (let i = 1; i < parti.length; i += 2) { const k = parti[i].toLowerCase(), x = (parti[i + 1] || "").trim(); if (ks.includes(k) && x) { salvaLettera(k, x); n++; } }
+        for (let i = 1; i < parti.length; i += 2) { const k = parti[i].toLowerCase(), x = (parti[i + 1] || "").trim(); if (ks.includes(k) && x && !letteraConsegnata(k)) { salvaLettera(k, x); n++; } }
         el.querySelector("#fmBozzeEsito").textContent = n ? `Fatto: ${n} ${n === 1 ? "lettera" : "lettere"} al loro posto.` : "Non trovo [A] … [E] su righe da sole."; if (n) { el.querySelector("#fmBozze").value = ""; setTimeout(() => uiBiglietti(el, qrcode), 900); } return; }
       const co = e.target.closest("[data-consegna]"); if (co) { const k = co.dataset.consegna, t = el.querySelector(`[data-lett="${k}"]`); if (t) salvaLettera(k, t.value); const si = !letteraConsegnata(k);
         if (si && !letteraDi(k).trim()) { alert("Prima scrivi la lettera."); return; }
@@ -1103,6 +1171,44 @@
       const st = e.target.closest("[data-stampa]"); if (st) { el.querySelectorAll("[data-lett]").forEach(t => salvaLettera(t.dataset.lett, t.value)); stampaBiglietti(st.dataset.stampa === "tutti" ? ks : [st.dataset.stampa], qrcode); }
     };
   }
+  /* ---------- 🛟 copie di ripristino (solo Regia) ----------
+     Una copia è lo spazio di famiglia così com'è su GitHub: i file <lettera>.fm (cifrati), .sig e .pub. Senza la chiave di famiglia è
+     illeggibile, quindi il file esportato si può tenere in iCloud o in File. Regia ne salva una al giorno su questo telefono (le
+     ultime 10, in IndexedDB) e, a richiesta, la esporta. Ripristinare rimette quei file nello spazio (o in uno spazio nuovo, se quello
+     di prima non c'è più): ogni telefono poi riunisce i propri dati più recenti con quelli ripristinati. */
+  const DBC = DB + "-copie", FILE_COPIA = /^[a-z]\.(fm|sig|pub)$/, MAX_COPIE = 10;
+  const dbCopie = (modo, f) => new Promise(res => { try { const q = indexedDB.open(DBC, 1);
+    q.onupgradeneeded = () => { if (!q.result.objectStoreNames.contains("c")) q.result.createObjectStore("c"); };
+    q.onsuccess = () => { try { const db = q.result, t = db.transaction("c", modo), r = f(t.objectStore("c")); t.oncomplete = () => { db.close(); res(r ? r.result : true); }; t.onerror = t.onabort = () => { db.close(); res(null); }; } catch (e) { res(null); } };
+    q.onerror = () => res(null); } catch (e) { res(null); } });
+  const copieElenco = async () => ((await dbCopie("readonly", st => st.getAll())) || []).filter(x => x && x.k && x.files).sort((a, b) => b.t - a.t);
+  async function copiaSalva(c) { if (!(await dbCopie("readwrite", st => st.put(c, c.k)))) return false;
+    const tutte = await copieElenco(); for (const x of tutte.slice(MAX_COPIE)) await dbCopie("readwrite", st => st.delete(x.k)); return true; }
+  const copiaDa = (files, gist, k) => ({ v: 1, k: k || iso(new Date()), t: Date.now(), gist, n: Object.keys(files).filter(f => f.endsWith(".fm")).length, files });
+  async function faiCopia(k) { const c = cfg(); if (!c || c.me !== "r") throw new Error("solo Regia"); const g = await gh("/gists/" + c.gist, null, c.token), files = {};
+    for (const [fn, f] of Object.entries(g.files || {})) { if (!FILE_COPIA.test(fn)) continue; files[fn] = f.truncated && f.raw_url ? await (await fetch(f.raw_url, { cache: "no-store" })).text() : f.content; }
+    if (!files["r.fm"]) throw new Error("nello spazio manca il file di Regia"); return copiaDa(files, c.gist, k); }
+  /* dalla sincronizzazione di Regia, una volta al giorno: i file sono già stati scaricati */
+  function copiaDelGiorno(F, testi, gist) { try { const oggi = iso(new Date()); if (jget(K("copiaG"), "") === oggi) return; const files = {};
+    for (const [fn, f] of Object.entries(F)) { if (!FILE_COPIA.test(fn)) continue; const x = fn.endsWith(".fm") ? testi[fn[0]] : f.content; if (typeof x === "string" && x) files[fn] = x; }
+    if (!files["r.fm"]) return; copiaSalva(copiaDa(files, gist)).then(ok => { if (ok) jset(K("copiaG"), oggi); }).catch(() => {}); } catch (e) {} }
+  function copiaValida(x) { if (!x || typeof x !== "object" || x.v !== 1 || !x.files || typeof x.files !== "object") return null; const files = {};
+    for (const [fn, v] of Object.entries(x.files)) { if (!FILE_COPIA.test(fn) || typeof v !== "string" || !v || v.length > 8e6) return null; files[fn] = v; }
+    return files["r.fm"] ? { v: 1, k: String(x.k || "").slice(0, 40), t: +x.t || 0, gist: String(x.gist || ""), n: Object.keys(files).filter(f => f.endsWith(".fm")).length, files } : null; }
+  async function esportaCopia(x) { const nomeF = "family-copia-" + iso(new Date(x.t || Date.now())) + ".json", txt = JSON.stringify(x);
+    try { const f = new File([txt], nomeF, { type: "application/json" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: "Copia di ripristino di Family" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    const a = document.createElement("a"), u = URL.createObjectURL(new Blob([txt], { type: "application/json" })); a.href = u; a.download = nomeF; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+  async function ripristinaCopia(x) { const c = cfg(); if (!c || c.me !== "r") throw new Error("solo Regia"); const v = copiaValida(x); if (!v) throw new Error("questo file non è una copia di Family");
+    try { if (!pulisci(await decifra(v.files["r.fm"], c.key))) throw 0; } catch (e) { throw new Error("questa copia è di uno spazio con un'altra chiave di famiglia"); }
+    /* prima di toccare lo spazio, una copia di com'è adesso (se si riesce a leggerlo) */
+    let esiste = true; try { await copiaSalva(await faiCopia("prima-del-ripristino-" + Date.now())); } catch (e) { if (e.status === 404) esiste = false; else if (e.status) throw e; }
+    const files = {}; Object.keys(v.files).forEach(fn => { files[fn] = { content: v.files[fn] }; });
+    if (esiste) await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files }) }, c.token);
+    else { const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files }) }, c.token); setCfg(Object.assign({}, c, { gist: g.id })); }
+    ultimoPush = ""; jset(K("hash"), ""); await sync(); return { nuovo: !esiste, n: v.n }; }
+  async function uiCopie(box) { const tutte = await copieElenco(), quando = t => { const d = new Date(t); return giornoLabel(iso(d)) + ", " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+    box.innerHTML = tutte.length ? tutte.map(x => `<div class="row"><div class="t">${esc(quando(x.t))}<small>${x.n} ${x.n === 1 ? "ingresso" : "ingressi"} · ${Math.max(1, Math.round(JSON.stringify(x.files).length / 1024))} kB${String(x.k).startsWith("prima-") ? " · prima di un ripristino" : ""}</small></div><button class="mini alt" data-cexp="${esc(x.k)}">⬆︎ Esporta</button><button class="mini alt" data-crip="${esc(x.k)}">↩︎ Ripristina</button></div>`).join("")
+      : `<p class="mut">Ancora nessuna copia su questo telefono: la prima si salva alla prossima sincronizzazione.</p>`; }
   function uiCollegamenti(el, qrcode) {
     stile(); el.classList.add("fm");
     const c = cfg();
@@ -1123,11 +1229,18 @@
         ${STATO.nuoveChiavi[k] ? `<div class="card" style="border-color:#ff9f0a"><p style="color:inherit">⚠️ Il file di questo ingresso è firmato con una chiave nuova (telefono nuovo o ricollegato?). Finché non la accetti i suoi dati restano quelli di prima.</p><button class="mini" data-accchiave="${k}">Accetta la chiave nuova</button></div>` : ""}
         <button class="w alt" data-qr="${k}">Mostra il link di installazione</button><div data-out="${k}"></div></div>`).join("") +
       `<h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div>
+      <div class="card"><h3>🛟 Copia di ripristino</h3><p>Una volta al giorno Regia salva su questo telefono una copia dello spazio di famiglia (le ultime ${MAX_COPIE}). Se lo spazio viene cancellato o rovinato, da qui lo rimetti com'era. Le copie sono cifrate: senza la chiave di famiglia sono illeggibili, quindi il file esportato si può tenere in File o in iCloud.</p>
+        <div id="fmCopie"><p class="mut">…</p></div><button class="w alt" data-a="copiaOra">Salva una copia adesso</button><label class="btn w alt file" style="display:block;text-align:center">Ripristina da un file esportato<input type="file" accept="application/json,.json" id="fmCopiaFile"></label><p id="fmCopieErr" class="mut"></p></div>
       <div class="card"><h3>Codice di riserva di Regia</h3><p>Serve a ripristinare Regia su questo o su un altro iPhone.</p><button class="w alt" data-a="riserva">Mostra il codice di riserva</button><div id="fmRis"></div></div><h2>Versioni</h2><div id="fmVer"></div>`;
     uiVersioni(el.querySelector("#fmVer"), "Regia " + String(window.FM_VER || "").slice(0, 6)); el.querySelector("#fmVer").classList.remove("fm");
+    uiCopie(el.querySelector("#fmCopie")).catch(() => {});
+    const esitoCopie = t => { const p = el.querySelector("#fmCopieErr"); if (p) p.textContent = t; };
+    const ripristina = async x => { if (!confirm("Ripristinare questa copia? I file dello spazio tornano com'erano in quel momento; ogni telefono poi vi riunisce i propri dati più recenti.")) return; esitoCopie("Ripristino…");
+      try { const r = await ripristinaCopia(x); uiCollegamenti(el, qrcode); alert(r.nuovo ? "Fatto. Lo spazio di prima non c'era più: ne è stato creato uno nuovo. Ricollega tutti con i nuovi link di installazione (i loro dati restano)." : "Fatto: spazio ripristinato (" + r.n + " ingressi). Gli altri telefoni si riallineano alla prossima apertura."); } catch (e) { esitoCopie("Non riuscito: " + (e.message || e)); } };
     el.onchange = async e => {
+      if (e.target.id === "fmCopiaFile" && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ""; let x = null; try { if (f.size > 3e7) throw 0; x = JSON.parse(await f.text()); } catch (q) {} if (!copiaValida(x)) { esitoCopie("Questo file non è una copia di Family."); return; } await ripristina(x); return; }
       if (e.target.id === "fmPf" && e.target.files[0]) { await impostaFotoProfilo(e.target.files[0]); uiCollegamenti(el, qrcode); }
-      const f = e.target.closest("[data-foto]"); if (f && f.files[0]) { mio.fotoIniz[f.dataset.foto] = await quadrata(f.files[0]); salvaMio(); avvisa(); presto(); uiCollegamenti(el, qrcode); } };
+      const f = e.target.closest("[data-foto]"); if (f && f.files[0]) { mio.fotoIniz[f.dataset.foto] = await quadrata(f.files[0]); tocca("fotoIniz", f.dataset.foto); salvaMio(); avvisa(); presto(); uiCollegamenti(el, qrcode); } };
     el.oninput = e => { const n = e.target.closest("[data-nome]"); if (n) { mio.nomi[n.dataset.nome] = n.value.trim(); salvaMio(); presto(); } };
     el.onclick = async e => {
       const q = e.target.closest("[data-qr]");
@@ -1137,9 +1250,11 @@
           <div style="display:flex;gap:6px;margin-top:8px"><button class="mini" data-copia="${k}">Copia il link</button>${navigator.share ? `<button class="mini alt" data-invia="${k}">Invia…</button>` : ""}</div>
           <p class="mut">Il link contiene la chiave di famiglia: mostralo di persona o mandalo solo a lui o lei. Non inviare screenshot del QR in giro.</p>
           <details><summary class="mut">Codice da incollare a mano</summary><p class="code">${esc(cod)}</p></details>`; return; }
-      const ac = e.target.closest("[data-accchiave]"); if (ac) { const k = ac.dataset.accchiave; mio.chiavi[k] = STATO.nuoveChiavi[k]; delete STATO.nuoveChiavi[k]; salvaMio(); await sync(); uiCollegamenti(el, qrcode); return; }
+      const ac = e.target.closest("[data-accchiave]"); if (ac) { const k = ac.dataset.accchiave; mio.chiavi[k] = STATO.nuoveChiavi[k]; tocca("chiavi", k); delete STATO.nuoveChiavi[k]; salvaMio(); await sync(); uiCollegamenti(el, qrcode); return; }
       const cp = e.target.closest("[data-copia]"); if (cp) { try { await navigator.clipboard.writeText(linkInstallazione(cp.dataset.copia)); cp.textContent = "Copiato ✓"; } catch (x) { cp.textContent = "Copia non riuscita"; } return; }
       const iv = e.target.closest("[data-invia]"); if (iv) { try { await navigator.share({ title: "Family", text: "La tua Family: apri in Safari e aggiungi alla schermata Home 🎁", url: linkInstallazione(iv.dataset.invia) }); } catch (x) {} return; }
+      if (e.target.closest('[data-a="copiaOra"]')) { esitoCopie("Salvo…"); try { const x = await faiCopia("a-mano-" + Date.now()); if (!(await copiaSalva(x))) throw new Error("questo telefono non riesce a conservarla"); await uiCopie(el.querySelector("#fmCopie")); esitoCopie("Copia salvata. Con «⬆︎ Esporta» la metti anche in File o in iCloud."); } catch (q) { esitoCopie("Non riuscito: " + (q.message || q)); } return; }
+      const cx = e.target.closest("[data-cexp],[data-crip]"); if (cx) { const k = cx.dataset.cexp || cx.dataset.crip, x = (await copieElenco()).find(y => y.k === k); if (!x) return; if (cx.dataset.cexp) { try { await esportaCopia(x); } catch (q) { esitoCopie("Esportazione non riuscita."); } } else await ripristina(x); return; }
       const ris = e.target.closest('[data-a="riserva"]'); if (ris) { const o = el.querySelector("#fmRis"); o.innerHTML = `<p class="mut">Conservalo nelle Note protette o nel Portachiavi: se l'iPhone perde i dati di Muoviti, lo incolli in Collegamenti e Regia torna com'era, senza ricollegare nessuno. Non mandarlo a nessuno.</p><p class="code">${esc(codiceCollegamento("r"))}</p>`; return; }
       if (e.target.closest('[data-a="rinnova"]')) { if (!confirm("Rinnovare lo spazio? Tutti dovranno ricollegarsi.")) return; const tok = prompt("Chiave GitHub (anche nuova) dell'account dedicato a Family:"); if (!tok) return;
         const er = el.querySelector("#fmErr"); er.textContent = "Rinnovo…"; try { await creaSpazio(tok); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } }
@@ -1164,7 +1279,7 @@
     el.innerHTML = `<div class="card"><h3>📊 La famiglia</h3><p style="color:inherit">Attivi oggi: <b>${attiviOggi}</b> su ${membri.length} · negli ultimi 7 giorni: <b>${attivi7}</b></p><p>Messaggi negli ultimi 7 giorni: ${dati.reduce((s, x) => s + x.msg7, 0) + (mio.msgs || []).filter(m => m.t > dopo(7)).length} · idee ricevute: ${dati.reduce((s, x) => s + x.idee, 0)}</p></div>` +
       dati.map(x => `<div class="card"><div class="row" style="border:0">${av(x.k)}<div class="t"><b>${esc(nome(x.k))}</b><small>${x.d ? "ultimo invio " + ora(x.d.at) + " · versione " + esc(String(x.d.ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
         ${x.d ? barre(x) + `<div class="rsvp"><span class="tag">aperture 7 gg: ${x.a7}</span><span class="tag">30 gg: ${x.a30}</span><span class="tag">giorni attivi: ${x.gg30}/30</span><span class="tag">messaggi 7 gg: ${x.msg7}</span><span class="tag">check-in 7 gg: ${x.ck7}</span><span class="tag">idee: ${x.idee}</span></div>
-        ${x.sez.length ? `<p>Più usate: ${x.sez.map(([s2, n]) => esc(NS2[s2] || s2) + " (" + n + ")").join(", ")}</p>` : ""}${STATO.scartati[x.k] ? `<p style="color:#ff9f0a">⚠️ ultimi dati scartati: firma non valida o chiave nuova (vedi Collegamenti)</p>` : ""}` : ""}</div>`).join("") +
+        ${x.sez.length ? `<p>Più usate: ${x.sez.map(([s2, n]) => esc(NS2[s2] || s2) + " (" + (+n || 0) + ")").join(", ")}</p>` : ""}${STATO.scartati[x.k] ? `<p style="color:#ff9f0a">⚠️ ultimi dati scartati: firma non valida o chiave nuova (vedi Collegamenti)</p>` : ""}` : ""}</div>`).join("") +
       `<p class="mut" style="margin:6px 4px">Le statistiche arrivano con la sincronizzazione di ciascuno: aperture dell'app e sezioni visitate, niente di più.</p>`;
   }
   function uiVersioni(el, verRegia) {
@@ -1183,7 +1298,7 @@
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, muta, archivia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
-    lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera,
+    lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, occupato, moduloDaRidisegnare,
     chiudiChat: () => { chatAperta = null; } };
 })();
 

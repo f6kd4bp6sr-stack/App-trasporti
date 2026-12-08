@@ -193,7 +193,7 @@
       <p class="mut" style="font-size:12px">Minuti tra le fermate dall'orario GTT (corsa più completa della linea).</p>`;
   }
   function sezAgenzie() {
-    /* le quattro agenzie di agency.txt del GTFS GTT (indirizzi, tariffe e numero verde da lì), più gli avvisi; per ognuna a che cosa serve e che cosa trovi */
+    /* le agenzie GTT che servono in famiglia (urbano ed extraurbano; indirizzi, tariffe e numero verde da agency.txt del GTFS), più gli avvisi; per ognuna a che cosa serve e che cosa trovi. Servizio Ferroviario e Servizi Turistici tolti l'8/12/2026: non servivano */
     const A = [
       ["🚍", "GTT Servizio Urbano", "https://www.gtt.to.it/cms/percorari/urbano", "Per muoverti a Torino e nei comuni intorno con bus, tram e metro.",
         "Tutte le linee urbane e suburbane, anche notturne, navette e funicolare: per ognuna percorso, orari e accessibilità. In giallo le linee con deviazioni in corso; poi le variazioni programmate e la mappa della ZTL.",
@@ -201,12 +201,6 @@
       ["🚌", "GTT Servizio Extraurbano", "https://www.gtt.to.it/cms/percorari/extraurbano", "Per andare nei paesi della città metropolitana e del Piemonte, fuori dalla cintura.",
         "Le linee extraurbane, ognuna con percorso e orari; le linee con variazioni sono segnalate. Dal menu del sito anche la ricerca per comune e gli arrivi in fermata.",
         ["Tariffe extraurbane", "https://www.gtt.to.it/cms/biglietti-abbonamenti/biglietti/tariffe-extraurbano"]],
-      ["🚆", "GTT Servizio Ferroviario", "https://www.gtt.to.it/cms/percorari/ferrovie", "Per la ferrovia delle Valli di Lanzo (Torino–Ceres).",
-        "Orari, avvisi e tariffe del tratto che fa GTT, Germagnano–Ceres. Da Torino all'aeroporto di Caselle e fino a Germagnano i treni sono di Trenitalia (linea SFMA), con i loro biglietti.",
-        ["Tariffe ferrovie", "https://www.gtt.to.it/cms/biglietti-abbonamenti/biglietti/tariffe-ferrovie"]],
-      ["🚋", "GTT Servizi Turistici", "https://www.gtt.to.it/cms/turismo", "Per una gita in città, con ospiti o nel tempo libero.",
-        "La tranvia a dentiera Sassi–Superga, l'ascensore della Mole Antonelliana, la linea 7 storica, il Venaria Express per la Reggia, le cene sul tram ristorante e il noleggio dei tram storici.",
-        ["Tariffe dei tram storici", "https://www.gtt.to.it/cms/turismo/noleggio-tram-storici#tariffe"]],
       ["⚠️", "Avvisi e informazioni di servizio", "https://www.gtt.to.it/cms/avvisi-e-informazioni-di-servizio/torino-e-cintura", "Prima di partire, per sapere se oggi qualcosa è diverso dal solito.",
         "Deviazioni, lavori, cambi di percorso, orari della metro, giornate gratuite e sconti: dal più recente, con data e tipo (metro, bus, tram); tocchi un avviso per i dettagli.", null],
       ["📞", "Numero verde GTT · 800 019 152", "tel:800019152", "Per chiedere a una persona di GTT.",
@@ -308,7 +302,7 @@
     if (a === "linee") { VIC.linea = null; VIC.cerca = ""; rendi(sez); }
     if (a === "svuota") { if (confirm("Svuotare le fermate preferite?")) { jset(K("preferite"), []); rendiTutto(); } }
     if (a === "arrivi") { jset(K("vicino-arrivi"), {}); rendiTutto(); }
-    if (a === "dimentica") { VIC.pos = null; VIC.posTs = 0; rendiTutto(); }
+    if (a === "dimentica") { VIC.pos = null; VIC.posTs = 0; VIC.auto = {}; rendiTutto(); } /* anche l'aggiornamento automatico delle fermate vicine si ferma */
   });
   document.addEventListener("change", e => { const t = e.target, sez = sezDi(t); if (!sez) return;
     if (t.id === "vcDalle") { VIC.dalle = t.value || ""; rendi(sez); }

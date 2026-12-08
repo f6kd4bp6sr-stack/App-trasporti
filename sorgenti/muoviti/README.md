@@ -66,7 +66,7 @@ ogni pagina si disegna con `VICINO.pagina(sezione, elemento, opzioni)`.
   «verso …» e sotto la fermata successiva, oppure «scendi a … alle …» se in Linee hai scelto dove scendi da quella fermata.
   «⚠️ Avvisi sulle linee della fermata» da `avvisi.js`. Toccando una riga si passa a Linee con quella linea e quella fermata.
 - **Linee**: elenco per metro, tram, bus; il percorso con salita, discesa, orari indicativi e il mezzo che si muove.
-- **Agenzie**: le quattro agenzie GTT del GTFS con i loro link, avvisi, numero verde. **Gestione**: raggio, quante fermate, preferiti, posizione, data dei dati.
+- **Agenzie**: Servizio Urbano ed Extraurbano di GTT con i loro link, avvisi, numero verde (Ferroviario e Turistici tolti l'8/12/2026). **Gestione**: raggio, quante fermate, preferiti, posizione, data dei dati.
 - **Trascina in basso** dalla cima (gesto solo verticale) per aggiornare gli orari della pagina che stai guardando.
 - Su Metro e sulle quattro pagine qui sopra la scelta Andata/Ritorno non si vede.
 
@@ -122,3 +122,6 @@ Linguette: niente pastiglia nera; la pagina aperta prende un colore tenue (tram 
 - Turni più compatti, «⚙️ Orario previsto e paga» apri/chiudi, tastiera numerica con correttore al posto delle rotelle.
 - Turni secondo il contratto (Commercio, Ristorazione, Personalizzato; part-time; cambio da una data), tre pagine da scorrere 🗓 Turni · 💶 Mese · 📋 Contratto con normativa in breve e legenda; turno spezzato, notte, festivi, avvisi.
 - Regia → 🎄 Biglietti: lettere di Natale per ognuno (cifrate), biglietto A4 fronte/retro da piegare con il QR dell'app, busta che si apre al primo avvio dell'app.
+- 8/12/2026: menu ☰ anche nella pagina Muoviti (accanto all'orologio); Regia → Collegamenti → 🛟 Copia di ripristino; prove automatiche
+  in `sorgenti/prove/` e `sorgenti/controlla.sh` (da lanciare prima di ogni pubblicazione). Dettagli nel README di Family.
+

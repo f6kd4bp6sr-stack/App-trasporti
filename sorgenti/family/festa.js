@@ -18,7 +18,8 @@
     const nomeDi = c => { const n = String((FM.nome && FM.nome(c)) || ""); return /^Ingresso /.test(n) ? "" : n; };
     let nas = {}; try { nas = (FM.nascite && FM.nascite()) || {}; } catch (e) {}
     const anni = c => { const a = nas[c] && nas[c].anno ? anno - nas[c].anno : 0; return a > 0 && a < 130 ? a : null; }; // gli anni che compie, se Regia ha scritto l'anno
-    const chi = Object.keys(comp).filter(c => comp[c] === md);
+    const bisestile = anno % 4 === 0 && (anno % 100 !== 0 || anno % 400 === 0);
+    const chi = Object.keys(comp).filter(c => comp[c] === md || (comp[c] === "02-29" && md === "03-01" && !bisestile)); // nato il 29 febbraio: negli anni normali si festeggia il 1° marzo
     const io_ = chi.includes(io), altriC = chi.filter(c => c !== io && nomeDi(c)), altri = altriC.map(nomeDi);
     if (md === "12-24") return { k: "natale-" + anno, titolo: "Buon Natale!", sotto: "Auguri da tutta la famiglia 🎄" + (io_ ? " e tanti auguri di buon compleanno 🎂" : altri.length ? " · oggi è anche il compleanno di " + elenco(altri) + " 🎂" : "") };
     if (io_) { const n = nomeDi(io); return { k: "comp-" + io + "-" + anno, anni: anni(io), titolo: "Tanti auguri" + (n ? ", " + n : "") + "!", sotto: "Buon compleanno da tutta la famiglia 🎂" + (altri.length ? " · oggi festeggia anche " + elenco(altri) : "") }; }
@@ -75,7 +76,7 @@
     f.innerHTML = `<canvas aria-hidden="true"></canvas><div class="tx"><h1>${X(o.titolo)}</h1>${o.anni ? `<div class="anni" aria-label="${+o.anni} anni">${+o.anni}<span>anni</span></div>` : ""}${o.sotto ? `<p>${X(o.sotto)}</p>` : ""}</div><small>Tocca per entrare</small>`;
     (o.dentro || document.body).appendChild(f); if (o.dentro) f.classList.add("dentro"); // «dentro»: solo per l'anteprima in un riquadro
     let chiuso = false, raf = 0; const timer = [];
-    const chiudi = () => { if (chiuso) return; chiuso = true; timer.forEach(clearTimeout); f.classList.add("via"); setTimeout(() => { cancelAnimationFrame(raf); f.remove(); if (poi) poi(); }, 600); };
+    const chiudi = () => { if (chiuso) return; chiuso = true; timer.forEach(clearTimeout); f.classList.add("via"); setTimeout(() => { cancelAnimationFrame(raf); try { removeEventListener("resize", misura); } catch (e) {} f.remove(); if (poi) poi(); }, 600); };
     timer.push(setTimeout(() => f.classList.add("su"), 500), setTimeout(() => f.classList.add("tocca"), 2200), setTimeout(chiudi, 11000));
     f.addEventListener("click", () => { if (f.classList.contains("tocca") || fermo()) chiudi(); });
     if (fermo()) { /* niente movimento: qualche scintilla ferma e il testo */

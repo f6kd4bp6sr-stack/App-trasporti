@@ -310,3 +310,58 @@ con [A] … [E] su righe da sole.
   se sono tra quelle previste (il valore finisce nella pagina). Nei Turni i valori del contratto mostrati a Regia sono resi innocui.
 - Turni → Contratto: la legenda non esce più di lato sugli schermi da 320 punti.
 
+## 🛟 Copia di ripristino, prove automatiche e altre correzioni (8/12/2026)
+- **Copia di ripristino** (Regia → 🔗 Collegamenti → Sicurezza). Una copia è lo spazio di famiglia com'è su GitHub: i file
+  `<lettera>.fm` (cifrati), `.sig`, `.pub`. Non contiene né la chiave di famiglia né la chiave GitHub: senza la chiave è illeggibile.
+  Regia ne salva una al giorno su questo telefono (IndexedDB `…-copie`, le ultime 10) alla prima sincronizzazione riuscita;
+  «Salva una copia adesso» ne fa una a mano; «⬆︎ Esporta» la manda in File/iCloud (condivisione di iOS, altrimenti scaricamento);
+  «↩︎ Ripristina» (da una copia del telefono o da un file esportato) rimette quei file nello spazio. Prima salva una copia di com'è
+  adesso («prima di un ripristino»). Se lo spazio non esiste più ne crea uno nuovo con quei file: i membri si ricollegano con i nuovi
+  link e riuniscono i loro dati. Una copia fatta con un'altra chiave di famiglia viene rifiutata.
+  Limite: dopo «Rinnova lo spazio» (chiave nuova) le copie vecchie non servono più; i dati tornano dai telefoni di ognuno.
+- **Avvisi GTT**: se oggi il controllo non è riuscito (né GTT né il lettore di riserva hanno risposto) le app personali non scrivono più
+  «✓ Nessun avviso» con dati vecchi ma «⚠️ Avvisi GTT non verificati oggi · ultimo controllo …» con il collegamento al sito GTT.
+  `FM_AVVISI.stato()` = { oggi, fallito, agg, via }.
+- **Turni**: la pausa non segnata (turno di più di 6 ore) non mette più ⚠️ sul calendario: è un promemoria nel giorno e una riga nel
+  mese. I modelli senza pausa propria prendono quella dell'«Orario previsto». Ristorazione: nota sulla domenica (non maggiorata nei
+  valori di partenza) e limite di 260 ore di straordinario l'anno.
+- **Prove automatiche** in `sorgenti/prove/` (Playwright; GitHub, GTT e meteo finti, nomi e lettere inventati): `sh sorgenti/prove/tutte.sh`.
+  `sh sorgenti/controlla.sh` fa sintassi, costruzione, ricerca di chiavi e nomi nel codice, e tutte le prove: se qualcosa non va si
+  ferma. Dopo il push, `sh sorgenti/controlla.sh attendi` aspetta GitHub Pages e, se resta in coda più di 5 minuti, rimanda la
+  pubblicazione. I nomi veri per il controllo stanno solo in `sorgenti/prove/.nomi-privati`, ignorato da git.
+
+
+## Revisione indipendente dell'8/12/2026: correzioni prima di pubblicare
+Una seconda analisi, fatta da un revisore separato sul codice così com'era, ha trovato i punti qui sotto. Nessuno critico; tutti
+corretti e coperti dalla prova `blindatura_t` (più righe nuove in `turni_tastiera_t` e `turni_contratto_t`).
+- **Due dispositivi della stessa persona** (Regia su iPhone e iPad): nomi, compleanni, foto delle iniziali e chiavi fissate portano
+  l'ora della modifica (`tk`), i moduli accesi quella di `moduliT`; unendo vince il più recente campo per campo, l'uso prende il
+  massimo. Se il file su GitHub è stato scritto dall'altro dispositivo si unisce sempre prima di inviare. Ricollegare lo stesso
+  ingresso allo stesso spazio non cambia più la chiave di firma.
+- **Messaggi letti**: non si usa più l'orologio del telefono (un orologio sbagliato faceva sparire o tornare i «da leggere»). Si
+  ricorda l'ultimo messaggio mostrato (`lett` sincronizzato + gli id visti su questo telefono); niente «letto» con l'app nascosta o bloccata.
+- **Conversazione aperta**: mentre si scrive nella casella arrivano lo stesso i messaggi nuovi (si ridisegna solo l'elenco: tastiera
+  e cursore restano). Una bozza lasciata nella casella, la ricerca o «Porto io…» non fermano più gli aggiornamenti della pagina.
+- **Calendario → ＋ Nuovo**: il modulo non si azzera più quando arriva una sincronizzazione (`FM.occupato()`); lo stesso per le bozze
+  incollate in 🎄 Biglietti. Con un modulo aperto, la busta, la festa o un'anteprima di stampa l'app non si ricarica per aggiornarsi.
+- **Ampliamento aperto** (es. Lista condivisa): si ridisegna dopo una sincronizzazione solo se sono cambiati i dati degli altri
+  (`FM.moduloDaRidisegnare()`); prima restava fermo finché non si usciva e rientrava.
+- **Lettere di Natale**: le bozze restano solo sul telefono di Regia (`lettB`); nel file condiviso entra la lettera solo con
+  «📭 Consegna nell'app» e, ritirandola, il testo viene tolto. Una lettera consegnata non si modifica (prima si ritira). La busta e la
+  festa risultano «viste» quando si chiudono, non quando compaiono: se l'app si ricarica prima, tornano. Con la busta aperta non
+  compare altro sopra.
+- **Dati in arrivo dagli altri**: date delle cene nella forma giusta, orari futuri dei messaggi riportati a adesso, versione come
+  testo, uso solo numerico, interessi come elenco. Il proprio file riletto da GitHub vale solo se la firma è la propria (o quella
+  fissata da Regia).
+- **Turni**: il valore si salva anche se Safari non manda «change» dopo una correzione automatica (salvataggio all'uscita dal campo);
+  fasce che si sovrappongono unite; 4 ottobre festivo dal 2026; conti in centesimi interi; «N° giorno di fila» dal settimo; il turno
+  di notte del giorno prima conta per «sei di turno»; data senza anno = la prossima; dallo «Storico» si sceglie quale contratto
+  sistemare; «Copia questa settimana» copia solo gli orari e chiede prima di sovrascrivere.
+- **Altro**: Regia → Moduli scarica il catalogo una volta sola; Compleanni non richiude la rotella della data; chi è nato il 29
+  febbraio festeggia il 1° marzo negli anni normali; «Dimentica la posizione» ferma anche l'aggiornamento automatico delle fermate
+  vicine; l'animazione dei viaggi non riscrive la pagina 60 volte al secondo; avviso in alto se l'iPhone è più vecchio di iOS 16.4.
+
+Restano da decidere (non sono errori del codice): il nome di Regia e le etichette «Casa»/«Ufficio» scritti nel codice pubblico; le
+attività di esempio nei moduli Zaino e Settimana; la prova di stampa del biglietto dall'app sulla schermata Home; i limiti d'uso di
+GitHub con una sola chiave per tutti; al massimo 300 messaggi propri conservati; il codice di collegamento resta nella memoria di
+Safari dopo l'installazione; il PIN di blocco non ha un numero massimo di tentativi.

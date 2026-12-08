@@ -1,0 +1,18 @@
+#!/bin/sh
+# Tutte le prove di Family e Muoviti, sulle app pubblicate nella cartella della repository (family/, muoviti/).
+# Uso: sh sorgenti/prove/tutte.sh [nome_prova ...]     (prima: python3 sorgenti/family/pubblica.py && python3 sorgenti/muoviti/pubblica.py)
+# Servono python3 con playwright (pip install playwright && playwright install chromium). Niente esce in rete: GitHub e GTT sono finti.
+QUI=$(cd "$(dirname "$0")" && pwd); RADICE=$(cd "$QUI/../.." && pwd); PORTA=8766; cd "$RADICE" || exit 2
+python3 -m http.server $PORTA >/dev/null 2>&1 & SRV=$!; trap 'kill $SRV 2>/dev/null' EXIT INT TERM; sleep 1
+if [ $# -gt 0 ]; then PROVE="$*"; else PROVE=$(cd "$QUI" && ls *_t.py | sed 's/\.py$//'); fi
+ROTTE=0; TOT=0
+for p in $PROVE; do TOT=$((TOT+1)); OUT=$(timeout 420 python3 "$QUI/$p.py" 2>&1); COD=$?
+  MALE=""
+  [ $COD -ne 0 ] && MALE="si è fermata (codice $COD)"
+  echo "$OUT" | grep -q "FALLITO" && MALE="$MALE controlli falliti;"
+  echo "$OUT" | grep -E "errori" | grep -q -E "\[[^]]+\]" && MALE="$MALE errori nella pagina;"
+  echo "$OUT" | grep -E "PROBLEMI:" | grep -v -q -E "PROBLEMI: (\[\]|nessuno)$" && echo "$OUT" | grep -q "PROBLEMI:" && MALE="$MALE problemi di impaginazione o di contenuto;"
+  if [ -n "$MALE" ]; then ROTTE=$((ROTTE+1)); echo "✗ $p: $MALE"; echo "$OUT" | grep -E "FALLITO|Error|errori|PROBLEMI" | grep -v -E "errori \[\]( \[\])?$|PROBLEMI: (\[\]|nessuno)$" | head -8 | cut -c1-300 | sed 's/^/    /'
+  else echo "✓ $p"; fi
+done
+echo "Prove: $TOT · fallite: $ROTTE"; [ $ROTTE -eq 0 ]

@@ -22,6 +22,7 @@
   const fasce = t => { const out = []; if (!t || t.tipo !== "lavoro") return out;
     const add = (da, a) => { const s = min(da), e0 = min(a); if (s == null || e0 == null) return; out.push([s, e0 <= s ? e0 + 1440 : e0]); };
     add(t.da, t.a); if (t.da2 && t.a2) add(t.da2, t.a2);
+    if (out.length === 2) { out.sort((x, y) => x[0] - y[0]); if (out[1][0] < out[0][1]) { out[0][1] = Math.max(out[0][1], out[1][1]); out.pop(); } } /* fasce sovrapposte: una sola */
     const p = Math.max(0, +t.p || 0); if (p && out.length) { const [s, e] = out[0]; if (e - s > p) { const a = Math.round((s + e) / 2) - Math.floor(p / 2); out.splice(0, 1, [s, a], [a + p, e]); } else out.shift(); }
     return out.filter(x => x[1] > x[0]); };
   const durata = t => fasce(t).reduce((s, [a, b]) => s + b - a, 0);
@@ -37,7 +38,8 @@
     ristorazione: { n: "Ristorazione · bar", i: "🍽️", ore: 40, base: "settimana", str1: 30, soglia: 0, str2: 30, strNotte: 60, strFest: 30, notte: 25, notteDa: "00:00", notteA: "06:00", fest: 20, dom: 0, supp: 30,
       norma: c => [`Orario normale ${c.pt ? c.ore + " ore a settimana (part-time)" : "40 ore a settimana, su 5 o 6 giorni"}.`,
         `Straordinario +${c.str1}% di giorno, +${c.strNotte}% di notte (${c.notteDa}–${c.notteA}); la maggiorazione di notte più alta assorbe quella normale.`,
-        `Lavoro normale di notte +${c.notte}%, nelle festività +${c.fest}% (domenica e festivo non si sommano).`,
+        `Lavoro normale di notte +${c.notte}%, nelle festività +${c.fest}%${c.dom ? `, di domenica +${c.dom}%` : ""} (domenica e festivo non si sommano).`,
+        c.dom ? "Al massimo 260 ore di straordinario l'anno." : "Domenica: qui non è maggiorata; se la tua busta paga la prevede, scrivila in «Percentuali». Al massimo 260 ore di straordinario l'anno.",
         `Part-time: supplementari +${c.supp}% (valore da controllare sulla busta paga).`,
         "Turno spezzato: due fasce nello stesso giorno; le ore in mezzo non contano."] },
     personalizzato: { n: "Personalizzato", i: "✏️", ore: 40, base: "giorno", str1: 0, soglia: 0, str2: 0, strNotte: 0, strFest: 0, notte: 0, notteDa: "22:00", notteA: "06:00", fest: 0, dom: 0, supp: 0,
@@ -57,7 +59,8 @@
   const pasqua = y => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
     i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), gi = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, gi, 12); };
   const FESTE = { "01-01": "Capodanno", "01-06": "Epifania", "04-25": "Liberazione", "05-01": "Festa del lavoro", "06-02": "Festa della Repubblica", "08-15": "Ferragosto", "11-01": "Ognissanti", "12-08": "Immacolata", "12-25": "Natale", "12-26": "Santo Stefano" };
-  const festaDi = (k, patrono) => { const md = k.slice(5); if (FESTE[md]) return FESTE[md]; if (patrono && md === patrono) return "Patrono";
+  const festaDi = (k, patrono) => { const md = k.slice(5); if (FESTE[md]) return FESTE[md]; if (md === "10-04" && +k.slice(0, 4) >= 2026) return "San Francesco"; /* festa nazionale dal 2026 (legge 151/2025) */
+    if (patrono && md === patrono) return "Patrono";
     const p = pasqua(+k.slice(0, 4)); if (k === iso(p)) return "Pasqua"; p.setDate(p.getDate() + 1); return k === iso(p) ? "Pasquetta" : ""; };
 
   /* ---------- i conti del mese, minuto per minuto ---------- */
@@ -70,7 +73,7 @@
       segs.sort((a, b) => a.s - b.s);
       const flag = {}, fl = i => flag[i] || (flag[i] = (() => { const k = giorno(i), c = regole(d, k), f = festaDi(k, c.patrono); return { f: !!f, dom: !f && new Date(k + "T12:00").getDay() === 0 }; })());
       let cum = 0; const perG = {};
-      for (const sg of segs) { const C = regole(d, sg.k), r = G[sg.k] || (G[sg.k] = vuotoG()), p = (pagaDi(d, C) || 0) / 60, nDa = min(C.notteDa), nA = min(C.notteA);
+      for (const sg of segs) { const C = regole(d, sg.k), r = G[sg.k] || (G[sg.k] = vuotoG()), p = Math.round((pagaDi(d, C) || 0) * 100), /* centesimi all'ora: si divide alla fine */ nDa = min(C.notteDa), nA = min(C.notteA);
         const prev = C.base === "giorno" ? previste(d.turni[sg.k], d.imp) : null;
         for (let x = sg.s; x < sg.e; x++) {
           const i = Math.floor(x / 1440), mm = x - i * 1440, F = fl(i), notte = nDa != null && nA != null && nDa !== nA && (nDa < nA ? mm >= nDa && mm < nA : mm >= nDa || mm < nA);
@@ -82,27 +85,29 @@
           const prova = (v, n) => { if (v > pct) { pct = v; voce = n; } };
           if (cat === "str1" || cat === "str2") { prova(cat === "str2" ? C.str2 : C.str1, "mStr"); if (notte) prova(C.strNotte, "mStr"); if (F.f || F.dom) prova(C.strFest, "mStr"); }
           else { if (cat === "supp") prova(C.supp, "mSupp"); if (notte) prova(C.notte, "mNotte"); if (F.f) prova(C.fest, "mFest"); if (F.dom) prova(C.dom, "mFest"); }
-          if (pct) { const v = p * pct / 100; r.magg += v; r[voce] += v; }
+          if (pct) { const v = p * pct; r.magg += v; r[voce] += v; }
         }
       }
       sett.push({ dal: k0, al: giorno(6), min: cum });
     }
+    /* da centesimi×minuti a euro (una settimana a cavallo di due mesi viene ricalcolata uguale: si converte una volta sola per giorno) */
+    Object.values(G).forEach(r => { if (r.fatto) return; r.fatto = 1; r.base = r.base / 6000; ["magg", "mStr", "mSupp", "mNotte", "mFest"].forEach(x => { r[x] = r[x] / 600000; }); });
     return { G, sett };
   }
   /* avvisi di legge (solo segnalazioni): 11 ore di riposo, 7 giorni di fila, 48 ore a settimana, pausa oltre le 6 ore */
   function avvisiDi(d, y, m, sett) {
-    const A = {}, add = (k, x) => (A[k] = A[k] || []).push(x), n = new Date(y, m + 1, 0).getDate(), num = k => Math.round(new Date(k + "T12:00").getTime() / 864e5);
+    const A = {}, PA = [], add = (k, x) => (A[k] = A[k] || []).push(x), n = new Date(y, m + 1, 0).getDate(), num = k => Math.round(new Date(k + "T12:00").getTime() / 864e5);
     for (let g = 1; g <= n; g++) { const k = iso(new Date(y, m, g, 12)), t = d.turni[k], f = fasce(t); if (!f.length) continue;
       for (const j of [1, 2]) { const kp = piu(k, -j), fp = fasce(d.turni[kp]); if (!fp.length) continue; const fine = Math.max(...fp.map(x => x[1])) + num(kp) * 1440, inizio = Math.min(...f.map(x => x[0])) + num(k) * 1440;
         if (inizio - fine < 660) add(k, `⏳ solo ${hh(Math.max(0, inizio - fine))} di riposo dal turno prima (ne servono 11)`); break; }
-      let fila = 1; while (fila < 8 && fasce(d.turni[piu(k, -fila)]).length) fila++; if (fila === 7) add(k, "📆 7° giorno di fila senza riposo");
-      if (!(+t.p > 0) && f.some(([a, b]) => b - a > 360)) add(k, "☕ più di 6 ore senza pausa"); }
+      let fila = 1; while (fila < 31 && fasce(d.turni[piu(k, -fila)]).length) fila++; if (fila >= 7) add(k, `📆 ${fila}° giorno di fila senza riposo`);
+      if (!(+t.p > 0) && f.some(([a, b]) => b - a > 360)) PA.push(k); } /* la pausa non segnata è solo un promemoria: non mette ⚠️ sul calendario */
     sett.forEach(s => { if (s.min > 2880) { let k = s.al; while (k >= s.dal && !fasce(d.turni[k]).length) k = piu(k, -1); if (k.slice(0, 7) === iso(new Date(y, m, 1, 12)).slice(0, 7)) add(k, `🕐 settimana di ${hh(s.min)}: oltre 48 ore`); } });
-    return A;
+    return { A, PA };
   }
 
   /* Regia guarda (senza modificare) il calendario di chi ha il modulo; con «✏️ I miei turni» scrive nel proprio */
-  const REGIA = () => FM.io() === "r"; let chi = null, sel = null, mese = null, pag = 0, impegniApri = false, percApri = false, cambiaApri = false, focoDopo = null;
+  const REGIA = () => FM.io() === "r"; let chi = null, sel = null, mese = null, pag = 0, impegniApri = false, percApri = false, cambiaApri = false, conSel = null; /* conSel: il «dal» del contratto che si sta sistemando (vuoto = quello in vigore oggi) */
   const LEGGO = () => REGIA() && chi !== "r";
   const chiPuo = () => FM.partecipanti(ID).filter(c => c !== "r");
   const dati = () => { if (REGIA() && chi !== "r" && !chiPuo().includes(chi)) chi = chiPuo()[0] || "r"; const d = (LEGGO() ? (FM.datiModuloTutti(ID)[chi] || {}) : FM.datiModulo(ID)) || {};
@@ -124,7 +129,9 @@
     pct: v => { const s = String(v || "").trim().replace("%", ""); if (!s) return "0"; if (!/^\d{1,3}$/.test(s) || +s > 300) return null; return String(+s); },
     sett: v => { const s = String(v || "").trim(); if (!s) return ""; const x = numIt(s); if (x == null || x < 1 || x > 60) return null; return String(Math.round(x * 2) / 2).replace(".", ","); },
     data: v => { const s = String(v || "").trim(); if (!s) return ""; const p = /^(\d{1,2})\D+(\d{1,2})(?:\D+(\d{2,4}))?$/.exec(s) || (/^\d{4}$|^\d{6}$|^\d{8}$/.test(s) ? [0, s.slice(0, 2), s.slice(2, 4), s.slice(4) || ""] : null); if (!p) return null;
-      const g = +p[1], me = +p[2]; let y = p[3] ? +p[3] : new Date().getFullYear(); if (y < 100) y += 2000; const d = new Date(y, me - 1, g, 12); if (d.getMonth() !== me - 1 || d.getDate() !== g) return null;
+      const g = +p[1], me = +p[2], ora = new Date(); let y = p[3] ? +p[3] : ora.getFullYear(); if (y < 100) y += 2000;
+      if (!p[3] && new Date(y, me - 1, g, 23, 59) < ora) y++; /* senza anno: la prossima volta che capita, non una data già passata */
+      const d = new Date(y, me - 1, g, 12); if (d.getMonth() !== me - 1 || d.getDate() !== g) return null;
       return String(g).padStart(2, "0") + "/" + String(me).padStart(2, "0") + "/" + y; },
     giorno: v => { const s = String(v || "").trim(); if (!s) return ""; const p = /^(\d{1,2})\D+(\d{1,2})$/.exec(s) || (/^\d{4}$/.test(s) ? [0, s.slice(0, 2), s.slice(2)] : null); if (!p) return null;
       const g = +p[1], me = +p[2], d = new Date(2024, me - 1, g, 12); if (d.getMonth() !== me - 1) return null; return String(g).padStart(2, "0") + "/" + String(me).padStart(2, "0"); }
@@ -174,7 +181,7 @@
       const disegna = () => {
         stileTurni(); el.classList.add("tu");
         const d = dati(), T = d.turni, y = mese.getFullYear(), m = mese.getMonth(), giorniMese = new Date(y, m + 1, 0).getDate(), inizio = (new Date(y, m, 1).getDay() + 6) % 7, oggiS = iso(oggi);
-        const { G, sett } = calcola(d, y, m), AV = avvisiDi(d, y, m, sett), Cnow = contrattoDel(d, oggiS), vedePaga = !LEGGO();
+        const { G, sett } = calcola(d, y, m), { A: AV, PA } = avvisiDi(d, y, m, sett), Cnow = contrattoDel(d, oggiS), vedePaga = !LEGGO();
         /* totali del mese (solo i giorni del mese) */
         const M = vuotoG(); let lav = 0, rip = 0, fer = 0, eff = 0, mance = 0, bp = 0;
         for (let g = 1; g <= giorniMese; g++) { const k = iso(new Date(y, m, g, 12)), t = T[k], r = G[k]; if (t) { if (t.tipo === "lavoro") lav++; if (t.tipo === "riposo") rip++; if (t.tipo === "ferie") fer++; mance += +t.mance || 0; bp += t.bp ? 1 : 0; }
@@ -186,7 +193,7 @@
 
         /* ---- pagina 1: calendario e giorno ---- */
         const fam = k => LEGGO() || !FM.eventiDelGiorno ? [] : FM.eventiDelGiorno(k), emo = x => { const mm = /^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u.exec(FM.titoloEv(x)); return mm ? mm[1] : String((FM.TIPI_CAL || {})[x.k] || "🍝 ").split(" ")[0]; };
-        const oraEv = x => String(x.q || "").slice(11, 16), copre = (tt, h) => { const x = min(h); return x != null && fasce(tt).some(([a, b]) => (x >= a && x < b) || (x + 1440 >= a && x + 1440 < b)); };
+        const oraEv = x => String(x.q || "").slice(11, 16), copre = (k, h) => { const x = min(h); return x != null && (fasce(T[k]).some(([a, b]) => x >= a && x < b) || fasce(T[piu(k, -1)]).some(([a, b]) => x + 1440 >= a && x + 1440 < b)); };
         let celle = ""; for (let i = 0; i < inizio; i++) celle += `<div></div>`;
         for (let g = 1; g <= giorniMese; g++) { const k = iso(new Date(y, m, g, 12)), tt = T[k], ev = d.eventi.filter(e => e.d === k).length, fe = fam(k), r = G[k], sx = r ? r.str1 + r.str2 : 0, fest = festaDi(k, regole(d, k).patrono);
           const col = tt ? (tt.tipo === "lavoro" ? "var(--a)" : tt.tipo === "riposo" ? "#34c759" : tt.tipo === "ferie" ? "#ff9f0a" : "#8e8e93") : "";
@@ -202,7 +209,7 @@
           `<div class="card"><div class="tu-mese"><button class="mini alt" data-a="prima" aria-label="Mese prima">‹</button><b>${MESI[m]} ${y}</b><button class="mini alt" data-a="dopo" aria-label="Mese dopo">›</button></div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:11px;color:var(--fm-mut,#6e6e73)">${GG.map(x => `<div>${x}</div>`).join("")}</div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px 3px;margin-top:3px">${celle}</div>
-            <div class="tu-leg"><span>💼 lavoro</span><span>😴 riposo</span><span>🏖️ ferie</span><span><b>+2h</b> straord.</span><span><span style="color:#dc2626;font-weight:800">24</span> festivo</span><span>⚠️ avviso</span><span>08:00+ spezzato</span></div></div>
+            <div class="tu-leg"><span>💼 lavoro</span><span>😴 riposo</span><span>🏖️ ferie</span><span><b>+2h</b> straord.</span><span><span style="color:#dc2626;font-weight:800">24</span> festivo</span><span>⚠️ riposo o ore</span><span>08:00+ spezzato</span></div></div>
           <div class="card tu-giorno"><p class="tu-gh">${giornoTit}</p>
             <div class="opz">${Object.keys(TIPI).map(k => `<button type="button" data-tipo="${k}" aria-pressed="${!!(t && t.tipo === k)}">${TIPI[k].i} ${TIPI[k].n}</button>`).join("")}<button type="button" data-tipo="" aria-pressed="false" aria-label="Niente">✕</button></div>
             ${t && t.tipo === "lavoro" ? `<div class="opz" style="margin-top:6px">${d.modelli.map((x, i) => `<button type="button" data-mod="${i}">${esc(x.n)}</button>`).join("")}</div>
@@ -212,11 +219,11 @@
               <div class="tu-riga"><span class="mut">pausa</span><input id="tuP" class="n" data-k="min" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="min" value="${esc(t.p || "")}" aria-label="Pausa in minuti">
                 ${cS.base === "giorno" ? `<span class="mut">previste</span><input id="tuPr" class="n" data-k="ore" inputmode="decimal" maxlength="5" autocomplete="off" value="${previste(t, d.imp) != null ? oreIt(previste(t, d.imp)) : ""}" placeholder="6" aria-label="Ore previste"><span class="mut">h</span>` : ""}</div>
               <p style="margin:6px 0 0;font-size:13.5px;color:inherit">${dettaglio || hh(durata(t))}${vedePaga && rs && pagaDi(d, cS) ? `<span class="tu-paga" style="float:right">💶 ${euro(rs.base + rs.magg)}${rs.magg ? ` <small>(+${euro(rs.magg)})</small>` : ""}</span>` : ""}</p>
-              ${(AV[sel] || []).map(x => `<p class="tu-av">${esc(x)}</p>`).join("")}
+              ${(AV[sel] || []).map(x => `<p class="tu-av">${esc(x)}</p>`).join("")}${PA.includes(sel) ? `<p class="tu-nota">☕ Più di 6 ore di fila: se fai una pausa, scrivila in «pausa».</p>` : ""}
               ${vedePaga ? `<div class="tu-riga"><span class="mut">mance €</span><input id="tuMan" class="n2" data-k="euro" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="0" value="${t.mance ? (+t.mance).toFixed(2).replace(".", ",") : ""}" aria-label="Mance in euro">
                 <button type="button" class="mini ${t.bp ? "" : "alt"}" data-a="bp" aria-pressed="${!!t.bp}">🍽 buono pasto</button></div>` : ""}` : ""}
             ${t ? `<input id="tuN" maxlength="100" placeholder="Nota (facoltativa)" value="${esc(t.n || "")}" class="tu-nota-in">` : ""}
-            ${fam(sel).length ? `<p class="tu-sez">In famiglia</p>` + fam(sel).map(x => `<div class="row"><div class="t"><b>${esc(oraEv(x))} · ${esc(FM.titoloEv(x))}</b>${copre(t, oraEv(x)) ? `<small style="color:#c2410c;font-weight:700">⚠️ sei di turno</small>` : ""}</div></div>`).join("") : ""}
+            ${fam(sel).length ? `<p class="tu-sez">In famiglia</p>` + fam(sel).map(x => `<div class="row"><div class="t"><b>${esc(oraEv(x))} · ${esc(FM.titoloEv(x))}</b>${copre(sel, oraEv(x)) ? `<small style="color:#c2410c;font-weight:700">⚠️ sei di turno</small>` : ""}</div></div>`).join("") : ""}
             <details class="tu-imp2"${impegniApri || evSel.length ? " open" : ""}><summary>📌 Impegni del giorno${evSel.length ? " (" + evSel.length + ")" : ""}<i>▾</i></summary>
               ${evSel.map(e => `<div class="row"><div class="t"><b>${e.h ? esc(e.h) + " · " : ""}${esc(e.x)}</b></div><button class="mini alt" data-delev="${esc(e.id)}" aria-label="Togli">✕</button></div>`).join("")}
               <div class="tu-riga"><input id="evH" class="n2" data-k="ora" data-dopo="evX" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="ora" aria-label="Ora"><input id="evX" maxlength="80" placeholder="Impegno (es. dentista)" style="flex:1;min-width:120px"><button class="mini" data-a="evento" aria-label="Aggiungi l'impegno">＋</button></div></details></div>
@@ -232,17 +239,18 @@
               ${M.mNotte ? voce("Maggiorazione notte", "+" + euro(M.mNotte)) : ""}${M.mFest ? voce("Maggiorazione domeniche e festivi", "+" + euro(M.mFest)) : ""}${voce("Totale lordo", euro(lordo), "tot")}${mance ? voce("Mance", euro(mance)) : ""}${bp ? voce("Buoni pasto", bp) : ""}</div>
               <p class="tu-nota">Importi lordi e indicativi, da confrontare con la busta paga. Maggiorazioni non sommate: per ogni ora vale la più alta.</p>` : `<p class="tu-nota">Inserisci la paga oraria in 📋 Contratto.</p>`}</div>` : "") +
           `<div class="card"><p class="tu-gh">🗓 Settimane</p><div class="tu-voci">${sett.map(s => voce(`${dataIt(s.dal).replace(/ \d{4}$/, "")} – ${dataIt(s.al).replace(/ \d{4}$/, "")}`, hh(s.min) + (s.min > (regole(d, s.dal).ore || 40) * 60 && regole(d, s.dal).base === "settimana" ? ` <span class="tu-str">+${hh(s.min - regole(d, s.dal).ore * 60)}</span>` : "") + (s.min > 2880 ? " ⚠️" : ""))).join("")}</div></div>` +
-          `<div class="card"><p class="tu-gh">⚠️ Avvisi del mese</p>${Object.keys(AV).sort().map(k => AV[k].map(x => `<p class="tu-av"><span data-g="${k}" style="cursor:pointer;text-decoration:underline">${dataIt(k).replace(/ \d{4}$/, "")}</span> · ${esc(x)}</p>`).join("")).join("") || `<p class="tu-nota">Nessuno: riposi, pause e ore nei limiti.</p>`}
+          `<div class="card"><p class="tu-gh">⚠️ Avvisi del mese</p>${Object.keys(AV).sort().map(k => AV[k].map(x => `<p class="tu-av"><span data-g="${k}" style="cursor:pointer;text-decoration:underline">${dataIt(k).replace(/ \d{4}$/, "")}</span> · ${esc(x)}</p>`).join("")).join("") || `<p class="tu-nota">Nessuno: riposi e ore nei limiti.</p>`}${PA.length ? `<p class="tu-nota">☕ ${PA.length === 1 ? "1 turno" : PA.length + " turni"} di più di 6 ore senza pausa segnata (${PA.map(k => +k.slice(8)).join(", ")}): se la fai, scrivila nel giorno o in «Orario previsto».</p>` : ""}
             <p class="tu-nota">Solo segnalazioni: 11 ore di riposo tra due turni, un giorno di riposo ogni 7, al massimo 48 ore a settimana, pausa oltre le 6 ore.</p></div>`;
 
         /* ---- pagina 3: contratto, normativa e legenda ---- */
-        const C = Cnow || (d.contratti.length ? d.contratti[d.contratti.length - 1] : null), Tm = C ? CONTRATTI[C.tipo] || CONTRATTI.personalizzato : null, ro = LEGGO();
+        if (conSel && !d.contratti.some(x => x.dal === conSel)) conSel = null;
+        const C = (conSel && d.contratti.find(x => x.dal === conSel)) || Cnow || (d.contratti.length ? d.contratti[d.contratti.length - 1] : null), inVigore = !C || C === Cnow, Tm = C ? CONTRATTI[C.tipo] || CONTRATTI.personalizzato : null, ro = LEGGO();
         const perc = (id, lab, v, suf) => `<span>${lab}</span><span class="doppio"><input id="${id}" data-k="pct" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(v)}"${ro ? " disabled" : ""}>${suf == null ? "%" : suf}</span>`;
         const pag3 = `<div class="card">${C ? `<div class="tu-cc"><span class="ic">${Tm.i}</span><div><b>${esc(Tm.n)}${C.pt ? " · part-time " + esc(String(C.ore).replace(".", ",")) + " h" : " · tempo pieno"}</b><small>${C.dal <= "2000-01-01" ? "da sempre" : "dal " + dataIt(C.dal)} · straordinario ${C.base === "giorno" ? "oltre il previsto del giorno" : "oltre le ore della settimana"}</small></div></div>
               <p class="tu-sez">Normativa in breve</p><ul class="tu-norma">${Tm.norma(C).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
               <p class="tu-nota">Valori del contratto nazionale (possono cambiare tra Confcommercio, Confesercenti e altri): controllali sulla busta paga e correggili in «Percentuali».</p>`
             : `<p class="tu-gh">📋 Che contratto hai?</p><p class="tu-nota">Scegli il tipo: straordinario, notte, domeniche, festivi e part-time si calcolano da qui. Puoi cambiarlo quando vuoi.</p>`}</div>` +
-          (ro ? "" : `<div class="card"><p class="tu-sez" style="margin-top:0">${C ? "Il contratto in uso" : "Tipo di contratto"}</p>
+          (ro ? "" : `<div class="card"><p class="tu-sez" style="margin-top:0">${!C ? "Tipo di contratto" : inVigore ? "Il contratto in uso" : `Contratto dal ${dataIt(C.dal)} <span class="tu-str">${C.dal > oggiS ? "non ancora in vigore" : "non più in vigore"}</span>`}</p>
             <div class="opz">${Object.keys(CONTRATTI).map(k => `<button type="button" data-ctipo="${k}" aria-pressed="${!!(C && C.tipo === k)}">${CONTRATTI[k].i} ${CONTRATTI[k].n.split(" · ")[0]}</button>`).join("")}</div>
             ${C ? `<div class="opz" style="margin-top:6px"><button type="button" data-cpt="0" aria-pressed="${!C.pt}">Tempo pieno</button><button type="button" data-cpt="1" aria-pressed="${!!C.pt}">Part-time</button></div>
               <div class="tu-riga">${C.pt ? `<span class="mut">ore a settimana</span><input id="cOre" class="n" data-k="sett" inputmode="decimal" maxlength="4" autocomplete="off" value="${String(C.ore).replace(".", ",")}">` : ""}<span class="mut">paga oraria €</span><input id="cPaga" class="n2" data-k="euro" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="12,50" value="${pagaDi(d, C) ? pagaDi(d, C).toFixed(2).replace(".", ",") : ""}"></div>
@@ -259,11 +267,11 @@
                 <p class="tu-nota">Dal giorno scelto valgono le regole nuove; i mesi prima restano calcolati con il contratto di allora.</p>
                 <div class="opz" style="margin-top:6px">${Object.keys(CONTRATTI).map(k => `<button type="button" data-ntipo="${k}" aria-pressed="false">${CONTRATTI[k].i} ${CONTRATTI[k].n.split(" · ")[0]}</button>`).join("")}</div>
                 <div class="tu-riga"><span class="mut">dal</span><input id="nDal" class="n3" data-k="data" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="01/01/2027" value="${(() => { const x = new Date(oggi.getFullYear(), oggi.getMonth() + 1, 1); return "01/" + String(x.getMonth() + 1).padStart(2, "0") + "/" + x.getFullYear(); })()}"></div>
-                <p class="tu-nota">Tocca il tipo nuovo per crearlo da quella data (part-time, paga e percentuali si sistemano qui sopra).</p></details>
-              ${d.contratti.length > 1 ? `<p class="tu-sez">Storico</p><div class="tu-voci">${d.contratti.map((x, i) => `<div><span>${x.dal <= "2000-01-01" ? "da sempre" : "dal " + dataIt(x.dal)} · ${(CONTRATTI[x.tipo] || CONTRATTI.personalizzato).i} ${esc((CONTRATTI[x.tipo] || CONTRATTI.personalizzato).n.split(" · ")[0])}${x.pt ? " · part-time " + esc(String(x.ore).replace(".", ",")) + " h" : ""}</span>${i ? `<button class="mini alt" data-delc="${i}" aria-label="Togli">✕</button>` : ""}</div>`).join("")}</div>` : ""}` : ""}</div>`) +
+                <p class="tu-nota">Tocca il tipo nuovo per crearlo da quella data: poi lo sistemi qui sopra (part-time, paga, percentuali). Per tornare a un altro contratto toccalo nello «Storico».</p></details>
+              ${d.contratti.length > 1 ? `<p class="tu-sez">Storico <span class="mut" style="font-weight:400;font-size:12px">(tocca per sistemarlo)</span></p><div class="tu-voci">${d.contratti.map((x, i) => `<div data-csel="${esc(x.dal)}" style="cursor:pointer${x === C ? ";font-weight:800" : ""}"><span>${x === C ? "✏️ " : ""}${x.dal <= "2000-01-01" ? "da sempre" : "dal " + dataIt(x.dal)} · ${(CONTRATTI[x.tipo] || CONTRATTI.personalizzato).i} ${esc((CONTRATTI[x.tipo] || CONTRATTI.personalizzato).n.split(" · ")[0])}${x.pt ? " · part-time " + esc(String(x.ore).replace(".", ",")) + " h" : ""}</span>${i ? `<button class="mini alt" data-delc="${i}" aria-label="Togli">✕</button>` : ""}</div>`).join("")}</div>` : ""}` : ""}</div>`) +
           `<div class="card"><p class="tu-gh">🔎 Legenda</p><div class="tu-voci tu-legv">
             ${voce("💼 😴 🏖️ 📝 🤒", "lavoro · riposo · ferie · permesso · malattia")}${voce("08:00+", "turno spezzato (due fasce)")}${voce('<b style="color:#c2410c">+2h</b>', "straordinario del giorno")}${voce('<span style="color:#dc2626;font-weight:800">24</span>', "festivo (nazionale, Pasqua, patrono)")}
-            ${voce("⚠️", "avviso: riposo, pausa, 7 giorni, 48 ore")}${voce("🟰 Normali", "ore entro il contratto")}${voce("🧩 Supplem.", "part-time: oltre il contratto fino a 40 h")}${voce("➕ Straord.", "oltre 40 h (o oltre il previsto)")}${voce("🌙 / 🎉", "ore di notte / domeniche e festivi")}</div>
+            ${voce("⚠️", "avviso: riposo di 11 ore, 7 giorni di fila, 48 ore")}${voce("🟰 Normali", "ore entro il contratto")}${voce("🧩 Supplem.", "part-time: oltre il contratto fino a 40 h")}${voce("➕ Straord.", "oltre 40 h (o oltre il previsto)")}${voce("🌙 / 🎉", "ore di notte / domeniche e festivi")}</div>
             <p class="tu-nota">Scorri di lato per passare tra 🗓 Turni, 💶 Mese e 📋 Contratto.</p></div>`;
 
         const scelta = REGIA() ? `<div class="tu-chi">${chiPuo().map(c => `<button class="mini ${c === chi ? "" : "alt"}" data-chi="${c}">${esc(FM.nome(c))}</button>`).join("")}<button class="mini ${chi === "r" ? "" : "alt"}" data-chi="r">✏️ I miei turni</button></div>` +
@@ -287,23 +295,24 @@
       const ridisegna = () => { clearTimeout(attesa); attesa = setTimeout(function giro() { const a = document.activeElement; if (a && el.isConnected && el.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) { attesa = setTimeout(giro, 400); return; } if (el.isConnected) disegna(); }, 60); };
       const rinfresca = () => { try { if (window.FM_DIS_RINFRESCA) window.FM_DIS_RINFRESCA(); } catch (q) {} };
       const aggiornaCampo = f => { const d = dati(); f(d); salva(d); rinfresca(); ridisegna(); };
-      const aggiorna = f => { const d = dati(); f(d); salva(d); rinfresca(); const at = document.activeElement, idA = focoDopo || (at && el.contains(at) && at.id); focoDopo = null; disegna(); if (idA) { const n = el.querySelector("#" + idA); if (n) try { n.focus(); } catch (x) {} } };
+      const aggiorna = f => { const d = dati(); f(d); salva(d); rinfresca(); const at = document.activeElement, idA = at && el.contains(at) && /^(INPUT|TEXTAREA)$/.test(at.tagName) && at.id; disegna(); if (idA) { const n = el.querySelector("#" + idA); if (n) try { n.focus(); } catch (x) {} } };
       /* il contratto in uso (quello di oggi; senza, se ne crea uno «da sempre») */
-      const conIn = (d, crea) => { let c = contrattoDel(d, iso(new Date())); if (!c && crea) { c = nuovoContratto(crea, { dal: "2000-01-01" }); d.contratti.push(c); } return c; };
+      const conIn = (d, crea) => { let c = (conSel && d.contratti.find(x => x.dal === conSel)) || contrattoDel(d, iso(new Date())); if (!c && crea) { c = nuovoContratto(crea, { dal: "2000-01-01" }); d.contratti.push(c); } return c; };
       el.onclick = e => {
         const pgB = e.target.closest("[data-pag]"); if (pgB && el._vai) { el._vai(+pgB.dataset.pag, true); return; }
         const ch = e.target.closest("[data-chi]"); if (ch) { chi = ch.dataset.chi; disegna(); return; }
         const g = e.target.closest("[data-g]"); if (g) { sel = g.dataset.g; const dg = new Date(sel + "T12:00"); mese = new Date(dg.getFullYear(), dg.getMonth(), 1); if (pag !== 0) pag = 0; disegna(); if (el._vai) el._vai(0, false); return; }
         if (LEGGO() && !e.target.closest("[data-a=prima],[data-a=dopo]")) return;
         const tp = e.target.closest("[data-tipo]"); if (tp) { aggiorna(d => { if (!tp.dataset.tipo) delete d.turni[sel]; else { const old = d.turni[sel] || {}, mo = d.imp.da && d.imp.a ? d.imp : d.modelli[0]; d.turni[sel] = Object.assign({}, old, { tipo: tp.dataset.tipo }, tp.dataset.tipo === "lavoro" && !old.da ? { da: mo.da, a: mo.a, p: +mo.p || 0 } : {}); } }); return; }
-        const mo = e.target.closest("[data-mod]"); if (mo) { aggiorna(d => { const x = d.modelli[+mo.dataset.mod] || MODELLI[+mo.dataset.mod], t = Object.assign({}, d.turni[sel], { tipo: "lavoro", da: x.da, a: x.a, p: x.p || 0 }); if (x.da2) { t.da2 = x.da2; t.a2 = x.a2; } else { delete t.da2; delete t.a2; } d.turni[sel] = t; }); return; }
+        const mo = e.target.closest("[data-mod]"); if (mo) { aggiorna(d => { const x = d.modelli[+mo.dataset.mod] || MODELLI[+mo.dataset.mod], t = Object.assign({}, d.turni[sel], { tipo: "lavoro", da: x.da, a: x.a, p: x.p != null ? +x.p || 0 : x.da2 ? 0 : +d.imp.p || 0 }); /* senza pausa propria: quella dell'orario previsto */ if (x.da2) { t.da2 = x.da2; t.a2 = x.a2; } else { delete t.da2; delete t.a2; } d.turni[sel] = t; }); return; }
         const de = e.target.closest("[data-delev]"); if (de) { aggiorna(d => { d.eventi = d.eventi.filter(x => x.id !== de.dataset.delev); }); return; }
         const ct = e.target.closest("[data-ctipo]"); if (ct) { aggiorna(d => { const c = conIn(d, ct.dataset.ctipo), nu = nuovoContratto(ct.dataset.ctipo); CHIAVI.forEach(k => { if (!(k === "ore" && c.pt)) c[k] = nu[k]; }); c.tipo = nu.tipo; if (c.pt && nu.tipo !== "personalizzato") c.base = "settimana"; }); return; }
         const cpt = e.target.closest("[data-cpt]"); if (cpt) { aggiorna(d => { const c = conIn(d, "personalizzato"); c.pt = cpt.dataset.cpt === "1"; c.ore = c.pt ? (c.ore && c.ore < 40 ? c.ore : 24) : 40; }); return; }
         const cb = e.target.closest("[data-cbase]"); if (cb) { aggiorna(d => { conIn(d, "personalizzato").base = cb.dataset.cbase; }); return; }
         const nt = e.target.closest("[data-ntipo]"); if (nt) { const v = CORR.data(el.querySelector("#nDal").value), dal = v && isoDaIt(v); if (!dal) { const i = el.querySelector("#nDal"); i.classList.add("err"); return; }
-          aggiorna(d => { const vec = contrattoDel(d, dal), c = nuovoContratto(nt.dataset.ntipo, { dal, paga: vec && pagaDi(d, vec) || undefined, patrono: vec ? vec.patrono : "06-24" }); if (!d.contratti.length) c.dal = "2000-01-01"; d.contratti = d.contratti.filter(x => x.dal !== c.dal).concat([c]).sort((a, b) => a.dal < b.dal ? -1 : 1); }); cambiaApri = false; disegna(); return; }
-        const dc = e.target.closest("[data-delc]"); if (dc) { if (confirm("Togliere questo contratto dallo storico?")) aggiorna(d => { d.contratti.splice(+dc.dataset.delc, 1); }); return; }
+          aggiorna(d => { const vec = contrattoDel(d, dal), c = nuovoContratto(nt.dataset.ntipo, { dal, paga: vec && pagaDi(d, vec) || undefined, patrono: vec ? vec.patrono : "06-24" }); if (!d.contratti.length) c.dal = "2000-01-01"; d.contratti = d.contratti.filter(x => x.dal !== c.dal).concat([c]).sort((a, b) => a.dal < b.dal ? -1 : 1); conSel = c.dal; }); cambiaApri = false; disegna(); return; }
+        const dc = e.target.closest("[data-delc]"); if (dc) { if (confirm("Togliere questo contratto dallo storico?")) { conSel = null; aggiorna(d => { d.contratti.splice(+dc.dataset.delc, 1); }); } return; }
+        const cs = e.target.closest("[data-csel]"); if (cs) { conSel = cs.dataset.csel; disegna(); return; }
         const a = e.target.closest("[data-a]"); if (!a) return;
         if (a.dataset.a === "prima") { mese = new Date(mese.getFullYear(), mese.getMonth() - 1, 1); disegna(); }
         if (a.dataset.a === "dopo") { mese = new Date(mese.getFullYear(), mese.getMonth() + 1, 1); disegna(); }
@@ -312,29 +321,41 @@
         if (a.dataset.a === "bp") aggiorna(d => { const t = Object.assign({}, d.turni[sel]); if (t.bp) delete t.bp; else t.bp = 1; d.turni[sel] = t; });
         if (a.dataset.a === "valori") { if (confirm("Rimettere le percentuali del contratto?")) aggiorna(d => { const c = conIn(d, "personalizzato"), nu = nuovoContratto(c.tipo); CHIAVI.forEach(k => { if (k !== "ore" && k !== "base") c[k] = nu[k]; }); }); }
         if (a.dataset.a === "evento") { const x = el.querySelector("#evX").value.trim(); if (!x) return; aggiorna(d => { d.eventi.push({ id: (FM.id ? FM.id() : Math.random().toString(36).slice(2, 10)), d: sel, h: CORR.ora(el.querySelector("#evH").value) || "", x }); d.eventi = d.eventi.slice(-600); }); }
-        if (a.dataset.a === "ripeti") { aggiorna(d => { const s = new Date(sel + "T12:00"), lun = new Date(s); lun.setDate(s.getDate() - (s.getDay() + 6) % 7);
-          for (let i = 0; i < 7; i++) { const x = new Date(lun); x.setDate(lun.getDate() + i); const yy = new Date(x); yy.setDate(x.getDate() + 7); const t = d.turni[iso(x)]; if (t) d.turni[iso(yy)] = Object.assign({}, t); } }); }
+        if (a.dataset.a === "ripeti") { const s = new Date(sel + "T12:00"), lun = iso(new Date(s.getFullYear(), s.getMonth(), s.getDate() - (s.getDay() + 6) % 7, 12)), d0 = dati();
+          const da = [0, 1, 2, 3, 4, 5, 6].map(i => piu(lun, i)), gia = da.filter(k => d0.turni[k] && d0.turni[piu(k, 7)]).length;
+          if (!da.some(k => d0.turni[k])) { alert("In questa settimana non c'è ancora niente da copiare."); return; }
+          if (gia && !confirm(`Nella settimana prossima ${gia === 1 ? "c'è già 1 giorno segnato: verrà sostituito" : "ci sono già " + gia + " giorni segnati: verranno sostituiti"}. Copio lo stesso?`)) return;
+          /* si copiano tipo e orari; mance, buono pasto, ore previste e note sono del singolo giorno */
+          aggiorna(d => { da.forEach(k => { const t = d.turni[k]; if (!t) return; const n = { tipo: t.tipo }; ["da", "a", "da2", "a2", "p"].forEach(c => { if (t[c] != null && t[c] !== "") n[c] = t[c]; }); d.turni[piu(k, 7)] = n; }); }); }
         if (a.dataset.a === "manda") { const x = el.querySelector("#tuQ").value.trim(); if (!x) return; FM.richiesta("[Calendario e turni] " + x); aggiorna(d => { d.chiesto = Date.now(); }); }
         if (a.dataset.a === "vabene") aggiorna(d => { d.chiesto = Date.now(); });
       };
       /* mentre si scrive: solo i caratteri che servono; 4 cifre di un'ora diventano HH:MM e si passa al campo dopo */
       el.oninput = e => { const x = e.target, k = x.dataset && x.dataset.k; if (!k) return; const v0 = x.value;
         let v = k === "min" || k === "pct" ? v0.replace(/\D/g, "") : k === "euro" || k === "sett" ? v0.replace(/[^\d.,]/g, "").replace(/([.,].*)[.,]/, "$1").replace(/([.,]\d{2})\d+$/, "$1") : k === "data" || k === "giorno" ? v0.replace(/[^\d/.,\- ]/g, "") : v0.replace(/[^\d.,: h]/g, "");
-        if (k === "ora" && /^\d{4}$/.test(v)) { const c = CORR.ora(v); if (c) { v = c; if (x.dataset.dopo) { if (v !== v0) x.value = v; focoDopo = x.dataset.dopo; setTimeout(() => { const n = el.querySelector("#" + x.dataset.dopo); if (n && document.activeElement !== n) { n.focus(); try { n.select(); } catch (q) {} } }, 0); return; } } }
+        if (k === "ora" && /^\d{4}$/.test(v)) { const c = CORR.ora(v); if (c) { v = c; if (x.dataset.dopo) { if (v !== v0) x.value = v; const n = el.querySelector("#" + x.dataset.dopo); if (n && document.activeElement !== n) { n.focus(); try { n.select(); } catch (q) {} } return; } } } /* uscendo dal campo «focusout» lo salva */
         if (v !== v0) x.value = v; x.classList.remove("err"); };
-      if (!el.dataset.tuF) { el.dataset.tuF = "1"; el.addEventListener("focusin", e => { const x = e.target; if (x.dataset && x.dataset.k) setTimeout(() => { try { x.select(); } catch (q) {} }, 0); }); }
+      /* entrando in un campo: si ricorda il valore già salvato e si seleziona tutto (solo se nel frattempo non si è già scritto);
+         uscendo: se il valore è cambiato e il browser non ha mandato «change» (WebKit non lo manda quando l'ultima modifica l'ha fatta
+         il correttore), si salva lo stesso */
+      if (!el.dataset.tuF) { el.dataset.tuF = "1";
+        el.addEventListener("focusin", e => { const x = e.target; if (!x || x.tagName !== "INPUT") return; x.dataset.fatto = x.value; if (x.dataset.k) { const v0 = x.value; setTimeout(() => { try { if (document.activeElement === x && x.value === v0) x.select(); } catch (q) {} }, 0); } });
+        el.addEventListener("focusout", e => { const x = e.target; if (x && x.tagName === "INPUT" && x.id && x.dataset.fatto !== undefined && x.value !== x.dataset.fatto && el._salva) el._salva({ target: x }); }); }
       const avvisa = (x, msg) => { const r = x.closest(".tu-riga") || x.closest(".tu-perc") || x; let p = r.nextElementSibling; if (!p || !p.classList.contains("tu-err")) { p = document.createElement("p"); p.className = "tu-err"; r.after(p); } p.textContent = msg; p.hidden = !msg; };
-      el.onchange = e => { if (LEGGO()) return; const id = e.target.id, k = e.target.dataset && e.target.dataset.k, val = () => e.target.value;
-        if (k) { const c = CORR[k](val()); if (c === null) { e.target.classList.add("err"); avvisa(e.target, ESEMPI[k]); return; } e.target.classList.remove("err"); avvisa(e.target, ""); e.target.value = c; if (id === "evH" || id === "nDal") return; }
+      const salvaCampo = e => { if (LEGGO()) return; const id = e.target.id, k = e.target.dataset && e.target.dataset.k, val = () => e.target.value;
+        if (k) { const c = CORR[k](val()); if (c === null) { e.target.classList.add("err"); avvisa(e.target, ESEMPI[k]); return; } e.target.classList.remove("err"); avvisa(e.target, ""); e.target.value = c; if (id === "evH" || id === "nDal") { e.target.dataset.fatto = c; return; } }
+        if (e.target.dataset && e.target.dataset.fatto === val()) return; /* già salvato così (o mai cambiato) */
+        if (e.target.dataset) e.target.dataset.fatto = val();
         if (["impDa", "impA", "impP"].includes(id)) { aggiornaCampo(d => { const i = Object.assign({}, d.imp); if (id === "impDa") i.da = val(); if (id === "impA") i.a = val(); if (id === "impP") i.p = Math.min(600, parseInt(val(), 10) || 0); d.imp = i; }); return; }
         const CAMPI = { cOre: "ore", cStr1: "str1", cSoglia: "soglia", cStr2: "str2", cStrNotte: "strNotte", cStrFest: "strFest", cNotte: "notte", cFest: "fest", cDom: "dom", cSupp: "supp", cNotteDa: "notteDa", cNotteA: "notteA" };
-        if (id === "cPaga") { aggiornaCampo(d => { const c = conIn(d, "personalizzato"), v = numIt(val()); if (v == null || v <= 0) { delete c.paga; delete d.imp.paga; } else { c.paga = Math.round(v * 100) / 100; d.imp = Object.assign({}, d.imp, { paga: c.paga }); } }); return; }
+        if (id === "cPaga") { aggiornaCampo(d => { const c = conIn(d, "personalizzato"), v = numIt(val()); if (v == null || v <= 0) { delete c.paga; delete d.imp.paga; } else { c.paga = Math.round(v * 100) / 100; if (c === contrattoDel(d, iso(new Date()))) d.imp = Object.assign({}, d.imp, { paga: c.paga }); } }); return; }
         if (id === "cPatr") { aggiornaCampo(d => { const c = conIn(d, "personalizzato"), v = val(); c.patrono = v ? v.slice(3, 5) + "-" + v.slice(0, 2) : ""; }); return; }
         if (CAMPI[id]) { aggiornaCampo(d => { const c = conIn(d, "personalizzato"), v = val(); c[CAMPI[id]] = id === "cNotteDa" || id === "cNotteA" ? (v || "00:00") : id === "cOre" ? (numIt(v) || 24) : (parseInt(v, 10) || 0); }); return; }
         if (id === "tuPr") { aggiornaCampo(d => { const t = Object.assign({}, d.turni[sel]), v = numIt(val()); if (v == null || v > 24) delete t.pr; else t.pr = Math.round(v * 60); d.turni[sel] = t; }); return; }
         if (id === "tuMan") { aggiornaCampo(d => { const t = Object.assign({}, d.turni[sel]), v = numIt(val()); if (!v) delete t.mance; else t.mance = Math.round(v * 100) / 100; d.turni[sel] = t; }); return; }
         if (!["tuDa", "tuA", "tuDa2", "tuA2", "tuP", "tuN"].includes(id)) return;
         aggiornaCampo(d => { const t = Object.assign({}, d.turni[sel]); if (id === "tuDa") t.da = val(); if (id === "tuA") t.a = val(); if (id === "tuDa2") t.da2 = val(); if (id === "tuA2") t.a2 = val(); if (id === "tuP") t.p = Math.min(600, parseInt(val(), 10) || 0); if (id === "tuN") t.n = val().trim(); d.turni[sel] = t; }); };
+      el.onchange = salvaCampo; el._salva = salvaCampo;
       disegna();
     }
   });

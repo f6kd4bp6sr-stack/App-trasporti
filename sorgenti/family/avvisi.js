@@ -111,5 +111,7 @@
   const attivi = () => (dati().linee || []).map(a => ({ linee: Array.isArray(a.linee) ? a.linee.map(String) : [], titolo: String(a.titolo || ""), quando: String(a.quando || ""), url: /^https:\/\/www\.gtt\.to\.it\//.test(String(a.url || "")) ? a.url : "", da: tIso(a.da), a: tIso(a.a) }))
     .filter(a => { const f = a.a != null ? a.a : a.da != null ? new Date(a.da).setHours(23, 59, 59, 999) : null; return a.titolo && a.linee.length && (f == null || f >= Date.now()); });
   const oggiFatto = () => { const c = leggi(); return !!(c && c.ts && new Date(c.ts).toDateString() === new Date().toDateString()); };
-  window.FM_AVVISI = { aggiorna, dati, attivi, oggiFatto, analizza, daHtml, FONTE };
+  /* com'è messo il controllo: fatto oggi? l'ultimo tentativo è fallito (né GTT né il lettore di riserva hanno risposto)? */
+  const stato = () => { const c = leggi() || {}; return { oggi: oggiFatto(), fallito: !!(c.prova && c.prova > (c.ts || 0)), agg: c.agg || "", via: c.via || "" }; };
+  window.FM_AVVISI = { aggiorna, dati, attivi, oggiFatto, stato, analizza, daHtml, FONTE };
 })();

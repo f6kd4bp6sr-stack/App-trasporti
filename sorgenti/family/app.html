@@ -335,7 +335,10 @@ function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { co
 function avvLinea(lin) { if (!window.FM_AVVISI) return ""; const d = FM_AVVISI.dati(), L = FM_AVVISI.attivi().filter(a => a.linee.includes("*") || a.linee.includes(String(lin).toUpperCase()));
   const quando = a => { if (a.da == null) return ""; const g = new Date(a.da), o = new Date(); o.setHours(0, 0, 0, 0); const k = Math.round((new Date(g).setHours(0, 0, 0, 0) - o) / 864e5);
     return k === 0 ? "oggi" : k === 1 ? "domani" : ["dom", "lun", "mar", "mer", "gio", "ven", "sab"][g.getDay()] + " " + g.getDate() + "/" + (g.getMonth() + 1); };
-  return (L.length ? L.map(a => `<a class="avv" href="${ESC(a.url || FM_AVVISI.FONTE)}">⚠️ <b>${ESC(a.titolo)}</b>${a.da != null ? ` <span>${ESC(quando(a))}${a.quando ? " · " + ESC(a.quando) : ""}</span>` : ""} ↗</a>`).join("")
+  /* se oggi il controllo non è riuscito lo si dice chiaro (niente «✓ nessun avviso» con dati vecchi) e si manda al sito GTT */
+  const st = FM_AVVISI.stato ? FM_AVVISI.stato() : { oggi: true }, vecchi = !st.oggi && (d.agg || st.fallito) ? `<a class="avv" href="${ESC(FM_AVVISI.FONTE)}">⚠️ <b>Avvisi GTT non verificati oggi</b> <span>${d.agg ? "ultimo controllo " + ESC(d.agg) + " · " : ""}tocca per guardare sul sito GTT</span> ↗</a>` : "";
+  if (vecchi && !L.length) return vecchi;
+  return vecchi + (L.length ? L.map(a => `<a class="avv" href="${ESC(a.url || FM_AVVISI.FONTE)}">⚠️ <b>${ESC(a.titolo)}</b>${a.da != null ? ` <span>${ESC(quando(a))}${a.quando ? " · " + ESC(a.quando) : ""}</span>` : ""} ↗</a>`).join("")
     : d.agg ? `<p class="mut avvok">✓ Nessun avviso GTT sulla linea ${ESC(lin)} · controllato ${ESC(d.agg)}</p>` : `<p class="mut avvok">Avvisi GTT: tocca «Aggiorna orario» per controllare scioperi e interruzioni</p>`); }
 
 /* ---------- primo avvio ---------- */
@@ -583,14 +586,18 @@ $("menu").addEventListener("click", e => { const b = e.target.closest("[data-k]"
     if (dx < 0) apriMenu(); }, { passive: true });
 })();
 
-const scrive = () => { const a = document.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName)) return true;
-  return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.value.trim() !== ""); };
+/* la pagina non si ridisegna mentre si scrive (un campo attivo), né se c'è del testo non ancora salvato in un campo, né mentre è aperto
+   il modulo «＋ Nuovo» del calendario. La casella dei messaggi (la bozza è salvata), la ricerca e «Porto io…» non bloccano: prima una
+   bozza lasciata lì fermava per sempre l'arrivo dei messaggi nuovi nella conversazione */
+const scrive = () => { const a = document.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName)) return true; if (FM.occupato && FM.occupato()) return true;
+  return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.value.trim() !== "" && !x.matches("#fmTxt, #fmCerca, [data-porto]")); };
 /* pallino sull'icona: messaggi da leggere + cene future senza la mia risposta */
 function novita() { const io = P.code, c = FM.cene().filter(x => new Date(x.q).getTime() > Date.now() && x.da !== io && !(FM.mio().rsvp || {})[x.id]).length; return FM.nonLetti() + c; }
 function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
 window.addEventListener("fm-sync", aggiornaPallino);
 document.addEventListener("visibilitychange", aggiornaPallino);
-window.addEventListener("fm-sync", () => { if (scrive()) return; if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && !(FM.SEZIONI[pagina] && FM.sezioneAperta())) render(); applica(); });
+window.addEventListener("fm-sync", () => { if (scrive()) return; const modulo = FM.SEZIONI[pagina] && FM.sezioneAperta(); /* modulo aperto: solo se sono cambiati i dati degli altri */
+  if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && (!modulo || (FM.moduloDaRidisegnare && FM.moduloDaRidisegnare()))) render(); applica(); });
 setInterval(() => { if (document.hidden || scrive()) return; if (pagina === "trasporti") aggiornaLive($("main")); }, 30000); // solo il conto dei minuti: nessuna nuova richiesta a GTT
 /* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */
 FM.setCatalogo(L.get("catalogo", []));
@@ -644,9 +651,12 @@ function festaDiOggi() { try { return window.FM_FESTA ? FM_FESTA.oggi(FM, P.code
 function benvenutoApertura(poi) {
   if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".benv,.fm-festa")) return poi && poi();
   if (document.documentElement.classList.contains("locked")) { setTimeout(() => benvenutoApertura(poi), 1500); return; } // prima Face ID, poi il benvenuto
+  /* la busta è già aperta (arrivata con la sincronizzazione, o si torna nell'app): si aspetta che venga chiusa. Senza questo la seconda
+     chiamata la segnava come «vista» subito e metteva il benvenuto sopra la busta */
+  if (document.querySelector(".fm-busta")) { setTimeout(() => benvenutoApertura(poi), 1500); return; }
   /* la lettera di Natale di Regia: una busta che si apre, la prima volta che c'è */
-  if (FM.lettera && FM.lettera(P.code).trim() && !L.get("lettera", "")) { L.set("lettera", "1"); FM.mostraLettera(() => benvenutoApertura(poi)); return; }
-  const fe = festaDiOggi(); if (fe && L.get("festa", "") !== fe.k) { L.set("festa", fe.k); FM_FESTA.mostra(fe, poi); return; }
+  if (FM.lettera && FM.lettera(P.code).trim() && !L.get("lettera", "")) { FM.mostraLettera(() => { L.set("lettera", "1"); benvenutoApertura(poi); }); return; } /* «vista» solo quando la chiude: se l'app si ricarica prima, la busta torna */
+  const fe = festaDiOggi(); if (fe && L.get("festa", "") !== fe.k) { FM_FESTA.mostra(fe, () => { L.set("festa", fe.k); if (poi) poi(); }); return; }
   if (new Date() >= FINE_BANNER) return poi && poi();
   const t = TESTO_BENVENUTO(), f = document.createElement("div"); f.className = "benv fm"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", "Regalo di Natale 2026");
   f.innerHTML = `<div><p class="regalo"><span aria-hidden="true">🎁</span> Regalo di Natale 2026</p><p class="big" style="margin:0 0 12px">${t.titolo}</p><div class="card"><p style="color:inherit;font-size:17px">${t.testo}</p></div><p class="mut" style="text-align:center">Tocca per entrare</p></div>`;
@@ -667,7 +677,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { nas
 async function controlla() {
   try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()).v;
     if (v && v !== VER) { const k = "fm-rl-" + P.code + "-" + v; let n = 0; try { n = +sessionStorage.getItem(k) || 0; } catch (e) {}
-      const a = document.activeElement, attivo = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); // solo un campo attivo rimanda l'aggiornamento
+      const a = document.activeElement, attivo = (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector(".fm-busta,.fm-festa,.benv,#fmStampa") || !!(FM.occupato && FM.occupato()); // un campo attivo, la busta, la festa o un modulo aperto rimandano l'aggiornamento
       if (n < 1 && !attivo) { try { sessionStorage.setItem(k, "1"); } catch (e) {} location.reload(); } } } catch (e) {}
 }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

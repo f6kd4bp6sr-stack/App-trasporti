@@ -1,0 +1,88 @@
+"""Base comune delle prove di Family e Muoviti (Playwright).
+GitHub, GTT e meteo sono finti: nessuna richiesta esce dal computer, nessun dato vero.
+Uso: sorgenti/prove/tutte.sh (avvia il server locale e lancia tutte le prove)."""
+import sys, os, tempfile
+QUI = os.path.dirname(os.path.abspath(__file__))
+TMP = os.path.join(tempfile.gettempdir(), "prove-family"); os.makedirs(TMP, exist_ok=True)
+FALLITI = []
+def atteso(ok, cosa):
+    """Controllo esplicito: se non vale, la prova è fallita (tutte.sh cerca la parola FALLITO)."""
+    if not ok: FALLITI.append(cosa); print("FALLITO:", cosa)
+import asyncio, json, re, datetime
+from playwright.async_api import async_playwright
+G={}; N=[0]
+def hhmm(d): t=datetime.datetime.now()+datetime.timedelta(minutes=d); return t.strftime('%H:%M')
+async def gh(route):
+    req=route.request; u=req.url; m=req.method
+    if u.endswith('/user'): return await route.fulfill(json={'login':'family-test'})
+    gid=re.search(r'/gists(?:/([^/?]+))?',u).group(1)
+    if m=='POST':
+        N[0]+=1; gid='g%d'%N[0]; G[gid]=json.loads(req.post_data)['files']; return await route.fulfill(status=201,json={'id':gid})
+    if gid not in G: return await route.fulfill(status=404,json={})
+    if m=='PATCH':
+        for k,v in json.loads(req.post_data)['files'].items():
+            if v is None: G[gid].pop(k,None)
+            else: G[gid][k]=v
+        return await route.fulfill(json={'id':gid})
+    if m=='DELETE': del G[gid]; return await route.fulfill(status=204,body='')
+    return await route.fulfill(json={'id':gid,'files':{k:{'content':v['content'],'truncated':False} for k,v in G[gid].items()}})
+async def gtt(route):
+    if 'gtt' in route.request.url:
+        return await route.fulfill(json=[{'Linea':'10','Passaggi':';'.join(hhmm(x) for x in (4,11,19)),'PassaggiRT':[hhmm(4)]},{'Linea':'60','Passaggi':';'.join(hhmm(x) for x in (7,22)),'PassaggiRT':[]}])
+    await route.abort()
+async def ctx(b):
+    c=await b.new_context(viewport={'width':390,'height':800},has_touch=True)
+    await c.route('https://api.github.com/**',gh); await c.route(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo).*'),gtt)
+    p=await c.new_page(); errs=[]; p.on('pageerror',lambda e:errs.append(str(e))); p.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    return p,errs
+async def entra(b, R, k):
+    M,e=await ctx(b); await M.goto(await R.evaluate(f'FM.linkInstallazione("{k}")')); await M.wait_for_timeout(500)
+    await M.click('[data-a=b]'); await M.click('[data-a=ok]'); await M.wait_for_timeout(300); await M.fill('#cod', M.url); await M.click('[data-a=inc]'); await M.wait_for_timeout(1300)
+    for _ in range(5): await M.click('[data-a=ok]')
+    await M.wait_for_timeout(1200); return M,e
+
+def hm(k): return (datetime.datetime.now()+datetime.timedelta(minutes=k)).strftime('%H:%M')
+CH=[]
+async def gtt3(route):
+    u=route.request.url
+    if ('gtt.to.it' in u or 'madbob' in u) and re.search(r'(?:palina|stop)=',u):
+        pal=re.search(r'(?:palina|stop)=(\w+)',u).group(1); CH.append(pal)
+        return await route.fulfill(json=[{'Linea':'67','Direzione':'MONCALIERI, TESTONA - PIAZZA MARCONI','Passaggi':hm(24)+';'+hm(57)+';','PassaggiRT':[hm(24)]},{'Linea':'60','Direzione':'PORTA SUSA, CORSO INGHILTERRA','Passaggi':hm(26)+';','PassaggiRT':[]}])
+    await route.abort()
+async def ctx3(b, geo=True):
+    c=await b.new_context(viewport={'width':390,'height':844},has_touch=True,**({'geolocation':{'latitude':45.0711,'longitude':7.6857},'permissions':['geolocation']} if geo else {}))
+    await c.route('https://api.github.com/**',gh); await c.route(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo).*'),gtt3)
+    p=await c.new_page(); errs=[]; p.on('pageerror',lambda e:errs.append(str(e))); p.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    p._c=c
+    return p,errs
+async def tira(p):
+    cdp=await p._c.new_cdp_session(p); await p.evaluate("window.scrollTo(0,0)")
+    await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':200,'y':300}]})
+    for y in range(300,450,10): await cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':200,'y':y}]})
+    await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); await p.wait_for_timeout(1200)
+# controllo impaginazione: niente che esca di lato, linguette leggibili, disegno giusto in ogni pagina
+CHK="""(()=>{const W=innerWidth,out=[];const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
+ const scr=e=>{for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p).overflowX;if(o==='auto'||o==='scroll'||o==='hidden')return p}return null};
+ if(document.documentElement.scrollWidth>W+1)out.push('pagina larga '+document.documentElement.scrollWidth);
+ document.querySelectorAll('main *,#fmDis,nav *,header *').forEach(e=>{if(!vis(e)||e.closest('svg'))return;let r=e.getBoundingClientRect(),lim=[0,W],x=e;
+  for(let s=scr(x);s;s=scr(s)){let c=x;while(c.parentElement!==s)c=c.parentElement;const C=s.getBoundingClientRect(),cr=c.getBoundingClientRect();if(cr.left>=C.right-1||cr.right<=C.left+1)return;if(c!==e){lim=[cr.left,cr.right];break}else return}
+  if(r.right>lim[1]+1.5||r.left<lim[0]-1.5)out.push((e.id||e.className&&String(e.className).slice(0,20)||e.tagName)+' '+Math.round(r.left)+'→'+Math.round(r.right)+' (spazio '+Math.round(lim[0])+'→'+Math.round(lim[1])+')')});
+ document.querySelectorAll('.pgt button,nav button,.tile h3').forEach(b=>{if(vis(b)&&b.scrollWidth>b.clientWidth+1)out.push('testo tagliato: '+b.innerText.replace(/\\n/g,' '))});
+ return [...new Set(out)].slice(0,8)})()"""
+async def giro(E,k,W):
+    await E.set_viewport_size({'width':W,'height':844 if W>380 else 667})
+    res={}
+    for pg in ['casa','messaggi','calendario']:
+        await E.evaluate(f"apri('{pg}')"); await E.wait_for_timeout(700)
+        res[pg]=(await E.evaluate("(document.querySelector('#fmDis svg')||{getAttribute:()=>'-'}).getAttribute('aria-label').slice(0,22)"), await E.evaluate(CHK))
+    for s in await E.evaluate("sezioniAttive()"):
+        await E.evaluate(f"apri('{s}')"); await E.wait_for_timeout(600)
+        res['sez:'+s]=(await E.evaluate("(document.querySelector('#fmDis svg')||{getAttribute:()=>'-'}).getAttribute('aria-label').slice(0,22)"), await E.evaluate(CHK))
+    await E.evaluate("apri('trasporti')"); await E.wait_for_timeout(700)
+    n=await E.locator('.pgt button').count()
+    for i in range(n):
+        await E.locator(f'.pgt button[data-p="{i}"]').click(); await E.wait_for_timeout(700)
+        t=(await E.locator(f'.pgt button[data-p="{i}"]').inner_text()).replace('\n',' ')
+        res['tr:'+t]=(await E.evaluate("[...document.querySelectorAll('#pager .dis')].map(d=>d.querySelector('svg')?d.dataset.dis:'').join(',').replace(/^,+|,+$/g,'')||'-'"), await E.evaluate(CHK))
+    await E.evaluate("apri('imp')"); await E.wait_for_timeout(500); res['imp']=('', await E.evaluate(CHK))
+    return res

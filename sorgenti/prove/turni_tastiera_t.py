@@ -1,0 +1,33 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+import asyncio
+async def main():
+    async with async_playwright() as pw:
+        b=await pw.chromium.launch(); R,eR=await ctx3(b); await R.set_viewport_size({'width':393,'height':852})
+        await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
+        await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
+        await R.click('#fmTab [data-k=turni]'); await R.wait_for_timeout(800); await R.click('[data-chi=r]'); await R.wait_for_timeout(300); await R.click('.tu-tabs [data-pag="2"]'); await R.wait_for_timeout(300); await R.click('[data-ctipo=personalizzato]'); await R.wait_for_timeout(400)
+        v=lambda: R.evaluate("['impDa','impA','impP','cPaga'].map(i=>document.getElementById(i)?.value).join(' | ')+' / focus '+document.activeElement.id")
+        await R.click('#impDa'); await R.keyboard.type('830'); await R.click('#cPaga'); await R.wait_for_timeout(200); print('830 →', await v()); print('dbg', await R.evaluate("JSON.stringify({n:document.querySelectorAll('#fmMod').length,oc:!!document.querySelector('#fmMod').onchange,par:document.getElementById('impDa').closest('#fmMod')===document.querySelector('#fmMod')})"))
+        await R.click('#impA'); await R.keyboard.type('1415'); await R.wait_for_timeout(300); print('1415 →', await v())
+        await R.keyboard.type('15'); await R.click('#cPaga'); await R.wait_for_timeout(100); await R.keyboard.type('12,5'); await R.click('.tu-cc'); await R.wait_for_timeout(300); print('pausa/paga →', await v()); print('imp', await R.evaluate("JSON.stringify(FM.mio().mod.turni.imp)+' att:'+document.activeElement.tagName"))
+        await R.click('#impDa'); await R.wait_for_timeout(100); await R.keyboard.type('99'); await R.click('.tu-cc'); await R.wait_for_timeout(300)
+        print('99 →', await R.evaluate("document.getElementById('impDa').className+' / '+(document.querySelector('.tu-err')||{}).textContent"))
+        atteso('err' in await R.evaluate("document.getElementById('impDa').className"), 'ora 99 rifiutata')
+        await R.click('#impDa'); await R.wait_for_timeout(100); await R.keyboard.type('7,3'); await R.click('.tu-cc'); await R.wait_for_timeout(300); print('7,3 →', await v(), await R.evaluate("[...document.querySelectorAll('.tu-err')].filter(x=>!x.hidden).length"))
+        await R.click('.tu-tabs [data-pag="0"]'); await R.wait_for_timeout(300)
+        oggi=await R.evaluate("FM.iso(new Date())"); await R.click(f'[data-g="{oggi}"]'); await R.click('[data-tipo=lavoro]'); await R.wait_for_timeout(300)
+        print('turno:', await R.evaluate("document.getElementById('tuDa').value+'-'+document.getElementById('tuA').value+' p'+document.getElementById('tuP').value"))
+        atteso(await R.evaluate("document.getElementById('tuDa').value+'-'+document.getElementById('tuA').value+' p'+document.getElementById('tuP').value")=='07:30-14:15 p15', 'il nuovo turno prende orario previsto e pausa')
+        await R.click('#tuA'); await R.wait_for_timeout(100); await R.keyboard.type('1700'); await R.wait_for_timeout(300); await R.click('.tu-gh'); await R.wait_for_timeout(300)
+        print('giorno:', await R.evaluate("document.querySelector('.tu-giorno').innerText.replace(/\\n/g,' | ').slice(0,200)"))
+        print('disegno:', await R.evaluate("[...document.querySelectorAll('#fmDis text')].map(t=>t.textContent).join(' ').slice(0,80)"))
+        await R.evaluate("document.querySelectorAll('#fmRegia').forEach(x=>x.scrollTop=0)"); await R.screenshot(path=os.path.join(TMP, 'tast_1.png'))
+        await R.evaluate("document.querySelector('.tu-giorno').scrollIntoView({block:'center'})"); await R.screenshot(path=os.path.join(TMP, 'tast_2.png'))
+        # Safari: se il campo viene riscritto dal codice, all'uscita non arriva «change»: il valore si salva lo stesso
+        await R.click('.tu-tabs [data-pag="2"]'); await R.wait_for_timeout(400); await R.click('#cPaga'); await R.wait_for_timeout(150)
+        await R.evaluate("document.getElementById('cPaga').value='13,40'"); await R.click('.tu-cc'); await R.wait_for_timeout(500)
+        pg=await R.evaluate("JSON.stringify([FM.mio().mod.turni.imp.paga, (FM.mio().mod.turni.contratti[0]||{}).paga])"); print('uscita senza change:', pg)
+        atteso('13.4' in pg, 'campo riscritto dal codice: all\'uscita il valore è salvato ('+pg+')')
+        print('errori',eR); await b.close()
+asyncio.run(main())

@@ -1,0 +1,67 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+import asyncio
+NOMI={'a':'Anna','b':'Bice','c':'Carlo','d':'Dario','e':'Elena'}
+ATTESI={'a':{'tile':['Lista della spesa','Noi due'],'no':['Il mio angolo','Per me'],'linee':['3']},
+        'b':{'tile':['Il mio angolo'],'no':['Lista della spesa','Noi due','Per me'],'linee':['4']},
+        'c':{'tile':[],'no':['Lista della spesa','Noi due','angolo','Per me'],'linee':[],'posto':''},
+        'd':{'tile':['Per me'],'no':['Lista della spesa','Noi due'],'linee':['13']},
+        'e':{'tile':['Per me'],'no':['Lista della spesa','Noi due'],'linee':['10','60']}}
+async def main():
+    async with async_playwright() as pw:
+        b=await pw.chromium.launch()
+        R,eR=await ctx(b); await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
+        await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]')
+        await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
+        for k,n in NOMI.items(): await R.fill(f'[data-nome={k}]',n)
+        await R.wait_for_timeout(1200); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1500)
+        app={}; err={}
+        for k in 'abcde':
+            app[k],err[k]=await entra(b,R,k)
+        for _ in range(2):
+            for X in list(app.values())+[R]: await X.evaluate("FM.sync()"); await X.wait_for_timeout(500)
+        problemi=[]
+        for k,X in app.items():
+            await X.evaluate("apri('casa')"); await X.wait_for_timeout(1500)
+            t=await X.inner_text('#main'); nav=(await X.inner_text('#nav')).replace('\n',' ')
+            if nav.split()!=['🏠','Oggi','🚋','Muoviti','💬','Messaggi','🗓️','Calendario'] and 'Oggi' not in nav: problemi.append((k,'barra',nav))
+            for w in ATTESI[k]['tile']:
+                if w not in t and not (w=='Noi due' and ' e ' in t): problemi.append((k,'manca riquadro',w))
+            for w in ATTESI[k]['no']:
+                if w in t: problemi.append((k,'riquadro di troppo',w))
+            if 'Cena di Natale' not in t: problemi.append((k,'Natale non in Oggi',t[:200]))
+            await X.click('#menuBtn'); await X.wait_for_timeout(300); menu=(await X.inner_text('#menuV')).replace('\n',' '); await X.click('#menu .velo',position={'x':20,'y':300})
+            await X.evaluate("apri('moduli')"); await X.wait_for_timeout(400); mods=await X.evaluate("[...document.querySelectorAll('[data-on]')].map(b=>b.dataset.on).join(',')")
+            if ('turni' in mods)!=(k in 'de'): problemi.append((k,'turni in moduli',mods))
+            await X.evaluate("apri('trasporti')"); await X.wait_for_timeout(1500); tr=await X.inner_text('#main')
+            for l in ATTESI[k]['linee']:
+                if 'Linea '+l not in tr: problemi.append((k,'manca linea',l))
+            if 'I miei posti' in tr or 'maps.apple' in await X.content(): problemi.append((k,'Mappe ancora presente'))
+            await X.evaluate("apri('calendario')"); await X.wait_for_timeout(500)
+            if 'Cena di Natale' not in await X.inner_text('#main'): problemi.append((k,'Natale non in calendario'))
+            await X.evaluate("apri('messaggi')"); await X.wait_for_timeout(300)
+            if not await X.locator('#main [data-a=nuovaApri]').count(): problemi.append((k,'manca nuovo messaggio'))
+            await X.evaluate("apri('checkin')"); await X.wait_for_timeout(300)
+            if await X.evaluate("!!document.getElementById('fmPos')"): problemi.append((k,'posizione ancora presente'))
+            await X.evaluate("apri('imp')"); await X.wait_for_timeout(300)
+            imp=await X.inner_text('#main')
+            print(k,'| menu:',menu,'| moduli:',mods)
+        # senza rete: A riapre l'app, Oggi risponde e la lista si apre dalla copia salvata
+        A=app['a']; await A.evaluate("apri('noi')"); await A.wait_for_timeout(1200)
+        await A.context.set_offline(True); await A.reload(); await A.wait_for_timeout(3000)
+        ok1=await A.evaluate("document.querySelector('#nav')&&!document.querySelector('#nav').hidden")
+        await A.evaluate("document.querySelectorAll('.benv').forEach(x=>x.remove()); apri('noi')"); await A.wait_for_timeout(1500)
+        t=await A.inner_text('#main'); print('A senza rete: barra',ok1,'| Noi due:',t[:150].replace('\n',' | '))
+        if 'Lista condivisa' not in t: problemi.append(('a','lista non disponibile senza rete'))
+        await A.context.set_offline(False)
+        # Regia
+        await R.click('#fmTab [data-t=oggi]'); await R.wait_for_timeout(1200); rt=await R.inner_text('#fmCorpo')
+        await R.click('#fmMenuBtn'); await R.wait_for_timeout(300); rm=(await R.inner_text('#fmMenuV')).replace('\n',' '); await R.click('#fmMenu .velo',position={'x':20,'y':300})
+        await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=ampliamenti]'); await R.wait_for_timeout(1000)
+        noi=await R.evaluate("[...document.querySelectorAll('[data-mod=lista]')].map(b=>b.textContent).join(',')"); tu=await R.evaluate("[...document.querySelectorAll('[data-mod=turni]')].map(b=>b.textContent).join(',')")
+        print('Regia Oggi:',rt[:160].replace('\n',' | ')); print('Regia menu:',rm); print('Regia moduli lista:',noi,'| turni:',tu)
+        if noi!='Anna': problemi.append(('r','lista chips',noi))
+        if tu!='Dario,Elena': problemi.append(('r','turni chips',tu))
+        print('PROBLEMI:',problemi)
+        print('errori', eR, err); await b.close()
+asyncio.run(main())
