@@ -159,12 +159,12 @@
 .fm .tu .tu-tabs{grid-template-columns:repeat(3,1fr);margin:0 0 8px}.fm .tu .tu-tabs button{font-size:14px;padding:6px 2px}
 .fm .tu .tu-leg{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 2px 0;font-size:11.5px;color:var(--fm-mut,#6e6e73)}.fm .tu .tu-leg b{color:#c2410c}
 .fm .tu .tu-voci{margin:4px 0 0}.fm .tu .tu-voci div{display:flex;gap:8px;padding:4px 0;font-size:14px;border-bottom:1px solid var(--fm-line,#e3e3e8)}.fm .tu .tu-voci div:last-child{border:0}
-.fm .tu .tu-voci span{flex:1;min-width:0}.fm .tu .tu-voci b{white-space:nowrap}.fm .tu .tu-voci .tot{font-weight:800;color:var(--a)}
+.fm .tu .tu-voci span{flex:1;min-width:0}.fm .tu .tu-voci b{white-space:nowrap}.fm .tu .tu-legv span{flex:none}.fm .tu .tu-legv b{flex:1;min-width:0;white-space:normal;text-align:right;font-weight:600}.fm .tu .tu-voci .tot{font-weight:800;color:var(--a)}
 .fm .tu .tu-av{margin:4px 0 0;padding:6px 8px;border-radius:9px;background:color-mix(in srgb,#f59e0b 16%,transparent);font-size:13px;font-weight:600}
 .fm .tu .tu-norma{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.4}.fm .tu .tu-norma li{margin:2px 0}
 .fm .tu .tu-perc{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:13.5px}
 .fm .tu .tu-perc input{width:62px;min-height:34px;margin:0;padding:3px 6px;font-size:16px;text-align:center;border-radius:9px}.fm .tu .tu-perc .doppio{display:flex;gap:4px;align-items:center}
-.fm .tu .tu-cc{display:flex;align-items:center;gap:8px}.fm .tu .tu-cc .ic{font-size:26px}.fm .tu .tu-cc b{display:block;font-size:16px}.fm .tu .tu-cc small{color:var(--fm-mut,#6e6e73)}`; document.head.appendChild(st); };
+.fm .tu .tu-cc{display:flex;align-items:center;gap:8px}.fm .tu .tu-cc>div{min-width:0}.fm .tu .tu-cc .ic{font-size:26px}.fm .tu .tu-cc b{display:block;font-size:16px}.fm .tu .tu-cc small{color:var(--fm-mut,#6e6e73)}`; document.head.appendChild(st); };
 
   FM.registra({
     id: ID, nome: "Calendario e turni", icona: "🗓️",
@@ -225,8 +225,8 @@
         /* ---- pagina 2: il mese ---- */
         const voce = (a, b, cl) => `<div${cl ? ` class="${cl}"` : ""}><span>${a}</span><b>${b}</b></div>`;
         const pag2 = `<div class="card"><div class="tu-mese"><button class="mini alt" data-a="prima" aria-label="Mese prima">‹</button><b>${MESI[m]} ${y}</b><button class="mini alt" data-a="dopo" aria-label="Mese dopo">›</button></div>
-            <div class="tu-box">${box("⏱ Ore", hh(M.lav), "fatte " + hh(eff))}${box("🟰 Normali", hh(M.ord), Cnow && Cnow.pt ? "contratto " + String(Cnow.ore).replace(".", ",") + " h/sett." : "nel mese")}${box("➕ Straord.", hh(str), M.str2 ? "di cui oltre 48ª: " + hh(M.str2) : "nel mese")}
-              ${M.supp || (Cnow && Cnow.pt) ? box("🧩 Supplem.", hh(M.supp), "part-time") : ""}${box("🌙 Notte", hh(M.notte), Cnow ? Cnow.notteDa + "–" + Cnow.notteA : "22–6")}${box("🎉 Festivi", hh(M.fest + M.dom), "dom. " + hh(M.dom))}
+            <div class="tu-box">${box("⏱ Ore", hh(M.lav), "fatte " + hh(eff))}${box("🟰 Normali", hh(M.ord), Cnow && Cnow.pt ? "contratto " + esc(String(Cnow.ore).replace(".", ",")) + " h/sett." : "nel mese")}${box("➕ Straord.", hh(str), M.str2 ? "di cui oltre 48ª: " + hh(M.str2) : "nel mese")}
+              ${M.supp || (Cnow && Cnow.pt) ? box("🧩 Supplem.", hh(M.supp), "part-time") : ""}${box("🌙 Notte", hh(M.notte), Cnow ? esc(Cnow.notteDa) + "–" + esc(Cnow.notteA) : "22–6")}${box("🎉 Festivi", hh(M.fest + M.dom), "dom. " + hh(M.dom))}
               ${box("📅 Giorni", lav, `😴 ${rip} · 🏖️ ${fer}`)}${vedePaga ? box("💶 Mese", pagaM ? euro(lordo) : "—", "lordo", true) + box("💶 Al giorno", pagaM && lav ? euro(lordo / lav) : "—", "media", true) : ""}</div></div>` +
           (vedePaga ? `<div class="card"><p class="tu-gh">💶 Paga lorda di ${MESI[m]}</p>${pagaM ? `<div class="tu-voci">${voce(`Ore lavorate ${hh(M.lav)} × ${euro(pagaM)}`, euro(M.base))}${M.mStr ? voce("Maggiorazione straordinario", "+" + euro(M.mStr)) : ""}${M.mSupp ? voce("Maggiorazione supplementari", "+" + euro(M.mSupp)) : ""}
               ${M.mNotte ? voce("Maggiorazione notte", "+" + euro(M.mNotte)) : ""}${M.mFest ? voce("Maggiorazione domeniche e festivi", "+" + euro(M.mFest)) : ""}${voce("Totale lordo", euro(lordo), "tot")}${mance ? voce("Mance", euro(mance)) : ""}${bp ? voce("Buoni pasto", bp) : ""}</div>
@@ -238,7 +238,7 @@
         /* ---- pagina 3: contratto, normativa e legenda ---- */
         const C = Cnow || (d.contratti.length ? d.contratti[d.contratti.length - 1] : null), Tm = C ? CONTRATTI[C.tipo] || CONTRATTI.personalizzato : null, ro = LEGGO();
         const perc = (id, lab, v, suf) => `<span>${lab}</span><span class="doppio"><input id="${id}" data-k="pct" inputmode="numeric" maxlength="3" autocomplete="off" value="${esc(v)}"${ro ? " disabled" : ""}>${suf == null ? "%" : suf}</span>`;
-        const pag3 = `<div class="card">${C ? `<div class="tu-cc"><span class="ic">${Tm.i}</span><div><b>${esc(Tm.n)}${C.pt ? " · part-time " + String(C.ore).replace(".", ",") + " h" : " · tempo pieno"}</b><small>${C.dal <= "2000-01-01" ? "da sempre" : "dal " + dataIt(C.dal)} · straordinario ${C.base === "giorno" ? "oltre il previsto del giorno" : "oltre le ore della settimana"}</small></div></div>
+        const pag3 = `<div class="card">${C ? `<div class="tu-cc"><span class="ic">${Tm.i}</span><div><b>${esc(Tm.n)}${C.pt ? " · part-time " + esc(String(C.ore).replace(".", ",")) + " h" : " · tempo pieno"}</b><small>${C.dal <= "2000-01-01" ? "da sempre" : "dal " + dataIt(C.dal)} · straordinario ${C.base === "giorno" ? "oltre il previsto del giorno" : "oltre le ore della settimana"}</small></div></div>
               <p class="tu-sez">Normativa in breve</p><ul class="tu-norma">${Tm.norma(C).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
               <p class="tu-nota">Valori del contratto nazionale (possono cambiare tra Confcommercio, Confesercenti e altri): controllali sulla busta paga e correggili in «Percentuali».</p>`
             : `<p class="tu-gh">📋 Che contratto hai?</p><p class="tu-nota">Scegli il tipo: straordinario, notte, domeniche, festivi e part-time si calcolano da qui. Puoi cambiarlo quando vuoi.</p>`}</div>` +
@@ -260,8 +260,8 @@
                 <div class="opz" style="margin-top:6px">${Object.keys(CONTRATTI).map(k => `<button type="button" data-ntipo="${k}" aria-pressed="false">${CONTRATTI[k].i} ${CONTRATTI[k].n.split(" · ")[0]}</button>`).join("")}</div>
                 <div class="tu-riga"><span class="mut">dal</span><input id="nDal" class="n3" data-k="data" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="01/01/2027" value="${(() => { const x = new Date(oggi.getFullYear(), oggi.getMonth() + 1, 1); return "01/" + String(x.getMonth() + 1).padStart(2, "0") + "/" + x.getFullYear(); })()}"></div>
                 <p class="tu-nota">Tocca il tipo nuovo per crearlo da quella data (part-time, paga e percentuali si sistemano qui sopra).</p></details>
-              ${d.contratti.length > 1 ? `<p class="tu-sez">Storico</p><div class="tu-voci">${d.contratti.map((x, i) => `<div><span>${x.dal <= "2000-01-01" ? "da sempre" : "dal " + dataIt(x.dal)} · ${(CONTRATTI[x.tipo] || CONTRATTI.personalizzato).i} ${esc((CONTRATTI[x.tipo] || CONTRATTI.personalizzato).n.split(" · ")[0])}${x.pt ? " · part-time " + String(x.ore).replace(".", ",") + " h" : ""}</span>${i ? `<button class="mini alt" data-delc="${i}" aria-label="Togli">✕</button>` : ""}</div>`).join("")}</div>` : ""}` : ""}</div>`) +
-          `<div class="card"><p class="tu-gh">🔎 Legenda</p><div class="tu-voci">
+              ${d.contratti.length > 1 ? `<p class="tu-sez">Storico</p><div class="tu-voci">${d.contratti.map((x, i) => `<div><span>${x.dal <= "2000-01-01" ? "da sempre" : "dal " + dataIt(x.dal)} · ${(CONTRATTI[x.tipo] || CONTRATTI.personalizzato).i} ${esc((CONTRATTI[x.tipo] || CONTRATTI.personalizzato).n.split(" · ")[0])}${x.pt ? " · part-time " + esc(String(x.ore).replace(".", ",")) + " h" : ""}</span>${i ? `<button class="mini alt" data-delc="${i}" aria-label="Togli">✕</button>` : ""}</div>`).join("")}</div>` : ""}` : ""}</div>`) +
+          `<div class="card"><p class="tu-gh">🔎 Legenda</p><div class="tu-voci tu-legv">
             ${voce("💼 😴 🏖️ 📝 🤒", "lavoro · riposo · ferie · permesso · malattia")}${voce("08:00+", "turno spezzato (due fasce)")}${voce('<b style="color:#c2410c">+2h</b>', "straordinario del giorno")}${voce('<span style="color:#dc2626;font-weight:800">24</span>', "festivo (nazionale, Pasqua, patrono)")}
             ${voce("⚠️", "avviso: riposo, pausa, 7 giorni, 48 ore")}${voce("🟰 Normali", "ore entro il contratto")}${voce("🧩 Supplem.", "part-time: oltre il contratto fino a 40 h")}${voce("➕ Straord.", "oltre 40 h (o oltre il previsto)")}${voce("🌙 / 🎉", "ore di notte / domeniche e festivi")}</div>
             <p class="tu-nota">Scorri di lato per passare tra 🗓 Turni, 💶 Mese e 📋 Contratto.</p></div>`;

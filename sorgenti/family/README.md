@@ -301,3 +301,12 @@ con [A] … [E] su righe da sole.
   con il sigillo 🎄 che si apre toccandola; il foglio esce e diventa la lettera, poi «Entra nella tua app». Fino al 6 gennaio in Oggi
   «📩 La lettera di Natale · Rileggila». In Regia «Prova la busta».
 
+## Verifica dell'8/12/2026: correzioni
+- Lettere di Natale: nell'app di ognuno compaiono solo dopo «📭 Consegna nell'app» in Regia → 🎄 Biglietti (campo `ok` della lettera);
+  prima bastava scriverle perché chi aveva già l'app vedesse subito la busta. «📬 Consegnata · ritira» la toglie.
+  Limite noto: le lettere stanno nel file di Regia, cifrato con la chiave di famiglia come tutto il resto; l'app mostra a ognuno solo
+  la sua, ma non c'è una cifratura per singola persona.
+- Dati ricevuti dagli altri: `reaz`, `fiss`, `lett`, `comp`, `lettere` portati alla forma giusta in `pulisci`; le reazioni valgono solo
+  se sono tra quelle previste (il valore finisce nella pagina). Nei Turni i valori del contratto mostrati a Regia sono resi innocui.
+- Turni → Contratto: la legenda non esce più di lato sugli schermi da 320 punti.
+

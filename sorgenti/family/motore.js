@@ -186,7 +186,7 @@
     o.rq = Array.isArray(d.rq) ? d.rq.filter(x => ok(x) && typeof x.x === "string") : [];
     o.cene = Array.isArray(d.cene) ? d.cene.filter(x => ok(x) && typeof x.q === "string") : [];
     o.via = Array.isArray(d.via) ? d.via.filter(x => typeof x === "string") : [];
-    ["prof", "ris", "nomi", "rsvp", "moduli", "moduliT", "fotoIniz", "chiavi", "uso"].forEach(k => { o[k] = OGG(d[k]); });
+    ["prof", "ris", "nomi", "rsvp", "moduli", "moduliT", "fotoIniz", "chiavi", "uso", "reaz", "fiss", "lett", "comp", "lettere"].forEach(k => { o[k] = OGG(d[k]); });
     o.mod = frena(OGG(d.mod), lim, 0); Object.keys(o.mod).forEach(k => { o.mod[k] = OGG(o.mod[k]); });
     o.scelte = frena(OGG(d.scelte), lim, 0); o.modT = frena(OGG(d.modT), lim, 0); o.rsvp = frena(o.rsvp, lim, 0); o.ris = frena(o.ris, lim, 0);
     return o;
@@ -226,7 +226,7 @@
   function reagisci(mid, e) { mio.reaz = mio.reaz || {}; const ora = (mio.reaz[mid] || {}).e; mio.reaz[mid] = { e: ora === e ? "" : String(e).slice(0, 8), t: Date.now() };
     const ids = new Set(messaggi().map(m => m.id)); Object.keys(mio.reaz).forEach(k => { if (!ids.has(k)) delete mio.reaz[k]; });
     const tieni = Object.entries(mio.reaz).sort((a, b) => b[1].t - a[1].t).slice(0, 300); mio.reaz = Object.fromEntries(tieni); salvaMio(); avvisa(); presto(); }
-  const reazioniDi = mid => { const out = []; for (const [da, d] of Object.entries(tutto())) { const r = (d.reaz || {})[mid]; if (r && r.e) out.push({ da, e: r.e }); } return out; };
+  const reazioniDi = mid => { const out = []; for (const [da, d] of Object.entries(tutto())) { const r = (d.reaz || {})[mid]; if (r && REAZ.includes(r.e)) out.push({ da, e: r.e }); } return out; }; // solo le reazioni previste: il valore finisce nella pagina
   /* messaggio fissato in alto in una conversazione: vale l'ultima scelta di chiunque ne faccia parte (id vuoto = tolto) */
   function fissa(chat, mid) { mio.fiss = mio.fiss || {}; mio.fiss[chat] = { id: mid || "", t: Date.now() }; salvaMio(); avvisa(); presto(); }
   const fissatoDi = chat => { let best = null; for (const [, d] of Object.entries(tutto())) { const f = (d.fiss || {})[chat]; if (f && (!best || f.t > best.t)) best = f; }
@@ -968,9 +968,12 @@
      1) nel biglietto da stampare: A4 fronte e retro, piegato a metà (fuori retro e copertina, dentro la lettera e il QR dell'app);
      2) nella busta che si apre al primo avvio dell'app di quella persona. Il QR contiene la chiave di famiglia: si crea solo qui,
      sul telefono di Regia, e il biglietto si consegna a mano. */
-  const letteraDi = k => { const f = io() === "r" ? mio : tutti.r, x = f && f.lettere && f.lettere[k]; return x && typeof x.x === "string" ? x.x : ""; };
+  /* nell'app di ognuno la lettera compare solo dopo che Regia l'ha «consegnata» (ok): scriverla o provarla non la fa vedere a nessuno */
+  const letteraDi = k => { const f = io() === "r" ? mio : tutti.r, x = f && f.lettere && f.lettere[k]; return x && typeof x.x === "string" && (io() === "r" || x.ok === true) ? x.x : ""; };
+  const letteraConsegnata = k => { const x = io() === "r" && mio.lettere && mio.lettere[k]; return !!(x && x.ok === true); };
   function salvaLettera(k, x) { if (io() !== "r" || k === "r" || !CODICI.includes(k)) return; const v = String(x || "").replace(/\r/g, "").slice(0, 3000); if (letteraDi(k) === v) return;
-    mio.lettere = Object.assign({}, mio.lettere, { [k]: { x: v, t: Date.now() } }); salvaMio(); avvisa(); presto(); }
+    mio.lettere = Object.assign({}, mio.lettere, { [k]: { x: v, t: Date.now(), ok: letteraConsegnata(k) } }); salvaMio(); avvisa(); presto(); }
+  function consegnaLettera(k, si) { if (io() !== "r" || k === "r" || !CODICI.includes(k)) return; mio.lettere = Object.assign({}, mio.lettere, { [k]: { x: letteraDi(k), t: Date.now(), ok: !!si } }); salvaMio(); avvisa(); presto(); }
   const testoLettera = x => esc(String(x || "").trim()).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
   const MANO = `"Noteworthy","Bradley Hand","Segoe Print","Comic Sans MS",cursive`;
   function stileBiglietti() { if (document.getElementById("fmBigl")) return; const st = document.createElement("style"); st.id = "fmBigl"; st.textContent = `
@@ -1078,13 +1081,13 @@
     stile(); el.classList.add("fm");
     if (io() !== "r") { el.innerHTML = `<p class="mut">Solo Regia.</p>`; return; }
     const ks = CODICI.filter(k => k !== "r");
-    el.innerHTML = statoHtml() + `<div class="card"><h3>🎄 Biglietti di Natale</h3><p>Per ognuno la tua lettera. Si stampa su A4 normale, fronte e retro; poi si piega a metà: fuori la copertina, dentro la lettera e il QR della festa di Natale (in preparazione). La stessa lettera compare nell'app al primo avvio, dentro una busta che si apre.</p>
+    el.innerHTML = statoHtml() + `<div class="card"><h3>🎄 Biglietti di Natale</h3><p>Per ognuno la tua lettera. Si stampa su A4 normale, fronte e retro; poi si piega a metà: fuori la copertina, dentro la lettera e il QR della festa di Natale (in preparazione). La stessa lettera compare nell'app, dentro una busta che si apre, solo quando tocchi «📭 Consegna nell'app» per quella persona: finché non lo fai nessuno la vede, anche se ha già l'app.</p>
         <p class="mut">Sul biglietto non c'è niente di Family: l'app si installa solo da 🔗 Collegamenti, di persona. Le lettere restano cifrate, come i messaggi.</p></div>
       <details class="card"><summary><b>📋 Incolla le bozze di Claude</b></summary><p class="mut">Incolla tutto il testo, con [A] … [E] su righe da sole: ogni lettera va al suo posto (poi la puoi cambiare qui sotto).</p>
         <textarea id="fmBozze" rows="5" placeholder="[A]&#10;Cara …&#10;[B]&#10;…"></textarea><button class="w" data-a="distribuisci">Metti le lettere al loro posto</button><p class="mut" id="fmBozzeEsito"></p></details>` +
-      ks.map(k => `<div class="card"><div class="row" style="border:0">${av(k)}<div class="t">${esc(nome(k))}<small>${letteraDi(k).trim() ? letteraDi(k).length + " caratteri" : "lettera da scrivere"}${tutti[k] ? " · app già collegata" : ""}</small></div></div>
+      ks.map(k => `<div class="card"><div class="row" style="border:0">${av(k)}<div class="t">${esc(nome(k))}<small>${letteraDi(k).trim() ? letteraDi(k).length + " caratteri" : "lettera da scrivere"}${tutti[k] ? " · app già collegata" : ""}${letteraConsegnata(k) ? " · 📬 consegnata nell'app" : " · non ancora nell'app"}</small></div></div>
         <textarea data-lett="${k}" rows="8" maxlength="3000" placeholder="Caro/a ${esc(nome(k))}, …">${esc(letteraDi(k))}</textarea>
-        <div class="rsvp" style="margin-top:6px"><button class="mini alt" data-busta="${k}">✉️ Prova la busta</button><button class="mini" data-stampa="${k}">🖨 Biglietto</button></div></div>`).join("") +
+        <div class="rsvp" style="margin-top:6px"><button class="mini alt" data-busta="${k}">✉️ Prova la busta</button><button class="mini" data-stampa="${k}">🖨 Biglietto</button><button class="mini ${letteraConsegnata(k) ? "" : "alt"}" data-consegna="${k}" aria-pressed="${letteraConsegnata(k)}">${letteraConsegnata(k) ? "📬 Consegnata · ritira" : "📭 Consegna nell'app"}</button></div></div>`).join("") +
       `<button class="w" data-stampa="tutti">🖨 Tutti i biglietti</button>`;
     el.oninput = e => { const t = e.target.closest("[data-lett]"); if (t) { clearTimeout(t._t); t._t = setTimeout(() => salvaLettera(t.dataset.lett, t.value), 700); } };
     el.onchange = e => { const t = e.target.closest("[data-lett]"); if (t) salvaLettera(t.dataset.lett, t.value); };
@@ -1093,6 +1096,9 @@
       if (a && a.dataset.a === "distribuisci") { const s = el.querySelector("#fmBozze").value, parti = s.split(/^[ \t]*\[([A-Ea-e])\][ \t]*$/m); let n = 0;
         for (let i = 1; i < parti.length; i += 2) { const k = parti[i].toLowerCase(), x = (parti[i + 1] || "").trim(); if (ks.includes(k) && x) { salvaLettera(k, x); n++; } }
         el.querySelector("#fmBozzeEsito").textContent = n ? `Fatto: ${n} ${n === 1 ? "lettera" : "lettere"} al loro posto.` : "Non trovo [A] … [E] su righe da sole."; if (n) { el.querySelector("#fmBozze").value = ""; setTimeout(() => uiBiglietti(el, qrcode), 900); } return; }
+      const co = e.target.closest("[data-consegna]"); if (co) { const k = co.dataset.consegna, t = el.querySelector(`[data-lett="${k}"]`); if (t) salvaLettera(k, t.value); const si = !letteraConsegnata(k);
+        if (si && !letteraDi(k).trim()) { alert("Prima scrivi la lettera."); return; }
+        if (!si || confirm(`Consegnare la lettera a ${nome(k)}? Alla prossima apertura della sua app comparirà la busta.`)) { consegnaLettera(k, si); uiBiglietti(el, qrcode); } return; }
       const b = e.target.closest("[data-busta]"); if (b) { const t = el.querySelector(`[data-lett="${b.dataset.busta}"]`); if (t) salvaLettera(b.dataset.busta, t.value); mostraLettera(null, b.dataset.busta); return; }
       const st = e.target.closest("[data-stampa]"); if (st) { el.querySelectorAll("[data-lett]").forEach(t => salvaLettera(t.dataset.lett, t.value)); stampaBiglietti(st.dataset.stampa === "tutti" ? ks : [st.dataset.stampa], qrcode); }
     };
@@ -1177,7 +1183,7 @@
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, muta, archivia, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
-    lettera: letteraDi, salvaLettera, mostraLettera,
+    lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera,
     chiudiChat: () => { chatAperta = null; } };
 })();
 
