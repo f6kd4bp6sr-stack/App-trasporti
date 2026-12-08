@@ -1,0 +1,56 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+import asyncio
+"""La festa di Natale del biglietto: pagina staccata da Family. Il QR stampato porta lì con nome, firma e lettera dentro l'indirizzo;
+la pagina non chiede niente alla rete, non usa niente di Family; fuochi, scritta e alla fine la lettera con «Buon Natale da …»."""
+LETT="Cara Bice,\nquesta è una lettera di prova con accenti: è, à, ù.\n\nIl regalo te lo metto io sul telefono.\n\nTi voglio bene."
+async def main():
+    global ctx
+    ctx=ctx3
+    async with async_playwright() as pw:
+        b=await pw.chromium.launch(); R,eR=await ctx(b); await R.set_viewport_size({'width':393,'height':852})
+        await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
+        await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
+        await R.evaluate("FM.impostaNome('b','Bice'); FM.impostaNome('a','Anna')"); await R.evaluate("(x)=>{FM.salvaLettera('b',x);FM.salvaLettera('a','Cara Anna, prova.')}", LETT)
+        await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=biglietti]'); await R.wait_for_timeout(900)
+        link=await R.evaluate("document.querySelector('[data-festa=b]').href"); print('link:', link[:70]+'…', len(link), 'caratteri')
+        atteso('/festa/#N1.' in link and '/family/' not in link and 'FM1' not in link, 'il collegamento porta solo alla pagina della festa')
+        chiave=await R.evaluate("FM.cfg().key"); token=await R.evaluate("FM.cfg().token"); gist=await R.evaluate("FM.cfg().gist")
+        atteso(chiave not in link and token not in link and gist not in link, 'nel collegamento non ci sono chiave, token né spazio di famiglia')
+        info=await R.evaluate("document.querySelector('[data-qrinfo=b]').textContent"); print('nota QR:', info); atteso('si legge bene' in info, 'la nota dice quanto è fitto il QR')
+        atteso(await R.evaluate("FM.firmaFesta('b')")=='papà' and await R.evaluate("FM.firmaFesta('a')")==await R.evaluate("FM.nome('r')"), 'firma: papà per tutti, il nome per due ingressi')
+        print('impaginazione Biglietti:', await R.evaluate(CHK)); atteso(not await R.evaluate(CHK), 'la pagina Biglietti non esce di lato')
+        # il QR stampato si legge e dice proprio quel collegamento
+        await R.click('[data-stampa=b]'); await R.wait_for_timeout(900); await R.add_script_tag(path=os.path.join(QUI,'..','..','licenze','jsqr.js'))
+        letto=await R.evaluate("""new Promise(ok=>{const sv=document.querySelector('#fmStampa .fms-qr svg'); if(!sv) return ok('nessun QR'); const x=new XMLSerializer().serializeToString(sv), im=new Image();
+          im.onload=()=>{const c=document.createElement('canvas'); c.width=c.height=900; const k=c.getContext('2d'); k.fillStyle='#fff'; k.fillRect(0,0,900,900); k.drawImage(im,0,0,900,900); const d=k.getImageData(0,0,900,900); const r=jsQR(d.data,900,900); ok(r?r.data:'non letto')};
+          im.onerror=()=>ok('immagine non caricata'); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)})""")
+        atteso(letto==link, 'il QR del biglietto, letto, è il collegamento della festa: '+letto[:60])
+        st=await R.evaluate("document.getElementById('fmStampa').innerHTML"); atteso('in preparazione' not in st and 'festa di Natale' in st, 'sul biglietto c\'è il QR vero della festa')
+        await R.click('#fmStampa [data-a=chiudi]')
+        # --- la pagina della festa, come la vede chi inquadra
+        c=await b.new_context(viewport={'width':390,'height':844},has_touch=True); F=await c.new_page(); eF=[]; F.on('pageerror',lambda e:eF.append(str(e))); rq=[]; F.on('request',lambda r:rq.append(r.url))
+        await F.goto(link); await F.wait_for_timeout(800)
+        atteso('Bice' in await F.inner_text('#intro') and await F.evaluate("__festa.stato().attiva")==False, 'prima del tocco: il regalo e il nome')
+        print('impaginazione festa:', await F.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+        await F.evaluate("document.getElementById('regalo').click()"); await F.wait_for_timeout(1500)
+        s=await F.evaluate("JSON.stringify(__festa.stato())"); print('dopo il tocco:', s[:90]); atteso(await F.evaluate("__festa.stato().attiva && __festa.stato().stelle>100"), 'al tocco partono i fuochi')
+        await F.screenshot(path=os.path.join(TMP,'fn_1.png'))
+        await F.click('#salta'); await F.wait_for_timeout(1500)
+        t=await F.inner_text('#lettera'); print('lettera:', t.replace('\n',' | ')[:200])
+        atteso('Per Bice'.upper() in t.upper() and 'accenti: è, à, ù' in t and 'Buon Natale da papà' in t, 'alla fine la lettera, con «Buon Natale da papà»')
+        await F.screenshot(path=os.path.join(TMP,'fn_2.png'))
+        await F.click('#rivedi'); await F.wait_for_timeout(600); atteso(await F.evaluate("document.getElementById('lettera').hidden"), '«Rivedi i fuochi» ricomincia')
+        fuori=[u for u in rq if '/festa/' not in u]; print('richieste fuori dalla pagina:', fuori); atteso(not fuori, 'la pagina della festa non chiede niente in rete e non carica niente di Family')
+        atteso(await F.evaluate("typeof FM")=='undefined', 'nella pagina della festa Family non esiste')
+        # firma con il nome
+        await R.click('[data-firma=nome][data-per=b]'); await R.wait_for_timeout(700); link2=await R.evaluate("document.querySelector('[data-festa=b]').href")
+        await F.goto('about:blank'); await F.goto(link2); await F.wait_for_timeout(600); await F.evaluate("document.getElementById('salta').hidden=false"); await F.click('#salta'); await F.wait_for_timeout(600)
+        nr=await R.evaluate("FM.nome('r')"); atteso(('Buon Natale da '+nr) in await F.inner_text('#lettera'), 'con l\'altra firma: «Buon Natale da <nome>»')
+        # senza dati, con dati rovinati, con testo «pericoloso»
+        for coda,cosa in [('', 'senza «#»'), ('#N1.questononvale', 'dati rovinati'), ('#N0.'+__import__('base64').urlsafe_b64encode(__import__('json').dumps({'n':'<img src=x onerror="window._x=1">','f':'<b>x</b>','x':'<script>window._x=1</script>'}).encode()).decode().rstrip('='), 'testo con codice')]:
+            await F.goto('about:blank'); await F.goto('http://localhost:8766/festa/'+coda); await F.wait_for_timeout(600)
+            ok=await F.evaluate("!window._x && !document.querySelector('#intro img, #lettera img, #lettera script, #lettera b') && !!document.getElementById('regalo')")
+            atteso(ok, 'festa '+cosa+': si apre lo stesso, il testo resta testo')
+        print('errori',eR,eF); await b.close()
+asyncio.run(main())

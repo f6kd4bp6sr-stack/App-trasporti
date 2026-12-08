@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#04050d">
+<meta name="format-detection" content="telephone=no">
+<title>Buon Natale</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%84%3C/text%3E%3C/svg%3E">
+<!--
+  La festa di Natale: la pagina a cui porta il QR del biglietto.
+  È una pagina a sé: non carica niente dell'app di famiglia, non ha chiavi, non salva e non invia niente, non installa niente.
+  Il nome, la firma e la lettera stanno nel QR stesso, dopo il «#» dell'indirizzo: quella parte non viene mai spedita a nessun
+  server, la legge solo questa pagina sul telefono di chi inquadra. Senza «#» mostra una festa generica.
+  Formato: #N1.<base64url di deflate(JSON {n: nome, f: firma, x: lettera})> oppure #N0.<base64url del JSON non compresso>.
+  Pensata per iPhone (Safari, aperta dalla Fotocamera): schermo intero con le aree sicure, suoni creati sul momento (partono al
+  tocco, come vuole iOS, e tacciono con l'interruttore del silenzioso), movimento ridotto rispettato, ferma quando la pagina è nascosta.
+-->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#04050d;color:#fff;font-family:-apple-system,system-ui,"Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{position:fixed;inset:0;background:linear-gradient(#02030a 0%,#070b22 48%,#101a3c 82%,#1a2348 100%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bagliore{position:absolute;inset:0;opacity:0;pointer-events:none;will-change:opacity}
+#suolo{position:absolute;left:0;right:0;bottom:0;width:100%;height:21vh;min-height:120px;pointer-events:none}
+#intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));text-align:center;transition:opacity .5s}
+#intro.via{opacity:0;pointer-events:none}
+#intro .per{margin:0;font:400 clamp(30px,9vw,46px)/1.1 "Snell Roundhand","Savoye LET",Georgia,serif;text-shadow:0 2px 18px rgba(255,210,120,.55)}
+#intro .per small{display:block;margin-bottom:6px;font:700 13px/1 -apple-system,system-ui,sans-serif;letter-spacing:4px;text-transform:uppercase;opacity:.75;text-shadow:none}
+#intro .tocca{margin:0;font-weight:700;font-size:17px;opacity:.9;animation:respiro 2.2s ease-in-out infinite}
+#regalo{position:relative;width:min(46vw,190px);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;animation:dondola 2.6s ease-in-out infinite;filter:drop-shadow(0 0 26px rgba(255,200,90,.55))}
+#regalo svg{width:100%;height:100%;overflow:visible}
+#regalo .coperchio{transform-origin:50% 40%;transition:transform .7s cubic-bezier(.2,.9,.3,1),opacity .7s}
+#regalo.aperto{animation:none}#regalo.aperto .coperchio{transform:translateY(-140%) rotate(-28deg);opacity:0}
+#regalo.aperto .scatola{transition:transform .6s .1s,opacity .6s .1s;transform:scale(.6) translateY(30%);opacity:0;transform-origin:50% 100%}
+@keyframes dondola{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(3deg) translateY(-8px)}}
+@keyframes respiro{0%,100%{opacity:.55}50%{opacity:1}}
+#lettera{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));background:rgba(3,4,12,.5);opacity:0;transition:opacity .9s}
+#lettera[hidden]{display:none}#lettera.su{opacity:1}
+#lettera article{width:100%;max-width:520px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;padding:22px 20px 18px;border-radius:6px;background:#fffaf0 linear-gradient(rgba(180,140,60,.07),rgba(180,140,60,0) 40%);color:#2a2622;box-shadow:0 14px 50px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.4) inset;transform:translateY(46px) rotate(-1.2deg);transition:transform 1.1s cubic-bezier(.2,.8,.2,1);-webkit-user-select:text;user-select:text}
+#lettera.su article{transform:none}
+#lettera .per{margin:0 0 12px;font:700 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#b08a2e}
+#testo{font:400 clamp(18px,5vw,21px)/1.5 "Noteworthy","Bradley Hand","Segoe Print","Comic Sans MS",cursive}
+#testo p{margin:0 0 .85em}
+#lettera .auguri{margin:16px 0 0;padding-top:14px;border-top:1px dashed #d8c9a3;text-align:center;font:400 clamp(27px,8vw,36px)/1.15 "Snell Roundhand","Savoye LET",Georgia,serif;color:#b3261e}
+#lettera .tasti{flex:none;display:flex;gap:10px}
+button.tasto{min-height:46px;padding:0 20px;border:0;border-radius:23px;background:rgba(255,255,255,.16);color:#fff;font:700 16px -apple-system,system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+button.tasto:active{background:rgba(255,255,255,.3)}
+#suono,#salta{position:absolute;top:max(12px,env(safe-area-inset-top));z-index:5;min-height:40px;min-width:40px;padding:0 12px;border:0;border-radius:20px;background:rgba(255,255,255,.12);color:#fff;font:700 15px -apple-system,system-ui,sans-serif}
+#suono{right:max(12px,env(safe-area-inset-right))}#salta{left:max(12px,env(safe-area-inset-left))}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#regalo,#intro .tocca{animation:none}#lettera,#lettera article{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<canvas id="cielo" aria-hidden="true"></canvas>
+<div id="bagliore" aria-hidden="true"></div>
+<canvas id="fuochi" aria-hidden="true"></canvas>
+<svg id="suolo" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0 62 Q60 30 120 54 T240 46 T400 58 V120 H0Z" fill="#0b1026"/>
+  <g fill="#060914"><path d="M38 60l9-22 9 22zM41 48l6-15 6 15zM92 58l11-27 11 27zM96 44l7-18 7 18zM300 54l10-25 10 25zM304 41l6-16 6 16zM352 60l8-20 8 20zM355 49l5-13 5 13zM196 52l7-17 7 17z"/></g>
+  <path d="M0 84 Q80 58 170 78 T330 72 T400 80 V120 H0Z" fill="#05070f"/>
+  <path d="M0 84 Q80 58 170 78 T330 72 T400 80" fill="none" stroke="#dfe8ff" stroke-opacity=".22" stroke-width="1.5"/>
+</svg>
+<div id="intro">
+  <p class="per"><small id="perChi">Buon Natale</small><span id="nome"></span></p>
+  <button type="button" id="regalo" aria-label="Apri il regalo">
+    <svg viewBox="0 0 100 100"><g class="scatola"><rect x="16" y="44" width="68" height="48" rx="5" fill="#c62828"/><rect x="16" y="44" width="68" height="9" fill="#8e1b1b" opacity=".5"/><rect x="43" y="44" width="14" height="48" fill="#f6c453"/></g>
+      <g class="coperchio"><rect x="10" y="30" width="80" height="17" rx="5" fill="#e53935"/><rect x="43" y="30" width="14" height="17" fill="#f6c453"/><path d="M50 30C38 8 20 14 26 24c4 7 16 6 24 6zM50 30c12-22 30-16 24-6-4 7-16 6-24 6z" fill="#f6c453"/><circle cx="50" cy="29" r="4.5" fill="#e0a92e"/></g></svg>
+  </button>
+  <p class="tocca">Tocca il regalo</p>
+</div>
+<div id="lettera" hidden>
+  <article><p class="per" id="lPer"></p><div id="testo"></div><p class="auguri" id="auguri"></p></article>
+  <div class="tasti"><button type="button" class="tasto" id="rivedi">🎆 Rivedi i fuochi</button></div>
+</div>
+<button type="button" id="salta" hidden>Salta ›</button>
+<button type="button" id="suono" aria-label="Suono acceso">🔊</button>
+<script>
+"use strict";
+(() => {
+const $ = id => document.getElementById(id), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), scegli = a => a[Math.random() * a.length | 0];
+const PIANO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- chi arriva: nome, firma e lettera dal «#» dell'indirizzo (mai spedito in rete) ---------- */
+let DATI = { n: "", f: "", x: "" };
+async function leggi() {
+  const m = /^N([01])\.([A-Za-z0-9_-]+)$/.exec(location.hash.slice(1)); if (!m) return;
+  let b = Uint8Array.from(atob(m[2].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  if (m[1] === "1") { if (typeof DecompressionStream === "undefined") return; b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()); }
+  const o = JSON.parse(new TextDecoder().decode(b)), t = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
+  DATI = { n: t(o.n, 40), f: t(o.f, 40), x: t(o.x, 3000) };
+}
+function scrivi() {
+  $("nome").textContent = DATI.n ? "per " + DATI.n : ""; $("perChi").textContent = "Buon Natale"; if (!DATI.n) { $("perChi").style.fontSize = "0"; $("nome").textContent = "Buon Natale"; }
+  $("lPer").textContent = DATI.n ? "Per " + DATI.n : "Per te"; const T = $("testo"); T.textContent = "";
+  (DATI.x || "Che sia un Natale pieno di luce, di calma e delle persone a cui vuoi bene.").split(/\n{2,}/).forEach(par => { const p = document.createElement("p"); par.split("\n").forEach((r, i) => { if (i) p.appendChild(document.createElement("br")); p.appendChild(document.createTextNode(r)); }); T.appendChild(p); });
+  $("auguri").textContent = "Buon Natale" + (DATI.f ? " da " + DATI.f : "") + " 🎄";
+  document.title = "Buon Natale" + (DATI.n ? ", " + DATI.n : "");
+}
+
+/* ---------- suoni creati sul momento (nessun file): botto con ritardo, crepitio, fischio di salita ---------- */
+let AC = null, master = null, rumore = null, muto = false;
+function suonoAvvia() { if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); const c = AC.createDynamicsCompressor(); master = AC.createGain(); master.gain.value = muto ? 0 : .6; master.connect(c); c.connect(AC.destination);
+    rumore = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = rumore.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { AC = null; } }
+function botto(forza, tra) { if (!AC || muto) return; const t = AC.currentTime + tra, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = rumore; s.playbackRate.value = rnd(.6, 1.05); f.type = "lowpass"; f.frequency.setValueAtTime(1400 * forza, t); f.frequency.exponentialRampToValueAtTime(70, t + 1.1);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.95 * forza, t + .014); g.gain.exponentialRampToValueAtTime(.0008, t + 1.5 * forza + .4);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, rnd(0, .9)); s.stop(t + 2.2);
+  const o = AC.createOscillator(), og = AC.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(34, t + .4); og.gain.setValueAtTime(.0001, t); og.gain.exponentialRampToValueAtTime(.8 * forza, t + .01); og.gain.exponentialRampToValueAtTime(.0008, t + .5);
+  o.connect(og); og.connect(master); o.start(t); o.stop(t + .55); }
+function crepitio(tra, quanti, durata) { if (!AC || muto) return; for (let i = 0; i < quanti; i++) { const t = AC.currentTime + tra + rnd(0, durata), s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = rumore; f.type = "highpass"; f.frequency.value = rnd(2500, 5200); g.gain.setValueAtTime(rnd(.05, .16), t); g.gain.exponentialRampToValueAtTime(.0008, t + .045); s.connect(f); f.connect(g); g.connect(master); s.start(t, rnd(0, 1.9)); s.stop(t + .06); } }
+function fischio(tra, durata) { if (!AC || muto) return; const t = AC.currentTime + tra, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = rumore; f.type = "bandpass"; f.Q.value = 7; f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(2300, t + durata);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .08); g.gain.exponentialRampToValueAtTime(.0008, t + durata); s.connect(f); f.connect(g); g.connect(master); s.start(t, rnd(0, .5)); s.stop(t + durata + .05); }
+
+/* ---------- cielo: stelle che tremolano e neve leggera ---------- */
+const cielo = $("cielo"), gc = cielo.getContext("2d"), tela = $("fuochi"), g = tela.getContext("2d"), bagl = $("bagliore");
+let W = 0, H = 0, DPR = 1, S = 1, TERRA = 0; const astri = [], fiocchi = [];
+function misura() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; S = Math.max(.75, Math.min(1.7, Math.min(W, H) / 390)); TERRA = H - Math.max(120, H * .21) * .45;
+  [cielo, tela].forEach(c => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }); gc.setTransform(DPR, 0, 0, DPR, 0, 0); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  astri.length = 0; for (let i = 0; i < 110; i++) astri.push({ x: Math.random() * W, y: Math.random() * H * .8, r: rnd(.4, 1.3), f: rnd(.6, 2.4), p: rnd(0, TAU) });
+  fiocchi.length = 0; for (let i = 0; i < (PIANO ? 0 : 38); i++) fiocchi.push({ x: Math.random() * W, y: Math.random() * H, r: rnd(.8, 2.2), v: rnd(14, 34), o: rnd(0, TAU) }); }
+function disegnaCielo(t, dt, luce) { gc.clearRect(0, 0, W, H);
+  for (const a of astri) { gc.globalAlpha = (.35 + .65 * (.5 + .5 * Math.sin(t * a.f + a.p))) * (1 - .7 * luce); gc.fillStyle = "#fff"; gc.beginPath(); gc.arc(a.x, a.y, a.r, 0, TAU); gc.fill(); }
+  gc.fillStyle = "#fff"; for (const f of fiocchi) { f.y += f.v * dt; f.x += Math.sin(t * .7 + f.o) * 9 * dt; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } gc.globalAlpha = .5 + .3 * luce; gc.beginPath(); gc.arc(f.x, f.y, f.r, 0, TAU); gc.fill(); }
+  gc.globalAlpha = 1; }
+
+/* ---------- fuochi: razzi che salgono, bombe che si aprono a sfera, scintille con scia, attrito dell'aria e gravità ---------- */
+const stelle = [], razzi = [], lampi = [], fumi = []; let MAX = PIANO ? 900 : 2600, leggero = false, lenti = 0;
+function stella(x, y, vx, vy, o) { if (stelle.length >= MAX) return; const s = { x, y, px: x, py: y, vx, vy, eta: 0, vita: 1.6, tinta: 40, sat: 100, lum: 60, w: 1.8, attrito: 1.9, peso: 70, scia: 0, lampeggio: 0, tinta2: null, croce: 0, scoppio: 0, bianco: .12, fase: Math.random() * TAU }; if (o) Object.assign(s, o); stelle.push(s); }
+const sfera = (n, f) => { for (let i = 0; i < n; i++) { const u = rnd(-1, 1), th = rnd(0, TAU), r = Math.sqrt(1 - u * u); f(r * Math.cos(th), r * Math.sin(th), i); } };
+const TIPI = {
+  peonia(x, y, v, t, m) { const t2 = Math.random() < .35 ? (t + scegli([40, 120, 180, 300])) % 360 : null; sfera(Math.round(120 * m), (dx, dy) => stella(x, y, dx * v * rnd(.95, 1.05), dy * v * rnd(.95, 1.05), { tinta: t, tinta2: t2, vita: rnd(1.3, 1.8) }));
+    if (Math.random() < .6) { const tp = (t + 180) % 360; sfera(34, (dx, dy) => stella(x, y, dx * v * .42, dy * v * .42, { tinta: tp, vita: rnd(1.1, 1.5), w: 1.6 })); } },
+  crisantemo(x, y, v, t, m) { sfera(Math.round(96 * m), (dx, dy) => stella(x, y, dx * v * rnd(.95, 1.05), dy * v * rnd(.95, 1.05), { tinta: t, vita: rnd(1.6, 2.1), scia: 16, w: 1.7 })); },
+  salice(x, y, v, t, m) { sfera(Math.round(78 * m), (dx, dy) => stella(x, y, dx * v * .82 * rnd(.9, 1.08), dy * v * .82 * rnd(.9, 1.08), { tinta: 42, sat: 92, lum: 62, vita: rnd(2.9, 3.7), attrito: 1.15, peso: 98, scia: 24, w: 1.5, bianco: .05 })); },
+  anello(x, y, v, t) { const n = 46, sch = rnd(.3, 1), rot = rnd(0, TAU), c = Math.cos(rot), s = Math.sin(rot); for (let i = 0; i < n; i++) { const a = i / n * TAU, ex = Math.cos(a), ey = Math.sin(a) * sch; stella(x, y, (ex * c - ey * s) * v, (ex * s + ey * c) * v, { tinta: t, vita: rnd(1.4, 1.7), w: 2.2 }); }
+    sfera(26, (dx, dy) => stella(x, y, dx * v * .3, dy * v * .3, { tinta: (t + 150) % 360, vita: 1.2, w: 1.5 })); },
+  cuore(x, y, v) { const n = 72; for (let i = 0; i < n; i++) { const a = i / n * TAU, hx = 16 * Math.pow(Math.sin(a), 3) / 17, hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17; stella(x, y, hx * v, hy * v, { tinta: 350, lum: 62, vita: rnd(1.9, 2.2), attrito: 2, peso: 26, w: 2.3 }); } },
+  crociera(x, y, v, t) { const n = 13; for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-.1, .1); stella(x, y, Math.cos(a) * v * .9, Math.sin(a) * v * .9, { tinta: t, vita: 1.3, croce: rnd(.6, .8), w: 2.5, scia: 8 }); } },
+  lampi(x, y, v, t, m) { sfera(Math.round(96 * m), (dx, dy) => stella(x, y, dx * v * rnd(.9, 1.05), dy * v * rnd(.9, 1.05), { tinta: 0, sat: 0, lum: 100, lampeggio: rnd(26, 40), vita: rnd(2, 2.8), attrito: 2.3, peso: 44, w: 1.8, bianco: 1 })); },
+  palma(x, y, v) { const n = 10; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i / (n - 1) - .5) * 3.6 + rnd(-.08, .08); stella(x, y, Math.cos(a) * v * 1.05, Math.sin(a) * v * 1.05, { tinta: 38, lum: 64, vita: rnd(2.2, 2.6), attrito: 1.5, peso: 104, scia: 46, w: 3 }); } },
+  uova(x, y, v, t, m) { sfera(Math.round(74 * m), (dx, dy) => stella(x, y, dx * v * rnd(.85, 1.05), dy * v * rnd(.85, 1.05), { tinta: 46, lum: 70, vita: rnd(.9, 1.6), scoppio: 1, w: 1.4 })); crepitio(1.1, 26, .8); }
+};
+function scoppia(x, y, tipo, tinta, m) { const v = 300 * S * m; (TIPI[tipo] || TIPI.peonia)(x, y, v, tinta, m);
+  lampi.push({ x, y, tinta: tipo === "salice" || tipo === "palma" || tipo === "uova" ? 42 : tipo === "lampi" ? 210 : tinta, eta: 0, vita: .5, r: 250 * S * m, f: m });
+  if (fumi.length < 14) fumi.push({ x, y, r: 60 * S * m, eta: 0, vita: 5, dx: rnd(-8, 8) });
+  botto(Math.min(1.2, .55 + .4 * m), .18 + (1 - y / H) * .25); }
+function lancia(tipo, fx, fy, tinta, m) { m = m || 1; const tx = W * fx, ty = H * fy, T = rnd(1.05, 1.4), x0 = tx + rnd(-46, 46) * S, y0 = TERRA, ga = 2 * (y0 - ty) / (T * T);
+  razzi.push({ x: x0, y: y0, vx: (tx - x0) / T, vy: -ga * T, ga, t: 0, T, tipo, tinta: tinta == null ? rnd(0, 360) : tinta, m, o: rnd(0, TAU) }); fischio(0, T * .85); }
+/* la «mina»: un getto di colori da terra, a ventaglio */
+function mina(fx, tinta, forza) { const x = W * fx, n = PIANO ? 26 : 64; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + rnd(-.42, .42), v = rnd(360, 760) * S * (forza || 1); stella(x, TERRA, Math.cos(a) * v, Math.sin(a) * v, { tinta: (tinta + rnd(-18, 18) + 360) % 360, vita: rnd(1.1, 2), attrito: 1.35, peso: 250, w: 2.1, scia: 7, bianco: .2 }); }
+  lampi.push({ x, y: TERRA - 30, tinta, eta: 0, vita: .35, r: 170 * S, f: .7 }); botto(.5, .02); }
+
+/* «Buon Natale» scritto con le scintille: i punti del testo presi da una tela nascosta */
+const scritte = [];
+function scritta(righe, durata) { const c = document.createElement("canvas"), k = c.getContext("2d"), fs = Math.min(W / 5.2, 92 * S); c.width = W; c.height = Math.round(fs * 1.25 * righe.length + 10);
+  k.fillStyle = "#fff"; k.textAlign = "center"; k.textBaseline = "middle"; righe.forEach((r, i) => { let f = i ? fs * .8 : fs; k.font = `700 ${f}px "Snell Roundhand","Savoye LET",Georgia,serif`; while (k.measureText(r).width > W * .92 && f > 16) { f -= 2; k.font = `700 ${f}px "Snell Roundhand","Savoye LET",Georgia,serif`; } k.fillText(r, W / 2, fs * .66 + i * fs * 1.2); });
+  const d = k.getImageData(0, 0, c.width, c.height).data, punti = []; let passo = 2; const conta = p => { let n = 0; for (let y = 0; y < c.height; y += p) for (let x = 0; x < c.width; x += p) if (d[(y * c.width + x) * 4 + 3] > 120) n++; return n; }; while (conta(passo) > (PIANO ? 450 : 1150) && passo < 12) passo++;
+  for (let y = 0; y < c.height; y += passo) for (let x = 0; x < c.width; x += passo) if (d[(y * c.width + x) * 4 + 3] > 120) punti.push([x + rnd(-.6, .6), y + rnd(-.6, .6)]);
+  const cima = H * .2, x0 = W / 2, y0 = TERRA; punti.forEach(p => scritte.push({ sx: x0 + rnd(-10, 10), sy: y0, tx: p[0], ty: cima + p[1], eta: -rnd(0, .5), vita: durata, tinta: rnd(36, 50), fase: rnd(0, TAU) }));
+  botto(.9, .05); crepitio(.9, 40, 2.4); }
+
+/* ---------- il passo del tempo ---------- */
+let prima = 0, orologio = 0, attiva = false, raf = 0; const coda = [];
+const tra = (t, f) => coda.push({ t: orologio + t, f });
+function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.05, (ora - prima) / 1000 || 0); prima = ora; if (document.hidden) return; orologio += dt;
+  /* telefono in affanno (o risparmio energetico, che dimezza i fotogrammi): meno scintille, niente teste luminose */
+  if (attiva && dt > .03) { if (++lenti > 45 && MAX > 1200) { MAX = Math.max(1200, MAX - 500); leggero = true; lenti = 0; } } else if (lenti > 0) lenti--;
+  for (let i = 0; i < coda.length; i++) if (coda[i].t <= orologio) { const f = coda[i].f; coda.splice(i--, 1); try { f(); } catch (e) {} }
+  /* le scie: ogni fotogramma quello che c'è già si spegne un po' */
+  g.globalCompositeOperation = "destination-out"; g.fillStyle = `rgba(0,0,0,${1 - Math.exp(-dt * 7.5)})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+  let luce = 0, lx = .5, ly = .3, lt = 40;
+  for (let i = lampi.length - 1; i >= 0; i--) { const l = lampi[i]; l.eta += dt; if (l.eta >= l.vita) { lampi.splice(i, 1); continue; } const k = 1 - l.eta / l.vita, a = k * k; if (a * l.f > luce) { luce = a * l.f; lx = l.x / W; ly = l.y / H; lt = l.tinta; }
+    if (!PIANO) { const gr = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r); gr.addColorStop(0, `hsla(${l.tinta},100%,92%,${.16 * a})`); gr.addColorStop(.35, `hsla(${l.tinta},100%,62%,${.06 * a})`); gr.addColorStop(1, "hsla(0,0%,0%,0)"); g.fillStyle = gr; g.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2); } }
+  for (let i = fumi.length - 1; i >= 0; i--) { const f = fumi[i]; f.eta += dt; if (f.eta >= f.vita) { fumi.splice(i, 1); continue; } f.x += f.dx * dt; f.y -= 5 * dt; f.r += 16 * S * dt; const a = .012 * (1 - f.eta / f.vita) * (.4 + luce * 2.2); if (a > .002) { const gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r); gr.addColorStop(0, `rgba(215,220,235,${a})`); gr.addColorStop(1, "rgba(215,220,235,0)"); g.fillStyle = gr; g.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2); } }
+  for (let i = razzi.length - 1; i >= 0; i--) { const r = razzi[i]; r.t += dt; r.vy += r.ga * dt; const px = r.x, py = r.y; r.x += (r.vx + Math.sin(r.t * 22 + r.o) * 14) * dt; r.y += r.vy * dt;
+    g.strokeStyle = "hsla(42,100%,82%,.95)"; g.lineWidth = 2.2 * S; g.beginPath(); g.moveTo(px, py); g.lineTo(r.x, r.y); g.stroke();
+    for (let k = 0; k < 2; k++) stella(r.x, r.y, rnd(-16, 16), rnd(10, 70), { tinta: 34, lum: 66, vita: rnd(.2, .5), w: 1, attrito: 2.4, peso: 60, bianco: 0 });
+    if (r.t >= r.T) { razzi.splice(i, 1); scoppia(r.x, r.y, r.tipo, r.tinta, r.m); } }
+  for (let i = stelle.length - 1; i >= 0; i--) { const s = stelle[i]; s.eta += dt; if (s.eta >= s.vita) { if (s.scoppio) for (let k = 0; k < 5; k++) { const a = rnd(0, TAU); stella(s.x, s.y, Math.cos(a) * 70 * S, Math.sin(a) * 70 * S, { tinta: 50, sat: 30, lum: 96, vita: .2, w: 1.2, attrito: 3 }); } stelle[i] = stelle[stelle.length - 1]; stelle.pop(); continue; }
+    if (s.croce && s.eta >= s.croce) { const b = Math.atan2(s.vy, s.vx); for (let k = 0; k < 4; k++) { const a = b + Math.PI / 4 + k * Math.PI / 2; stella(s.x, s.y, Math.cos(a) * 150 * S, Math.sin(a) * 150 * S, { tinta: s.tinta, vita: .75, w: 1.9, scia: 10 }); } stelle[i] = stelle[stelle.length - 1]; stelle.pop(); continue; }
+    const fr = Math.exp(-s.attrito * dt); s.px = s.x; s.py = s.y; s.vx *= fr; s.vy = s.vy * fr + s.peso * S * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.scia && stelle.length < MAX - 200 && Math.random() < s.scia * dt) stella(s.x, s.y, rnd(-9, 9), rnd(-4, 18), { tinta: 40, sat: 90, lum: 66, vita: rnd(.3, .75), w: .9, attrito: 3, peso: 46, bianco: 0 });
+    const k = s.eta / s.vita; let a = 1 - k * k * k; if (s.lampeggio) { if (Math.sin(s.eta * s.lampeggio + s.fase) < .25) continue; a = Math.min(1, a * 1.3); }
+    const caldo = k < s.bianco, tinta = s.tinta2 != null && k > .5 ? s.tinta2 : s.tinta;
+    g.strokeStyle = caldo ? `hsla(${tinta},100%,94%,${a})` : `hsla(${tinta},${s.sat}%,${s.lum}%,${a})`; g.lineWidth = s.w * S * (1 - .45 * k); g.beginPath(); g.moveTo(s.px, s.py); g.lineTo(s.x, s.y); g.stroke();
+    if (s.w >= 1.5 && !leggero) { const r = s.w * S * .6; g.fillStyle = `hsla(${tinta},100%,88%,${a * .5})`; g.fillRect(s.x - r, s.y - r, r * 2, r * 2); } }
+  for (let i = scritte.length - 1; i >= 0; i--) { const p = scritte[i]; p.eta += dt; if (p.eta < 0) continue;
+    if (p.eta >= p.vita) { stella(p.tx, p.ty, rnd(-26, 26), rnd(-30, 20), { tinta: p.tinta, lum: 68, vita: rnd(.9, 1.9), w: 1.3, attrito: 1.2, peso: 120, lampeggio: Math.random() < .4 ? rnd(24, 36) : 0, bianco: 0 }); scritte[i] = scritte[scritte.length - 1]; scritte.pop(); continue; }
+    const u = Math.min(1, p.eta / 1.15), e = 1 - Math.pow(1 - u, 3), x = p.sx + (p.tx - p.sx) * e, y = p.sy + (p.ty - p.sy) * e - Math.sin(u * Math.PI) * 26 * S, br = .55 + .45 * Math.sin(p.eta * 9 + p.fase);
+    const q = (u < 1 ? 1.7 : 1.9) * S; g.fillStyle = `hsla(${p.tinta},100%,58%,${u < 1 ? .08 : .03 + .05 * br})`; g.fillRect(x - q * 1.6, y - q * 1.6, q * 3.2, q * 3.2); /* alone */
+    g.fillStyle = `hsla(${p.tinta},100%,${u < 1 ? 78 : 56 + 22 * br}%,${u < 1 ? .9 : .28 + .4 * br})`; g.fillRect(x - q / 2, y - q / 2, q, q); }
+  bagl.style.opacity = PIANO ? 0 : Math.min(.9, luce); if (luce > .02 && !PIANO) bagl.style.background = `radial-gradient(circle at ${Math.round(lx * 100)}% ${Math.round(ly * 100)}%, hsla(${Math.round(lt)},100%,74%,.34), hsla(${Math.round(lt)},90%,55%,.1) 45%, transparent 75%)`;
+  disegnaCielo(orologio, dt, Math.min(1, luce)); }
+
+/* ---------- lo spettacolo: dall'esplosione di colori al gran finale, poi la scritta e la lettera ---------- */
+const COL = [0, 28, 50, 120, 190, 215, 280, 320];
+function spettacolo() { coda.length = 0; const L = (t, tipo, x, y, tinta, m) => tra(t, () => lancia(tipo, x, y, tinta, m)), M = (t, x, tinta, f) => tra(t, () => mina(x, tinta, f));
+  [.14, .32, .5, .68, .86].forEach((x, i) => M(i * .07, x, COL[(i * 2 + 1) % COL.length], 1)); [.23, .41, .59, .77].forEach((x, i) => M(.55 + i * .06, x, COL[(i * 3) % COL.length], .85));
+  tra(.05, () => crepitio(.2, 30, 1.2));
+  L(1.2, "peonia", .5, .25, 0, 1.2); L(2.3, "crisantemo", .27, .3, 215, 1); L(3.1, "anello", .73, .24, 120, 1); L(4.0, "peonia", .5, .2, 50, 1.25);
+  L(5.0, "cuore", .5, .25, 350, 1.3); L(6.2, "crociera", .28, .28, 190, 1); L(6.6, "crociera", .72, .26, 320, 1); L(7.6, "lampi", .5, .22, 0, 1.15);
+  L(8.6, "peonia", .3, .22, 280, 1); L(8.8, "peonia", .7, .28, 28, 1); L(9.7, "palma", .5, .22, 38, 1.2); L(10.6, "crisantemo", .25, .2, 0, 1.05); L(10.8, "crisantemo", .75, .24, 120, 1.05);
+  L(11.7, "salice", .5, .18, 42, 1.3); L(12.7, "anello", .32, .26, 50, 1); L(12.9, "anello", .68, .22, 190, 1); L(13.3, "uova", .5, .3, 46, 1.1);
+  L(14.2, "peonia", .2, .26, 320, 1.1); L(14.35, "peonia", .5, .18, 215, 1.2); L(14.5, "peonia", .8, .26, 120, 1.1);
+  /* gran finale */
+  const fin = ["peonia", "crisantemo", "uova", "lampi", "peonia", "anello", "crisantemo", "peonia"]; for (let i = 0; i < (PIANO ? 8 : 20); i++) L(15.6 + i * (PIANO ? .4 : .17) + rnd(0, .07), fin[i % fin.length], rnd(.12, .88), rnd(.14, .36), COL[i % COL.length], rnd(.9, 1.25));
+  M(16.4, .2, 50, 1); M(16.5, .8, 50, 1); M(17.6, .35, 0, 1); M(17.7, .65, 215, 1); M(18.6, .5, 42, 1.15);
+  L(19.0, "salice", .24, .2, 42, 1.35); L(19.1, "salice", .5, .14, 42, 1.5); L(19.2, "salice", .76, .2, 42, 1.35); L(19.5, "palma", .5, .26, 38, 1.2);
+  tra(22.2, () => scritta(DATI.n ? ["Buon Natale", DATI.n] : ["Buon Natale"], 4.6));
+  tra(28.2, mostraLettera); }
+function quiete() { const giro = () => { if (!attiva) return; lancia(scegli(["peonia", "crisantemo", "anello", "salice"]), rnd(.15, .85), rnd(.12, .3), scegli(COL), rnd(.7, 1)); tra(rnd(2.6, 4.2), giro); }; tra(1.5, giro); }
+function mostraLettera() { coda.length = 0; $("salta").hidden = true; const l = $("lettera"); l.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => l.classList.add("su"))); if (!PIANO) quiete(); }
+function parti() { suonoAvvia(); attiva = true; $("regalo").classList.add("aperto"); $("intro").classList.add("via"); const l = $("lettera"); l.classList.remove("su"); l.hidden = true; $("salta").hidden = false; stelle.length = razzi.length = scritte.length = 0; spettacolo(); }
+
+$("regalo").onclick = parti; $("rivedi").onclick = parti; $("salta").onclick = () => { suonoAvvia(); mostraLettera(); };
+$("suono").onclick = () => { muto = !muto; $("suono").textContent = muto ? "🔇" : "🔊"; $("suono").setAttribute("aria-label", muto ? "Suono spento" : "Suono acceso"); if (master) master.gain.value = muto ? 0 : .6; else if (!muto) suonoAvvia(); };
+addEventListener("resize", () => { const w = innerWidth, h = innerHeight; if (Math.abs(w - W) > 2 || Math.abs(h - H) > 120) misura(); });
+document.addEventListener("visibilitychange", () => { if (AC) { if (document.hidden) AC.suspend(); else if (attiva) AC.resume(); } prima = performance.now(); });
+window.__festa = { stato: () => ({ attiva, stelle: stelle.length, razzi: razzi.length, scritte: scritte.length, orologio, dati: DATI, audio: AC ? AC.state : "no", max: MAX }) };
+misura(); leggi().catch(() => {}).then(() => { scrivi(); prima = performance.now(); raf = requestAnimationFrame(passo); });
+})();
+</script>
+</body>
+</html>

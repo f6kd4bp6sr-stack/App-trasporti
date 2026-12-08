@@ -1135,10 +1135,22 @@
       c += `<circle cx="${x}" cy="${y}" r="${4.2 - r * .15}" fill="${f}" opacity="${k === 1 ? .85 : 1}"/>`; }
     const fiocchi = [[12, 20], [88, 26], [18, 70], [84, 78], [8, 46], [92, 52]].map(([x, y]) => `<g transform="translate(${x} ${y})" stroke="#b8c4d6" stroke-width="1" stroke-linecap="round"><path d="M-4 0H4M0-4V4M-3-3L3 3M-3 3L3-3"/></g>`).join("");
     return `<svg viewBox="0 0 100 108" width="${mm}mm" height="${mm * 1.08}mm" aria-hidden="true">${fiocchi}<path d="M50 3l2.9 6 6.5.9-4.7 4.6 1.1 6.5L50 17.9l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="#d4a017"/>${c}<rect x="45" y="${22 + righe * 11 - 3}" width="10" height="12" rx="2" fill="#8a5a2b"/></svg>`; }
-  function stampaBiglietti(ks, qrcode) {
+  /* 🎆 La festa di Natale del biglietto: una pagina a sé (../festa/), senza niente di Family. Nome, firma e lettera viaggiano dentro
+     l'indirizzo, dopo «#» (quella parte non arriva a nessun server: la legge solo la pagina, sul telefono di chi inquadra il QR).
+     N1 = JSON compresso (deflate), N0 = non compresso. La firma («papà» o il nome di Regia) si sceglie per ognuno, su questo telefono. */
+  const FIRME = K("lettF"), FIRMA_NOME = ["a", "e"];
+  const firmaDi = k => { const f = jget(FIRME, {})[k]; return f === "nome" || (f !== "papa" && FIRMA_NOME.includes(k)) ? (nome("r") || "papà") : "papà"; };
+  const impostaFirma = (k, v) => { const f = jget(FIRME, {}); f[k] = v === "nome" ? "nome" : "papa"; jset(FIRME, f); };
+  async function linkFesta(k) { const n = nome(k), o = { n: /^Ingresso /.test(n) ? "" : n, f: firmaDi(k), x: letteraDi(k).trim() }, raw = new TextEncoder().encode(JSON.stringify(o)); let pre = "N0.", b = raw;
+    try { if (typeof CompressionStream !== "undefined") { const c = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); if (c.length < raw.length) { b = c; pre = "N1."; } } } catch (e) {}
+    return new URL("../festa/", location.href).href + "#" + pre + b64u(b); }
+  /* il QR della festa: correzione media se resta leggibile, altrimenti bassa; lato = quadretti per lato (più sono, più va stampato nitido) */
+  const qrFesta = (qrcode, link) => { let g = null; for (const liv of ["M", "L"]) { try { g = qrcode(0, liv); g.addData(link); g.make(); } catch (e) { g = null; } if (g && (liv === "L" || g.getModuleCount() <= 97)) break; }
+    return g ? { svg: g.createSvgTag(3, 2), lato: g.getModuleCount() } : { svg: "", lato: 0 }; };
+  async function stampaBiglietti(ks, qrcode) { const links = {}; for (const k of ks) links[k] = await linkFesta(k);
     stileBiglietti(); const vec = document.getElementById("fmStampa"); if (vec) vec.remove();
     const firma = nome("r"), fogli = ks.map(k => { const col = COLORI[k] || "#c0392b", n = nome(k), x = letteraDi(k), L = x.length;
-      /* il QR del biglietto porterà solo alla festa di Natale, staccata da Family (in preparazione): mai il link di installazione con la chiave */
+      /* il QR del biglietto porta solo alla festa di Natale, staccata da Family: mai il link di installazione con la chiave */
       const fs = L <= 650 ? 14 : L <= 950 ? 12.5 : L <= 1350 ? 11 : 9.5;
       return `<div class="fms-foglio fuori" style="--bc:${col}"><span class="fms-etic">${esc(n)} · fuori (pagina 1)</span><div class="fms-land">
           <div class="fms-meta fms-retro">${alberoSvg(col, 16)}<b>Family</b>Natale 2026<br><span style="font-size:9pt">con affetto, ${esc(firma)}</span></div>
@@ -1146,8 +1158,8 @@
           <span class="fms-piega" style="top:0"></span><span class="fms-piega" style="bottom:0"></span></div></div>
         <div class="fms-foglio dentro" style="--bc:${col}"><span class="fms-etic">${esc(n)} · dentro (pagina 2, sul retro)</span><div class="fms-land">
           <div class="fms-meta fms-lett" style="font-size:${fs}pt">${x ? testoLettera(x) : `<p style="color:#999">(la lettera è ancora da scrivere in Regia → 🎄 Biglietti)</p>`}</div>
-          <div class="fms-meta fms-app"><h2>🎆 La festa di Natale</h2><div class="fms-qr" style="width:58mm;height:58mm;display:flex;align-items:center;justify-content:center;border-style:dashed;color:#999;font-size:10pt">QR della festa<br>(in preparazione)</div>
-            <p class="fms-nota" style="font-size:10.5pt;color:#555">Inquadralo con la Fotocamera dell'iPhone:<br>si apre una piccola festa. Non serve installare niente.</p></div></div></div>`; }).join("");
+          <div class="fms-meta fms-app" style="justify-content:center"><h2>🎆 La festa di Natale</h2><p class="fms-nota" style="margin:2mm 0 5mm;font-size:11pt;color:#555">c'è una sorpresa per te</p><div class="fms-qr">${(qrcode ? qrFesta(qrcode, links[k]).svg : "") || `<div style="width:58mm;height:58mm;display:flex;align-items:center;justify-content:center;color:#999;font-size:10pt">QR non disponibile</div>`}</div>
+            <p class="fms-nota" style="font-size:10.5pt;color:#555">Inquadralo con la Fotocamera dell'iPhone<br>e alza il volume 🔊</p></div></div></div>`; }).join("");
     const o = document.createElement("div"); o.id = "fmStampa"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Biglietti da stampare");
     o.innerHTML = `<div class="fms-barra"><button class="ok" data-a="stampa">🖨 Stampa</button><p>A4 normale, fronte e retro (lato lungo). Poi piega a metà con la copertina fuori. Prima una prova su carta normale.</p><button class="no" data-a="chiudi" aria-label="Chiudi">✕</button></div><div class="fms-anteprima">${fogli}</div>`;
     document.body.appendChild(o);
@@ -1179,18 +1191,24 @@
     stile(); el.classList.add("fm");
     if (io() !== "r") { el.innerHTML = `<p class="mut">Solo Regia.</p>`; return; }
     const ks = CODICI.filter(k => k !== "r"); lettereInBozza();
-    el.innerHTML = statoHtml() + `<div class="card"><h3>🎄 Biglietti di Natale</h3><p>Per ognuno la tua lettera. Si stampa su A4 normale, fronte e retro; poi si piega a metà: fuori la copertina, dentro la lettera e il QR della festa di Natale (in preparazione). La stessa lettera compare nell'app, dentro una busta che si apre, solo quando tocchi «📭 Consegna nell'app» per quella persona: finché non lo fai nessuno la vede, anche se ha già l'app. Le bozze restano solo su questo telefono; una lettera consegnata non si modifica (prima si ritira).</p>
-        <p class="mut">Sul biglietto non c'è niente di Family: l'app si installa solo da 🔗 Collegamenti, di persona. Le lettere restano cifrate, come i messaggi.</p></div>
+    el.innerHTML = statoHtml() + `<div class="card"><h3>🎄 Biglietti di Natale</h3><p>Per ognuno la tua lettera. Si stampa su A4 normale, fronte e retro; poi si piega a metà: fuori la copertina, dentro la lettera e il QR della 🎆 festa di Natale: chi lo inquadra con l'iPhone vede i fuochi d'artificio e, alla fine, la stessa lettera con «Buon Natale da papà» (o dal tuo nome: lo scegli qui sotto per ognuno). La stessa lettera compare nell'app, dentro una busta che si apre, solo quando tocchi «📭 Consegna nell'app» per quella persona: finché non lo fai nessuno la vede, anche se ha già l'app. Le bozze restano solo su questo telefono; una lettera consegnata non si modifica (prima si ritira).</p>
+        <p class="mut">Sul biglietto non c'è niente di Family: l'app si installa solo da 🔗 Collegamenti, di persona. Il QR contiene solo il nome, la firma e la lettera (quello che è già scritto sul biglietto): se cambi la lettera, ristampa.</p></div>
       <details class="card"><summary><b>📋 Incolla le bozze di Claude</b></summary><p class="mut">Incolla tutto il testo, con [A] … [E] su righe da sole: ogni lettera va al suo posto (poi la puoi cambiare qui sotto).</p>
         <textarea id="fmBozze" rows="5" placeholder="[A]&#10;Cara …&#10;[B]&#10;…"></textarea><button class="w" data-a="distribuisci">Metti le lettere al loro posto</button><p class="mut" id="fmBozzeEsito"></p></details>` +
       ks.map(k => `<div class="card"><div class="row" style="border:0">${av(k)}<div class="t">${esc(nome(k))}<small>${letteraDi(k).trim() ? letteraDi(k).length + " caratteri" : "lettera da scrivere"}${tutti[k] ? " · app già collegata" : ""}${letteraConsegnata(k) ? " · 📬 consegnata nell'app" : " · non ancora nell'app"}</small></div></div>
         <textarea data-lett="${k}" rows="8" maxlength="3000" placeholder="Caro/a ${esc(nome(k))}, …"${letteraConsegnata(k) ? " readonly" : ""}>${esc(letteraDi(k))}</textarea>
+        <div class="rsvp" style="margin-top:6px;align-items:center"><span class="mut" style="font-size:13px">Firma della festa:</span>${[["papa", "papà"], ["nome", nome("r") || "il mio nome"]].map(([v, t]) => `<button type="button" class="mini ${(firmaDi(k) === "papà") === (v === "papa") ? "" : "alt"}" data-firma="${v}" data-per="${k}" aria-pressed="${(firmaDi(k) === "papà") === (v === "papa")}">${esc(t)}</button>`).join("")}<a class="btn" data-festa="${k}" target="_blank" rel="noopener" href="../festa/" style="padding:7px 10px;font-size:14px;border-radius:9px;background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e)">🎆 Prova la festa</a></div><p class="mut" data-qrinfo="${k}" style="font-size:12px;margin:4px 0 0"></p>
         <div class="rsvp" style="margin-top:6px"><button class="mini alt" data-busta="${k}">✉️ Prova la busta</button><button class="mini" data-stampa="${k}">🖨 Biglietto</button><button class="mini ${letteraConsegnata(k) ? "" : "alt"}" data-consegna="${k}" aria-pressed="${letteraConsegnata(k)}">${letteraConsegnata(k) ? "📬 Consegnata · ritira" : "📭 Consegna nell'app"}</button></div></div>`).join("") +
       `<button class="w" data-stampa="tutti">🖨 Tutti i biglietti</button>`;
-    el.oninput = e => { const t = e.target.closest("[data-lett]"); if (t) { clearTimeout(t._t); t._t = setTimeout(() => salvaLettera(t.dataset.lett, t.value), 700); } };
-    el.onchange = e => { const t = e.target.closest("[data-lett]"); if (t) salvaLettera(t.dataset.lett, t.value); };
+    /* i collegamenti «Prova la festa» e la nota sul QR si rifanno quando cambia la lettera o la firma */
+    const festeAggiorna = only => ks.filter(k => !only || k === only).forEach(k => linkFesta(k).then(u => { const a = el.querySelector(`[data-festa="${k}"]`), i = el.querySelector(`[data-qrinfo="${k}"]`); if (a) a.href = u;
+      if (i && qrcode) { const q = qrFesta(qrcode, u); i.textContent = !letteraDi(k).trim() ? "" : q.lato > 113 ? `⚠️ Lettera lunga: il QR viene molto fitto (${q.lato}×${q.lato} quadretti). Accorciala un po', oppure prova la stampa e inquadralo.` : `QR della festa: ${q.lato}×${q.lato} quadretti, si legge bene.`; } }).catch(() => {}));
+    festeAggiorna();
+    el.oninput = e => { const t = e.target.closest("[data-lett]"); if (t) { clearTimeout(t._t); t._t = setTimeout(() => { salvaLettera(t.dataset.lett, t.value); festeAggiorna(t.dataset.lett); }, 700); } };
+    el.onchange = e => { const t = e.target.closest("[data-lett]"); if (t) { salvaLettera(t.dataset.lett, t.value); festeAggiorna(t.dataset.lett); } };
     el.onclick = e => {
       const a = e.target.closest("[data-a]");
+      const fi = e.target.closest("[data-firma]"); if (fi) { impostaFirma(fi.dataset.per, fi.dataset.firma); uiBiglietti(el, qrcode); return; }
       if (a && a.dataset.a === "distribuisci") { const s = el.querySelector("#fmBozze").value, parti = s.split(/^[ \t]*\[([A-Ea-e])\][ \t]*$/m); let n = 0;
         for (let i = 1; i < parti.length; i += 2) { const k = parti[i].toLowerCase(), x = (parti[i + 1] || "").trim(); if (ks.includes(k) && x && !letteraConsegnata(k)) { salvaLettera(k, x); n++; } }
         el.querySelector("#fmBozzeEsito").textContent = n ? `Fatto: ${n} ${n === 1 ? "lettera" : "lettere"} al loro posto.` : "Non trovo [A] … [E] su righe da sole."; if (n) { el.querySelector("#fmBozze").value = ""; setTimeout(() => uiBiglietti(el, qrcode), 900); } return; }
@@ -1328,7 +1346,7 @@
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, promemoriaHtml, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
-    lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, occupato, moduloDaRidisegnare,
+    lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, firmaFesta: firmaDi, occupato, moduloDaRidisegnare,
     chiudiChat: () => { chatAperta = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();
 

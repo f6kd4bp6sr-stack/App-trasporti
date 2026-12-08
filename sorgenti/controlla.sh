@@ -20,13 +20,15 @@ if [ "$1" = "attendi" ]; then
   done
 fi
 echo "1. sintassi"; for f in sorgenti/family/*.js sorgenti/family/moduli/*/modulo.js; do node --check "$f" || exit 1; done
-echo "2. costruzione"; python3 sorgenti/family/pubblica.py >/dev/null || exit 1; python3 sorgenti/muoviti/pubblica.py >/dev/null || exit 1
+echo "2. costruzione"; python3 sorgenti/family/pubblica.py >/dev/null || exit 1; python3 sorgenti/muoviti/pubblica.py >/dev/null || exit 1; python3 sorgenti/festa/pubblica.py >/dev/null || exit 1
+# la festa del biglietto deve restare staccata da Family: niente motore, niente memoria del telefono, niente richieste in rete
+if grep -n -E "motore\.js|localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|serviceWorker|api\.github|FM1:" festa/index.html | head -3 | grep .; then echo "✗ la pagina della festa non deve usare niente di Family né la rete"; exit 1; fi
 for f in family/*/motore.js muoviti/family-motore.js family/moduli/*.js; do node --check "$f" || exit 1; done
 echo "3. segreti e nomi"
-if git grep -n -I -E "ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|FM1:[A-Za-z0-9_-]{40,}" -- family muoviti sorgenti/family sorgenti/muoviti sorgenti/prove | head -3 | grep .; then echo "✗ c'è una chiave nel codice"; exit 1; fi
+if git grep -n -I -E "ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|FM1:[A-Za-z0-9_-]{40,}" -- family muoviti festa sorgenti/family sorgenti/muoviti sorgenti/festa sorgenti/prove | head -3 | grep .; then echo "✗ c'è una chiave nel codice"; exit 1; fi
 # i nomi veri non stanno nella repository: se esiste il file locale sorgenti/prove/.nomi-privati (uno per riga, ignorato da git) si controlla che non compaiano
 if [ -s sorgenti/prove/.nomi-privati ]; then
-  if grep -r -n -I -i -w -F -f sorgenti/prove/.nomi-privati family sorgenti/family sorgenti/prove muoviti/index.html muoviti/*.js sorgenti/muoviti 2>/dev/null | grep -v "\.nomi-privati" | head -5 | cut -c1-160 | grep .; then echo "✗ c'è un nome di famiglia nel codice pubblico"; exit 1; fi
+  if grep -r -n -I -i -w -F -f sorgenti/prove/.nomi-privati family festa sorgenti/family sorgenti/festa sorgenti/prove muoviti/index.html muoviti/*.js sorgenti/muoviti 2>/dev/null | grep -v "\.nomi-privati" | head -5 | cut -c1-160 | grep .; then echo "✗ c'è un nome di famiglia nel codice pubblico"; exit 1; fi
 fi
 echo "4. prove"; sh sorgenti/prove/tutte.sh || { echo "✗ prove fallite: non pubblicare"; exit 1; }
 echo "✓ tutto a posto: si può fare commit e push, poi «sh sorgenti/controlla.sh attendi»"

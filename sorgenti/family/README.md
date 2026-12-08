@@ -398,3 +398,23 @@ La chat serve a decidere una cena o una festa. Nella riga dei messaggi rapidi ci
   l'appuntamento dal calendario. Se l'appuntamento viene tolto dal calendario, nella chat resta «🗓️ Proposta ritirata».
 - Chi ha ancora la versione di prima vede proposta e sondaggio come messaggi normali, con il testo che dice la stessa cosa.
 - In arrivo dagli altri: `ev`, `sd`, `voti`, `decisi` passano da `pulisci` (forme e lunghezze attese). Prova: `proposte_t`.
+
+## 🎆 La festa di Natale del biglietto (8/12/2026)
+Il QR stampato sul biglietto porta a `festa/` (sorgente `sorgenti/festa/index.html`, pubblicata da `sorgenti/festa/pubblica.py`):
+**una pagina a sé, staccata da Family**. Non carica il motore, non ha chiavi, non usa la memoria del telefono, non fa richieste in
+rete, non ha service worker né manifest; `controlla.sh` si ferma se nella pagina compare una di queste cose.
+- **Che cosa c'è nel QR**: l'indirizzo della pagina e, dopo `#`, nome, firma e lettera (`#N1.` + base64url di deflate del JSON
+  `{n, f, x}`; `#N0.` se non compresso). La parte dopo `#` non arriva a nessun server. È lo stesso testo già stampato sul biglietto:
+  niente che riguardi Family. `FM.linkFesta(lettera)` lo costruisce in Regia; se la lettera cambia, il biglietto va ristampato.
+- **Firma**: «papà» oppure il nome di Regia, scelta per ognuno in Regia → 🎄 Biglietti (resta su quel telefono, `lettF`);
+  di partenza il nome per due ingressi, «papà» per gli altri.
+- **Che cosa vede chi inquadra** (iPhone, Safari): cielo di notte con neve, un regalo da toccare (il tocco serve a iOS per far
+  partire i suoni); poi getti di colore da terra, circa 20 secondi di fuochi (peonie, crisantemi, anelli, un cuore, salici, lampi,
+  gran finale: razzi che salgono, bombe a sfera, scie, attrito dell'aria e gravità, bagliore sul cielo, botto in ritardo come dal
+  vero), «Buon Natale» e il nome scritti con le scintille, e alla fine la lettera su un foglio con «Buon Natale da papà/nome».
+  «Salta ›», «🎆 Rivedi i fuochi», 🔊/🔇. Con l'interruttore del silenzioso l'iPhone non fa sentire i suoni (il biglietto dice
+  «alza il volume»). Se il telefono fatica (o è in risparmio energetico) le scintille diminuiscono da sole; con «riduci movimento»
+  lo spettacolo è più quieto. Serve iOS 16.4 o più recente per leggere la lettera compressa (lo stesso che serve a Family);
+  su un iPhone più vecchio restano i fuochi e un augurio generico.
+- In Regia → 🎄 Biglietti: «🎆 Prova la festa» per ognuno e una riga che dice quanto è fitto il QR (avvisa se la lettera è troppo lunga).
+- Prova: `festa_natale_t` (il QR stampato viene letto e confrontato, la pagina non chiede niente in rete, il testo resta testo).
