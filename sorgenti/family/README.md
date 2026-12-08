@@ -380,3 +380,21 @@ silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, n
   di chi li aveva scritti (escono via via che se ne scrivono di nuovi, oltre i 300).
 - Lo stato della sincronizzazione compare nella chat solo se qualcosa non va (non collegato, errore, iPhone da aggiornare).
 - Ampliamenti: «Zaino pronto» ha `"solo": ["a","b"]` nel catalogo: lo vedono Regia e quei due ingressi, agli altri non si può accendere.
+
+## Chat di famiglia: proporre, votare, decidere (8/12/2026)
+La chat serve a decidere una cena o una festa. Nella riga dei messaggi rapidi ci sono due tasti; al posto della casella si apre un modulo.
+- **🍝 Proponi** (cena o festa, giorno e ora — parte da sabato alle 20 — e dove): `FM.proponi({k,q,d})` crea l'appuntamento nel
+  calendario (per tutti, chi propone risulta presente) e un messaggio con `ev: <id appuntamento>`. Nella chat è un riquadro con
+  «✓ Ci sono / ? Forse / ✗ No» (le stesse risposte del calendario, `rsvp`), i nomi per risposta e **⏳ Mancano: …** (solo chi è
+  collegato). «📌 Deciso: metti in alto» lo fissa: in alto compare «Deciso: 🍝 Cena · quando · dove».
+- **📊 Sondaggio** (una domanda, 2–4 risposte): messaggio con `sd: { q, o: [...] }`; il voto di ognuno sta nel suo file
+  (`voti` = { idMessaggio: { i, t } }), uno per persona, si può cambiare o togliere. «📌 Deciso…» fa scegliere la risposta che vale:
+  `decisi` = { idMessaggio: { i, t } } (vale l'ultima scelta di chiunque; i = −1 riapre), il sondaggio si chiude e va in alto.
+- **Promemoria in Oggi** (`FM.promemoriaHtml()`, `FM.daRispondere()`): per cene e feste di oggi o di domani a cui non si è ancora
+  risposto, un riquadro con i tre tasti; si risponde da lì.
+- **La chat resta corta**: passata la cena (3 ore dopo l'inizio) la proposta diventa una riga («🍝 Cena di sabato 12 dic · c'erano in 4»);
+  un sondaggio deciso da più di un giorno diventa «📊 domanda → ✓ risposta»; uno mai deciso si chiude dopo 7 giorni.
+- Proposte e sondaggi non si modificano: si eliminano (🗑, solo i propri) e si rifanno. Eliminare una proposta toglie anche
+  l'appuntamento dal calendario. Se l'appuntamento viene tolto dal calendario, nella chat resta «🗓️ Proposta ritirata».
+- Chi ha ancora la versione di prima vede proposta e sondaggio come messaggi normali, con il testo che dice la stessa cosa.
+- In arrivo dagli altri: `ev`, `sd`, `voti`, `decisi` passano da `pulisci` (forme e lunghezze attese). Prova: `proposte_t`.

@@ -42,7 +42,7 @@
   function setCfg(c) { if (c) jset(CFG, c); else { try { localStorage.removeItem(CFG); } catch (e) {} } idb(c ? JSON.stringify(c) : null); }
   async function ripristina() { try { if (!localStorage.getItem(CFG)) { let v = await idb(); if (!v && NS) { const w = await idb(undefined, "family"); try { if (w && JSON.parse(w).me === NS) v = w; } catch (e) {} } if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, lettere: {}, tk: {}, uso: { g: {}, s: {} } });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, lettere: {}, voti: {}, decisi: {}, tk: {}, uso: { g: {}, s: {} } });
   let mio = Object.assign(vuoto(""), jget(MIO, {}));
   ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.moduliT || typeof mio.moduliT !== "object") mio.moduliT = {}; if (!mio.scelte || typeof mio.scelte !== "object") mio.scelte = {}; if (!mio.modT || typeof mio.modT !== "object") mio.modT = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
   if (!mio.tk || typeof mio.tk !== "object") mio.tk = {};
@@ -165,13 +165,13 @@
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
-        const impronta = x => JSON.stringify([x.msgs, x.ck, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.lettere]);
+        const impronta = x => JSON.stringify([x.msgs, x.ck, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.lettere, x.voti, x.decisi]);
         /* il file l'ha scritto un altro dispositivo con la stessa lettera e questa versione non è ancora stata unita: si unisce sempre
            (non solo se «più nuova»: due salvataggi quasi insieme, o un orologio un po' indietro, non devono far perdere niente) */
         if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
-        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere]);
+        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere, mio.voti, mio.decisi]);
         if (uguale) { ultimoPush = h; jset(K("hash"), h); } // stessi dati dell'altro dispositivo: niente da rimandare
         if (unito || indietro || h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
           mio.at = Date.now(); mio.w = DEV; salvaMio();
@@ -199,6 +199,13 @@
     o.rq = Array.isArray(d.rq) ? d.rq.filter(x => ok(x) && typeof x.x === "string") : [];
     o.cene = Array.isArray(d.cene) ? d.cene.filter(x => ok(x) && typeof x.q === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x.q)) : [];
     o.msgs = o.msgs.filter(x => typeof x.t === "number").map(x => x.t > lim ? Object.assign({}, x, { t: Date.now() }) : x); /* orologio avanti: l'ora non può stare nel futuro */
+    /* proposta (ev = id dell'appuntamento) e sondaggio (sd = { q: domanda, o: 2–4 scelte }) dentro un messaggio: solo nella forma attesa */
+    o.msgs = o.msgs.map(x => { if (x.ev === undefined && x.sd === undefined) return x; const y = Object.assign({}, x);
+      if (typeof y.ev !== "string" || y.ev.length > 40) delete y.ev;
+      const sd = y.sd, opz = sd && typeof sd === "object" && Array.isArray(sd.o) ? sd.o.filter(v => typeof v === "string" && v.trim()).map(v => v.trim().slice(0, 40)).slice(0, 4) : [];
+      if (sd && typeof sd === "object" && typeof sd.q === "string" && opz.length >= 2) y.sd = { q: sd.q.slice(0, 120), o: opz }; else delete y.sd; return y; });
+    { const numeri = v => { const m = frena(OGG(v), lim, 0), u = {}; Object.keys(m).slice(-300).forEach(j => { const e = m[j]; if (j !== "__proto__" && e && typeof e === "object" && Number.isInteger(e.i) && e.i >= -1 && e.i < 4) u[j] = { i: e.i, t: +e.t || 0 }; }); return u; };
+      o.voti = numeri(d.voti); o.decisi = numeri(d.decisi); }
     o.ver = typeof d.ver === "string" ? d.ver.slice(0, 40) : "";
     o.via = Array.isArray(d.via) ? d.via.filter(x => typeof x === "string") : [];
     ["prof", "ris", "nomi", "rsvp", "moduli", "moduliT", "fotoIniz", "chiavi", "uso", "reaz", "fiss", "lett", "comp", "lettere", "tk"].forEach(k => { o[k] = OGG(d[k]); });
@@ -217,7 +224,7 @@
     ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || 0) >= (v.get(x.id).ed || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
     /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
-    ["ris", "reaz", "fiss", "rsvp", "scelte", "lettere"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
+    ["ris", "reaz", "fiss", "rsvp", "scelte", "lettere", "voti", "decisi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
       Object.keys(L0).forEach(j => { if (j in R0) out[k][j] = piuNuovo(R0[j], L0[j]); }); });
     /* valori semplici (nomi, compleanni, foto iniziali, chiavi): per ogni voce vince l'ultima modifica segnata in tk, anche quando è una
        cancellazione; senza ore (dati di prima) resta quello di questo dispositivo */
@@ -264,6 +271,31 @@
   function fissa(mid) { mio.fiss = mio.fiss || {}; mio.fiss[CHAT] = { id: mid || "", t: Date.now() }; salvaMio(); avvisa(); presto(); }
   const fissatoDi = () => { let best = null; for (const [, d] of Object.entries(tutto())) { const f = (d.fiss || {})[CHAT]; if (f && (!best || f.t > best.t)) best = f; }
     return best && best.id ? messaggi().find(m => m.id === best.id) || null : null; };
+  /* 🍝 Proponi una cena o una festa: nasce l'appuntamento nel calendario (per tutti) e nella chat un riquadro con «Ci sono / Forse / Non riesco».
+     Il testo del messaggio dice la stessa cosa a parole (per chi ha ancora la versione di prima). Chi propone risulta presente. */
+  function proponi(o) { o = o || {}; const k = o.k === "festa" ? "festa" : "cena", ev = nuovoEvento({ k, q: o.q, d: o.d, n: o.n, per: "tutti" }); if (!ev) return null;
+    mio.rsvp[ev.id] = { s: "si", p: "", t: Date.now() };
+    mio.msgs.push({ id: id(), t: Date.now(), a: CHAT, x: `${TIPI_CAL[k]}: ${quandoTxt(ev.q)}${ev.d ? " · " + ev.d : ""}. Ci siete?`, ev: ev.id }); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto(); return ev; }
+  /* 📊 sondaggio veloce: una domanda, da 2 a 4 scelte; il voto di ognuno sta nel suo file (voti), uno per persona, si può cambiare */
+  function sondaggio(q, opz) { q = String(q || "").trim().slice(0, 120); opz = (Array.isArray(opz) ? opz : []).map(v => String(v || "").trim().slice(0, 40)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
+    if (!q || opz.length < 2) return false; mio.msgs.push({ id: id(), t: Date.now(), a: CHAT, x: "📊 " + q + " (" + opz.join(" / ") + ")", sd: { q, o: opz } }); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto(); return true; }
+  const potaMappa = k => { const ids = new Set(messaggi().map(m => m.id)), v = mio[k] = OGG(mio[k]); Object.keys(v).forEach(j => { if (!ids.has(j)) delete v[j]; }); };
+  const votiDi = mid => { const o = {}; for (const [da, d] of Object.entries(tutto())) { const v = (d.voti || {})[mid]; if (v && Number.isInteger(v.i) && v.i >= 0) o[da] = v.i; } return o; };
+  /* deciso: l'ultima scelta di chiunque (i = scelta vincente; -1 = riaperto) */
+  const decisoDi = mid => { let best = null; for (const [, d] of Object.entries(tutto())) { const f = (d.decisi || {})[mid]; if (f && (!best || (f.t || 0) > (best.t || 0))) best = f; } return best && Number.isInteger(best.i) && best.i >= 0 ? best : null; };
+  function vota(mid, i) { if (decisoDi(mid)) return; potaMappa("voti"); const ora = (mio.voti[mid] || {}).i; mio.voti[mid] = { i: ora === i ? -1 : i, t: Date.now() }; salvaMio(); avvisa(); presto(); }
+  /* «Deciso»: chiude il sondaggio sulla scelta i e lo mette in alto; con -1 si riapre (e si toglie dall'alto se era lui) */
+  function decidi(mid, i) { potaMappa("decisi"); mio.decisi[mid] = { i, t: Date.now() }; const f = fissatoDi();
+    if (i >= 0) mio.fiss = Object.assign(OGG(mio.fiss), { [CHAT]: { id: mid, t: Date.now() } }); else if (f && f.id === mid) mio.fiss = Object.assign(OGG(mio.fiss), { [CHAT]: { id: "", t: Date.now() } });
+    salvaMio(); avvisa(); presto(); }
+  /* promemoria: cene e feste di oggi o di domani a cui non ho ancora risposto */
+  const daRispondere = () => { const ora = Date.now(), fine = new Date(); fine.setHours(0, 0, 0, 0); fine.setDate(fine.getDate() + 2); const me = io();
+    return me ? cene().filter(x => { const t = new Date(x.q).getTime(); return t > ora && t < fine.getTime() && invitati(x).includes(me) && !(OGG(mio.rsvp)[x.id] || {}).s; }) : []; };
+  /* il riquadro del promemoria per la pagina Oggi (vuoto se non c'è niente a cui rispondere); i tre tasti rispondono subito, da qualunque pagina */
+  const promemoriaHtml = () => { try { return daRispondere().slice(0, 2).map(x => { const d = new Date(x.q), oggi = iso(d) === iso(new Date());
+    return `<div class="card fm-prom"><span class="pr-t">⏰ ${oggi ? "Oggi" : "Domani"}: ${TIPI_CAL[tipoDi(x)].split(" ")[0]} ${esc(titoloEv(x))} alle ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}${x.d ? " · " + esc(x.d) : ""}</span><span class="pr-r manca">Non hai ancora risposto</span>` +
+      `<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${esc(x.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>`; }).join(""); } catch (e) { return ""; } };
+  document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-prs]"); if (b && io()) { e.stopPropagation(); rispondiCena(b.dataset.c, b.dataset.prs, ""); } }, true);
   function eliminaMsg(mid) { if (!mio.msgs.some(m => m.id === mid)) return; mio.msgs = mio.msgs.filter(m => m.id !== mid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([mid]).slice(-500); salvaMio(); avvisa(); presto(); }
   function checkin(k, x, pos) { mio.ck.push({ id: id(), t: Date.now(), k, x: String(x || "").slice(0, 200), pos: pos || null }); mio.ck = mio.ck.slice(-MAXCK); salvaMio(); avvisa(); presto(); }
   function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
@@ -403,6 +435,17 @@
 .fm .compose2{position:sticky;bottom:var(--fm-sotto,0px);z-index:1;margin:4px 0 0;padding:2px 0 0;background:var(--fm-bg,#fff)}
 .fm .cbar{display:flex;align-items:center;gap:8px;margin-top:4px;padding:6px 10px;border-radius:12px;background:color-mix(in srgb,var(--a) 13%,transparent);font-size:14px}.fm .cbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fm .rapidi{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}.fm .rapidi::-webkit-scrollbar{display:none}
+.fm .msg.carta{align-self:stretch;max-width:100%;white-space:normal;padding:9px 11px;border-left:4px solid var(--a);border-radius:12px;background:var(--fm-card,#fff);color:var(--fm-ink)}
+.fm .msg.carta>b{display:block;font-size:12px;opacity:.7}.fm .msg.carta>i{float:right;margin:0 0 0 8px}.fm .msg.carta .ev-s{display:grid}.fm .msg.carta .ev-s button{padding:9px 2px}
+.fm .pr-t{display:block;margin-top:2px;font-weight:800;font-size:17px;line-height:1.25}.fm .pr-t em{font-style:normal;font-size:12px;font-weight:800;color:var(--a);white-space:nowrap}
+.fm .pr-q{display:block;font-size:15px;margin-top:1px}.fm .pr-r{display:block;margin-top:4px;font-size:13px;line-height:1.3;color:var(--fm-mut)}.fm .pr-r.manca{color:#b45309;font-weight:600}
+.fm .msg .pr-d{display:block;width:100%;margin-top:8px;padding:8px;border-radius:9px;background:none;color:var(--a);font-size:14px;font-weight:700}
+.fm .msg .sd-o{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:6px;padding:10px 11px;border-radius:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--a) 24%,var(--fm-line)) var(--p,0%),var(--fm-line) var(--p,0%));color:var(--fm-ink);font-size:15px;text-align:left}
+.fm .msg .sd-o span{flex:1;min-width:0;overflow-wrap:anywhere}.fm .msg .sd-o em{flex:none;font-style:normal;font-weight:800}.fm .msg .sd-o.on{box-shadow:inset 0 0 0 2px var(--a)}.fm .msg .sd-o.vince{background:var(--a);color:#fff}.fm .msg .sd-o:disabled{opacity:1;cursor:default}
+.fm .msg.riga{align-self:center;max-width:94%;padding:3px 10px;border-radius:10px;background:var(--fm-line);color:var(--fm-mut);font-size:13px;line-height:1.35;white-space:normal;text-align:center}
+.fm .fm-prom{border-left:4px solid #b45309;margin:0 0 12px}.fm .fm-prom .ev-s{display:grid}.fm .fm-prom .pr-t{margin:0;font-size:16px}
+.fm .rapidi button.pr{background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--a);font-weight:800}
+.fm .prform{margin:6px 0 0;padding:10px 12px}.fm .prform input{margin-top:8px}.fm .prform .ev-s{margin-top:8px}.fm .pr-b{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}
 .fm .rapidi button{flex:none;border:0;border-radius:14px;padding:6px 10px;background:var(--fm-line);color:var(--fm-ink);font:600 14px -apple-system,system-ui,sans-serif;white-space:nowrap}
 .fm .trova{animation:fmTrova 1.8s}@keyframes fmTrova{0%,60%{box-shadow:0 0 0 3px #ffd166}100%{box-shadow:0 0 0 0 transparent}}
 .fm .ck{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fm .ck button{padding:16px 8px;font-size:17px}
@@ -477,6 +520,10 @@
      📌 fissa in alto (la decisione presa), ✏️ modifica e 🗑 elimina (i propri, quando si vuole; spariscono o cambiano per tutti).
      ✓ inviato, ✓✓ letto da tutti. La bozza resta su questo telefono. Con la chat aperta i messaggi nuovi si controllano ogni 20 secondi. */
   let chatAperta = false, rispostaA = null, inModifica = null, azioniDi = null, pollChat = 0, chatEl = null;
+  /* «🍝 Proponi» e «📊 Sondaggio»: quale modulo è aperto e che cosa c'è scritto (resta se la pagina si ridisegna); decidiDi = sondaggio di cui si sta scegliendo la risposta che vale */
+  let formApri = null, decidiDi = null; const formV = { k: "cena", q: "", d: "", dom: "", o: ["", "", "", ""] };
+  const sabato20 = () => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return iso(d) + "T20:00"; };
+  const h32 = x => { let h = 5381; for (let i = 0; i < x.length; i++) h = (h * 33 ^ x.charCodeAt(i)) >>> 0; return h + ":" + x.length; };
   const REAZ = ["❤️", "👍", "😂", "😮", "🙏", "✅"];
   const RAPIDI = ["👍 Ok", "✅ Ci sono", "❌ Non riesco", "⏰ Faccio tardi", "🏠 Sono a casa", "📞 Chiamami"];
   const rapidi = () => { let x = []; try { x = typeof window.FM_RAPIDI === "function" ? (window.FM_RAPIDI() || []).map(String).filter(Boolean) : []; } catch (e) {} return x.slice(0, 3).concat(RAPIDI); };
@@ -496,48 +543,95 @@
     if (inModifica && !modificabile(mm)) inModifica = null;
     /* lo stato si mostra solo se c'è qualcosa che non va (non collegato, errore, iPhone vecchio): l'ora dell'ultima sincronizzazione cambierebbe la pagina a ogni giro */
     const stato = STATO.fase === "errore" || STATO.fase === "scollegato" || typeof DecompressionStream === "undefined" ? statoHtml() : "", chi = membriChat();
-    const firma = JSON.stringify([lista.map(m => [m.id, m.ed || 0, reazioniDi(m.id).map(x => x.da + x.e).join(), m.da === me ? spunte(m) : ""]), fis && fis.id, azioniDi, rispostaA, inModifica, stato, chi.map(nome)]);
-    const uguale = el.dataset.firma === firma && !!el.querySelector(".thread"); // niente di nuovo: la pagina resta com'è (anche lo scorrimento)
-    const nuovi = !uguale && (!prima || el.dataset.n !== String(lista.length)); el.dataset.firma = firma; el.dataset.n = String(lista.length);
-    const bolla = m => { const mio_ = m.da === me, rz = reazioniDi(m.id), cit = m.r ? lista.find(x => x.id === m.r) : null, tipi = [...new Set(rz.map(x => x.e))];
+    const evs = eventi(), nomi = ks => ks.map(c => c === me ? "tu" : nome(c)).join(", "), emo = x => TIPI_CAL[tipoDi(x)].split(" ")[0];
+    if (decidiDi && !lista.some(m => m.id === decidiDi && m.sd && !decisoDi(m.id))) decidiDi = null;
+    /* riquadro di una proposta o di un sondaggio; riga = una riga sola (cena passata, sondaggio chiuso da un giorno o scaduto: la chat resta corta) */
+    const interno = m => {
+      if (m.ev) { const x = evs.find(e => e.id === m.ev); if (!x) return { riga: "🗓️ Proposta ritirata" };
+        const r = risposteCena(x.id), con = st => chi.filter(c => r[c] && r[c].s === st), d = new Date(x.q);
+        if (d.getTime() + 3 * 3600000 < Date.now()) return { riga: `${emo(x)} ${esc(titoloEv(x))} di ${GIORNI[d.getDay()]} ${d.getDate()} ${MESI3[d.getMonth()]} · ${con("si").length === 1 ? "c'era 1 persona" : "c'erano in " + con("si").length}` };
+        const mia = r[me] || {}, manca = chi.filter(c => !(r[c] && r[c].s)), dec = !!fis && fis.id === m.id;
+        return { html: `<span class="pr-t">${emo(x)} ${esc(titoloEv(x))}${dec ? ` <em>📌 deciso</em>` : ""}</span><span class="pr-q">${quandoTxt(x.q)}${x.d ? " · " + esc(x.d) : ""}</span>` +
+          `<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" class="${mia.s === st ? "on" : ""}" data-rs="${st}" data-c="${esc(x.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span>` +
+          ["si", "forse", "no"].map(st => { const q = con(st); return q.length ? `<span class="pr-r">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ Non riesce" }[st]}: ${esc(nomi(q))}</span>` : ""; }).join("") +
+          (manca.length ? `<span class="pr-r manca">⏳ ${manca.length === 1 ? "Manca" : "Mancano"}: ${esc(nomi(manca))}</span>` : `<span class="pr-r">Hanno risposto tutti</span>`) +
+          (dec ? "" : `<button type="button" class="pr-d" data-deciso="${esc(m.id)}">📌 Deciso: metti in alto</button>`) }; }
+      if (m.sd) { const v = votiDi(m.id), dec = decisoDi(m.id), con = i => chi.filter(c => v[c] === i), tot = chi.filter(c => v[c] !== undefined).length;
+        if (dec && Date.now() - dec.t > 864e5) return { riga: `📊 ${esc(m.sd.q)} → ✓ ${esc(m.sd.o[dec.i] || "")}` };
+        if (!dec && Date.now() - m.t > 7 * 864e5) return { riga: `📊 ${esc(m.sd.q)} · chiuso senza decisione` };
+        const scegli = decidiDi === m.id, manca = chi.filter(c => v[c] === undefined);
+        return { html: `<span class="pr-t">📊 ${esc(m.sd.q)}${dec ? ` <em>✓ deciso</em>` : ""}</span>` + (scegli ? `<span class="pr-q">Tocca la risposta che vale per tutti:</span>` : "") +
+          m.sd.o.map((o, i) => { const q = con(i), vince = !!dec && dec.i === i;
+            return `<button type="button" class="sd-o${v[me] === i ? " on" : ""}${vince ? " vince" : ""}" ${dec ? "disabled" : scegli ? `data-decopz="${i}"` : `data-voto="${i}"`} data-m="${esc(m.id)}" style="--p:${tot ? Math.round(q.length / tot * 100) : 0}%"><span>${vince ? "✓ " : ""}${esc(o)}</span><em>${q.length || ""}</em></button>` + (q.length ? `<span class="pr-r">${esc(nomi(q))}</span>` : ""); }).join("") +
+          (dec ? `<button type="button" class="pr-d" data-riapri="${esc(m.id)}">Riapri il sondaggio</button>`
+            : (manca.length ? `<span class="pr-r manca">⏳ ${manca.length === 1 ? "Manca" : "Mancano"}: ${esc(nomi(manca))}</span>` : `<span class="pr-r">Hanno votato tutti</span>`) + `<button type="button" class="pr-d" data-deciso="${esc(m.id)}">${scegli ? "Annulla" : "📌 Deciso…"}</button>`) }; }
+      return null; };
+    const bolla = m => { const mio_ = m.da === me, rz = reazioniDi(m.id), cit = m.r ? lista.find(x => x.id === m.r) : null, tipi = [...new Set(rz.map(x => x.e))], c = interno(m);
+      const rzH = rz.length ? `<span class="rz" title="${esc(rz.map(x => nome(x.da) + " " + x.e).join(", "))}">${tipi.map(e => e + (rz.filter(x => x.e === e).length > 1 ? rz.filter(x => x.e === e).length : "")).join(" ")}</span>` : "";
+      if (c && c.riga) return `<div class="msg riga${azioniDi === m.id ? " sel" : ""}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}">${c.riga}</div>`;
+      if (c) return `<div class="msg carta${azioniDi === m.id ? " sel" : ""}${rz.length ? " conrz" : ""}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}"><i>${oraMsg(m.t)}</i><b>${mio_ ? (m.ev ? "Proponi tu" : "Chiedi tu") : esc(nome(m.da)) + (m.ev ? " propone" : " chiede")}</b>${c.html}${rzH}</div>`;
       return `<div class="msg${mio_ ? " me" : ""}${azioniDi === m.id ? " sel" : ""}${rz.length ? " conrz" : ""}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}">` +
         (!mio_ ? `<b>${esc(nome(m.da))}</b>` : "") +
         (m.r ? `<span class="cit" data-vai="${esc(m.r)}">↩ ${cit ? esc(nome(cit.da)) + ": " + esc(corto(cit.x, 70)) : "messaggio eliminato"}</span>` : "") +
-        esc(m.x) + `<i>${m.ed ? "modificato " : ""}${oraMsg(m.t)}${mio_ ? " " + spunte(m) : ""}</i>` +
-        (rz.length ? `<span class="rz" title="${esc(rz.map(x => nome(x.da) + " " + x.e).join(", "))}">${tipi.map(e => e + (rz.filter(x => x.e === e).length > 1 ? rz.filter(x => x.e === e).length : "")).join(" ")}</span>` : "") + `</div>`; };
+        esc(m.x) + `<i>${m.ed ? "modificato " : ""}${oraMsg(m.t)}${mio_ ? " " + spunte(m) : ""}</i>` + rzH + `</div>`; };
     const azioni = m => `<div class="azz${m.da === me ? " me" : ""}" role="toolbar" aria-label="Azioni sul messaggio">${REAZ.map(e => `<button type="button" data-rz="${e}" aria-label="Reazione ${e}">${e}</button>`).join("")}` +
       `<button type="button" data-a="rispondi" aria-label="Rispondi">↩︎</button><button type="button" data-a="fissa" aria-label="${fis && fis.id === m.id ? "Togli dall'alto" : "Fissa in alto"}">${fis && fis.id === m.id ? "📍" : "📌"}</button>` +
-      (m.da === me ? `<button type="button" data-a="modifica" aria-label="Modifica">✏️</button><button type="button" data-a="elimina" aria-label="Elimina per tutti">🗑</button>` : "") + `</div>`;
+      (m.da === me ? (m.ev || m.sd ? "" : `<button type="button" data-a="modifica" aria-label="Modifica">✏️</button>`) + `<button type="button" data-a="elimina" aria-label="Elimina per tutti">🗑</button>` : "") + `</div>`;
     let corpo = "", gg = ""; lista.forEach(m => { const g = giornoSep(m.t); if (g !== gg) { gg = g; corpo += `<div class="giorno"><span>${esc(g)}</span></div>`; } corpo += bolla(m); if (azioniDi === m.id) corpo += azioni(m); });
     const vuota = `<p class="mut" style="text-align:center">Ancora nessun messaggio. Scrivi tu il primo: lo leggono tutti.</p>`;
     const testo = inModifica ? mm.x : bozza();
-    const fissoHtml = fis ? `<div class="fisso" data-vai="${esc(fis.id)}">📌<span><b>${esc(nome(fis.da))}:</b> ${esc(corto(fis.x, 90))}</span><button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button></div>` : "";
+    const fisTesto = f => { const d = f.sd && decisoDi(f.id), x = f.ev && evs.find(e => e.id === f.ev);
+      return d ? `<b>Deciso:</b> ${esc(f.sd.o[d.i] || "")} · ${esc(corto(f.sd.q, 50))}` : x ? `<b>Deciso:</b> ${emo(x)} ${esc(titoloEv(x))} · ${quandoTxt(x.q)}${x.d ? " · " + esc(x.d) : ""}` : `<b>${esc(nome(f.da))}:</b> ${esc(corto(f.sd ? "📊 " + f.sd.q : f.x, 90))}`; };
+    const fissoHtml = fis ? `<div class="fisso" data-vai="${esc(fis.id)}">📌<span>${fisTesto(fis)}</span><button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button></div>` : "";
+    const firma = h32(JSON.stringify([corpo, fissoHtml, azioniDi, rispostaA, inModifica, stato, chi.map(nome), formApri]));
+    const uguale = el.dataset.firma === firma && !!el.querySelector(".thread"); // niente di nuovo: la pagina resta com'è (anche lo scorrimento)
+    const nuovi = !uguale && (!prima || el.dataset.n !== String(lista.length)); el.dataset.firma = firma; el.dataset.n = String(lista.length);
+    /* al posto della casella, il modulo per proporre una cena o una festa, o per fare una domanda con le risposte già pronte */
+    const formHtml = formApri === "prop" ? `<div class="card prform"><p class="q" style="margin:0">Proponi a tutta la famiglia</p><div class="ev-s" style="grid-template-columns:1fr 1fr">${["cena", "festa"].map(k => `<button type="button" class="${formV.k === k ? "on" : ""}" data-fk="${k}">${TIPI_CAL[k]}</button>`).join("")}</div>` +
+        `<input type="datetime-local" id="fmPq" value="${esc(formV.q || sabato20())}" aria-label="Giorno e ora"><input id="fmPd" placeholder="Dove (facoltativo)" maxlength="80" value="${esc(formV.d)}"><div class="pr-b"><button type="button" data-a="proponi">Proponi</button><button type="button" class="alt" data-a="formChiudi">Annulla</button></div></div>`
+      : formApri === "sond" ? `<div class="card prform"><p class="q" style="margin:0">Una domanda per tutti</p><input id="fmSq" placeholder="Es. Sabato o domenica?" maxlength="120" value="${esc(formV.dom)}">` +
+        formV.o.map((o, i) => `<input data-so="${i}" placeholder="${["Prima risposta", "Seconda risposta", "Terza (facoltativa)", "Quarta (facoltativa)"][i]}" maxlength="40" value="${esc(o)}">`).join("") + `<div class="pr-b"><button type="button" data-a="chiedi">Chiedi</button><button type="button" class="alt" data-a="formChiudi">Annulla</button></div></div>` : "";
     /* si sta scrivendo nella casella: si aggiornano solo i messaggi e il fissato, la casella (con tastiera e cursore) resta com'è */
-    const firmaC = JSON.stringify([rispostaA, inModifica, stato, chi.map(nome)]), at = document.activeElement, scrivendo = !!(at && at.id === "fmTxt" && el.contains(at));
+    const firmaC = JSON.stringify([rispostaA, inModifica, stato, chi.map(nome), formApri]), at = document.activeElement, scrivendo = !!(at && at.id === "fmTxt" && el.contains(at));
     if (!uguale && scrivendo && el.dataset.firmaC === firmaC && el.querySelector(".thread")) { const th = el.querySelector(".thread"); th.innerHTML = corpo || vuota; const vf = el.querySelector(".fisso"); if (vf) vf.remove(); if (fissoHtml) th.insertAdjacentHTML("beforebegin", fissoHtml); }
     else if (!uguale) el.innerHTML = stato + `<div class="chat-h"><div class="fm-av" style="background:var(--a)">👪</div><b>Famiglia</b><span class="mut" style="margin-left:auto;font-size:13px">${esc(chi.map(c => c === me ? "tu" : nome(c)).join(", "))}</span></div>` +
       fissoHtml +
       `<div class="thread">${corpo || vuota}</div>` +
-      `<p class="mhint">Tocca un messaggio: ❤️ · ↩︎ rispondi · 📌 fissa · ✏️ 🗑 i tuoi</p>` +
+      `<p class="mhint">Tocca un messaggio: ❤️ ↩︎ 📌 · i tuoi anche ✏️ 🗑</p>` +
+      (formApri ? `<div class="compose2">${formHtml}</div>` :
       `<div class="compose2">${rm ? `<div class="cbar"><span>↩ <b>${esc(nome(rm.da))}:</b> ${esc(corto(rm.x, 60))}</span><button type="button" data-a="annulla" aria-label="Annulla la risposta">✕</button></div>` : inModifica ? `<div class="cbar"><span>✏️ Modifica del messaggio</span><button type="button" data-a="annulla" aria-label="Annulla la modifica">✕</button></div>` : ""}` +
-      `${inModifica ? "" : `<div class="rapidi" aria-label="Messaggi rapidi">${rapidi().map(t => `<button type="button" data-rapido="${esc(t)}">${esc(t)}</button>`).join("")}</div>`}` +
-      `<div class="compose"><textarea id="fmTxt" placeholder="Scrivi a tutta la famiglia…" rows="1" aria-label="Messaggio">${esc(testo)}</textarea><button data-a="invia" aria-label="${inModifica ? "Salva la modifica" : "Invia"}">${inModifica ? "✓" : "➤"}</button></div></div>`;
+      `${inModifica ? "" : `<div class="rapidi" aria-label="Proposte e messaggi rapidi"><button type="button" class="pr" data-a="formProp">🍝 Proponi</button><button type="button" class="pr" data-a="formSond">📊 Sondaggio</button>${rapidi().map(t => `<button type="button" data-rapido="${esc(t)}">${esc(t)}</button>`).join("")}</div>`}` +
+      `<div class="compose"><textarea id="fmTxt" placeholder="Scrivi a tutta la famiglia…" rows="1" aria-label="Messaggio">${esc(testo)}</textarea><button data-a="invia" aria-label="${inModifica ? "Salva la modifica" : "Invia"}">${inModifica ? "✓" : "➤"}</button></div></div>`);
     el.dataset.firmaC = firmaC;
     const ta = el.querySelector("#fmTxt");
-    el.oninput = e => { if (e.target === ta && !inModifica) bozza(ta.value); };
+    const leggiForm = () => { const q = el.querySelector("#fmPq"), d = el.querySelector("#fmPd"), dom = el.querySelector("#fmSq"); if (q) formV.q = q.value; if (d) formV.d = d.value; if (dom) formV.dom = dom.value; el.querySelectorAll("[data-so]").forEach(x => { formV.o[+x.dataset.so] = x.value; }); };
+    el.oninput = e => { if (e.target === ta && !inModifica) bozza(ta.value); else if (e.target.closest(".prform")) leggiForm(); };
+    el.onchange = e => { if (e.target.closest(".prform")) leggiForm(); };
     if (ta) ta.onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) el.querySelector('[data-a="invia"]').click(); };
     el.onclick = e => {
       const a = e.target.closest("[data-a]");
       const v = !a && e.target.closest("[data-vai]"); if (v) { vaiAlMsg(el, v.dataset.vai); return; }
       const rz = e.target.closest("[data-rz]"); if (rz && azioniDi) { reagisci(azioniDi, rz.dataset.rz); azioniDi = null; uiMessaggi(el); return; }
+      const rs = e.target.closest("[data-rs]"); if (rs) { rispondiCena(rs.dataset.c, rs.dataset.rs, (OGG(mio.rsvp)[rs.dataset.c] || {}).p || ""); uiMessaggi(el); return; }
+      const vo = e.target.closest("[data-voto]"); if (vo) { vota(vo.dataset.m, +vo.dataset.voto); uiMessaggi(el); return; }
+      const dz = e.target.closest("[data-decopz]"); if (dz) { decidi(dz.dataset.m, +dz.dataset.decopz); decidiDi = null; uiMessaggi(el); return; }
+      const ri = e.target.closest("[data-riapri]"); if (ri) { decidi(ri.dataset.riapri, -1); uiMessaggi(el); return; }
+      const de = e.target.closest("[data-deciso]"); if (de) { const m = lista.find(x => x.id === de.dataset.deciso); if (m && m.sd) decidiDi = decidiDi === m.id ? null : m.id; else if (m) fissa(m.id); uiMessaggi(el); return; }
+      const fk = e.target.closest("[data-fk]"); if (fk) { leggiForm(); formV.k = fk.dataset.fk; uiMessaggi(el); return; }
       const rp = e.target.closest("[data-rapido]"); if (rp && ta) { ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + rp.dataset.rapido; bozza(ta.value); return; }
       if (!a) { const b = e.target.closest(".msg[data-mid]"); if (!b) return; azioniDi = azioniDi === b.dataset.mid ? null : b.dataset.mid; uiMessaggi(el); return; }
       const x = a.dataset.a;
+      if (x === "formProp" || x === "formSond") { formApri = x === "formProp" ? "prop" : "sond"; azioniDi = null; uiMessaggi(el); const f = el.querySelector(".prform"); if (f) f.scrollIntoView({ block: "end" }); return; }
+      if (x === "formChiudi") { formApri = null; uiMessaggi(el); return; }
+      if (x === "proponi") { leggiForm(); const q = formV.q || sabato20(); if (isNaN(new Date(q))) return alert("Manca il giorno"); if (new Date(q).getTime() < Date.now() && !confirm("Il giorno scelto è già passato. Proporlo lo stesso?")) return;
+        proponi({ k: formV.k, q, d: formV.d }); formApri = null; formV.q = formV.d = ""; uiMessaggi(el); return; }
+      if (x === "chiedi") { leggiForm(); if (!sondaggio(formV.dom, formV.o)) return alert("Servono la domanda e almeno due risposte diverse"); formApri = null; formV.dom = ""; formV.o = ["", "", "", ""]; uiMessaggi(el); return; }
       if (x === "rispondi") { rispostaA = azioniDi; inModifica = null; azioniDi = null; uiMessaggi(el); const t = el.querySelector("#fmTxt"); if (t) t.focus(); return; }
       if (x === "fissa") { fissa(fis && fis.id === azioniDi ? "" : azioniDi); azioniDi = null; uiMessaggi(el); return; }
       if (x === "sfissa") { fissa(""); uiMessaggi(el); return; }
       if (x === "modifica") { inModifica = azioniDi; rispostaA = null; azioniDi = null; uiMessaggi(el); const t = el.querySelector("#fmTxt"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } return; }
-      if (x === "elimina") { const id_ = azioniDi; if (id_ && confirm("Eliminare questo messaggio? Sparisce anche dai telefoni degli altri.")) { eliminaMsg(id_); azioniDi = null; uiMessaggi(el); } return; }
+      if (x === "elimina") { const id_ = azioniDi, m = lista.find(y => y.id === id_), ev = m && m.ev && evs.find(y => y.id === m.ev && y.da === me);
+        if (id_ && confirm(ev ? "Eliminare la proposta? Si toglie anche dal calendario, per tutti." : m && m.sd ? "Eliminare il sondaggio? Sparisce anche dai telefoni degli altri." : "Eliminare questo messaggio? Sparisce anche dai telefoni degli altri.")) { if (ev) annullaCena(ev.id); eliminaMsg(id_); azioniDi = null; uiMessaggi(el); } return; }
       if (x === "annulla") { rispostaA = inModifica = null; uiMessaggi(el); return; }
       if (x === "invia" && ta) { const t = ta.value;
         if (inModifica) { modificaMsg(inModifica, t); inModifica = null; }
@@ -862,7 +956,7 @@
   const firmaDelModulo = id => { try { return id + "|" + JSON.stringify(datiModuloTutti(id)); } catch (e) { return id; } };
   const moduloDaRidisegnare = () => !!(sezAperta && MODULI[sezAperta] && firmaModulo && firmaModulo !== firmaDelModulo(sezAperta));
   /* pagine con cose scritte e non ancora salvate che un ridisegno farebbe perdere: il modulo «＋ Nuovo» del calendario, le bozze incollate */
-  const occupato = () => { try { const b = document.getElementById("fmBozze"); return (calPag === 1 && !!document.getElementById("fmEn")) || !!(b && b.value.trim()); } catch (e) { return false; } };
+  const occupato = () => { try { const b = document.getElementById("fmBozze"); return (calPag === 1 && !!document.getElementById("fmEn")) || !!(b && b.value.trim()) || (!!formApri && !!document.querySelector(".prform")); } catch (e) { return false; } };
   function uiSezione(el, sez, titolo) {
     stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
     const giro = el.dataset.giro;
@@ -1232,10 +1326,10 @@
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
-    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
+    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, promemoriaHtml, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
     lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, occupato, moduloDaRidisegnare,
-    chiudiChat: () => { chatAperta = false; azioniDi = rispostaA = inModifica = null; clearInterval(pollChat); pollChat = 0; } };
+    chiudiChat: () => { chatAperta = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();
 
 /* iPhone, app sulla schermata Home: dopo la tastiera (o tornando nell'app) iOS a volte lascia la pagina più bassa di 50–60 punti
