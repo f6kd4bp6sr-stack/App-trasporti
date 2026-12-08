@@ -1016,6 +1016,7 @@
   }
   /* chi condivide con chi, per un modulo (riga sotto ai nomi) */
   function condivisioni(mid) {
+    if (sezioneDi(mid) === "mio") return `<p class="mut" style="font-size:13px;margin-top:6px">Personale: ognuno vede solo il suo, nella propria app (in Regia non compare)</p>`;
     const on = CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid)); if (on.length < 2) return "";
     const coppie = []; on.forEach((x, i) => on.slice(i + 1).forEach(y => { if (insieme(x, y, mid)) coppie.push(nome(x) + " e " + nome(y)); }));
     return `<p class="mut" style="font-size:13px;margin-top:6px">${coppie.length ? "Condiviso tra " + esc(coppie.join(" · ")) : "Ognuno per conto suo (con te)"}</p>`;

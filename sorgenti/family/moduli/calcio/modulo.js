@@ -161,7 +161,7 @@
   FM.registra({
     id: ID, nome: "Calcio", icona: "⚽",
     /* una riga per i riquadri di Oggi: la partita in corso o la prossima della squadra del cuore */
-    riassunto() { const s = scelte(), id = s.tifo || s.squadre[0]; if (!id) return "scegli la tua squadra"; const G = (M.giornata || []).filter(p => p.casa.id === id || p.fuori.id === id), v = G.find(p => p.stato === "in");
+    riassunto() { const s = scelte(), id = s.tifo || s.squadre[0]; if (!id || (!s.chiesto && s.squadre.length > 1)) return "scegli la tua squadra"; const G = (M.giornata || []).filter(p => p.casa.id === id || p.fuori.id === id), v = G.find(p => p.stato === "in");
       if (v) return "● " + v.casa.sigla + " " + risultato(v) + " " + v.fuori.sigla + " " + v.min; const p = ((M.squadre[id] || {}).prossime || [])[0] || G.find(x => x.stato === "pre"); if (p) return (p.casa.id === id ? "vs " + p.fuori.nome : "a " + p.casa.nome) + " · " + quando(p.q);
       const io = M.classifica.find(x => x.id === id); return io ? nomeSq(id) + " " + io.pos + "ª · " + io.pt + " pt" : nomeSq(id); },
     /* all'apertura dell'app (e quando ci si torna): aggiornamento da solo, senza toccare niente */

@@ -87,6 +87,14 @@ async def main():
         SENZA[0]=True; await apri_calcio(E); n=len(CH); await E.click('[data-a=aggiorna]'); await E.wait_for_timeout(1800); t=await E.inner_text('#main')
         atteso('non riuscito' not in t and sum('scoreboard' in x for x in CH[n:])==2 and "62'" in t, 'intervallo rifiutato: partite del giorno, nessun errore')
         n=len(CH); await E.click('[data-a=aggiorna]'); await E.wait_for_timeout(1800); atteso(sum('scoreboard' in x for x in CH[n:])==1, 'e non si riprova subito con l\'intervallo'); SENZA[0]=False
+        # si trova subito: tasto nella barra in basso, voce nel menu e riquadro in Oggi
+        await E.evaluate("apri('casa')"); await E.wait_for_timeout(700); await E.evaluate("document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())")
+        atteso(await E.locator('#nav [data-m="mio:calcio"]').count()==1 and await E.locator('#main [data-go="mod:mio:calcio"]').count()==1, 'Calcio nella barra in basso e in un riquadro di Oggi')
+        await E.click('#nav [data-m="mio:calcio"]'); await E.wait_for_timeout(1200)
+        atteso(await E.inner_text('#titolo')=='Calcio' and await E.locator('.ca-tabs').count()==1 and 'Calcio' in await E.inner_text('#nav .on'), 'dalla barra in basso si apre il Calcio, e il tasto resta acceso')
+        atteso(not await E.evaluate(CHK), 'impaginazione con cinque tasti nella barra')
+        await E.click('#menuBtn'); await E.wait_for_timeout(300); mn=(await E.inner_text('#menuV')).replace('\n',' '); await E.click('#menu .velo',position={'x':20,'y':300})
+        atteso('⚽ Calcio' in mn and 'Moduli' not in mn and 'Condivisi' not in mn, 'menu: c\'è Calcio, non ci sono Moduli e Condivisi: '+mn)
         # e: una squadra sola, nessuna domanda
         F,eF=await entra(b,R,'e'); await F._c.route(re.compile(r'https://(site\.api\.espn\.com|a\.espncdn\.com)/.*'), espn); await F.set_viewport_size({'width':393,'height':852}); await apri_calcio(F); await F.wait_for_timeout(1500)
         tabs=await F.evaluate("[...document.querySelectorAll('.ca-tabs button')].map(b=>b.innerText.trim()).join('|')"); atteso(tabs=='Juventus|🏆 Serie A' and 'Per quale squadra' not in await F.inner_text('#main'), 'e: solo la sua squadra e la Serie A, senza domanda: '+tabs)

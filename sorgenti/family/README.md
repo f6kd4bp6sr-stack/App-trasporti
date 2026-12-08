@@ -390,6 +390,14 @@ silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, n
   degli ampliamenti accesi all'avvio e al ritorno nell'app; la Content-Security-Policy ammette `site.api.espn.com` (dati) e
   `a.espncdn.com` (stemmi). Il servizio non è ufficiale: se smette, la pagina mostra l'ultima copia e «non riuscito».
 
+- **In evidenza** (`"evidenza": true` nel catalogo: Calcio, Libro delle barzellette): il primo ampliamento in evidenza di chi apre
+  l'app ha un **tasto nella barra in basso** (quinto tasto, nome da `breve` o `nome`), una voce nel menu ☰ e un riquadro in Oggi;
+  un tocco e si apre (`apriAmpliamento(sezione, id)`).
+- **App più semplici, per ora**: tolta dalle app personali la pagina 🧩 «Moduli» (gli ampliamenti li assegna solo Regia) e non si
+  mostra la sezione «Condivisi» (gli ampliamenti di «Noi due» accesi da altri ingressi): `CONDIVISI = false` in `app.html`.
+  Le scelte già fatte restano nei dati; `FM.ui.mieiModuli` resta nel motore per quando servirà.
+- In Regia → Moduli gli ampliamenti personali (sezione «Per me») dicono «Personale…» invece di «Condiviso tra…».
+
 ## Chat di famiglia: proporre, votare, decidere (8/12/2026)
 La chat serve a decidere una cena o una festa. Nella riga dei messaggi rapidi ci sono due tasti; al posto della casella si apre un modulo.
 - **🍝 Proponi** (cena o festa, giorno e ora — parte da sabato alle 20 — e dove): `FM.proponi({k,q,d})` crea l'appuntamento nel

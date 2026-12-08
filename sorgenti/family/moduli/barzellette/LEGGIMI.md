@@ -4,8 +4,9 @@ Ampliamento della sezione ⭐ angolo: barzellette per bambini, da leggere sul te
 
 ## Che cosa fa
 - **La barzelletta di oggi**: una al giorno, scelta dalla data (stesso giorno = stessa barzelletta; non si ripete finché non sono passate tutte).
-- **Il libro**: una barzelletta per pagina, scritta grande. La risposta è coperta e compare con «Tocca per la risposta» (un tocco sul foglio o sul tasto). Si sfoglia con «‹ Indietro» / «Avanti ›» o scorrendo col dito; in basso il numero di pagina («12 di 105»).
-- **Categorie**: Tutte (una per genere a turno), Colmi, Indovinelli, Animali, Scuola, Freddure, Toc toc, ⭐ Preferite.
+- **Il libro**: una barzelletta per pagina, scritta grande. La risposta è coperta e compare con «Tocca per la risposta» (un tocco sul foglio o sul tasto). Si sfoglia con «‹ Indietro» / «Avanti ›» o scorrendo col dito; in basso il numero di pagina («12 di 320»).
+- **L'indice**: il tasto «📖 Indice» sopra il foglio apre l'indice del libro, una griglia con tutti i capitoli (icona, nome, numero di barzellette) più «📚 Tutte» (una per capitolo a turno) e «⭐ Preferite». Tre colonne dai 360 punti di larghezza, due sui telefoni più stretti; scelto un capitolo si torna al foglio.
+- **Capitoli** (320 testi, almeno 15 per capitolo): 🤭 Colmi, 🔍 Indovinelli, 🎵 In rima (indovinelli in rima), 🤔 Tranelli (domande a tranello), 🐾 Animali, 🎒 Scuola, 🏠 In famiglia (botta e risposta con mamma, papà e nonni), 🍝 A tavola, ⚽ Sport, ⛄ Inverno e Natale, 🚀 Spazio e scienza, 🔢 Numeri e lettere, 🧊 Freddure, 🚪 Toc toc, 🗣️ Scioglilingua (senza risposta: sotto compare «Prova a dirlo 3 volte di fila, veloce!»).
 - **☆ / ⭐** mette o toglie dalle preferite, **🎲 A caso** apre una pagina a sorte, **📣 Raccontala alla famiglia** (dopo una conferma) manda domanda e risposta nella chat di famiglia.
 - Nei riquadri di «Oggi» compare l'inizio della barzelletta del giorno (`riassunto()`).
 
@@ -16,7 +17,7 @@ chiave `fm-barz-seg-<lettera>`), così sfogliare non fa partire una sincronizzaz
 nessun dato personale.
 
 ## Aggiungere barzellette
-In `modulo.js`, dentro `TESTI`, aggiungi una riga nella categoria giusta:
+In `modulo.js`, dentro `TESTI`, aggiungi una riga in fondo al capitolo giusto:
 
 ```js
 ["Domanda o prima parte", "Risposta o finale"],   // con la risposta coperta
@@ -24,7 +25,13 @@ In `modulo.js`, dentro `TESTI`, aggiungi una riga nella categoria giusta:
 toc("Nome", "Finale del toc toc"),                 // solo in toctoc
 ```
 
-Regole: adatte a una bambina di 10 anni (gentili, niente volgarità, paura o stereotipi), non più di 260 caratteri, nessun doppione. Per andare a capo dentro un testo si usa `\n`. Cambiare il testo di una barzelletta cambia la sua chiave: chi l'aveva tra le preferite la perde. Poi `python3 sorgenti/family/pubblica.py` e `python3 sorgenti/prove/barzellette_t.py`.
+Regole: adatte a una bambina di 10 anni (gentili, niente volgarità, paura, prese in giro o stereotipi), non più di 260 caratteri, nessun doppione e nessuna risposta già usata in un'altra barzelletta (la prova li cerca). Il gioco di parole deve funzionare in italiano: rileggilo ad alta voce. Per andare a capo dentro un testo si usa `\n`. Cambiare il testo di una barzelletta cambia la sua chiave: chi l'aveva tra le preferite la perde. Poi `python3 sorgenti/family/pubblica.py` e `python3 sorgenti/prove/barzellette_t.py`.
+
+## Aggiungere un capitolo
+1. In `TESTI` aggiungi una chiave nuova (lettere minuscole, es. `musica`) con almeno 15 testi.
+2. In `CAPITOLI` aggiungi `{ id: "musica", nome: "Musica", icona: "🎶" }` nel punto dell'indice in cui deve comparire. Facoltativi: `riga` (il nome con `\u00AD` dove può andare a capo, per i nomi lunghi di una parola sola) e `sfida` (la riga che compare sotto i testi senza risposta, come negli scioglilingua).
+
+L'id del capitolo fa parte della chiave delle preferite: non rinominare un capitolo e non spostare un testo da un capitolo all'altro, altrimenti chi l'aveva tra le preferite lo perde.
 
 ## Da dove vengono i testi
-Sono giochi di parole della tradizione orale italiana (colmi, indovinelli, freddure che si raccontano a scuola) e testi originali scritti per questo libro. Nessuna raccolta copiata, nessun personaggio protetto di cartoni, film o marchi.
+Sono giochi di parole della tradizione orale italiana (colmi, indovinelli, freddure, domande a tranello e scioglilingua che si raccontano a scuola) e testi originali scritti per questo libro (tutti gli indovinelli in rima e gli ultimi tre scioglilingua, fra gli altri). Nessuna raccolta copiata, nessun personaggio protetto di cartoni, film o marchi.

@@ -64,6 +64,7 @@
  {
   "id": "barzellette",
   "nome": "Libro delle barzellette",
+  "breve": "Barzellette",
   "icona": "😂",
   "descrizione": "Colmi, indovinelli e freddure: una al giorno e le tue preferite",
   "stato": "nuovo",
@@ -76,7 +77,8 @@
   "solo": [
    "a",
    "b"
-  ]
+  ],
+  "evidenza": true
  },
  {
   "id": "settimana",
@@ -121,6 +123,7 @@
   "solo": [
    "d",
    "e"
-  ]
+  ],
+  "evidenza": true
  }
 ]

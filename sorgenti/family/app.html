@@ -35,6 +35,8 @@ nav button span{font-size:29px;line-height:1;padding:2px 14px;border-radius:15px
 nav button.on span{filter:saturate(1.35) contrast(1.06);opacity:1;background:color-mix(in srgb,var(--c) 32%,var(--fm-bg));box-shadow:0 2px 10px color-mix(in srgb,var(--c) 40%,transparent);animation:fmSalto .35s ease-out}
 nav button:not(.on){color:color-mix(in srgb,var(--fm-mut) 70%,var(--fm-ink))}
 @keyframes fmSalto{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){nav button.on span{animation:none}}
+nav.c5 button{min-width:0}nav.c5 button span{padding:2px 9px}
+@media (max-width:340px){nav.c5 button{font-size:10px}nav.c5 button span{font-size:26px;padding:2px 6px}}
 nav button em{position:absolute;top:0;left:55%;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px -apple-system,system-ui,sans-serif;font-style:normal;padding:0 5px}
 nav[hidden]{display:none}
 .big{font:700 28px/1.15 -apple-system,system-ui,sans-serif;margin:18px 4px 8px}
@@ -462,13 +464,15 @@ function uiCasa(el) {
     idee: tile("idee", "💡 Le mie idee", "", "chiedi una funzione nuova")
   };
   const spesa = conLista() ? tile("spesa", "🛒 Lista della spesa", "", riass(["lista"]).join("") || "apri la lista") : "";
-  const sez = sezioniAttive().map(k => tile(k, ESC(FM.SEZIONI[k].i + " " + (k === "angolo" && FM.proprietario(k) === P.code ? "Il mio angolo" : FM.nomeSezione(k))), "", riass(FM.idsSezione(k).filter(x => x !== "lista")).join("<br>") || "apri")).join("");
+  const evid = inEvidenza(), evIds = evid.map(x => x.id);
+  const diretti = evid.map(x => tile("mod:" + x.k + ":" + x.id, ESC(x.c.icona + " " + x.c.nome), "", riass([x.id]).join("") || "apri")).join("");
+  const sez = sezioniAttive().filter(k => FM.idsSezione(k).some(x => !evIds.includes(x))).map(k => tile(k, ESC(FM.SEZIONI[k].i + " " + (k === "angolo" && FM.proprietario(k) === P.code ? "Il mio angolo" : FM.nomeSezione(k))), "", riass(FM.idsSezione(k).filter(x => x !== "lista" && !evIds.includes(x))).join("<br>") || "apri")).join("");
   const ordine = ev.filter(k => T[k]).concat(Object.keys(T).filter(k => !ev.includes(k)));
   const fe = festaDiOggi();
   el.innerHTML = `<div class="ciao">${f ? `<img src="${ESC(f)}" alt="">` : ""}<p class="big">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + (FM.promemoriaHtml ? FM.promemoriaHtml() : "") + (fe ? `<button type="button" class="rivedi" data-festa>🎆 ${ESC(fe.titolo)} <span>Rivedi la festa</span></button>` : (window.FM_FESTA ? FM_FESTA.conto(FM, P.code) : "")) + (FM.lettera && FM.lettera(P.code).trim() && new Date() < new Date(2027, 0, 7) ? `<button type="button" class="rivedi lett" data-lettera>📩 La lettera di Natale <span>Rileggila</span></button>` : "") + (vicini ? `<div id="fmVic"></div>` : "") +
-    `<div class="griglia-oggi">${spesa}${ordine.map(k => T[k]).join("")}${sez}</div>` +
+    `<div class="griglia-oggi">${diretti}${spesa}${ordine.map(k => T[k]).join("")}${sez}</div>` +
     `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`;
-  el.onclick = e => { if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } if (e.target.closest("[data-lettera]")) { FM.mostraLettera(); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
+  el.onclick = e => { if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } if (e.target.closest("[data-lettera]")) { FM.mostraLettera(); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go.startsWith("mod:")) { const [, k, id] = g.dataset.go.split(":"); apriAmpliamento(k, id); return; } if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
   if (vicini && window.VICINO) VICINO.pagina("oggi", el.querySelector("#fmVic"), { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [],
     apri: dove => { pgT = linee().length + (dove === "metro" ? 0 : 1); L.set("pgT", pgT); apri("trasporti"); window.scrollTo(0, 0); } });
   /* moduli e passaggi: si ridisegna solo se è arrivato qualcosa di nuovo (senza rete niente giri a vuoto) */
@@ -508,9 +512,12 @@ const PAGINE = {
   messaggi: { i: "💬", n: "Messaggi", f: el => FM.ui.messaggi(el) },
   calendario: { i: "🗓️", n: "Calendario", f: el => FM.ui.calendario(el) }
 };
-const VECCHIE = { cena: "calendario", foto: "casa" }; // pagine di prima, ricordate da chi aveva già installato
+const VECCHIE = { cena: "calendario", foto: "casa", moduli: "casa" }; // pagine di prima, ricordate da chi aveva già installato
 /* ---------- ampliamenti accesi da Regia: sezioni 💞 Noi due e 🧩 Altro (motore comune) ---------- */
-const sezioniAttive = () => Object.keys(FM.SEZIONI).filter(k => FM.idsSezione(k).length);
+/* Per ora le app restano semplici: gli ampliamenti li assegna solo Regia (niente pagina «Moduli») e la sezione «Condivisi»
+   (gli ampliamenti di «Noi due» visti dagli altri) non si mostra. Per riaprirla più avanti: CONDIVISI = true. */
+const CONDIVISI = false;
+const sezioniAttive = () => Object.keys(FM.SEZIONI).filter(k => FM.idsSezione(k).length && (k !== "noi" || P.code === "a" || CONDIVISI));
 const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: k === "angolo" && FM.proprietario(k) === P.code ? "Angolo" : FM.nomeSezione(k).slice(0, 30), f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
 /* 📖 Come funziona: in alto la lettera personale (quando Regia l'ha consegnata), poi che cosa c'è nell'app, con un tocco per aprire
    ogni cosa. Compare da sola alla prima apertura (una volta); dopo resta nel menu. */
@@ -530,7 +537,7 @@ function uiGuida(el) { const lett = FM.lettera ? FM.lettera(P.code).trim() : "",
     `<div class="card"><h3>🔒 Solo nostra</h3><p>Quello che scriviamo viaggia cifrato: fuori dalla famiglia non lo legge nessuno. Niente pubblicità, niente estranei.</p></div>` +
     `<button type="button" class="w" data-g="casa">${prima ? "Ho capito, entro" : "Vai a Oggi"}</button>`;
   el.onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; if (b.dataset.g === "busta") { FM.mostraLettera(); return; } apri(b.dataset.g); }; }
-const NASCOSTE = { guida: { i: "📖", n: "Come funziona", f: uiGuida }, checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, moduli: { i: "🧩", n: "Moduli", f: el => FM.ui.mieiModuli(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } };
+const NASCOSTE = { guida: { i: "📖", n: "Come funziona", f: uiGuida }, checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } };
 let pagina = L.get("pagina", null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
 if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e come funziona l'app */
 pgT = L.get("pgT", 0);
@@ -543,17 +550,22 @@ const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("list
 const quartoOggi = () => { if (conLista()) return ["🛒", "la lista", "della spesa", "spesa"];
   const s = sezioniAttive().find(k => k !== "noi"), ids = s ? FM.idsSezione(s) : [];
   if (ids.includes("zaino")) return ["🎒", "lo zaino", "per domani", s];
-  if (ids.includes("barzellette")) return ["😂", "il libro delle", "barzellette", s];
+  if (ids.includes("barzellette")) return ["😂", "il libro delle", "barzellette", "mod:" + s + ":barzellette"];
   if (ids.includes("turni")) return ["💼", "i miei", "turni", s];
   if (s && FM.SEZIONI[s].i !== "🗓️") { const n = s === "angolo" && FM.proprietario(s) === P.code ? "il mio angolo" : FM.nomeSezione(s).toLowerCase(); return [FM.SEZIONI[s].i, "apri", n.length > 14 ? n.slice(0, 13) + "…" : n, s]; }
   return ["💡", "le mie", "idee", "idee"]; };
-window.FM_DIS_RINFRESCA = () => { if (!$("nav").hidden) disPagina(true); }; // un modulo (Turni) chiede di ridisegnare il disegno in alto dopo un salvataggio
+/* la barra in basso: le quattro pagine e, per chi ce l'ha, il primo ampliamento in evidenza (Calcio, Barzellette), così si trova subito */
+function disNav() { const n = FM.nonLetti(), x = inEvidenza()[0], suMod = x && pagina === x.k && FM.sezioneAperta() === x.id;
+  const h = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina && !suMod ? "on" : ""}"><span>${ESC(PAGINE[k].i)}</span>${ESC(PAGINE[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("") +
+    (x ? `<button data-m="${ESC(x.k + ":" + x.id)}" class="${suMod ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.breve || x.c.nome)}</button>` : "");
+  const nav = $("nav"); if (nav.dataset.h !== h) { nav.dataset.h = h; nav.innerHTML = h; nav.classList.toggle("c5", !!x); } }
+window.FM_DIS_RINFRESCA = () => { if (!$("nav").hidden) { disPagina(true); disNav(); } }; // un modulo (Turni) chiede di ridisegnare il disegno in alto dopo un salvataggio
 function disPagina(su) { const d = $("fmDis"); if (!d || !window.FM_DISEGNI) return;
   const k = !su ? "" : pagina === "casa" ? "oggi" : pagina === "messaggi" || pagina === "calendario" ? pagina : sezioniAttive().includes(pagina) ? disSezione(pagina) : "";
   let o; try { o = k === "calendario" ? FM_DISEGNI.datiCalendario(FM) : k === "turni" ? FM_DISEGNI.datiTurni(FM) : k === "oggi" ? { quarto: quartoOggi() } : undefined; } catch (x) { o = undefined; }
   const firma = k + "|" + new Date().toDateString() + "|" + (o ? JSON.stringify(o) : ""); if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = k ? FM_DISEGNI.svg(k, o) : ""; } }
 /* i riquadri del disegno di Oggi sono scorciatoie */
-function vaiDa(v) { if (v === "fermate") { pgT = linee().length + 1; L.set("pgT", pgT); apri("trasporti"); return; }
+function vaiDa(v) { if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { pgT = linee().length + 1; L.set("pgT", pgT); apri("trasporti"); return; }
   if (v === "spesa") { const s = conLista(); if (s) { apri(s); FM.apriModulo("lista"); render(); } return; }
   apri(v); }
 $("fmDis").addEventListener("click", e => { const g = e.target.closest("[data-vai]"); if (g) vaiDa(g.dataset.vai); });
@@ -573,21 +585,25 @@ function render() {
   if (FM.SEZIONI[pagina] && !VOCI[pagina]) pagina = "casa";
   const pg = VOCI[pagina] || NASCOSTE[pagina] || PAGINE.casa;
   $("titolo").textContent = pg.n;
-  const n = FM.nonLetti();
-  $("nav").innerHTML = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(VOCI[k].i)}</span>${ESC(VOCI[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("");
+  disNav();
   disPagina(true);
   pg.f(el);
 }
 FM.osservaPieghe($("main"));
-$("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) apri(b.dataset.k); });
+$("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.m) { const [k, id] = b.dataset.m.split(":"); apriAmpliamento(k, id); return; } apri(b.dataset.k); });
 /* menu laterale: entra da destra (☰ o scorrendo verso sinistra), con tutte le sezioni */
-function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { moduli: NASCOSTE.moduli, idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
+/* ampliamenti «in evidenza» nel catalogo (Calcio, Libro delle barzellette): un tocco e si aprono, da Oggi e dal menu */
+const inEvidenza = () => sezioniAttive().flatMap(k => FM.idsSezione(k).map(id => ({ k, id, c: (FM.catalogo() || []).find(m => m.id === id) }))).filter(x => x.c && x.c.evidenza && (!x.c.proprietario || x.c.proprietario === P.code)); /* l'angolo di un altro resta nella sua sezione */
+function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; apri(k); FM.apriModulo(id); render(); }
+function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
 function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
-  $("menuV").innerHTML = ks.map((k, i) => (k === "checkin" || k === "moduli" ? "<hr>" : "") + `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>`).join("");
+  const ev = inEvidenza();
+  $("menuV").innerHTML = ks.map((k, i) => (k === "checkin" || k === "idee" ? "<hr>" : "") + `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>` +
+    ev.filter(x => x.k === k).map(x => `<button data-m="${ESC(x.k + ":" + x.id)}" class="${pagina === x.k && FM.sezioneAperta() === x.id ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.nome)}</button>`).join("")).join("");
   $("menu").classList.add("aperto"); $("menu").setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); }
 function chiudiMenu() { $("menu").classList.remove("aperto"); $("menu").setAttribute("aria-hidden", "true"); $("menuBtn").setAttribute("aria-expanded", "false"); }
 $("menuBtn").onclick = () => $("menu").classList.contains("aperto") ? chiudiMenu() : apriMenu();
-$("menu").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) { apri(b.dataset.k); return; } if (e.target.classList.contains("velo")) chiudiMenu(); });
+$("menu").addEventListener("click", e => { const m = e.target.closest("[data-m]"); if (m) { const [k, id] = m.dataset.m.split(":"); apriAmpliamento(k, id); return; } const b = e.target.closest("[data-k]"); if (b) { apri(b.dataset.k); return; } if (e.target.classList.contains("velo")) chiudiMenu(); });
 (function () { let x0 = 0, y0 = 0; const m = $("menu");
   m.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   m.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (dx > 60 && Math.abs(dy) < 60) chiudiMenu(); }, { passive: true }); })();

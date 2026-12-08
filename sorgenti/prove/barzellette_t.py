@@ -1,7 +1,8 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
-# Prova del «Libro delle barzellette» (sezione ⭐ angolo di b): dati, barzelletta del giorno, risposta coperta, pagine,
-# categorie, preferite e segnalibro dopo la riapertura, «Raccontala alla famiglia», impaginazione a 320/375/393 punti.
+# Prova del «Libro delle barzellette» (sezione ⭐ angolo di b): dati (almeno 300 testi, ogni capitolo almeno 15), barzelletta del giorno,
+# risposta coperta, pagine, indice dei capitoli, scioglilingua, preferite e segnalibro dopo la riapertura, «Raccontala alla famiglia»,
+# impaginazione a 320/375/393 punti (indice e ogni capitolo).
 import asyncio
 M="FM.moduli.barzellette"
 async def apri_libro(E):
@@ -10,6 +11,10 @@ async def apri_libro(E):
     await E.evaluate("apri('%s')" % ('angolo' if 'angolo' in sez else sez[0])); await E.wait_for_timeout(900)
     if await E.locator('[data-sezmod=barzellette]').count(): await E.click('[data-sezmod=barzellette]'); await E.wait_for_timeout(900)
     return sez
+async def capitolo(E, c):
+    """Sceglie un capitolo dall'indice (lo apre se non è già aperto)."""
+    if not await E.locator('.bz-indice').count(): await E.click('[data-bz=indice]'); await E.wait_for_timeout(200)
+    await E.click(f'.bz-indice [data-cat={c}]'); await E.wait_for_timeout(300)
 async def num(E): return (await E.locator('.bz-num').inner_text()).strip()
 async def testo(E): return await E.evaluate("document.querySelector('.bz-d').textContent")
 async def striscia(E, da, a):
@@ -24,7 +29,7 @@ async def main():
         E,eE=await entra(b,R,'b')
         await E.set_viewport_size({'width':393,'height':852})
         sez=await apri_libro(E)
-        print('sezioni',sez,'| pagina:', await E.evaluate("document.querySelector('#main').innerText.slice(0,110).replace(/\\n/g,' | ')"))
+        print('sezioni',sez,'| pagina:', await E.evaluate("[...document.querySelector('#main').innerText].slice(0,110).join('').replace(/\\n/g,' | ')"))
         atteso(await E.locator('.bz-foglio').count()==1, 'il libro delle barzellette si apre nella sezione di b')
 
         # ---- i dati: quante, per categoria, doppioni, lunghezza ----
@@ -32,12 +37,23 @@ async def main():
         cat={}
         for x in el: cat[x['c']]=cat.get(x['c'],0)+1
         print('barzellette',len(el),'| per categoria',cat)
-        atteso(len(el)>=90, 'almeno 90 barzellette')
-        for c in ['colmi','indovinelli','animali','scuola','freddure','toctoc']: atteso(cat.get(c,0)>=12, f'categoria {c}: almeno 12')
-        atteso(set(cat)=={'colmi','indovinelli','animali','scuola','freddure','toctoc'}, 'solo le sei categorie previste')
-        piano=lambda x: re.sub(r'\W+',' ',(x['d']+' '+x.get('r','')).lower()).strip()
-        atteso(len({piano(x) for x in el})==len(el), 'nessun doppione nei testi')
-        atteso(len({x['d'] for x in el})==len(el), 'nessuna domanda ripetuta')
+        capi=await E.evaluate(M+".capitoli"); CAPI=[c['id'] for c in capi]
+        atteso(len(el)>=300, f'almeno 300 barzellette ({len(el)})')
+        atteso(len(CAPI)==len(set(CAPI)) and set(cat)==set(CAPI), 'ogni testo sta in un capitolo dell\'indice e nessun capitolo è vuoto: %s' % sorted(set(cat)^set(CAPI)))
+        for c in CAPI: atteso(cat.get(c,0)>=15, f'capitolo {c}: almeno 15 testi ({cat.get(c,0)})')
+        atteso({'colmi','indovinelli','animali','scuola','freddure','toctoc'}<=set(CAPI) and len(CAPI)>6, 'ci sono i sei capitoli di partenza e altri nuovi')
+        atteso(all(c['nome'].strip() and c['icona'].strip() for c in capi) and len({c['nome'] for c in capi})==len(capi), 'ogni capitolo ha nome (diverso dagli altri) e icona')
+        norm=lambda t: re.sub(r'\W+',' ',t.lower()).strip()
+        piano=lambda x: norm(x['d']+' '+x.get('r',''))
+        atteso(len({piano(x) for x in el})==len(el), 'nessun doppione nei testi (testo normalizzato)')
+        atteso(len({norm(x['d']) for x in el})==len(el), 'nessuna domanda ripetuta (testo normalizzato)')
+        risp={}
+        for x in el:
+            if x.get('r'): risp.setdefault(norm(x['r']),[]).append(x['d'][:40])
+        stesse={k:v for k,v in risp.items() if len(v)>1}
+        atteso(not stesse, 'nessuna risposta usata due volte (stessa battuta con un\'altra domanda): %s' % stesse)
+        atteso(all(x.get('r') is None or x['r'].strip()==x['r'] and x['r'] for x in el), 'nessuna risposta vuota o con spazi ai bordi')
+        atteso(all(not x.get('r') for x in el if x['c']=='scioglilingua'), 'gli scioglilingua non hanno risposta')
         atteso(len(set(await E.evaluate(M+".elenco.map("+M+".chiave)")))==len(el), 'chiavi delle preferite tutte diverse')
         lunghe=[x['d'][:30] for x in el if len(x['d'])+len(x.get('r',''))>260]
         atteso(not lunghe, 'nessuna barzelletta oltre 260 caratteri: %s' % lunghe)
@@ -59,10 +75,26 @@ async def main():
         atteso(ria.startswith('oggi: ') and len(ria)<=42 and '\n' not in ria, 'riassunto breve per i riquadri di Oggi')
 
         # ---- una categoria filtra; la risposta è coperta e compare al tocco ----
-        await E.click('.bz-cat [data-cat=colmi]'); await E.wait_for_timeout(300)
+        # ---- l'indice: tutti i capitoli con icona, nome e numero; più Tutte e Preferite ----
+        atteso(await num(E)==f'1 di {len(el)}' and 'Tutte' in await E.locator('.bz-capitolo').inner_text(), 'si parte da «Tutte»: '+await num(E))
+        await E.click('[data-bz=indice]'); await E.wait_for_timeout(300)
+        atteso(await E.locator('.bz-indice').count()==1 and await E.locator('.bz-foglio').count()==0, 'il tasto «Indice» apre l\'indice al posto del foglio')
+        voci=await E.evaluate("[...document.querySelectorAll('.bz-indice [data-cat]')].map(b=>[b.dataset.cat,b.querySelector('span').firstChild.textContent.replace(/\u00ad/g,'').trim(),b.querySelector('small').textContent,b.querySelector('i').textContent.trim(),b.getAttribute('aria-pressed')])")
+        atteso([v[0] for v in voci]==['tutte','pref']+CAPI, 'nell\'indice ci sono Tutte, Preferite e tutti i capitoli: %s' % [v[0] for v in voci])
+        attesi={'tutte':len(el),'pref':0,**cat}
+        atteso(all(v[2]==str(attesi[v[0]]) for v in voci), 'ogni voce dell\'indice dice quante barzellette ha: %s' % [(v[0],v[2]) for v in voci if v[2]!=str(attesi[v[0]])])
+        atteso(all(v[1].strip() and v[3] for v in voci) and [v[1] for v in voci][2:]==[c['nome'] for c in capi], 'ogni voce ha nome e icona')
+        atteso([v[0] for v in voci if v[4]=='true']==['tutte'], 'aria-pressed sul capitolo aperto (Tutte)')
+        await E.click('[data-bz=chiudi]'); await E.wait_for_timeout(300)
+        atteso(await E.locator('.bz-foglio').count()==1 and await num(E)==f'1 di {len(el)}', '«Torna alla pagina» richiude l\'indice senza cambiare pagina')
+        await capitolo(E,'colmi')
         colmi=[x for x in el if x['c']=='colmi']
-        atteso(await num(E)==f'1 di {len(colmi)}', 'la categoria Colmi filtra: '+await num(E))
-        atteso(await E.get_attribute('.bz-cat [data-cat=colmi]','aria-pressed')=='true' and await E.get_attribute('.bz-cat [data-cat=tutte]','aria-pressed')=='false', 'aria-pressed sulla categoria scelta')
+        atteso(await E.locator('.bz-foglio').count()==1 and await E.locator('.bz-indice').count()==0, 'scelto il capitolo si torna al foglio')
+        atteso(await num(E)==f'1 di {len(colmi)}', 'il capitolo Colmi filtra: '+await num(E))
+        atteso('Colmi' in await E.locator('.bz-capitolo').inner_text() and 'COLMI' in (await E.locator('.bz-testa').inner_text()).upper(), 'il capitolo scelto è scritto sopra il foglio')
+        await E.click('[data-bz=indice]'); await E.wait_for_timeout(300)
+        atteso(await E.get_attribute('.bz-indice [data-cat=colmi]','aria-pressed')=='true' and await E.get_attribute('.bz-indice [data-cat=tutte]','aria-pressed')=='false', 'aria-pressed sul capitolo scelto')
+        await E.click('[data-bz=chiudi]'); await E.wait_for_timeout(300)
         atteso(await testo(E)==colmi[0]['d'], 'prima pagina dei colmi')
         atteso(await E.locator('.bz-r').count()==0 and colmi[0]['r'] not in await E.locator('.bz-foglio').inner_text(), 'risposta coperta')
         atteso('Tocca per la risposta' in await E.locator('.bz-foglio').inner_text(), 'invito «Tocca per la risposta»')
@@ -93,18 +125,26 @@ async def main():
         atteso(await num(E)!=prima, '«A caso» apre un\'altra pagina')
 
         # ---- toc toc: domanda su più righe, risposta coperta ----
-        await E.click('.bz-cat [data-cat=toctoc]'); await E.wait_for_timeout(300)
+        await capitolo(E,'toctoc')
         atteso((await testo(E)).startswith('Toc toc!') and await E.locator('.bz-r').count()==0, 'toc toc con la risposta coperta')
 
+        # ---- scioglilingua: niente risposta da scoprire, ma l'invito a dirlo tre volte ----
+        await capitolo(E,'scioglilingua')
+        sci=[x for x in el if x['c']=='scioglilingua']
+        atteso(await testo(E)==sci[0]['d'] and await E.locator('.bz-scopri').count()==0 and await E.locator('.bz-r').count()==0, 'scioglilingua senza risposta coperta')
+        atteso('3 volte' in await E.locator('.bz-sfida').inner_text(), 'sotto lo scioglilingua c\'è «Prova a dirlo 3 volte…»')
+        await E.click('.bz-d'); await E.wait_for_timeout(250)
+        atteso(await testo(E)==sci[0]['d'] and await num(E)==f'1 di {len(sci)}', 'un tocco sul foglio dello scioglilingua non cambia niente')
+
         # ---- preferite: la stella salva, e resta dopo la riapertura (con il segnalibro) ----
-        await E.click('.bz-cat [data-cat=animali]'); await E.wait_for_timeout(300)
+        await capitolo(E,'animali')
         for _ in range(3): await E.click('[data-bz=av]')
         await E.wait_for_timeout(350)
         animali=[x for x in el if x['c']=='animali']; scelta=animali[3]
         atteso(await testo(E)==scelta['d'], 'quarta pagina degli animali')
-        await E.click('.bz-cat [data-cat=pref]'); await E.wait_for_timeout(300)
+        await capitolo(E,'pref')
         atteso('preferite' in (await E.locator('.bz-foglio').inner_text()).lower() and await E.locator('[data-bz=racc]').is_disabled(), 'preferite vuote: pagina di invito')
-        await E.click('.bz-cat [data-cat=animali]'); await E.wait_for_timeout(300)
+        await capitolo(E,'animali')
         for _ in range(3): await E.click('[data-bz=av]')
         await E.wait_for_timeout(350)
         atteso(await E.get_attribute('.bz-stella','aria-pressed')=='false' and bool(await E.get_attribute('.bz-stella','aria-label')), 'stella spenta, con etichetta')
@@ -119,8 +159,10 @@ async def main():
         atteso(await E.locator('.bz-foglio').count()==1, 'il libro si riapre dopo il ricaricamento')
         atteso(await num(E)==f'4 di {len(animali)}' and await testo(E)==scelta['d'], 'il segnalibro riporta alla pagina lasciata: '+await num(E))
         atteso(await E.get_attribute('.bz-stella','aria-pressed')=='true', 'la stella resta dopo il ricaricamento')
-        await E.click('.bz-cat [data-cat=pref]'); await E.wait_for_timeout(300)
-        atteso(await num(E)=='1 di 1' and await testo(E)==scelta['d'], 'la preferita è nella categoria ⭐ Preferite')
+        await E.click('[data-bz=indice]'); await E.wait_for_timeout(300)
+        atteso(await E.locator('.bz-indice [data-cat=pref] small').inner_text()=='1', 'l\'indice conta la preferita')
+        await capitolo(E,'pref')
+        atteso(await num(E)=='1 di 1' and await testo(E)==scelta['d'], 'la preferita è nel capitolo ⭐ Preferite')
         await E.click('.bz-stella'); await E.wait_for_timeout(700)
         atteso(await E.evaluate("FM.datiModulo('barzellette').pref")==[], 'un secondo tocco sulla stella la toglie')
         await E.click('.bz-stella'); await E.wait_for_timeout(700)
@@ -133,24 +175,39 @@ async def main():
         atteso(len(msgs)==prima+1 and scelta['d'] in msgs[-1] and scelta['r'] in msgs[-1], '«Raccontala» manda domanda e risposta nella chat: %s' % msgs[-1:])
         atteso('Inviata ✓' in await E.locator('[data-bz=racc]').inner_text() and await E.locator('[data-bz=racc]').is_disabled(), 'dopo l\'invio il tasto dice «Inviata ✓»')
 
-        # ---- impaginazione: niente esce di lato a 393, 375 e 320 punti, su ogni categoria e sul testo più lungo ----
+        # ---- impaginazione: niente esce di lato a 393, 375 e 320 punti, nell'indice, in ogni capitolo e sul testo più lungo ----
         lungo=max(range(len(el)), key=lambda i: len(el[i]['d'])+len(el[i].get('r','')))
         for W,H in [(393,852),(375,667),(320,568)]:
             await E.set_viewport_size({'width':W,'height':H}); await E.wait_for_timeout(300)
-            for c in ['tutte','colmi','indovinelli','animali','scuola','freddure','toctoc','pref']:
-                await E.click(f'.bz-cat [data-cat={c}]'); await E.wait_for_timeout(250)
+            # l'indice: tutte le voci dentro la pagina, tocchi da almeno 44 punti, nessun nome tagliato
+            if not await E.locator('.bz-indice').count(): await E.click('[data-bz=indice]'); await E.wait_for_timeout(300)
+            pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione dell\'indice a {W} punti: {pr}')
+            mis=await E.evaluate("[...document.querySelectorAll('.bz-indice [data-cat],.bz-indice [data-bz=chiudi]')].map(b=>{const r=b.getBoundingClientRect(),s=b.querySelector('span');return [b.dataset.cat||'chiudi',Math.round(r.left),Math.round(r.right),Math.round(r.height),b.scrollWidth-b.clientWidth,s?s.scrollWidth-s.clientWidth:0,s?Math.round(s.getBoundingClientRect().height):0]})")
+            atteso(len(mis)==len(CAPI)+3, f'a {W} punti l\'indice ha tutte le voci ({len(mis)})')
+            atteso(all(m[1]>=0 and m[2]<=W for m in mis), f'a {W} punti le voci dell\'indice stanno nella pagina: %s' % [m for m in mis if m[1]<0 or m[2]>W])
+            atteso(all(m[3]>=44 for m in mis), f'a {W} punti ogni voce dell\'indice è alta almeno 44 punti: %s' % [m for m in mis if m[3]<44])
+            atteso(all(m[4]<=1 and m[5]<=1 for m in mis), f'a {W} punti nessun nome esce dalla sua voce: %s' % [m for m in mis if m[4]>1 or m[5]>1])
+            atteso(all(m[6]<=40 for m in mis), f'a {W} punti i nomi stanno in due righe al massimo: %s' % [m for m in mis if m[6]>40])
+            alt=await E.evaluate("(()=>{const i=document.querySelector('.bz-indice').getBoundingClientRect(),n=document.querySelector('nav').getBoundingClientRect();return [Math.round(i.top),Math.round(i.bottom),Math.round(n.top),innerHeight,Math.round(document.documentElement.scrollHeight)]})()")
+            print(W,'x',H,'| indice da',alt[0],'a',alt[1],'| barra in basso a',alt[2],'| da scorrere:',max(0,alt[1]-alt[2]),'punti')
+            await E.screenshot(path=os.path.join(TMP, f'barzellette_indice_{W}.png'))
+            if H>=660: atteso(alt[1]<=alt[2], f'a {W}x{H} l\'indice si vede tutto senza scorrere: {alt}')
+            for c in ['tutte','pref']+CAPI:
+                await capitolo(E,c)
                 if await E.locator('.bz-scopri').count(): await E.click('.bz-scopri'); await E.wait_for_timeout(300)
-                pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione a {W} punti, categoria {c}: {pr}')
-            # la più lunga di tutte, con la risposta scoperta
-            await E.click(f".bz-cat [data-cat={el[lungo]['c']}]"); await E.wait_for_timeout(200)
+                pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione a {W} punti, capitolo {c}: {pr}')
+            # la più lunga di tutte, con la risposta scoperta (o con l'invito dello scioglilingua)
+            await capitolo(E,el[lungo]['c'])
             for _ in range([i for i,x in enumerate(el) if x['c']==el[lungo]['c']].index(lungo)): await E.click('[data-bz=av]')
             await E.wait_for_timeout(350)
             if await E.locator('.bz-scopri').count(): await E.click('.bz-scopri'); await E.wait_for_timeout(300)
             atteso(await testo(E)==el[lungo]['d'], 'pagina della barzelletta più lunga')
-            pr=await E.evaluate(CHK); larg=await E.evaluate("[document.querySelector('.bz-foglio').scrollWidth,document.querySelector('.bz-foglio').clientWidth,document.querySelector('.bz-cat').getBoundingClientRect().right,innerWidth]")
+            pr=await E.evaluate(CHK); larg=await E.evaluate("[document.querySelector('.bz-foglio').scrollWidth,document.querySelector('.bz-foglio').clientWidth,document.querySelector('.bz-capitolo').getBoundingClientRect().right,innerWidth,document.querySelector('.bz-capitolo').offsetHeight]")
             print(W,'| problemi:',pr,'| foglio',larg[0],'/',larg[1],'| altezza foglio', await E.evaluate("document.querySelector('.bz-foglio').offsetHeight"))
             atteso(not pr, f'impaginazione a {W} punti, barzelletta più lunga: {pr}')
-            atteso(larg[0]<=larg[1]+1 and larg[2]<=larg[3]+1, f'a {W} punti il testo sta nel foglio e la riga delle categorie nella pagina: {larg}')
+            atteso(larg[0]<=larg[1]+1 and larg[2]<=larg[3]+1 and larg[4]>=44, f'a {W} punti il testo sta nel foglio e il tasto dell\'indice nella pagina: {larg}')
+            px=await E.evaluate("parseFloat(getComputedStyle(document.querySelector('.bz-d')).fontSize)")
+            atteso(px>=25, f'a {W} punti il testo della barzelletta resta a 25px: {px}')
             await E.screenshot(path=os.path.join(TMP, f'barzellette_{W}.png'), full_page=True)
         print('errori',eR,eE); await b.close()
 asyncio.run(main())

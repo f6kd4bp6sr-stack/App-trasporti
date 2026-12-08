@@ -1,5 +1,6 @@
 /* Ampliamento «Libro delle barzellette» (sezione ⭐ angolo): una barzelletta al giorno e un libro da sfogliare,
    una barzelletta per pagina, scritta grande. La risposta resta coperta finché non si tocca il foglio.
+   Il libro è diviso in capitoli (colmi, indovinelli, scioglilingua, tranelli…): si scelgono dall'«Indice».
    Dati propri (FM.datiModulo): solo le preferite (chiavi stabili dei testi). Il segnalibro (categoria e pagina) resta sul telefono:
    così sfogliare non fa partire una sincronizzazione a ogni pagina.
    I testi sono giochi di parole della tradizione orale italiana (colmi, indovinelli, freddure) e testi originali:
@@ -7,7 +8,8 @@
 (function () {
   const ID = "barzellette";
 
-  /* ---------- i testi: per ogni categoria un elenco di [domanda, risposta]; senza risposta separata basta [testo] ---------- */
+  /* ---------- i testi: per ogni capitolo un elenco di [domanda, risposta]; senza risposta separata basta [testo].
+     Un capitolo nuovo va aggiunto qui e in CAPITOLI (più sotto), con almeno 15 testi ---------- */
   const toc = (chi, finale) => ["Toc toc!\n— Chi è?\n— " + chi + ".\n— " + chi + " chi?", "— " + finale];
   const TESTI = {
     colmi: [
@@ -28,7 +30,15 @@
       ["Qual è il colmo per un meteorologo?", "Cadere dalle nuvole."],
       ["Qual è il colmo per un oculista?", "Non vedere l'ora di andare in vacanza."],
       ["Qual è il colmo per un nuotatore?", "Fare un buco nell'acqua."],
-      ["Qual è il colmo per un palloncino?", "Darsi un sacco di arie."]
+      ["Qual è il colmo per un palloncino?", "Darsi un sacco di arie."],
+      ["Qual è il colmo per un orologiaio?", "Non avere mai un minuto libero."],
+      ["Qual è il colmo per un falegname?", "Dormire come un ciocco."],
+      ["Qual è il colmo per una pittrice?", "Passare la notte in bianco."],
+      ["Qual è il colmo per una scala?", "Non essere all'altezza."],
+      ["Qual è il colmo per uno specchio?", "Non riflettere prima di parlare."],
+      ["Qual è il colmo per un bibliotecario?", "Voler voltare pagina."],
+      ["Qual è il colmo per un macchinista?", "Perdere il treno."],
+      ["Qual è il colmo per un chitarrista?", "Essere giù di corda."]
     ],
     indovinelli: [
       ["Ha i denti ma non morde. Che cos'è?", "Il pettine."],
@@ -48,7 +58,16 @@
       ["Ha un letto ma non dorme, corre sempre ma non ha gambe. Che cos'è?", "Il fiume."],
       ["Quale mese ha 28 giorni?", "Tutti!"],
       ["Gira tutto il mondo restando sempre nel suo angolo. Che cos'è?", "Il francobollo."],
-      ["Quando c'è il sole ti segue dappertutto, ma non fa mai rumore. Che cos'è?", "La tua ombra."]
+      ["Quando c'è il sole ti segue dappertutto, ma non fa mai rumore. Che cos'è?", "La tua ombra."],
+      ["Ha i tasti ma non è un computer, ha la coda ma non è un animale. Che cos'è?", "Il pianoforte a coda."],
+      ["Ha il cappello ma non ha la testa, ha un piede solo ma non ha la scarpa. Che cos'è?", "Il fungo."],
+      ["Ha quattro gambe ma non sa camminare. Che cos'è?", "Il tavolo."],
+      ["Più ce n'è e meno ci vedi. Che cos'è?", "Il buio."],
+      ["Se dici il mio nome, non ci sono più. Chi sono?", "Il silenzio."],
+      ["Sale sempre e non scende mai. Che cos'è?", "L'età."],
+      ["Vola senza ali e piange senza occhi. Che cos'è?", "La nuvola."],
+      ["Ha la corona ma non è un re, ha le radici ma non è una pianta. Che cos'è?", "Il dente."],
+      ["Ha il cuore ma non batte, ha le foglie ma non è un albero. Che cos'è?", "Il carciofo."]
     ],
     animali: [
       ["Che cosa fa un gallo in mezzo al mare?", "Galleggia!"],
@@ -67,7 +86,18 @@
       ["Che cosa fa una pecora in piscina?", "Il beee-gno!"],
       ["Perché il millepiedi arriva sempre tardi a scuola?", "Perché deve allacciarsi mille scarpe."],
       ["Qual è il colmo per una tartaruga?", "Prendere la multa per eccesso di velocità."],
-      ["Perché il ragno è un mago del computer?", "Perché passa le giornate sulla rete."]
+      ["Perché il ragno è un mago del computer?", "Perché passa le giornate sulla rete."],
+      ["Qual è il colmo per un canguro?", "Restare con le tasche vuote."],
+      ["Che film guardano le mucche al cinema?", "I muuu-sical!"],
+      ["Qual è il cane che sa cantare?", "Il can-tante!"],
+      ["Qual è il colmo per un cavallo?", "Avere una febbre da cavallo."],
+      ["Qual è il colmo per un pollo?", "Avere la pelle d'oca."],
+      ["Qual è il colmo per un elefante?", "Avere la memoria corta."],
+      ["Qual è il colmo per un porcospino?", "Avere un problema spinoso."],
+      ["Qual è il colmo per un'aquila?", "Soffrire di vertigini."],
+      ["Qual è il colmo per un camaleonte?", "Combinarne di tutti i colori."],
+      ["Dove vanno in vacanza i gatti?", "Alle Miao-ldive!"],
+      ["Qual è il gioiello preferito dai conigli?", "L'anello a 24 carote."]
     ],
     scuola: [
       ["Che cosa dice lo zero all'otto?", "«Bella cintura!»"],
@@ -86,7 +116,14 @@
       ["Qual è il colmo per un maestro di geografia?", "Perdere la bussola."],
       ["Qual è il colmo per un vocabolario?", "Restare senza parole."],
       ["La maestra: «Dimmi due pronomi.»", "«Chi? Io?»\n«Bravissimo!»"],
-      ["Quale lettera dell'alfabeto si può bere?", "La T: il tè!"]
+      ["Quale lettera dell'alfabeto si può bere?", "La T: il tè!"],
+      ["Che materia studiano i pulcini?", "La pio-logia!"],
+      ["La maestra: «Qual è il futuro di “io sbadiglio”?»", "«Io dormo!»"],
+      ["La maestra: «Dimmi un animale che comincia per G.»\n«Il gatto.»\n«Bene. Un altro?»", "«Un altro gatto!»"],
+      ["Qual è il colmo per un quaderno a quadretti?", "Uscire dalle righe."],
+      ["Qual è il colmo per un evidenziatore?", "Voler passare inosservato."],
+      ["«Maestra, il cane mi ha mangiato il compito.»\n«E tu che cosa hai fatto?»", "«Gli ho dato anche il libro: aveva ancora fame!»"],
+      ["Che cosa fa un punto esclamativo quando si arrabbia?", "Alza la voce!"]
     ],
     freddure: [
       ["Qual è la città preferita dai ragni?", "Mosca."],
@@ -106,7 +143,19 @@
       ["Perché i calzini vanno sempre in coppia?", "Perché da soli si sentono spaiati."],
       ["Che cosa fanno due orologi quando si incontrano?", "Passano un po' di tempo insieme."],
       ["Ho letto un libro sulla colla: non riuscivo più a staccarmene!"],
-      ["Io e il mio letto andiamo d'accordissimo. È la sveglia che non ci capisce!"]
+      ["Io e il mio letto andiamo d'accordissimo. È la sveglia che non ci capisce!"],
+      ["Che cosa fa un semaforo timido?", "Diventa rosso."],
+      ["Che cosa fa una foglia a fine giornata?", "Cade dal sonno."],
+      ["Che cosa fa un tappeto dopo pranzo?", "Si stende un po'."],
+      ["Che cosa fa un ombrello quando non piove?", "Si chiude in se stesso."],
+      ["Che cosa fa una cerniera di buon umore?", "Sorride a trentadue denti."],
+      ["Quali sono le due note musicali più ricche?", "Sol e Do: insieme fanno un soldo!"],
+      ["Che cosa dice il punto alla virgola?", "«Tu fai solo una pausa: qui mi fermo io!»"],
+      ["Che cosa dice la colla al foglio?", "«Io e te restiamo uniti!»"],
+      ["Che cosa dice l'ago al filo?", "«Seguimi, conosco la strada!»"],
+      ["Che cosa dice il tetto alla casa?", "«Tranquilla, ti copro io!»"],
+      ["Che cosa dice la sveglia la domenica mattina?", "Niente: finalmente dorme anche lei!"],
+      ["Qual è la pianta che non ha bisogno di acqua?", "La pianta del piede."]
     ],
     toctoc: [
       toc("Sara", "Sarà meglio che tu apra: qui fuori piove!"),
@@ -116,7 +165,7 @@
       toc("Rano", "Ranocchi! Cra cra: ci apri lo stagno?"),
       toc("Oc", "Occhi! Aprili bene e guarda chi c'è."),
       toc("Vera", "Veramente non mi riconosci?"),
-      toc("Fino", "Finocchi! Freschi freschi dell'orto."),
+      toc("Gino", "Ginocchi! Me li sono sbucciati: apri, che mi serve un cerotto."),
       toc("Et", "Salute! Che starnuto!"),
       toc("Gio", "Giochi? Che bella idea: a che cosa giochiamo?"),
       toc("Gno", "Gnocchi! Corri a tavola, che si freddano!"),
@@ -125,21 +174,232 @@
       toc("Bru", "Bruchi! Dacci tempo e diventiamo farfalle."),
       toc("Fuo", "Fuochi d'artificio! Bum! Pam! Oooh!"),
       toc("Nessuno", "… (Silenzio. Infatti non c'è nessuno!)"),
-      ["Toc toc!\n— Chi è?\n— La mucca che interrompe.", "— La mucca che interr…\n— MUUU!"]
+      ["Toc toc!\n— Chi è?\n— La mucca che interrompe.", "— La mucca che interr…\n— MUUU!"],
+      toc("Apri", "Aprile, dolce dormire… ma tu svegliati e apri!"),
+      toc("Dora", "D'ora in poi suono il campanello, promesso!"),
+      toc("Rita", "Ritardo! Scusa, ho perso l'autobus."),
+      toc("Mira", "Miracolo: finalmente qualcuno risponde!"),
+      toc("Gelato", "Gelato dal freddo! Fammi entrare."),
+      toc("Otto", "Ottobre! Ti ho portato le castagne."),
+      toc("Leo", "Le ore passano e io sono ancora qui fuori!")
+    ],
+    /* indovinelli in rima: testi originali */
+    rime: [
+      ["Suono al mattino senza strumento\ne ti tiro giù dal letto in un momento.\nChi sono?", "La sveglia."],
+      ["Dopo la pioggia compaio lassù:\nun ponte a colori che poi non c'è più.\nChi sono?", "L'arcobaleno."],
+      ["A volte sono intera, a volte solo metà;\ndi notte tengo accesa la luce alla città.\nChi sono?", "La luna."],
+      ["Scendo leggera, non faccio rumore,\ne vesto di bianco i tetti in poche ore.\nChi sono?", "La neve."],
+      ["Più faccio luce e più divento bassa;\nsulla torta ti aspetto: un soffio, e passa.\nChi sono?", "La candelina."],
+      ["Porto la casa sempre con me\ne vado piano: indovina perché.\nChi sono?", "La chiocciola."],
+      ["Non ho la bocca, eppure rispondo:\nripeto quel che dici, in fondo in fondo.\nChi sono?", "L'eco."],
+      ["Ogni mattina vengo con te a scuola:\npieno di libri, non dico una parola.\nChi sono?", "Lo zaino."],
+      ["Più lavoro e più divento corta;\nse sbaglio, la gomma mi fa da scorta.\nChi sono?", "La matita."],
+      ["Non ho le ali, eppure so volare,\ne porto le nuvole dal monte al mare.\nChi sono?", "Il vento."],
+      ["Ho tanti vagoni in fila indiana\ne fischio forte nella campagna lontana.\nChi sono?", "Il treno."],
+      ["Giallo e nero è il mio vestito;\npreparo un dolce che lecchi dal dito.\nChi sono?", "L'ape."],
+      ["Ti porto su, ti porto giù,\ne tu mi chiedi: «Ancora di più!»\nChi sono?", "L'altalena."],
+      ["D'estate mi cerchi, sul cono sto bene;\nma fa' presto a mangiarmi, se no chi mi tiene?\nChi sono?", "Il gelato."],
+      ["Nasco in un riccio tutto pungente\ne d'autunno scaldo le mani alla gente.\nChi sono?", "La castagna."],
+      ["Ho due ruote e un campanello:\nse tu pedali, il giro è più bello.\nChi sono?", "La bicicletta."],
+      ["Di giorno dormiamo, di notte siamo belle:\nguarda lassù, noi siamo le…", "Stelle!"],
+      ["Tonda e calda, col pomodoro:\nnel forno divento un capolavoro.\nChi sono?", "La pizza."],
+      ["Di giorno riposo, di notte lavoro:\ncustodisco i tuoi sogni come un tesoro.\nChi sono?", "Il cuscino."],
+      ["Se mi sorridi, sorrido anch'io:\nma quel sorriso è tuo, non mio.\nChi sono?", "Lo specchio."]
+    ],
+    /* domande a tranello: la risposta che viene in mente per prima è quella sbagliata */
+    tranelli: [
+      ["Pesa di più un chilo di ferro o un chilo di piume?", "Uguale: un chilo è sempre un chilo!"],
+      ["Qual è il mese più corto dell'anno?", "Marzo: ha solo cinque lettere!"],
+      ["Un gallo fa l'uovo in cima a un tetto a punta. Da che parte rotola l'uovo?", "Da nessuna: i galli non fanno le uova!"],
+      ["Quante dita ci sono in due mani? Dieci. E in dieci mani?", "Cinquanta! (Non cento…)"],
+      ["Quanti lati ha un cerchio?", "Due: quello di dentro e quello di fuori!"],
+      ["Di che colore è il cavallo bianco del re?", "Bianco!"],
+      ["Prima che scoprissero l'Everest, qual era la montagna più alta del mondo?", "Sempre l'Everest: c'era anche prima!"],
+      ["Un treno elettrico corre verso nord. Da che parte va il fumo?", "Da nessuna: è elettrico, non fa fumo!"],
+      ["La mamma di Lia ha tre figlie. La prima si chiama Aprile, la seconda Maggio. E la terza?", "Lia!"],
+      ["Che cosa puoi tenere con la mano destra ma mai con la sinistra?", "Il tuo gomito sinistro."],
+      ["Quante volte si può togliere 1 da 10?", "Una sola: poi non è più 10, è 9!"],
+      ["Che cosa non si può mai mangiare a colazione?", "Il pranzo e la cena."],
+      ["Come fai a far cadere un uovo su un pavimento di marmo senza romperlo?", "Facile: il pavimento di marmo non si rompe!"],
+      ["Un contadino ha 3 mucchi di fieno in un campo e 2 in un altro. Se li mette tutti insieme, quanti mucchi ha?", "Uno solo, bello grosso!"],
+      ["In una gara di corsa superi la seconda. In che posizione sei?", "Seconda: hai preso il suo posto, non quello della prima!"],
+      ["A quale domanda non potrai mai rispondere «sì» dicendo la verità?", "«Stai dormendo?»"],
+      ["Dov'è che giovedì viene prima di mercoledì?", "Nel vocabolario."],
+      ["Lanci una palla più forte che puoi e lei torna da te, senza toccare niente. Come hai fatto?", "L'hai lanciata in alto!"],
+      ["Due papà e due figli vanno a pesca. Ognuno prende un pesce, ma i pesci sono tre. Come mai?", "Sono il nonno, il papà e il figlio."]
+    ],
+    /* botta e risposta in famiglia (mamma, papà, nonni: nessun nome) */
+    famiglia: [
+      ["«Papà, oggi a scuola ho preso 10!»\n«Bravissima! In che cosa?»", "«5 in italiano e 5 in matematica!»"],
+      ["«Mamma, mamma, a scuola dicono che sono distratta!»", "«Bambina, guarda che tu abiti al piano di sopra.»"],
+      ["«Nonno, perché dormi con gli occhiali?»", "«Per vedere meglio i sogni!»"],
+      ["«Papà, mi compri un tamburo?»\n«No, fai troppo rumore.»", "«Tranquillo: lo suono solo quando dormi!»"],
+      ["«Hai messo in ordine la tua camera?»", "«Certo, mamma! Ho ordinato tutto: una pizza e due gelati.»"],
+      ["«Papà, sai firmare a occhi chiusi?»\n«Certo.»", "«Benissimo: allora firmami la pagella.»"],
+      ["«Mamma, lo sai quanto dentifricio c'è in un tubetto?»\n«No.»", "«Io sì: dal bagno fino al divano.»"],
+      ["«Papà, è vero che i pesci grandi mangiano le sardine?»\n«Sì.»", "«E come fanno ad aprire la scatoletta?»"],
+      ["«Nonno, quanti anni hai?»\n«Eh, non me lo ricordo più.»", "«Guarda l'etichetta della maglietta: sulla mia c'è scritto “10 anni”!»"],
+      ["«Papà, mi aiuti a trovare il minimo comune denominatore?»", "«Ancora?! Lo cercavano già quando andavo a scuola io!»"],
+      ["«Nonna, puoi chiudere un occhio?»\n«Perché, tesoro?»", "«Perché ho finito tutta la marmellata.»"],
+      ["«Mamma, la maestra dice che ho sempre la testa fra le nuvole.»\n«E tu che cosa le hai risposto?»", "«Non lo so: non stavo ascoltando.»"],
+      ["«Mamma, mi dai due euro per un signore che grida in strada?»\n«Che brava! E che cosa grida?»", "«Gelatiii!»"],
+      ["«Nonno, tu da piccolo avevi il tablet?»", "«No, ma avevo una tavoletta… di cioccolato!»"],
+      ["«Mamma, alla gara sono arrivata seconda!»\n«Bravissima! In quante eravate?»", "«In due.»"],
+      ["«Perché hai messo l'orsacchiotto nel freezer?»", "«Volevo un orso polare!»"],
+      ["«Nonna, perché lavori a maglia così in fretta?»", "«Per finire il maglione prima che finisca la lana!»"],
+      ["«Papà, perché il mare è salato?»", "«Perché ai pesci lo zucchero non piace.»"]
+    ],
+    cibo: [
+      ["Che cosa dice una patatina fritta a un'altra?", "«Qui dentro fa caldo: siamo fritte!»"],
+      ["Che cosa dice il sale al pepe?", "«Sei proprio un tipo tutto pepe!»"],
+      ["Qual è il colmo per un uovo?", "Sentirsi strapazzato."],
+      ["Qual è il colmo per una pizza?", "Essere capricciosa."],
+      ["Qual è il colmo per un gelato?", "Sciogliersi per un complimento."],
+      ["Qual è il colmo per una banana?", "Scivolare su una buccia."],
+      ["Chi è che in cucina si alza sempre senza sveglia?", "L'impasto del pane: lievita da solo!"],
+      ["Qual è la frutta preferita dai marinai?", "La pesca."],
+      ["Qual è la città più dolce d'Italia?", "Crema."],
+      ["Qual è il riso che non si mangia?", "Il sorriso!"],
+      ["Che cosa succede quando una pentola si arrabbia?", "Le salta il coperchio."],
+      ["Qual è il colmo per una zucca?", "Non avere sale in zucca."],
+      ["Perché le ciliegie non restano mai sole?", "Perché una tira l'altra."],
+      ["«Cameriere, che cosa fa questa mosca nel mio piatto?»", "«Direi che nuota a rana, signora.»"],
+      ["Qual è la pasta che sa scrivere?", "Le penne."],
+      ["Qual è la pasta che ci sente meglio?", "Le orecchiette."],
+      ["Qual è la pasta più elegante?", "Le farfalle: hanno sempre il papillon."],
+      ["Che cosa fa un caffè quando ha fretta?", "Diventa un espresso."]
+    ],
+    sport: [
+      ["Qual è il colmo per un portiere?", "Lasciare la porta di casa aperta."],
+      ["Qual è il colmo per un arbitro?", "Farsi fischiare le orecchie."],
+      ["Qual è il colmo per un ciclista?", "Restare a piedi."],
+      ["Qual è il colmo per una tennista?", "Cadere nella rete."],
+      ["Qual è il colmo per un tuffatore?", "Buttarsi giù."],
+      ["Qual è il colmo per una ginnasta?", "Fare i salti mortali per arrivare puntuale."],
+      ["Qual è il colmo per una pattinatrice?", "Non passarla liscia."],
+      ["Qual è il colmo per un calciatore?", "Andare nel pallone."],
+      ["Qual è il colmo per una pallavolista?", "Schiacciare un pisolino."],
+      ["Qual è il colmo per una scacchista?", "Fare una mossa falsa."],
+      ["«Com'è finita la verifica di matematica?»", "«Due a due, pareggio: due giuste e due sbagliate!»"],
+      ["Che cosa fa un judoka quando torna a casa?", "Stende… il bucato!"],
+      ["Qual è il colmo per un alpinista?", "Avere il morale a terra."],
+      ["Qual è il colmo per un sollevatore di pesi?", "Prendere tutto alla leggera."],
+      ["Qual è il colmo per un canottiere?", "Remare contro."],
+      ["Qual è il colmo per un giocatore di bocce?", "Essere bocciato."],
+      ["«Papà, oggi mi hanno messa in porta!»\n«Brava! E com'è andata?»", "«Benissimo: non è passato nessuno… erano tutti dall'altra parte del campo!»"],
+      ["Perché la squadra di nuoto è arrivata in ritardo?", "Perché ha trovato traffico in corsia."]
+    ],
+    inverno: [
+      ["Qual è il re che a Natale piace a tutti i bambini?", "Il re… galo!"],
+      ["Che cosa dice un pupazzo di neve a un altro?", "«Senti anche tu profumo di carota?»"],
+      ["Qual è il colmo per un pupazzo di neve?", "Ricevere un'accoglienza calorosa."],
+      ["Perché l'albero di Natale sarebbe bravissimo a cucire?", "Perché ha tantissimi aghi."],
+      ["Che cosa prende uno sciatore quando ha la tosse?", "Lo sci-roppo!"],
+      ["Qual è il colmo per la Befana?", "Avere le calze bucate."],
+      ["Qual è il colmo per un torrone duro?", "Avere il cuore tenero."],
+      ["Che cosa fa la neve quando è stanca?", "Si posa sui tetti… e si ri-posa."],
+      ["Che cosa dice un fiocco di neve a un altro?", "«Ci vediamo giù!»"],
+      ["Perché i guanti sono ottimi amici?", "Perché ti tengono sempre per mano."],
+      ["Che cosa dice il termosifone alla finestra aperta?", "«Chiuditi, che mi sto scaldando!»"],
+      ["Perché la slitta è sempre di buon umore?", "Perché con lei fila tutto liscio."],
+      ["Quanti regali può mettere Babbo Natale in un sacco vuoto?", "Uno solo: dopo, il sacco non è più vuoto!"],
+      ["Qual è il colmo per un caminetto?", "Vedere i suoi progetti andare in fumo."],
+      ["Che cosa dice il panettone al pandoro?", "«Tu sì che sei una stella!»"],
+      ["Qual è il colmo per un paio di sci?", "Incrociarsi e non salutarsi."]
+    ],
+    spazio: [
+      ["Perché la luna non va mai al ristorante?", "Perché è già piena."],
+      ["Qual è il colmo per il sole?", "Alzarsi con la luna storta."],
+      ["Qual è il pianeta più elegante?", "Saturno: non esce mai senza anelli."],
+      ["Qual è il giorno preferito dal pianeta Venere?", "Il venerdì!"],
+      ["Quante mucche ci sono nella Via Lattea?", "Nemmeno una: solo stelle!"],
+      ["Qual è il colmo per una cometa?", "Dover fare la coda."],
+      ["Qual è il colmo per un marziano?", "Avere i piedi per terra."],
+      ["Perché la calamita ha tanti amici?", "Perché attira tutti."],
+      ["Perché il termometro potrebbe fare il generale?", "Perché ha tanti gradi."],
+      ["Qual è il colmo per un arcobaleno?", "Avere una giornata grigia."],
+      ["Che cosa dice la Terra alla Luna?", "«Smettila di girarmi intorno!»"],
+      ["Qual è la stella che non sta in cielo?", "La stella marina."],
+      ["Qual è il colmo per un telescopio?", "Non vedere più in là del proprio naso."],
+      ["Qual è il colmo per un geologo?", "Restare di sasso."],
+      ["Qual è il colmo per un'astronoma?", "Vedere le stelle quando sbatte il mignolo."],
+      ["Perché il microscopio piace tanto alle formiche?", "Perché le fa sentire grandi."]
+    ],
+    numeri: [
+      ["Che cosa c'è sempre tra cielo e terra?", "La «e»."],
+      ["Che cosa trovi una volta in un minuto, due volte in un momento e mai in un'ora?", "La lettera M."],
+      ["Qual è il numero che ti fa sempre i complimenti?", "Il sei: «Sei bravissima!»"],
+      ["Qual è il numero che ti spettina i capelli?", "Il venti."],
+      ["Quali numeri non stanno mai zitti?", "Quelli da undici a sedici: finiscono tutti con «dici»!"],
+      ["Sono un numero; se mi togli la lettera in mezzo divento una nota musicale. Chi sono?", "Il sei: senza la E resta Si."],
+      ["Qual è il colmo per un cerchio?", "Sentirsi messo all'angolo."],
+      ["Qual è il colmo per una linea retta?", "Fare un giro di parole."],
+      ["Qual è il colmo per due rette parallele?", "Darsi appuntamento."],
+      ["Qual è il colmo per lo zero?", "Sentirsi un numero uno."],
+      ["Quali due lettere fanno il verso dell'asino?", "La I e la O: i-o, i-o!"],
+      ["Qual è la parola più lunga del vocabolario?", "«Elastico»: la allunghi quanto vuoi!"],
+      ["Quale parola si scrive sempre sbagliato?", "«Sbagliato»!"],
+      ["Quanto fa la metà di otto?", "Dipende: tagliato in orizzontale fa zero, in verticale fa tre!"],
+      ["Che cosa cerca un matematico in giardino?", "Le radici quadrate."],
+      ["Come fa un nove a diventare un sei?", "Fa una capriola."],
+      ["Che cosa dice il segno più al segno meno?", "«Su, cerca di essere positivo!»"]
+    ],
+    /* scioglilingua: senza risposta, da dire tre volte di fila (tradizione orale, gli ultimi tre sono nuovi) */
+    scioglilingua: [
+      ["Trentatré trentini entrarono a Trento, tutti e trentatré trotterellando."],
+      ["Apelle, figlio di Apollo, fece una palla di pelle di pollo; tutti i pesci vennero a galla per vedere la palla di pelle di pollo fatta da Apelle, figlio di Apollo."],
+      ["Tre tigri contro tre tigri."],
+      ["Sul tagliere l'aglio taglia: non tagliare la tovaglia! La tovaglia non è aglio: se la tagli fai uno sbaglio."],
+      ["Li vuoi quei kiwi? E se non vuoi quei kiwi, che kiwi vuoi?"],
+      ["Se oggi seren non è, doman seren sarà; se non sarà seren, si rasserenerà."],
+      ["Porta aperta per chi porta; chi non porta parta pure, poco importa."],
+      ["A quest'ora il questore in questura non c'è."],
+      ["Tre stecchi secchi in tre strette tasche stanno."],
+      ["Una rara rana nera sulla rena errò una sera."],
+      ["Tito, tu m'hai ritinto il tetto, ma non t'intendi tanto di tetti ritinti."],
+      ["Caro conte, chi ti canta tanto canta che t'incanta."],
+      ["Sul mare ci sono nove navi nuove: una delle nove non vuole navigare."],
+      ["Eva dava l'uva ad Ava, Ava dava le uova ad Eva; ora Eva è priva d'uva, mentre Ava è priva d'uova."],
+      ["Guglielmo coglie ghiaia dagli scogli scagliandola oltre gli scogli tra mille gorgogli."],
+      ["Quanti rami di rovere roderebbe un roditore, se un roditore potesse rodere rami di rovere?"],
+      ["La gatta gratta la grata, la grata graffia la gatta."],
+      ["Quattro quaderni a quadretti in quattro cassetti quadrati."],
+      ["Chi scia sa sciare; chi non sa sciare, se scia scivola."]
     ]
   };
-  const CATEGORIE = [["tutte", "Tutte"], ["colmi", "Colmi"], ["indovinelli", "Indovinelli"], ["animali", "Animali"], ["scuola", "Scuola"], ["freddure", "Freddure"], ["toctoc", "Toc toc"], ["pref", "⭐ Preferite"]];
-  const NOME_CAT = Object.fromEntries(CATEGORIE);
+  /* i capitoli del libro, nell'ordine dell'indice: id, nome, icona; «riga» è il nome per l'indice quando serve un punto dove andare a capo;
+     «sfida» è la riga che compare sotto i testi senza risposta di quel capitolo */
+  const CAPITOLI = [
+    { id: "colmi", nome: "Colmi", icona: "🤭" },
+    { id: "indovinelli", nome: "Indovinelli", icona: "🔍" },
+    { id: "rime", nome: "In rima", icona: "🎵" },
+    { id: "tranelli", nome: "Tranelli", icona: "🤔" },
+    { id: "animali", nome: "Animali", icona: "🐾" },
+    { id: "scuola", nome: "Scuola", icona: "🎒" },
+    { id: "famiglia", nome: "In famiglia", icona: "🏠" },
+    { id: "cibo", nome: "A tavola", icona: "🍝" },
+    { id: "sport", nome: "Sport", icona: "⚽" },
+    { id: "inverno", nome: "Inverno e Natale", icona: "⛄" },
+    { id: "spazio", nome: "Spazio e scienza", icona: "🚀" },
+    { id: "numeri", nome: "Numeri e lettere", icona: "🔢" },
+    { id: "freddure", nome: "Freddure", icona: "🧊" },
+    { id: "toctoc", nome: "Toc toc", icona: "🚪" },
+    { id: "scioglilingua", nome: "Scioglilingua", riga: "Sciogli­lingua", icona: "🗣️", sfida: "🗣️ Prova a dirlo 3 volte di fila, veloce!" }
+  ];
+  const SCELTE = [{ id: "tutte", nome: "Tutte", icona: "📚" }, { id: "pref", nome: "Preferite", icona: "⭐" }].concat(CAPITOLI);
+  const CAP = Object.create(null); SCELTE.forEach(c => { CAP[c.id] = c; });
+  const titolo = c => CAP[c] ? CAP[c].icona + " " + CAP[c].nome : "";
 
   /* elenco unico { c, d, r } e chiave stabile di ogni testo (non cambia se si aggiungono o si spostano altre barzellette) */
   const B = [];
-  Object.keys(TESTI).forEach(c => TESTI[c].forEach(([d, r]) => B.push(r ? { c, d, r } : { c, d })));
+  CAPITOLI.forEach(({ id: c }) => (TESTI[c] || []).forEach(([d, r]) => B.push(r ? { c, d, r } : { c, d })));
   const chiave = b => { let h = 2166136261; const s = b.c + "|" + b.d; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const CHIAVI = B.map(chiave), INDICE = Object.create(null);
   CHIAVI.forEach((k, i) => { if (!(k in INDICE)) INDICE[k] = i; });
-  /* «Tutte»: una per categoria a turno, così sfogliando cambiano genere a ogni pagina */
-  const MISTE = (() => { const perCat = Object.keys(TESTI).map(c => B.map((b, i) => b.c === c ? i : -1).filter(i => i >= 0)), out = [];
-    for (let r = 0; out.length < B.length; r++) perCat.forEach(l => { if (r < l.length) out.push(l[r]); });
+  const DEL_CAPITOLO = Object.create(null); CAPITOLI.forEach(c => { DEL_CAPITOLO[c.id] = []; }); B.forEach((b, i) => DEL_CAPITOLO[b.c].push(i));
+  /* «Tutte»: una per capitolo a turno, così sfogliando cambiano genere a ogni pagina */
+  const MISTE = (() => { const out = [];
+    for (let r = 0; out.length < B.length; r++) CAPITOLI.forEach(c => { const l = DEL_CAPITOLO[c.id]; if (r < l.length) out.push(l[r]); });
     return out; })();
 
   const iso = FM.iso || (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
@@ -160,17 +420,17 @@
     const d = FM.datiModulo(ID) || {};
     return { pref: Array.isArray(d.pref) ? [...new Set(d.pref.filter(k => typeof k === "string" && k in INDICE))] : [], seg: leggiSeg() };
   }
-  const elencoDi = c => c === "tutte" ? MISTE.slice() : c === "pref" ? dati().pref.map(k => INDICE[k]) : B.map((b, i) => b.c === c ? i : -1).filter(i => i >= 0);
+  const elencoDi = c => c === "tutte" ? MISTE.slice() : c === "pref" ? dati().pref.map(k => INDICE[k]) : (DEL_CAPITOLO[c] || []).slice();
 
   /* ---------- stato della pagina (nel modulo: il motore ridisegna la pagina dopo ogni salvataggio) ---------- */
-  let radice = null, avviato = false, cat = "tutte", lista = MISTE.slice(), pos = 0, scoperta = false, oggiScoperta = false, inviata = "", saltaTocco = 0;
+  let radice = null, avviato = false, vista = "libro", cat = "tutte", lista = MISTE.slice(), pos = 0, scoperta = false, oggiScoperta = false, inviata = "", saltaTocco = 0;
   const attuale = () => lista.length ? lista[Math.min(pos, lista.length - 1)] : -1;
   const segnalibro = () => { const i = attuale(); return i < 0 ? { c: cat } : { c: cat, k: CHIAVI[i] }; };
   function salva(pref) { FM.salvaModulo(ID, { pref }); }
   /* il segnalibro si scrive a ogni pagina, ma solo sul telefono */
   const segnaTraPoco = () => { try { localStorage.setItem(SEG, JSON.stringify(segnalibro())); } catch (e) {} };
   function scegli(c, k) {
-    cat = NOME_CAT[c] ? c : "tutte"; lista = elencoDi(cat);
+    cat = CAP[c] ? c : "tutte"; lista = elencoDi(cat);
     const p = k ? lista.indexOf(INDICE[k]) : -1; pos = p >= 0 ? p : 0; scoperta = false; inviata = "";
   }
 
@@ -179,33 +439,50 @@
     if (document.getElementById("bzStile")) return;
     const s = document.createElement("style"); s.id = "bzStile";
     const scuro = "--bz-carta:#27231c;--bz-ink:#f4ecdc;--bz-riga:#3d362b;--bz-ombra:rgba(0,0,0,.55)";
+    const carta = "border-radius:5px 14px 14px 5px;color:var(--bz-ink);background:linear-gradient(90deg,var(--bz-ombra),transparent 15px),var(--bz-carta);" +
+      "box-shadow:0 1px 0 var(--bz-riga),0 4px 0 -1px var(--bz-carta),0 5px 0 -1px var(--bz-riga),0 8px 0 -2px var(--bz-carta),0 9px 0 -2px var(--bz-riga),0 14px 22px -10px var(--bz-ombra);" +
+      "font-family:\"Iowan Old Style\",\"Palatino Linotype\",Palatino,Georgia,serif";
     s.textContent = `
-.fm .bz{--bz-carta:#fffaf0;--bz-ink:#2b2620;--bz-riga:#e9dec6;--bz-ombra:rgba(70,45,10,.2);--bz-acc:color-mix(in srgb,var(--a) 72%,var(--bz-ink))}
+.fm .bz{--bz-carta:#fffaf0;--bz-ink:#2b2620;--bz-riga:#e9dec6;--bz-ombra:rgba(70,45,10,.2);--bz-acc:color-mix(in srgb,var(--a) 72%,var(--bz-ink));--bz-mut:color-mix(in srgb,var(--bz-ink) 62%,var(--bz-carta))}
 @media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm .bz{${scuro}}}
 :root[data-tema=scuro] .fm .bz{${scuro}}
 .fm .bz-oggi{border-left:4px solid var(--a);cursor:pointer}
 .fm .card.bz-oggi p.bz-ot{margin:6px 0 8px;font-size:18px;line-height:1.35;color:var(--fm-ink,#1c1c1e);white-space:pre-line;overflow-wrap:anywhere}
 .fm .card.bz-oggi p.bz-or{margin:0;font-size:18px;font-weight:700;line-height:1.35;color:var(--fm-ink,#1c1c1e);white-space:pre-line;overflow-wrap:anywhere}
-.fm .opz.bz-cat{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:12px 0 4px;padding:2px 0 6px}
-.fm .opz.bz-cat::-webkit-scrollbar{display:none}
-.fm .opz.bz-cat button{flex:none;white-space:nowrap;min-height:44px}
-.fm .bz-foglio{position:relative;display:flex;flex-direction:column;min-height:270px;margin:6px 0 16px;padding:8px 10px 10px 26px;overflow:hidden;cursor:pointer;
-  border-radius:5px 14px 14px 5px;color:var(--bz-ink);background:linear-gradient(90deg,var(--bz-ombra),transparent 15px),var(--bz-carta);
-  box-shadow:0 1px 0 var(--bz-riga),0 4px 0 -1px var(--bz-carta),0 5px 0 -1px var(--bz-riga),0 8px 0 -2px var(--bz-carta),0 9px 0 -2px var(--bz-riga),0 14px 22px -10px var(--bz-ombra);
-  font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;-webkit-user-select:none;user-select:none;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
-.fm .bz-testa{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--bz-riga);font:700 12px -apple-system,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in srgb,var(--bz-ink) 62%,var(--bz-carta))}
+.fm .bz button.bz-capitolo{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;margin:12px 0 4px;padding:8px 14px;text-align:left}
+.fm .bz-capitolo .bz-qui{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--fm-mut,#6e6e73)}
+.fm .bz-capitolo span:first-child{flex:none}
+.fm .bz-foglio{position:relative;display:flex;flex-direction:column;min-height:270px;margin:6px 0 16px;padding:8px 10px 10px 26px;overflow:hidden;cursor:pointer;${carta};
+  -webkit-user-select:none;user-select:none;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.fm .bz-testa{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--bz-riga);font:700 12px -apple-system,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--bz-mut)}
 .fm .bz-foglio button.bz-stella{flex:none;min-width:44px;min-height:44px;padding:4px;background:none;color:var(--bz-ink);font-size:27px;line-height:1}
 .fm .bz-corpo{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:16px 8px 12px 0}
 .fm .bz-d,.fm .bz-r{margin:0;font-size:25px;line-height:1.3;white-space:pre-line;overflow-wrap:anywhere}
 .fm .bz-r{font-weight:700;color:var(--bz-acc)}
 .fm .bz-foglio button.bz-scopri{width:100%;min-height:56px;padding:10px 12px;border:2px dashed color-mix(in srgb,var(--a) 55%,var(--bz-carta));border-radius:14px;background:color-mix(in srgb,var(--a) 10%,var(--bz-carta));color:var(--bz-ink);font:600 18px -apple-system,system-ui,sans-serif}
+.fm .bz-sfida{margin:0;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--a) 10%,var(--bz-carta));font:600 17px/1.3 -apple-system,system-ui,sans-serif;color:var(--bz-ink)}
+.fm .card.bz-oggi p.bz-osfida{margin:0;font-size:14px;font-weight:600}
 .fm .bz-vuoto{margin:0;font-size:22px;line-height:1.35;text-align:center}
-.fm .bz-num{text-align:center;font-size:15px;font-style:italic;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--bz-ink) 62%,var(--bz-carta))}
+.fm .bz-num{text-align:center;font-size:15px;font-style:italic;font-variant-numeric:tabular-nums;color:var(--bz-mut)}
 .fm .bz-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fm .bz-nav button{min-height:58px;font-size:20px}
 .fm .bz-nav button:disabled,.fm .bz-az button:disabled{opacity:.38;cursor:default}
 .fm .bz-az{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .fm .bz-az button{flex:1 1 auto;min-height:50px}
+.fm .bz-indice{margin:6px 0 16px;padding:8px 8px 12px 16px;${carta}}
+.fm .bz-itesta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--bz-riga)}
+.fm .bz-itesta h3{margin:0;font-size:23px;font-family:inherit;color:var(--bz-ink)}
+.fm .bz-indice button.bz-chiudi{flex:none;min-height:44px;padding:8px 12px;border:1px solid var(--bz-riga);border-radius:12px;background:none;color:var(--bz-ink);font:600 15px -apple-system,system-ui,sans-serif}
+.fm .bz-griglia{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.fm .bz-indice button.bz-cap{display:flex;align-items:center;gap:6px;min-width:0;min-height:46px;padding:4px 6px;border:1px solid var(--bz-riga);border-radius:12px;background:color-mix(in srgb,var(--a) 7%,var(--bz-carta));color:var(--bz-ink);text-align:left;font:600 14.5px/1.15 -apple-system,system-ui,sans-serif}
+.fm .bz-cap i{flex:none;width:24px;text-align:center;font-style:normal;font-size:20px;line-height:1.1}
+.fm .bz-cap span{min-width:0;max-width:100%}
+.fm .bz-cap small{margin-left:2px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--bz-mut)}
+.fm .bz-indice button.bz-cap[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}
+.fm .bz-cap[aria-pressed=true] small{color:#fff}
+@media (min-width:360px){.fm .bz-griglia{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .fm .bz-indice button.bz-cap{position:relative;flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:6px 4px;text-align:center}
+  .fm .bz-cap small{position:absolute;top:4px;right:7px;margin:0}}
 @keyframes bzAvanti{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
 @keyframes bzIndietro{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
 @keyframes bzEcco{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
@@ -216,28 +493,35 @@
 
   /* ---------- disegno ---------- */
   const q = sel => radice ? radice.querySelector(sel) : null;
+  const sfidaDi = b => !b.r && CAP[b.c] && CAP[b.c].sfida ? CAP[b.c].sfida : "";
   function disegnaOggi() {
-    const el = q(".bz-oggi"); if (!el) return; const b = B[delGiorno()];
+    const el = q(".bz-oggi"); if (!el) return; const b = B[delGiorno()], sf = sfidaDi(b);
     el.innerHTML = `<h3>😂 La barzelletta di oggi</h3><p class="bz-ot">${FM.esc(b.d)}</p>` +
-      (b.r ? (oggiScoperta ? `<p class="bz-or">${FM.esc(b.r)}</p>` : `<button type="button" class="mini alt" data-bz="oggi">Tocca per la risposta</button>`) : "");
+      (b.r ? (oggiScoperta ? `<p class="bz-or">${FM.esc(b.r)}</p>` : `<button type="button" class="mini alt" data-bz="oggi">Tocca per la risposta</button>`) : sf ? `<p class="bz-osfida">${FM.esc(sf)}</p>` : "");
   }
-  function disegnaCategorie() {
-    const riga = q(".bz-cat"); if (!riga) return;
-    riga.querySelectorAll("[data-cat]").forEach(b => b.setAttribute("aria-pressed", b.dataset.cat === cat ? "true" : "false"));
-    const on = riga.querySelector('[aria-pressed="true"]'); /* la scelta accesa resta in vista anche quando la riga scorre */
-    if (on && (on.offsetLeft < riga.scrollLeft || on.offsetLeft + on.offsetWidth > riga.scrollLeft + riga.clientWidth)) riga.scrollLeft = Math.max(0, on.offsetLeft - 24);
+  /* la riga sopra il foglio: apre l'indice e dice in che capitolo si è */
+  function disegnaCapitolo() {
+    const el = q(".bz-capitolo"); if (!el) return;
+    el.innerHTML = `<span>📖 Indice</span><span class="bz-qui">${FM.esc(titolo(cat))} ›</span>`;
+  }
+  /* l'indice del libro: tutti i capitoli in una griglia, con icona, nome e numero di pagine; in cima «Tutte» e «Preferite».
+     Su tre colonne (icona sopra il nome) dai 360 punti di larghezza, su due (icona a fianco) sui telefoni più stretti */
+  function htmlIndice() {
+    const quante = c => c === "tutte" ? B.length : c === "pref" ? dati().pref.length : DEL_CAPITOLO[c].length;
+    return `<div class="bz-indice"><div class="bz-itesta"><h3>📖 Indice</h3><button type="button" class="bz-chiudi" data-bz="chiudi">Torna alla pagina ›</button></div>
+      <div class="bz-griglia" role="group" aria-label="Scegli il capitolo">${SCELTE.map(c => `<button type="button" class="bz-cap" data-cat="${c.id}" aria-pressed="${c.id === cat}" aria-label="${FM.esc(c.nome)}, ${quante(c.id)} barzellette"><i aria-hidden="true">${c.icona}</i><span>${FM.esc(c.riga || c.nome)} <small>${quante(c.id)}</small></span></button>`).join("")}</div></div>`;
   }
   /* come: "av" / "ind" = il foglio gira, "ecco" = compare la risposta, "" = fermo (ridisegno del motore) */
   function disegnaLibro(come) {
     const foglio = q(".bz-foglio"); if (!foglio) return;
     const i = attuale(), b = i >= 0 ? B[i] : null, ind = q('[data-bz="ind"]'), av = q('[data-bz="av"]'), caso = q('[data-bz="caso"]'), racc = q('[data-bz="racc"]');
     if (!b) {
-      foglio.innerHTML = `<div class="bz-testa"><span>${FM.esc(NOME_CAT[cat])}</span><span style="min-height:44px"></span></div>
+      foglio.innerHTML = `<div class="bz-testa"><span>${FM.esc(titolo(cat))}</span><span style="min-height:44px"></span></div>
         <div class="bz-corpo"><p class="bz-vuoto">${cat === "pref" ? "Qui arrivano le tue preferite.<br>Tocca ☆ sulle barzellette che ti fanno ridere di più!" : "Nessuna barzelletta qui."}</p></div><div class="bz-num">—</div>`;
     } else {
-      const pref = dati().pref.includes(CHIAVI[i]), coperta = !!b.r && !scoperta;
-      foglio.innerHTML = `<div class="bz-testa"><span>${FM.esc(NOME_CAT[b.c])}</span><button type="button" class="bz-stella" data-bz="stella" aria-pressed="${pref}" aria-label="${pref ? "Togli dalle preferite" : "Metti tra le preferite"}">${pref ? "⭐" : "☆"}</button></div>
-        <div class="bz-corpo${come === "av" ? " bz-av" : come === "ind" ? " bz-ind" : ""}" aria-live="polite"><p class="bz-d">${FM.esc(b.d)}</p>${b.r ? (coperta ? `<button type="button" class="bz-scopri" data-bz="scopri">👆 Tocca per la risposta</button>` : `<p class="bz-r${come === "ecco" ? " bz-ecco" : ""}">${FM.esc(b.r)}</p>`) : ""}</div>
+      const pref = dati().pref.includes(CHIAVI[i]), coperta = !!b.r && !scoperta, sf = sfidaDi(b);
+      foglio.innerHTML = `<div class="bz-testa"><span>${FM.esc(titolo(b.c))}</span><button type="button" class="bz-stella" data-bz="stella" aria-pressed="${pref}" aria-label="${pref ? "Togli dalle preferite" : "Metti tra le preferite"}">${pref ? "⭐" : "☆"}</button></div>
+        <div class="bz-corpo${come === "av" ? " bz-av" : come === "ind" ? " bz-ind" : ""}" aria-live="polite"><p class="bz-d">${FM.esc(b.d)}</p>${b.r ? (coperta ? `<button type="button" class="bz-scopri" data-bz="scopri">👆 Tocca per la risposta</button>` : `<p class="bz-r${come === "ecco" ? " bz-ecco" : ""}">${FM.esc(b.r)}</p>`) : sf ? `<p class="bz-sfida">${FM.esc(sf)}</p>` : ""}</div>
         <div class="bz-num">${pos + 1} di ${lista.length}</div>`;
     }
     if (ind) ind.disabled = !b || pos <= 0;
@@ -247,13 +531,18 @@
   }
   function disegna() {
     if (!radice) return;
+    if (vista === "indice") { radice.innerHTML = `<div class="bz">${htmlIndice()}</div>`; return; }
     radice.innerHTML = `<div class="bz"><div class="card bz-oggi" data-bz="oggi"></div>
-      <div class="opz bz-cat" role="group" aria-label="Scegli la categoria">${CATEGORIE.map(([c, n]) => `<button type="button" data-cat="${c}" aria-pressed="false">${FM.esc(n)}</button>`).join("")}</div>
+      <button type="button" class="alt bz-capitolo" data-bz="indice"></button>
       <div class="bz-foglio" data-bz="foglio"></div>
       <div class="bz-nav"><button type="button" data-bz="ind">‹ Indietro</button><button type="button" data-bz="av">Avanti ›</button></div>
       <div class="bz-az"><button type="button" class="alt" data-bz="caso">🎲 A caso</button><button type="button" class="alt" data-bz="racc">📣 Raccontala alla famiglia</button></div></div>`;
-    disegnaOggi(); disegnaCategorie(); disegnaLibro("");
+    disegnaOggi(); disegnaCapitolo(); disegnaLibro("");
   }
+  const inCima = () => { try { window.scrollTo(0, 0); } catch (e) {} };
+  /* dopo la scelta di un capitolo il foglio arriva in vista (sotto la testata dell'app) */
+  const alFoglio = () => { try { const c = q(".bz-capitolo"), t = document.querySelector("header"), sotto = t && getComputedStyle(t).position === "sticky" ? t.getBoundingClientRect().bottom : 0;
+    if (c) window.scrollBy(0, c.getBoundingClientRect().top - sotto - 8); } catch (e) {} };
 
   /* ---------- azioni ---------- */
   function vai(delta) {
@@ -273,20 +562,22 @@
   function racconta() {
     const i = attuale(); if (i < 0 || inviata === CHIAVI[i] || typeof FM.invia !== "function") return; const b = B[i];
     if (!confirm("Mando questa barzelletta nella chat di famiglia?")) return;
-    FM.invia("😂 " + b.d + (b.r ? "\n" + b.r : "")); inviata = CHIAVI[i]; scoperta = true; disegnaLibro("");
+    FM.invia("😂 " + b.d + (b.r ? "\n" + b.r : sfidaDi(b) ? "\n" + sfidaDi(b) : "")); inviata = CHIAVI[i]; scoperta = true; disegnaLibro("");
   }
 
   FM.registra({
     id: ID, nome: "Libro delle barzellette", icona: "😂",
-    elenco: B, chiave, delGiorno, /* per le prove e per chi volesse riusare i testi */
+    elenco: B, chiave, delGiorno, capitoli: CAPITOLI.map(c => ({ id: c.id, nome: c.nome, icona: c.icona })), /* per le prove e per chi volesse riusare i testi */
     riassunto() { return "oggi: " + taglia(piano(B[delGiorno()].d), 34); },
     pagina(el) {
       stile(); radice = el;
       if (!avviato) { avviato = true; const s = dati().seg; if (s && typeof s.c === "string") scegli(s.c, typeof s.k === "string" ? s.k : ""); if (!lista.length) scegli("tutte"); }
       disegna();
       el.onclick = e => {
-        const c = e.target.closest("[data-cat]"); if (c) { scegli(c.dataset.cat); disegnaCategorie(); disegnaLibro(""); segnaTraPoco(); return; }
+        const c = e.target.closest("[data-cat]"); if (c) { scegli(c.dataset.cat); vista = "libro"; disegna(); segnaTraPoco(); alFoglio(); return; }
         const t = e.target.closest("[data-bz]"); if (!t) return; const a = t.dataset.bz;
+        if (a === "indice") { vista = "indice"; disegna(); inCima(); return; }
+        if (a === "chiudi") { vista = "libro"; disegna(); alFoglio(); return; }
         if (a === "oggi") { if (!oggiScoperta) { oggiScoperta = true; disegnaOggi(); } return; }
         if (a === "ind") return vai(-1);
         if (a === "av") return vai(1);

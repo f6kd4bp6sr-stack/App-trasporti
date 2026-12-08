@@ -21,6 +21,10 @@ async def main():
         for _ in range(2):
             for X in list(app.values())+[R]: await X.evaluate("FM.sync()"); await X.wait_for_timeout(500)
         problemi=[]
+        # c aveva acceso da sé la lista (sezione «Noi due», per lui «Condivisi») quando c'era la pagina Moduli: la scelta resta nei dati, ma per ora non si mostra
+        await app['c'].evaluate("(()=>{const d=document.createElement('div');d.id='provaMod';d.hidden=true;document.body.appendChild(d);FM.ui.mieiModuli(d)})()"); await app['c'].wait_for_timeout(500)
+        await app['c'].evaluate("(document.querySelector('#provaMod [data-on=lista]')||{click(){}}).click()"); await app['c'].wait_for_timeout(500); await app['c'].evaluate("document.getElementById('provaMod').remove()")
+        if 'lista' not in await app['c'].evaluate("FM.moduliAttivi('c').join(',')"): problemi.append(('c','la lista accesa da c non risulta',''))
         for k,X in app.items():
             await X.evaluate("apri('casa')"); await X.wait_for_timeout(1500)
             t=await X.inner_text('#main'); nav=(await X.inner_text('#nav')).replace('\n',' ')
@@ -31,8 +35,14 @@ async def main():
                 if w in t: problemi.append((k,'riquadro di troppo',w))
             if 'Cena di Natale' not in t: problemi.append((k,'Natale non in Oggi',t[:200]))
             await X.click('#menuBtn'); await X.wait_for_timeout(300); menu=(await X.inner_text('#menuV')).replace('\n',' '); await X.click('#menu .velo',position={'x':20,'y':300})
-            await X.evaluate("apri('moduli')"); await X.wait_for_timeout(400); mods=await X.evaluate("[...document.querySelectorAll('[data-on]')].map(b=>b.dataset.on).join(',')")
-            if ('turni' in mods)!=(k in 'de'): problemi.append((k,'turni in moduli',mods))
+            if 'Condivisi' in menu or 'Condivisi' in t: problemi.append((k,'la sezione Condivisi non deve esserci',menu))
+            if ('Calcio' in nav)!=(k in 'de') or ('Barzellette' in nav)!=(k=='b'): problemi.append((k,'barra in basso: Calcio per d ed e, Barzellette per b',nav))
+            if 'Moduli' in menu: problemi.append((k,'la pagina Moduli non deve esserci nelle app personali',menu))
+            await X.evaluate("apri('moduli')"); await X.wait_for_timeout(400)
+            if await X.evaluate("pagina")!='casa' or await X.locator('[data-on]').count(): problemi.append((k,'la pagina Moduli si apre ancora',''))
+            mods=await X.evaluate("FM.moduliAttivi(FM.io()).join(',')")
+            if ('turni' in mods)!=(k in 'de'): problemi.append((k,'turni tra gli ampliamenti',mods))
+            if ('calcio' in mods)!=(k in 'de') or (('⚽ Calcio' in menu)!=(k in 'de')) or (('⚽ Calcio' in t)!=(k in 'de')): problemi.append((k,'calcio in evidenza solo per d ed e',mods+' | '+menu))
             await X.evaluate("apri('trasporti')"); await X.wait_for_timeout(1500); tr=await X.inner_text('#main')
             for l in ATTESI[k]['linee']:
                 if 'Linea '+l not in tr: problemi.append((k,'manca linea',l))
