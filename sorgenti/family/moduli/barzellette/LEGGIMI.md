@@ -6,7 +6,7 @@ Ampliamento della sezione ⭐ angolo: barzellette per bambini, da leggere sul te
 - **La barzelletta di oggi**: una al giorno, scelta dalla data (stesso giorno = stessa barzelletta; non si ripete finché non sono passate tutte).
 - **Il libro**: una barzelletta per pagina, scritta grande. La risposta è coperta e compare con «Tocca per la risposta» (un tocco sul foglio o sul tasto). Si sfoglia con «‹ Indietro» / «Avanti ›» o scorrendo col dito; in basso il numero di pagina («12 di 320»).
 - **L'indice**: il tasto «📖 Indice» sopra il foglio apre l'indice del libro, una griglia con tutti i capitoli (icona, nome, numero di barzellette) più «📚 Tutte» (una per capitolo a turno) e «⭐ Preferite». Tre colonne dai 360 punti di larghezza, due sui telefoni più stretti; scelto un capitolo si torna al foglio.
-- **Capitoli** (357 testi, almeno 15 per capitolo; in più rispetto all'elenco: 😜 Pierino e 🩺 Dal dottore, i due generi più presenti nelle raccolte in rete per bambini, con testi riscritti per questo libro): 🤭 Colmi, 🔍 Indovinelli, 🎵 In rima (indovinelli in rima), 🤔 Tranelli (domande a tranello), 🐾 Animali, 🎒 Scuola, 🏠 In famiglia (botta e risposta con mamma, papà e nonni), 🍝 A tavola, ⚽ Sport, ⛄ Inverno e Natale, 🚀 Spazio e scienza, 🔢 Numeri e lettere, 🧊 Freddure, 🚪 Toc toc, 🗣️ Scioglilingua (senza risposta: sotto compare «Prova a dirlo 3 volte di fila, veloce!»).
+- **Capitoli** (471 testi, almeno 15 per capitolo; in più rispetto all'elenco: 😜 Pierino e 🩺 Dal dottore, i due generi più presenti nelle raccolte in rete per bambini, con testi riscritti per questo libro): 🤭 Colmi, 🔍 Indovinelli, 🎵 In rima (indovinelli in rima), 🤔 Tranelli (domande a tranello), 🐾 Animali, 🎒 Scuola, 🏠 In famiglia (botta e risposta con mamma, papà e nonni), 🍝 A tavola, ⚽ Sport, ⛄ Inverno e Natale, 🚀 Spazio e scienza, 🔢 Numeri e lettere, 🧊 Freddure, 🚪 Toc toc, 🗣️ Scioglilingua (senza risposta: sotto compare «Prova a dirlo 3 volte di fila, veloce!»).
 - **☆ / ⭐** mette o toglie dalle preferite, **🎲 A caso** apre una pagina a sorte, **📣 Raccontala alla famiglia** (dopo una conferma) manda domanda e risposta nella chat di famiglia.
 - Nei riquadri di «Oggi» compare l'inizio della barzelletta del giorno (`riassunto()`).
 
@@ -35,3 +35,9 @@ L'id del capitolo fa parte della chiave delle preferite: non rinominare un capit
 
 ## Da dove vengono i testi
 Sono giochi di parole della tradizione orale italiana (colmi, indovinelli, freddure, domande a tranello e scioglilingua che si raccontano a scuola) e testi originali scritti per questo libro (tutti gli indovinelli in rima e gli ultimi tre scioglilingua, fra gli altri). Nessuna raccolta copiata, nessun personaggio protetto di cartoni, film o marchi.
+
+## Ordine nei capitoli
+Dentro ogni capitolo i testi sono **mescolati** (generi, vecchi e nuovi insieme) con un ordine fisso che dipende solo dalla chiave
+di ogni testo (`posto(chiave)`): aggiungerne altri in fondo all'elenco non rimescola quelli che c'erano, i nuovi si infilano in
+mezzo. `FM.moduli.barzellette.ordine(capitolo)` dà l'ordine in pagina. «Tutte» pesca a turno da ogni capitolo, già mescolato.
+I testi aggiunti dopo aver guardato le raccolte in rete (generi e battute della tradizione) sono riscritti: nessuno è copiato.

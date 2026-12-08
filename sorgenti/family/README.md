@@ -396,6 +396,7 @@ silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, n
   Solo chi ha anche `"barra": true` (Calcio, Barzellette) va nella barra in basso; «Calendario e turni» è in evidenza senza barra:
   voce «Turni» nel menu e riquadro in Oggi. Una sezione i cui ampliamenti sono tutti in evidenza («Per me») non ha più la sua
   voce nel menu né il suo riquadro: resta raggiungibile dal tasto «‹ Per me» dentro l'ampliamento.
+- Libro delle barzellette, terzo giro: 471 testi; dentro ogni capitolo sono mescolati con un ordine fisso (vedi il LEGGIMI del modulo).
 - Libro delle barzellette: 357 testi in 17 capitoli (aggiunti 😜 Pierino e 🩺 Dal dottore dopo aver guardato le raccolte in rete
   per bambini: i generi sono quelli, i testi sono riscritti, nessuno copiato).
 - **App più semplici, per ora**: tolta dalle app personali la pagina 🧩 «Moduli» (gli ampliamenti li assegna solo Regia) e non si

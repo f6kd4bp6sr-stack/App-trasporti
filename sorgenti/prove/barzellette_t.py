@@ -88,7 +88,10 @@ async def main():
         await E.click('[data-bz=chiudi]'); await E.wait_for_timeout(300)
         atteso(await E.locator('.bz-foglio').count()==1 and await num(E)==f'1 di {len(el)}', '«Torna alla pagina» richiude l\'indice senza cambiare pagina')
         await capitolo(E,'colmi')
-        colmi=[x for x in el if x['c']=='colmi']
+        colmi=[el[i] for i in await E.evaluate(M+".ordine('colmi')")]  # in pagina il capitolo è mescolato
+        fila=[x for x in el if x['c']=='colmi']; atteso(len(colmi)==len(fila) and colmi!=fila and sorted(x['d'] for x in colmi)==sorted(x['d'] for x in fila), 'dentro il capitolo i testi sono mescolati, e ci sono tutti')
+        nuovi=[i for i,x in enumerate(colmi) if x in fila[-11:]]; atteso(min(nuovi)<len(colmi)//2 and max(nuovi)>len(colmi)//2, 'i testi aggiunti per ultimi sono sparsi nel capitolo, non in coda: %s' % nuovi)
+        atteso(await E.evaluate(M+".ordine('colmi').join()")==await E.evaluate(M+".ordine('colmi').join()"), 'l\'ordine è sempre lo stesso')
         atteso(await E.locator('.bz-foglio').count()==1 and await E.locator('.bz-indice').count()==0, 'scelto il capitolo si torna al foglio')
         atteso(await num(E)==f'1 di {len(colmi)}', 'il capitolo Colmi filtra: '+await num(E))
         atteso('Colmi' in await E.locator('.bz-capitolo').inner_text() and 'COLMI' in (await E.locator('.bz-testa').inner_text()).upper(), 'il capitolo scelto è scritto sopra il foglio')
@@ -130,7 +133,7 @@ async def main():
 
         # ---- scioglilingua: niente risposta da scoprire, ma l'invito a dirlo tre volte ----
         await capitolo(E,'scioglilingua')
-        sci=[x for x in el if x['c']=='scioglilingua']
+        sci=[el[i] for i in await E.evaluate(M+".ordine('scioglilingua')")]
         atteso(await testo(E)==sci[0]['d'] and await E.locator('.bz-scopri').count()==0 and await E.locator('.bz-r').count()==0, 'scioglilingua senza risposta coperta')
         atteso('3 volte' in await E.locator('.bz-sfida').inner_text(), 'sotto lo scioglilingua c\'è «Prova a dirlo 3 volte…»')
         await E.click('.bz-d'); await E.wait_for_timeout(250)
@@ -140,7 +143,7 @@ async def main():
         await capitolo(E,'animali')
         for _ in range(3): await E.click('[data-bz=av]')
         await E.wait_for_timeout(350)
-        animali=[x for x in el if x['c']=='animali']; scelta=animali[3]
+        animali=[el[i] for i in await E.evaluate(M+".ordine('animali')")]; scelta=animali[3]
         atteso(await testo(E)==scelta['d'], 'quarta pagina degli animali')
         await capitolo(E,'pref')
         atteso('preferite' in (await E.locator('.bz-foglio').inner_text()).lower() and await E.locator('[data-bz=racc]').is_disabled(), 'preferite vuote: pagina di invito')
@@ -198,7 +201,7 @@ async def main():
                 pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione a {W} punti, capitolo {c}: {pr}')
             # la più lunga di tutte, con la risposta scoperta (o con l'invito dello scioglilingua)
             await capitolo(E,el[lungo]['c'])
-            for _ in range([i for i,x in enumerate(el) if x['c']==el[lungo]['c']].index(lungo)): await E.click('[data-bz=av]')
+            for _ in range((await E.evaluate(M+".ordine('"+el[lungo]['c']+"')")).index(lungo)): await E.click('[data-bz=av]')
             await E.wait_for_timeout(350)
             if await E.locator('.bz-scopri').count(): await E.click('.bz-scopri'); await E.wait_for_timeout(300)
             atteso(await testo(E)==el[lungo]['d'], 'pagina della barzelletta più lunga')

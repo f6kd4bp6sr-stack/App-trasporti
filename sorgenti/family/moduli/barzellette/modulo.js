@@ -38,7 +38,19 @@
       ["Qual è il colmo per uno specchio?", "Non riflettere prima di parlare."],
       ["Qual è il colmo per un bibliotecario?", "Voler voltare pagina."],
       ["Qual è il colmo per un macchinista?", "Perdere il treno."],
-      ["Qual è il colmo per un chitarrista?", "Essere giù di corda."]
+      ["Qual è il colmo per un chitarrista?", "Essere giù di corda."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Qual è il colmo per un elettricista?", "Non essere al corrente di niente."],
+      ["Qual è il colmo per un pompiere?", "Fare fuoco e fiamme."],
+      ["Qual è il colmo per un pasticciere?", "Combinare pasticci."],
+      ["Qual è il colmo per un carpentiere?", "Avere un chiodo fisso."],
+      ["Qual è il colmo per una panettiera?", "Avere sempre le mani in pasta."],
+      ["Qual è il colmo per un pilota?", "Avere la testa fra le nuvole."],
+      ["Qual è il colmo per un sub?", "Avere l'acqua alla gola."],
+      ["Qual è il colmo per una sveglia?", "Addormentarsi sul più bello."],
+      ["Qual è il colmo per un libro giallo?", "Diventare rosso di vergogna."],
+      ["Qual è il colmo per un mago?", "Restare incantato."],
+      ["Qual è il colmo per un fabbro?", "Battere la fiacca."]
     ],
     indovinelli: [
       ["Ha i denti ma non morde. Che cos'è?", "Il pettine."],
@@ -67,7 +79,17 @@
       ["Sale sempre e non scende mai. Che cos'è?", "L'età."],
       ["Vola senza ali e piange senza occhi. Che cos'è?", "La nuvola."],
       ["Ha la corona ma non è un re, ha le radici ma non è una pianta. Che cos'è?", "Il dente."],
-      ["Ha il cuore ma non batte, ha le foglie ma non è un albero. Che cos'è?", "Il carciofo."]
+      ["Ha il cuore ma non batte, ha le foglie ma non è un albero. Che cos'è?", "Il carciofo."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Ha il collo e le braccia, ma non ha né testa né mani. Che cos'è?", "La camicia."],
+      ["Entra dalla finestra senza aprirla e attraversa il vetro senza romperlo. Che cos'è?", "La luce."],
+      ["È piena di buchi, eppure trattiene l'acqua. Che cos'è?", "La spugna."],
+      ["Si può rompere senza toccarla e senza farla cadere. Che cos'è?", "La promessa."],
+      ["Sale e scende le scale tutto il giorno senza muoversi mai. Che cos'è?", "La ringhiera."],
+      ["La butti quando ti serve e la tiri su quando non ti serve più. Che cos'è?", "L'ancora."],
+      ["Va avanti e indietro tutto il giorno, ma non si sposta mai da lì. Che cos'è?", "La porta."],
+      ["Ha dodici figli, e ogni figlio ha una trentina di nipotini. Chi è?", "L'anno, con i mesi e i giorni."],
+      ["Attraversa il fiume ogni giorno e non si bagna mai. Che cos'è?", "Il ponte."]
     ],
     animali: [
       ["Che cosa fa un gallo in mezzo al mare?", "Galleggia!"],
@@ -97,7 +119,20 @@
       ["Qual è il colmo per un'aquila?", "Soffrire di vertigini."],
       ["Qual è il colmo per un camaleonte?", "Combinarne di tutti i colori."],
       ["Dove vanno in vacanza i gatti?", "Alle Miao-ldive!"],
-      ["Qual è il gioiello preferito dai conigli?", "L'anello a 24 carote."]
+      ["Qual è il gioiello preferito dai conigli?", "L'anello a 24 carote."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Qual è il pesce più spiritoso?", "Il pesce pagliaccio."],
+      ["Perché la giraffa ha il collo così lungo?", "Perché ha la testa lontanissima dal corpo!"],
+      ["Che cosa fa una mucca sotto la pioggia?", "Latte annacquato!"],
+      ["Due pulci escono dal cinema. Una chiede all'altra:", "«Andiamo a piedi o prendiamo un cane?»"],
+      ["Qual è il colmo per un ghiro?", "Soffrire d'insonnia."],
+      ["Qual è il colmo per un ragno?", "Restare con un pugno di mosche."],
+      ["Qual è il colmo per un lombrico?", "Fare un discorso senza capo né coda."],
+      ["Dove attraversa la strada una zebra?", "Sulle strisce, naturalmente: le porta sempre con sé!"],
+      ["Qual è il colmo per un coccodrillo?", "Piangere lacrime vere."],
+      ["Come si chiama un dinosauro che dorme sempre?", "Dino-ronfo!"],
+      ["Perché gli elefanti non vanno in bicicletta?", "Perché non hanno il pollice per suonare il campanello!"],
+      ["Come fai a capire se nel frigorifero c'è stato un elefante?", "Dalle impronte nel burro!"]
     ],
     scuola: [
       ["Che cosa dice lo zero all'otto?", "«Bella cintura!»"],
@@ -123,7 +158,16 @@
       ["Qual è il colmo per un quaderno a quadretti?", "Uscire dalle righe."],
       ["Qual è il colmo per un evidenziatore?", "Voler passare inosservato."],
       ["«Maestra, il cane mi ha mangiato il compito.»\n«E tu che cosa hai fatto?»", "«Gli ho dato anche il libro: aveva ancora fame!»"],
-      ["Che cosa fa un punto esclamativo quando si arrabbia?", "Alza la voce!"]
+      ["Che cosa fa un punto esclamativo quando si arrabbia?", "Alza la voce!"],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Qual è il colmo per una matita?", "Avere poco temperamento."],
+      ["Qual è il colmo per uno zaino?", "Avere sempre qualcuno alle spalle."],
+      ["La maestra: «Chi sa dirmi chi ha scoperto l'America?»", "«Io no di sicuro, maestra: non mi sono mai mosso dal banco!»"],
+      ["«Perché hai dato un morso al compito di matematica?»", "«La maestra ha detto che era pane per i miei denti!»"],
+      ["Che cosa dice il quaderno alla penna?", "«Tu sì che lasci il segno!»"],
+      ["«Quanto fa tre per tre?»\n«Nove.»\n«Brava! E nove per nove?»", "«Troppo, maestra!»"],
+      ["La maestra: «Che cos'è una linea retta?»", "«Una linea che non ha ancora studiato le curve!»"],
+      ["«Sai contare fino a dieci?»\n«Sì: uno, due, tre… otto, nove, dieci!»\n«Brava. E dopo il dieci?»", "«Il fante, la donna e il re!»"]
     ],
     freddure: [
       ["Qual è la città preferita dai ragni?", "Mosca."],
@@ -155,7 +199,16 @@
       ["Che cosa dice l'ago al filo?", "«Seguimi, conosco la strada!»"],
       ["Che cosa dice il tetto alla casa?", "«Tranquilla, ti copro io!»"],
       ["Che cosa dice la sveglia la domenica mattina?", "Niente: finalmente dorme anche lei!"],
-      ["Qual è la pianta che non ha bisogno di acqua?", "La pianta del piede."]
+      ["Qual è la pianta che non ha bisogno di acqua?", "La pianta del piede."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Perché il telefono è andato dall'oculista?", "Perché aveva perso i contatti."],
+      ["Perché la scopa è arrivata in ritardo?", "Perché si era addormentata in un angolo."],
+      ["Che cosa dice il francobollo alla busta?", "«Resta con me e ti porto lontano!»"],
+      ["Che cosa fa una finestra quando è curiosa?", "Si affaccia."],
+      ["Che cosa ordina un orologio al ristorante?", "Un secondo!"],
+      ["Ho chiesto al mio cane quanto fa due meno due.", "Non ha detto niente. Bravissimo!"],
+      ["Qual è il contrario di «melodia»?", "«Se-lo-tenga»!"],
+      ["Che tempo fa dentro la lavatrice?", "Nuvoloso, con panni sparsi."]
     ],
     toctoc: [
       toc("Sara", "Sarà meglio che tu apra: qui fuori piove!"),
@@ -181,7 +234,14 @@
       toc("Mira", "Miracolo: finalmente qualcuno risponde!"),
       toc("Gelato", "Gelato dal freddo! Fammi entrare."),
       toc("Otto", "Ottobre! Ti ho portato le castagne."),
-      toc("Leo", "Le ore passano e io sono ancora qui fuori!")
+      toc("Leo", "Le ore passano e io sono ancora qui fuori!"),
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      toc("Sac", "Sacchi! Pieni di regali: sono Babbo Natale."),
+      toc("Spec", "Specchi! Guardati: stai già ridendo."),
+      toc("Ban", "Banchi! È ora di tornare a scuola."),
+      toc("Mu", "Mucchi! Di neve: vieni a fare un pupazzo?"),
+      toc("Orec", "Orecchi! Li hai? E allora perché non senti il campanello?"),
+      toc("Tru", "Trucchi! Sono il mago: scegli una carta.")
     ],
     /* indovinelli in rima: testi originali */
     rime: [
@@ -204,7 +264,15 @@
       ["Di giorno dormiamo, di notte siamo belle:\nguarda lassù, noi siamo le…", "Stelle!"],
       ["Tonda e calda, col pomodoro:\nnel forno divento un capolavoro.\nChi sono?", "La pizza."],
       ["Di giorno riposo, di notte lavoro:\ncustodisco i tuoi sogni come un tesoro.\nChi sono?", "Il cuscino."],
-      ["Se mi sorridi, sorrido anch'io:\nma quel sorriso è tuo, non mio.\nChi sono?", "Lo specchio."]
+      ["Se mi sorridi, sorrido anch'io:\nma quel sorriso è tuo, non mio.\nChi sono?", "Lo specchio."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Mi apri se il cielo diventa nero,\ne sotto di me cammini leggero.", "L'ombrello."],
+      ["Ero un bruco e mangiavo foglie;\nora ho le ali, e nessuno mi coglie.", "La farfalla."],
+      ["Squillo, vibro e ti faccio parlare\ncon chi sta al di là del mare.", "Il telefono."],
+      ["Vestito di luci in salotto sto:\nsotto i miei rami i regali avrò.", "L'albero di Natale."],
+      ["Appeso a un filo salgo nel vento:\nse corri forte, io sono contento.", "L'aquilone."],
+      ["Ho baffi lunghi e passo felpato;\nse mi accarezzi, ti ho già perdonato.", "Il gatto."],
+      ["Mi alzo presto, senza rumore,\ne a tutta la terra regalo calore.", "Il sole."]
     ],
     /* domande a tranello: la risposta che viene in mente per prima è quella sbagliata */
     tranelli: [
@@ -226,7 +294,15 @@
       ["A quale domanda non potrai mai rispondere «sì» dicendo la verità?", "«Stai dormendo?»"],
       ["Dov'è che giovedì viene prima di mercoledì?", "Nel vocabolario."],
       ["Lanci una palla più forte che puoi e lei torna da te, senza toccare niente. Come hai fatto?", "L'hai lanciata in alto!"],
-      ["Due papà e due figli vanno a pesca. Ognuno prende un pesce, ma i pesci sono tre. Come mai?", "Sono il nonno, il papà e il figlio."]
+      ["Due papà e due figli vanno a pesca. Ognuno prende un pesce, ma i pesci sono tre. Come mai?", "Sono il nonno, il papà e il figlio."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Quanti animali di ogni specie portò Mosè sull'arca?", "Nessuno: l'arca era di Noè!"],
+      ["Entri in una stanza buia con un fiammifero solo. Ci sono una candela, una stufa e un camino. Che cosa accendi per primo?", "Il fiammifero!"],
+      ["Sai scrivere «acqua dura» con otto lettere?", "G-H-I-A-C-C-I-O!"],
+      ["Un'anatra davanti a due anatre, un'anatra dietro a due anatre, un'anatra in mezzo a due anatre. Quante anatre sono?", "Tre, in fila indiana."],
+      ["Su un ramo ci sono cinque uccellini. Due decidono di volare via. Quanti ne restano?", "Cinque: hanno solo deciso, non sono ancora partiti!"],
+      ["Di che colore sono le maniche del gilet bianco del nonno?", "Di nessun colore: il gilet non ha maniche!"],
+      ["Lo sai che dal vocabolario hanno tolto la parola «credulona»?", "Se hai risposto «Davvero?»… ci sei cascata!"]
     ],
     /* botta e risposta in famiglia (mamma, papà, nonni: nessun nome) */
     famiglia: [
@@ -247,7 +323,14 @@
       ["«Mamma, alla gara sono arrivata seconda!»\n«Bravissima! In quante eravate?»", "«In due.»"],
       ["«Perché hai messo l'orsacchiotto nel freezer?»", "«Volevo un orso polare!»"],
       ["«Nonna, perché lavori a maglia così in fretta?»", "«Per finire il maglione prima che finisca la lana!»"],
-      ["«Papà, perché il mare è salato?»", "«Perché ai pesci lo zucchero non piace.»"]
+      ["«Papà, perché il mare è salato?»", "«Perché ai pesci lo zucchero non piace.»"],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["«Mamma, quest'anno a Natale posso avere un cane?»", "«No, tesoro: mangiamo il panettone, come sempre.»"],
+      ["«Nonna, è vero che i tuoi occhiali ingrandiscono tutto?»\n«Sì, tesoro.»", "«Allora toglili, quando mi tagli la fetta di torta!»"],
+      ["«Mamma, in giardino c'è un gatto grande come un elefante!»", "«Te l'ho detto un milione di volte: non esagerare!»"],
+      ["«Papà, alla porta c'è un signore che raccoglie offerte per la nuova piscina.»", "«Dagli un secchio d'acqua!»"],
+      ["«Ti sei lavata le mani?»\n«Sì, mamma.»\n«E allora perché sono ancora sporche?»", "«Ho lavato quelle di ieri!»"],
+      ["«Papà, tu al buio ci vedi?»\n«No. Perché?»", "«Allora te lo dico adesso: ho rotto la lampadina.»"]
     ],
     cibo: [
       ["Che cosa dice una patatina fritta a un'altra?", "«Qui dentro fa caldo: siamo fritte!»"],
@@ -267,7 +350,15 @@
       ["Qual è la pasta che sa scrivere?", "Le penne."],
       ["Qual è la pasta che ci sente meglio?", "Le orecchiette."],
       ["Qual è la pasta più elegante?", "Le farfalle: hanno sempre il papillon."],
-      ["Che cosa fa un caffè quando ha fretta?", "Diventa un espresso."]
+      ["Che cosa fa un caffè quando ha fretta?", "Diventa un espresso."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Qual è il colmo per un'arancia?", "Sentirsi spremuta dopo una giornata di scuola."],
+      ["Chi è che in cucina fa piangere tutti senza dire una parola?", "La cipolla."],
+      ["Qual è il colmo per un cameriere?", "Sentirsi dire: «Si serva pure da solo!»"],
+      ["«Cameriere, c'è un capello nella minestra!»", "«Un attimo, signore: le porto subito un pettine.»"],
+      ["Qual è il dolce che ti rimette di buon umore?", "Il tiramisù: lo dice il nome!"],
+      ["Qual è la minestra più sapiente?", "Il minestrone: sa di tutto!"],
+      ["Che cosa dice la forchetta al coltello?", "«Oggi sei proprio tagliente!»"]
     ],
     sport: [
       ["Qual è il colmo per un portiere?", "Lasciare la porta di casa aperta."],
@@ -287,7 +378,13 @@
       ["Qual è il colmo per un canottiere?", "Remare contro."],
       ["Qual è il colmo per un giocatore di bocce?", "Essere bocciato."],
       ["«Papà, oggi mi hanno messa in porta!»\n«Brava! E com'è andata?»", "«Benissimo: non è passato nessuno… erano tutti dall'altra parte del campo!»"],
-      ["Perché la squadra di nuoto è arrivata in ritardo?", "Perché ha trovato traffico in corsia."]
+      ["Perché la squadra di nuoto è arrivata in ritardo?", "Perché ha trovato traffico in corsia."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Che cosa fa un pallone quando è stanco?", "Si sgonfia."],
+      ["Qual è il colmo per una giocatrice di basket?", "Sbagliare il cestino della carta."],
+      ["Qual è il colmo per un allenatore?", "Non trovare una panchina libera al parco."],
+      ["Che cosa dice il pallone al portiere?", "«Prendimi, se ci riesci!»"],
+      ["Qual è il colmo per una surfista?", "Non essere mai sulla cresta dell'onda."]
     ],
     inverno: [
       ["Qual è il re che a Natale piace a tutti i bambini?", "Il re… galo!"],
@@ -305,7 +402,13 @@
       ["Quanti regali può mettere Babbo Natale in un sacco vuoto?", "Uno solo: dopo, il sacco non è più vuoto!"],
       ["Qual è il colmo per un caminetto?", "Vedere i suoi progetti andare in fumo."],
       ["Che cosa dice il panettone al pandoro?", "«Tu sì che sei una stella!»"],
-      ["Qual è il colmo per un paio di sci?", "Incrociarsi e non salutarsi."]
+      ["Qual è il colmo per un paio di sci?", "Incrociarsi e non salutarsi."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Qual è il colmo per Babbo Natale?", "Restare incastrato nel camino dopo il pranzo di Natale."],
+      ["Che cosa dice la stella in punta all'albero di Natale?", "«Da quassù si vede tutto il salotto!»"],
+      ["Dove tengono i risparmi i pupazzi di neve?", "In un banco… di neve!"],
+      ["Qual è la vacanza preferita di un pupazzo di neve?", "La settimana bianca."],
+      ["Che cosa dice la sciarpa al cappello?", "«Tu sali in testa: io resto qui, appesa al collo.»"]
     ],
     spazio: [
       ["Perché la luna non va mai al ristorante?", "Perché è già piena."],
@@ -323,7 +426,12 @@
       ["Qual è il colmo per un telescopio?", "Non vedere più in là del proprio naso."],
       ["Qual è il colmo per un geologo?", "Restare di sasso."],
       ["Qual è il colmo per un'astronoma?", "Vedere le stelle quando sbatte il mignolo."],
-      ["Perché il microscopio piace tanto alle formiche?", "Perché le fa sentire grandi."]
+      ["Perché il microscopio piace tanto alle formiche?", "Perché le fa sentire grandi."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Che cosa fa un vulcano quando non ne può più?", "Sbotta!"],
+      ["Qual è il colmo per un robot?", "Avere qualche rotella fuori posto."],
+      ["Che cosa fa l'acqua quando prende uno spavento?", "Resta di ghiaccio."],
+      ["Perché la Luna è così pallida?", "Perché sta alzata tutta la notte."]
     ],
     numeri: [
       ["Che cosa c'è sempre tra cielo e terra?", "La «e»."],
@@ -342,7 +450,13 @@
       ["Quanto fa la metà di otto?", "Dipende: tagliato in orizzontale fa zero, in verticale fa tre!"],
       ["Che cosa cerca un matematico in giardino?", "Le radici quadrate."],
       ["Come fa un nove a diventare un sei?", "Fa una capriola."],
-      ["Che cosa dice il segno più al segno meno?", "«Su, cerca di essere positivo!»"]
+      ["Che cosa dice il segno più al segno meno?", "«Su, cerca di essere positivo!»"],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Che cosa c'è alla fine dell'arcobaleno?", "La lettera O."],
+      ["Qual è il numero preferito da chi ama parlare?", "Il quattro: quattro chiacchiere!"],
+      ["Qual è il numero che va sulle montagne russe?", "L'otto volante!"],
+      ["Quante lettere ha l'alfabeto?", "Otto: A-L-F-A-B-E-T-O."],
+      ["Che cosa c'è in «lunedì» e in «martedì», ma non in «domenica»?", "L'accento!"]
     ],
     /* Pierino: il bambino furbo delle barzellette che si raccontano a scuola da generazioni (testi riscritti per questo libro) */
     pierino: [
@@ -365,7 +479,13 @@
       ["La maestra: «Chi mi dice una cosa importante che cent'anni fa non c'era?»", "Pierino alza la mano: «Io!»"],
       ["«Pierino, fammi una frase con la parola “zucchero”.»\n«Stamattina ho bevuto il latte.»\n«E lo zucchero?»", "«Era dentro il latte!»"],
       ["«Pronto, scuola? Oggi Pierino non viene: ha la febbre.»\n«Va bene. Ma chi parla?»", "«Il mio papà!»"],
-      ["«Pierino, hai cambiato l'acqua ai pesci rossi?»", "«No, mamma: non hanno ancora finito quella di ieri!»"]
+      ["«Pierino, hai cambiato l'acqua ai pesci rossi?»", "«No, mamma: non hanno ancora finito quella di ieri!»"],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["«Pierino, perché sei in ritardo?»\n«Sognavo una partita di calcio, maestra.»\n«E allora?»", "«Sono andati ai supplementari!»"],
+      ["«Pierino, perché hai lanciato la sveglia dalla finestra?»", "«Volevo vedere il tempo volare!»"],
+      ["«Pierino, la tua scrittura è illeggibile!»", "«Meglio così, maestra: almeno non si vedono gli errori.»"],
+      ["«Pierino, perché mangi la minestra con la forchetta?»", "«Così dura di più: dopo ci sono i compiti!»"],
+      ["La maestra: «Ditemi qualcosa che ha dentro il latte.»\n«Il formaggio!» «Il gelato!»\nE Pierino:", "«La mucca!»"]
     ],
     /* «Dottore, dottore…»: botta e risposta dal dottore, dal dentista, dal veterinario */
     dottore: [
@@ -385,7 +505,12 @@
       ["«Dottore, quando mi toglierà il gesso potrò suonare il violino?»\n«Ma certo!»", "«Che bello! Prima non lo sapevo suonare.»"],
       ["«Dottore, mi sento una mela.»", "«Venga pure avanti: non la mordo mica!»"],
       ["«Dottore, prendo sempre il raffreddore!»", "«Provi a lasciarlo dov'è: magari lo prende qualcun altro.»"],
-      ["La dottoressa: «Tira fuori la lingua e di' trentatré.»", "«Non ci riesco: con la lingua fuori viene “tlentatlé”!»"]
+      ["La dottoressa: «Tira fuori la lingua e di' trentatré.»", "«Non ci riesco: con la lingua fuori viene “tlentatlé”!»"],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["«Dottore, mi sento un cane.»\n«Da quando?»", "«Da quando ero cucciolo!»"],
+      ["«Dottore, mi sento un orologio.»", "«Stia tranquillo: è questione di un momento, poi passa.»"],
+      ["«Dottore, ho ingoiato l'armonica a bocca!»", "«Poteva andarle peggio: pensi se suonava il pianoforte!»"],
+      ["«Dottore, non riesco a dormire.»\n«Provi a contare fino a mille.»\n«Già fatto: a cinquecento mi veniva sonno…»", "«…allora ho bevuto un caffè, per arrivare fino in fondo!»"]
     ],
     /* scioglilingua: senza risposta, da dire tre volte di fila (tradizione orale, gli ultimi tre sono nuovi) */
     scioglilingua: [
@@ -407,7 +532,13 @@
       ["Quanti rami di rovere roderebbe un roditore, se un roditore potesse rodere rami di rovere?"],
       ["La gatta gratta la grata, la grata graffia la gatta."],
       ["Quattro quaderni a quadretti in quattro cassetti quadrati."],
-      ["Chi scia sa sciare; chi non sa sciare, se scia scivola."]
+      ["Chi scia sa sciare; chi non sa sciare, se scia scivola."],
+      /* aggiunte dell'8 dicembre (terzo giro): in pagina sono mescolate alle altre */
+      ["Paola pela pere e pesche per il pranzo di papà."],
+      ["In un piatto poco cupo poco pepe pesto cape."],
+      ["Il cuoco cuoce in cucina e dice che la cuoca giace e tace, perché sua cugina non dica che le piace cuocere in cucina col cuoco."],
+      ["Stiamo bocconi cogliendo cotoni, stiamo sedendo cotoni cogliendo."],
+      ["Sette slitte scivolano svelte sulla neve: sessantasette sciatori le seguono senza sosta."]
     ]
   };
   /* i capitoli del libro, nell'ordine dell'indice: id, nome, icona; «riga» è il nome per l'indice quando serve un punto dove andare a capo;
@@ -442,6 +573,10 @@
   const CHIAVI = B.map(chiave), INDICE = Object.create(null);
   CHIAVI.forEach((k, i) => { if (!(k in INDICE)) INDICE[k] = i; });
   const DEL_CAPITOLO = Object.create(null); CAPITOLI.forEach(c => { DEL_CAPITOLO[c.id] = []; }); B.forEach((b, i) => DEL_CAPITOLO[b.c].push(i));
+  /* dentro ogni capitolo i testi sono mescolati: generi, vecchi e nuovi insieme. L'ordine è fisso e dipende solo dalla chiave di
+     ogni testo, quindi aggiungerne altri non rimescola quelli che c'erano (i nuovi si infilano in mezzo) e il segnalibro resta giusto */
+  const posto = k => { let h = 0x9e3779b9; const t = "posto|" + k; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; } return h >>> 0; };
+  CAPITOLI.forEach(c => DEL_CAPITOLO[c.id].sort((x, y) => posto(CHIAVI[x]) - posto(CHIAVI[y]) || x - y));
   /* «Tutte»: una per capitolo a turno, così sfogliando cambiano genere a ogni pagina */
   const MISTE = (() => { const out = [];
     for (let r = 0; out.length < B.length; r++) CAPITOLI.forEach(c => { const l = DEL_CAPITOLO[c.id]; if (r < l.length) out.push(l[r]); });
@@ -612,7 +747,7 @@
 
   FM.registra({
     id: ID, nome: "Libro delle barzellette", icona: "😂",
-    elenco: B, chiave, delGiorno, capitoli: CAPITOLI.map(c => ({ id: c.id, nome: c.nome, icona: c.icona })), /* per le prove e per chi volesse riusare i testi */
+    elenco: B, chiave, delGiorno, ordine: c => (DEL_CAPITOLO[c] || []).slice(), capitoli: CAPITOLI.map(c => ({ id: c.id, nome: c.nome, icona: c.icona })), /* per le prove e per chi volesse riusare i testi */
     riassunto() { return "oggi: " + taglia(piano(B[delGiorno()].d), 34); },
     pagina(el) {
       stile(); radice = el;
