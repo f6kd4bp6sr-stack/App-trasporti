@@ -393,6 +393,11 @@ silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, n
 - **In evidenza** (`"evidenza": true` nel catalogo: Calcio, Libro delle barzellette): il primo ampliamento in evidenza di chi apre
   l'app ha un **tasto nella barra in basso** (quinto tasto, nome da `breve` o `nome`), una voce nel menu ☰ e un riquadro in Oggi;
   un tocco e si apre (`apriAmpliamento(sezione, id)`).
+  Solo chi ha anche `"barra": true` (Calcio, Barzellette) va nella barra in basso; «Calendario e turni» è in evidenza senza barra:
+  voce «Turni» nel menu e riquadro in Oggi. Una sezione i cui ampliamenti sono tutti in evidenza («Per me») non ha più la sua
+  voce nel menu né il suo riquadro: resta raggiungibile dal tasto «‹ Per me» dentro l'ampliamento.
+- Libro delle barzellette: 357 testi in 17 capitoli (aggiunti 😜 Pierino e 🩺 Dal dottore dopo aver guardato le raccolte in rete
+  per bambini: i generi sono quelli, i testi sono riscritti, nessuno copiato).
 - **App più semplici, per ora**: tolta dalle app personali la pagina 🧩 «Moduli» (gli ampliamenti li assegna solo Regia) e non si
   mostra la sezione «Condivisi» (gli ampliamenti di «Noi due» accesi da altri ingressi): `CONDIVISI = false` in `app.html`.
   Le scelte già fatte restano nei dati; `FM.ui.mieiModuli` resta nel motore per quando servirà.

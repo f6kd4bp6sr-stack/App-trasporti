@@ -78,7 +78,8 @@
    "a",
    "b"
   ],
-  "evidenza": true
+  "evidenza": true,
+  "barra": true
  },
  {
   "id": "settimana",
@@ -107,7 +108,9 @@
   "solo": [
    "d",
    "e"
-  ]
+  ],
+  "breve": "Turni",
+  "evidenza": true
  },
  {
   "id": "calcio",
@@ -124,6 +127,7 @@
    "d",
    "e"
   ],
-  "evidenza": true
+  "evidenza": true,
+  "barra": true
  }
 ]

@@ -344,6 +344,49 @@
       ["Come fa un nove a diventare un sei?", "Fa una capriola."],
       ["Che cosa dice il segno più al segno meno?", "«Su, cerca di essere positivo!»"]
     ],
+    /* Pierino: il bambino furbo delle barzellette che si raccontano a scuola da generazioni (testi riscritti per questo libro) */
+    pierino: [
+      ["La maestra: «Pierino, dimmi una parola che comincia per D.»\n«Ieri.»\n«Ma “ieri” non comincia per D!»", "«Sì, maestra: ieri era domenica!»"],
+      ["«Pierino, perché scrivi così piano?»", "«Perché scrivo alla nonna, e la nonna legge lentamente.»"],
+      ["«Pierino, quanto fa due più due?»\n«Dipende, maestra.»\n«Da che cosa?»", "«Se sono caramelle, sempre troppo poche!»"],
+      ["«Pierino, se ti do due conigli, poi altri due e poi altri due, quanti conigli hai?»\n«Sette!»\n«Come, sette?»", "«Uno ce l'ho già a casa!»"],
+      ["La maestra: «Pierino, “ieri ho mangiato” che tempo è?»", "«Tempo di merenda, maestra!»"],
+      ["«Pierino, hai un calzino rosso e uno blu!»", "«Lo so, mamma. E pensa che a casa ne ho un altro paio uguale!»"],
+      ["«Pierino, dove sono i Pirenei?»", "«Non lo so, maestra: a casa mia è la mamma che mette via le cose.»"],
+      ["«Pierino, dimmi cinque animali della savana.»", "«Un leone… e quattro giraffe!»"],
+      ["«Mamma, oggi sono stato l'unico a rispondere a una domanda della maestra!»\n«Bravo, Pierino! E che domanda era?»", "«“Chi ha lanciato l'aeroplanino?”»"],
+      ["«Pierino, il tuo tema sul gatto è identico a quello di tuo fratello!»", "«Per forza, maestra: abbiamo lo stesso gatto.»"],
+      ["«Pierino, se hai cinque euro in una tasca e dieci nell'altra, che cos'hai?»", "«I pantaloni di qualcun altro, maestra!»"],
+      ["«Pierino, che cosa mi sai dire dei grandi scienziati del Settecento?»", "«Che non ce n'è più in giro nemmeno uno, maestra.»"],
+      ["«Pierino, hai studiato geografia?»\n«Certo!»\n«Allora dimmi: dov'è l'America?»", "«A pagina 42, maestra!»"],
+      ["«Pierino, perché tieni l'ombrello aperto in classe?»", "«Perché ha detto lei che oggi piovono domande!»"],
+      ["«Pierino, il tema era “Una partita di calcio”. Perché hai scritto una riga sola?»", "«C'è scritto, maestra: “Partita rinviata per pioggia”.»"],
+      ["«Pierino, com'è andata la verifica?»\n«Come al Polo Nord, papà.»\n«Cioè?»", "«Sotto zero!»"],
+      ["La maestra: «Chi mi dice una cosa importante che cent'anni fa non c'era?»", "Pierino alza la mano: «Io!»"],
+      ["«Pierino, fammi una frase con la parola “zucchero”.»\n«Stamattina ho bevuto il latte.»\n«E lo zucchero?»", "«Era dentro il latte!»"],
+      ["«Pronto, scuola? Oggi Pierino non viene: ha la febbre.»\n«Va bene. Ma chi parla?»", "«Il mio papà!»"],
+      ["«Pierino, hai cambiato l'acqua ai pesci rossi?»", "«No, mamma: non hanno ancora finito quella di ieri!»"]
+    ],
+    /* «Dottore, dottore…»: botta e risposta dal dottore, dal dentista, dal veterinario */
+    dottore: [
+      ["«Dottore, dottore, mi sento un campanello!»", "«Prenda queste pastiglie. E se non passa… mi faccia uno squillo.»"],
+      ["«Dottore, dimentico tutto!»\n«Da quando?»", "«Da quando… cosa?»"],
+      ["«Dottore, mi sento invisibile.»", "«Chi ha parlato?»"],
+      ["«Dottore, mi sento una tenda.»", "«Su, non si chiuda così… e provi a tirarsi un po' su!»"],
+      ["«Dottore, vedo tutto doppio!»\n«Si sieda su quella sedia.»", "«Su quale delle due?»"],
+      ["«Dottore, mi fa male dappertutto: se mi tocco la testa fa male, la pancia fa male, il ginocchio fa male…»", "«Signora, lei ha un dito rotto!»"],
+      ["«Dottore, russo così forte che mi sveglio da solo!»", "«Semplice: dorma in un'altra stanza.»"],
+      ["«Dottore, mio figlio ha ingoiato la penna! Che cosa faccio?»", "«Per adesso… usi una matita.»"],
+      ["«Dottore, mi sento un mazzo di carte.»", "«Si accomodi in sala d'attesa: con lei faccio una partita dopo.»"],
+      ["«Dottore, tutte le mattine alle sette in punto mi viene un sonno terribile.»", "«Per forza: è l'ora in cui le suona la sveglia!»"],
+      ["Dal dentista: «Apri bene la bocca… ancora… ancora un po'…»", "«Ecco, basta così: io comunque resto fuori!»"],
+      ["«Dottore, il mio cane rincorre tutti quelli che vanno in bicicletta. Che cosa posso fare?»", "«Gli tolga la bicicletta!»"],
+      ["Dall'oculista: «Legga la prima riga.»\n«Quale riga?»\n«Quella sul cartellone.»", "«Quale cartellone?»"],
+      ["«Dottore, quando mi toglierà il gesso potrò suonare il violino?»\n«Ma certo!»", "«Che bello! Prima non lo sapevo suonare.»"],
+      ["«Dottore, mi sento una mela.»", "«Venga pure avanti: non la mordo mica!»"],
+      ["«Dottore, prendo sempre il raffreddore!»", "«Provi a lasciarlo dov'è: magari lo prende qualcun altro.»"],
+      ["La dottoressa: «Tira fuori la lingua e di' trentatré.»", "«Non ci riesco: con la lingua fuori viene “tlentatlé”!»"]
+    ],
     /* scioglilingua: senza risposta, da dire tre volte di fila (tradizione orale, gli ultimi tre sono nuovi) */
     scioglilingua: [
       ["Trentatré trentini entrarono a Trento, tutti e trentatré trotterellando."],
@@ -377,6 +420,8 @@
     { id: "animali", nome: "Animali", icona: "🐾" },
     { id: "scuola", nome: "Scuola", icona: "🎒" },
     { id: "famiglia", nome: "In famiglia", icona: "🏠" },
+    { id: "pierino", nome: "Pierino", icona: "😜" },
+    { id: "dottore", nome: "Dal dottore", icona: "🩺" },
     { id: "cibo", nome: "A tavola", icona: "🍝" },
     { id: "sport", nome: "Sport", icona: "⚽" },
     { id: "inverno", nome: "Inverno e Natale", icona: "⛄" },
@@ -481,7 +526,7 @@
 .fm .bz-indice button.bz-cap[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}
 .fm .bz-cap[aria-pressed=true] small{color:#fff}
 @media (min-width:360px){.fm .bz-griglia{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .fm .bz-indice button.bz-cap{position:relative;flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:6px 4px;text-align:center}
+  .fm .bz-indice button.bz-cap{position:relative;flex-direction:column;justify-content:center;gap:2px;min-height:48px;padding:3px 4px;text-align:center}
   .fm .bz-cap small{position:absolute;top:4px;right:7px;margin:0}}
 @keyframes bzAvanti{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
 @keyframes bzIndietro{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}

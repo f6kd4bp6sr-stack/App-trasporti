@@ -5,8 +5,8 @@ NOMI={'a':'Anna','b':'Bice','c':'Carlo','d':'Dario','e':'Elena'}
 ATTESI={'a':{'tile':['Lista della spesa','Noi due'],'no':['Il mio angolo','Per me'],'linee':['3']},
         'b':{'tile':['Il mio angolo'],'no':['Lista della spesa','Noi due','Per me'],'linee':['4']},
         'c':{'tile':[],'no':['Lista della spesa','Noi due','angolo','Per me'],'linee':[],'posto':''},
-        'd':{'tile':['Per me'],'no':['Lista della spesa','Noi due'],'linee':['13']},
-        'e':{'tile':['Per me'],'no':['Lista della spesa','Noi due'],'linee':['10','60']}}
+        'd':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':['13']},
+        'e':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':['10','60']}}
 async def main():
     async with async_playwright() as pw:
         b=await pw.chromium.launch()
@@ -37,6 +37,7 @@ async def main():
             await X.click('#menuBtn'); await X.wait_for_timeout(300); menu=(await X.inner_text('#menuV')).replace('\n',' '); await X.click('#menu .velo',position={'x':20,'y':300})
             if 'Condivisi' in menu or 'Condivisi' in t: problemi.append((k,'la sezione Condivisi non deve esserci',menu))
             if ('Calcio' in nav)!=(k in 'de') or ('Barzellette' in nav)!=(k=='b'): problemi.append((k,'barra in basso: Calcio per d ed e, Barzellette per b',nav))
+            if ('💼 Turni' in menu or '🗓️ Turni' in menu or ' Turni' in menu)!=(k in 'de') or 'Per me' in menu: problemi.append((k,'menu: Turni per d ed e, senza la voce «Per me»',menu))
             if 'Moduli' in menu: problemi.append((k,'la pagina Moduli non deve esserci nelle app personali',menu))
             await X.evaluate("apri('moduli')"); await X.wait_for_timeout(400)
             if await X.evaluate("pagina")!='casa' or await X.locator('[data-on]').count(): problemi.append((k,'la pagina Moduli si apre ancora',''))

@@ -551,11 +551,11 @@ const quartoOggi = () => { if (conLista()) return ["🛒", "la lista", "della sp
   const s = sezioniAttive().find(k => k !== "noi"), ids = s ? FM.idsSezione(s) : [];
   if (ids.includes("zaino")) return ["🎒", "lo zaino", "per domani", s];
   if (ids.includes("barzellette")) return ["😂", "il libro delle", "barzellette", "mod:" + s + ":barzellette"];
-  if (ids.includes("turni")) return ["💼", "i miei", "turni", s];
+  if (ids.includes("turni")) return ["💼", "i miei", "turni", "mod:" + s + ":turni"];
   if (s && FM.SEZIONI[s].i !== "🗓️") { const n = s === "angolo" && FM.proprietario(s) === P.code ? "il mio angolo" : FM.nomeSezione(s).toLowerCase(); return [FM.SEZIONI[s].i, "apri", n.length > 14 ? n.slice(0, 13) + "…" : n, s]; }
   return ["💡", "le mie", "idee", "idee"]; };
 /* la barra in basso: le quattro pagine e, per chi ce l'ha, il primo ampliamento in evidenza (Calcio, Barzellette), così si trova subito */
-function disNav() { const n = FM.nonLetti(), x = inEvidenza()[0], suMod = x && pagina === x.k && FM.sezioneAperta() === x.id;
+function disNav() { const n = FM.nonLetti(), x = inEvidenza().find(y => y.c.barra), suMod = x && pagina === x.k && FM.sezioneAperta() === x.id;
   const h = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina && !suMod ? "on" : ""}"><span>${ESC(PAGINE[k].i)}</span>${ESC(PAGINE[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("") +
     (x ? `<button data-m="${ESC(x.k + ":" + x.id)}" class="${suMod ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.breve || x.c.nome)}</button>` : "");
   const nav = $("nav"); if (nav.dataset.h !== h) { nav.dataset.h = h; nav.innerHTML = h; nav.classList.toggle("c5", !!x); } }
@@ -598,8 +598,10 @@ function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; apri
 function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
 function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
   const ev = inEvidenza();
-  $("menuV").innerHTML = ks.map((k, i) => (k === "checkin" || k === "idee" ? "<hr>" : "") + `<button data-k="${k}" class="${k === pagina ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>` +
-    ev.filter(x => x.k === k).map(x => `<button data-m="${ESC(x.k + ":" + x.id)}" class="${pagina === x.k && FM.sezioneAperta() === x.id ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.nome)}</button>`).join("")).join("");
+  /* una sezione i cui ampliamenti hanno tutti la loro voce (Turni e Calcio in «Per me») non ha bisogno della propria */
+  const tuttaFuori = k => FM.SEZIONI[k] && FM.idsSezione(k).every(id => ev.some(x => x.k === k && x.id === id));
+  $("menuV").innerHTML = ks.map((k, i) => (k === "checkin" || k === "idee" ? "<hr>" : "") + (tuttaFuori(k) ? "" : `<button data-k="${k}" class="${k === pagina && !ev.some(x => x.k === k && FM.sezioneAperta() === x.id) ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>`) +
+    ev.filter(x => x.k === k).map(x => `<button data-m="${ESC(x.k + ":" + x.id)}" class="${pagina === x.k && FM.sezioneAperta() === x.id ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.breve || x.c.nome)}</button>`).join("")).join("");
   $("menu").classList.add("aperto"); $("menu").setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); }
 function chiudiMenu() { $("menu").classList.remove("aperto"); $("menu").setAttribute("aria-hidden", "true"); $("menuBtn").setAttribute("aria-expanded", "false"); }
 $("menuBtn").onclick = () => $("menu").classList.contains("aperto") ? chiudiMenu() : apriMenu();
