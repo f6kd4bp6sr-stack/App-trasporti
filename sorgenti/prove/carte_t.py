@@ -53,10 +53,48 @@ async def main():
         atteso(not await E.evaluate("window._x") and not await E.evaluate("!!document.querySelector('.cr-nv b, .cr-nv img, .cr-nv script')") and await E.evaluate(M+".NOVITA().length")==n0+1, 'i testi del file restano testo, e una voce scritta male viene scartata')
         vecchio=dict(f); vecchio['controllo']='2026-01-01'; atteso(not await E.evaluate("(j)=>FM.moduli.carte.prova.applicaRegole(j)", vecchio) and not await E.evaluate("FM.moduli.carte.prova.applicaRegole({testo:'x'})"), 'un file più vecchio o scritto male non cambia niente')
         await tocca(E,'[data-s="novita"] [data-a="nv"][data-id="prova27"][data-v="n"]'); atteso(await E.locator('[data-s="novita"] .cr-nv').count()==n0-2, 'scelta anche quella, in cima restano le altre')
+        # ---- la casualità dei dadi: tanti tiri, ogni faccia esce quanto deve (chi quadrato), i tiri non dipendono dal precedente, la faccia mostrata è quella uscita ----
+        await E.evaluate("window.__pv=FM.moduli.carte.prova; (()=>{const d=FM.datiModulo('carte'); return 0})()")
+        await tocca(E,'[data-a="inizia"]'); await E.wait_for_timeout(300)   # serve una partita aperta: i dadi stanno sul tavolo
+        st=await E.evaluate("""(()=>{const X=FM.moduli.carte.prova, chi=(v,n,N)=>{const c=new Array(n).fill(0); v.forEach(x=>c[x]++); const a=N/n; return [c.reduce((s,x)=>s+(x-a)*(x-a)/a,0), Math.min(...c), Math.max(...c)]};
+          const N=24000, d20=X.numeri('d20',N).map(x=>x-1), d6=X.numeri('d6',N).map(x=>x-1), mo=X.numeri('moneta',N), due=X.numeri('2d6',N);
+          let uguali=0; for(let i=1;i<N;i++) if(d20[i]===d20[i-1]) uguali++;
+          const dopo=new Array(20).fill(0); let n7=0; for(let i=1;i<N;i++) if(d20[i-1]===6){dopo[d20[i]]++; n7++}   /* che cosa esce dopo un 7: deve essere ancora tutto alla pari */
+          const chiDopo=dopo.reduce((s,x)=>s+(x-n7/20)*(x-n7/20)/(n7/20),0), sette=due.filter(x=>x===7).length/N, dodici=due.filter(x=>x===12).length/N;
+          let facce=true; for(let i=0;i<200;i++){const f=X.faccia('d20'); if(String(f[1]).replace('.','')!==String(f[0])) facce=false; const g=X.faccia('d6'); if(g[1]!==g[0]) facce=false}
+          let c7=true; for(const n of [2,3,4,6,20]){const v=[]; for(let i=0;i<6000;i++){const x=X.caso(n); if(!(Number.isInteger(x)&&x>=0&&x<n)) c7=false; v.push(x)} if(new Set(v).size!==n) c7=false}
+          return {d20:chi(d20,20,N), d6:chi(d6,6,N), mo:mo.reduce((s,x)=>s+x,0)/N, uguali:uguali/(N-1), chiDopo, sette, dodici, facce, c7, cripto:!!(window.crypto&&crypto.getRandomValues)}})()""")
+        print('casualità dei dadi (24.000 tiri per tipo):', st)
+        atteso(st['cripto'] and st['c7'], 'i numeri vengono dal generatore sicuro del telefono, sempre dentro i limiti e con tutti i valori possibili')
+        atteso(st['d20'][0]<60 and st['d20'][1]>1000 and st['d20'][2]<1400, f"dado da venti: su 24.000 tiri ogni faccia esce circa 1.200 volte (da {st['d20'][1]} a {st['d20'][2]}, chi quadrato {st['d20'][0]:.1f})")
+        atteso(st['d6'][0]<35 and st['d6'][1]>3700 and st['d6'][2]<4300, f"dado da sei: ogni faccia circa 4.000 volte (da {st['d6'][1]} a {st['d6'][2]}, chi quadrato {st['d6'][0]:.1f})")
+        atteso(abs(st['mo']-.5)<.02 and abs(st['uguali']-.05)<.012 and st['chiDopo']<60, f"moneta alla pari ({st['mo']:.3f}); un tiro non dipende dal precedente (uguali di fila {st['uguali']:.3f}, atteso 0,050; dopo un 7 chi quadrato {st['chiDopo']:.1f})")
+        atteso(abs(st['sette']-1/6)<.012 and abs(st['dodici']-1/36)<.006 and st['facce'], f"due dadi: il 7 esce un sesto delle volte ({st['sette']:.3f}), il 12 una su 36 ({st['dodici']:.3f}); la faccia mostrata è sempre il numero uscito")
+        await tocca(E,'.cg-f [data-cg="chiudifoglio"]'); await tocca(E,'[data-cg="menu"]'); await tocca(E,'[data-cg="butta"]'); await E.wait_for_timeout(500); await apri(E)
+        # ---- cercare nel regolamento ----
+        await E.evaluate("window._cr=document.querySelector('[data-cerca=\"pagina\"]')"); await E.fill('[data-cerca="pagina"]','volare'); await E.wait_for_timeout(300)
+        r=await E.evaluate("[...document.querySelectorAll('[data-s=\"regole\"] .cr-tr')].map(x=>x.innerText.replace(/\\n/g,' | '))")
+        atteso(len(r)>=1 and any('Volare' in x for x in r) and await E.locator('[data-s="regole"] .cr-tr mark').count()>=1 and await E.evaluate("document.querySelector('[data-cerca=\"pagina\"]')===window._cr"), 'cercando «volare» nel regolamento esce la voce, con la parola in evidenza (e il campo resta lo stesso mentre si scrive): '+str(r[:2]))
+        await E.fill('[data-cerca="pagina"]','comandante tassa'); await E.wait_for_timeout(300); r=await E.inner_text('[data-s="regole"] .cr-trovati'); atteso('2' in r and 'omandante' in r, 'con due parole trova la voce che le ha tutte e due (la tassa del comandante)')
+        await E.fill('[data-cerca="pagina"]','<b>zzz'); await E.wait_for_timeout(300); atteso('non c\'è' in await E.inner_text('[data-s="regole"] .cr-trovati') and not await E.evaluate("!!document.querySelector('.cr-trovati b b')"), 'se non c\'è lo dice, senza errori')
+        await E.fill('[data-cerca="pagina"]',''); await E.wait_for_timeout(200)
+        atteso('tengono i punti' in await E.inner_text('[data-s="gioca"]') and 'mazzi sono quelli veri' in await E.inner_text('[data-s="gioca"]'), 'in cima si dice a che cosa serve: punti, dadi e regolamento; carte e mazzi sono quelli veri')
+        # ---- le buone abitudini del tavolo (ricerca del 9/12/2026) ----
+        us=await E.evaluate(M+".USI.map(x=>[x.id,x.q,x.tipo,x.t.length,x.s.length,x.x.length])")
+        atteso(len(us)==16 and len({x[0] for x in us})==16 and all(x[1] in('prima','durante','sempre','multi') and x[2] in('regola','uso') and 8<x[3]<70 and 40<x[4]<240 and 150<x[5]<700 for x in us) and sum(1 for x in us if x[2]=='regola')==3, 'sedici abitudini del tavolo, tre delle quali sono regole scritte: '+str(len(us)))
+        atteso(await E.locator('[data-k="prima"] p b').count()==5 and await E.locator('details[data-k="usi"] .cr-nv').count()==16 and await E.locator('details[data-k="usi"] .cr-uq').count()==4, 'cinque stanno anche in cima, «Prima di cominciare»; tutte nel regolamento, divise in quattro momenti')
+        await E.fill('[data-cerca="pagina"]','tagliare'); await E.wait_for_timeout(300); r=await E.inner_text('[data-s="regole"] .cr-trovati'); atteso('al tavolo' in r.lower() and 'escol' in r, 'la ricerca trova anche le abitudini del tavolo (mescolare e far tagliare): '+r[:200]); await E.fill('[data-cerca="pagina"]',''); await E.wait_for_timeout(200)
+        atteso(await E.evaluate("(()=>{const t=document.querySelector('[data-s=\"regole\"]').innerHTML;return t.includes('alla battaglia che sta attaccando')&&t.includes('Gigante a Due Teste')})()"), 'le due precisazioni della verifica: travolgere vale anche sulle battaglie, a coppie la squadra che comincia non pesca')
+        cr=await E.evaluate("Object.entries("+M+".CREA).map(([k,v])=>[k,v.n,v.d.length,/<script|href|url\\(|style=|#[0-9a-f]{3}/i.test(v.d)])")
+        atteso([x[0] for x in cr]==['sole','onda','ombra','fiamma','foglia'] and all(500<x[2]<6000 and not x[3] for x in cr) and await E.locator('.cr-emb svg path').count()>=10, 'cinque creature disegnate da noi (grifone, serpente marino, pipistrello, drago, cervo), solo tracciati: '+str([x[1] for x in cr]))
         # ---- Commander a quattro ----
         await tocca(E,'[data-modo="commander"]'); await tocca(E,'[data-n="4"]'); atteso(await E.locator('[data-gn]').count()==4, 'a quattro: quattro nomi da scrivere')
         await E.fill('[data-gn="1"]','<b>Zed</b>'); await tocca(E,'[data-ge="1:onda"]'); atteso(await E.input_value('[data-gn="1"]')=='<b>Zed</b>', 'scegliere il colore non cancella il nome scritto')
+        await E.fill('[data-gm="0"]','Draghi rossi'); await E.fill('[data-gm="1"]','<i>Foresta</i>')
         await tocca(E,'[data-a="inizia"]'); await E.wait_for_timeout(500)
+        mz=await E.evaluate("[...document.querySelectorAll('.cg-mz')].map(x=>x.textContent)"); atteso(sorted(mz)==sorted(['Draghi rossi','<i>Foresta</i>']) and (await E.evaluate(M+".partita().g.map(g=>g.m)"))[:2]==['Draghi rossi','<i>Foresta</i>'], 'il nome del mazzo si scrive prima di cominciare e compare nel riquadro del giocatore (come testo): '+str(mz))
+        pe=await E.evaluate("[...document.querySelectorAll('.cg-p')].map(p=>[p.dataset.el,!!p.querySelector('.cg-med .cg-cr path'),!!p.querySelector(':scope>.cg-em path'),getComputedStyle(p).backgroundImage.split('gradient(').length-1])")
+        atteso(len(pe)==4 and all(x[0] in('sole','onda','ombra','fiamma','foglia') and x[1] and x[2] and x[3]>=5 for x in pe) and 'onda' in [x[0] for x in pe], 'ogni scheda ha lo sfondo del suo elemento e la sua creatura, nel medaglione e in filigrana: '+str(pe))
         # all'inizio della partita: le regole cambiate ancora da scegliere, sul tavolo
         atteso('mescola' in await E.evaluate("FM.suoni.registro()") and await E.locator('.cg-f .cg-nov .cr-nv').count()==n0-2 and 'Regole cambiate' in await E.inner_text('.cg-f'), 'cominciando una partita si mescola (suono) e compaiono le regole cambiate da scegliere')
         m=await E.evaluate("(()=>{const r=document.querySelector('.cg-f .in').getBoundingClientRect();return [r.left,r.right,r.top,r.bottom,innerWidth,innerHeight].map(Math.round)})()"); atteso(m[0]>=0 and m[1]<=m[4] and m[2]>=0 and m[3]<=m[5], 'il foglio delle novità sta nello schermo: '+str(m))

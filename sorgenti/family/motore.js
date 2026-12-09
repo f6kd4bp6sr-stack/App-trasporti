@@ -1370,15 +1370,25 @@
         [293.66, 440, 587.33, 739.99, 880, 1174.66].forEach((f, k) => { tono({ t: .62 + k * .085, f, d: 1.5 - k * .12, v: .11, tipo: "triangle", a: .01 }); tono({ t: .62 + k * .085, f: f * 2.005, d: .9, v: .035, a: .01 }); }); tono({ t: .62, f: 73.42, d: 1.8, v: .16, a: .06 }); },
       /* si mescola e si dà carte: all'inizio di una partita */
       mescola() { for (let k = 0; k < 26; k++) soffio({ t: k * .019, f: 2400 + Math.random() * 2600, q: 1.4, d: .013, v: .12 + Math.random() * .1, pan: (k % 2 ? .4 : -.4) }); [.62, .74, .86].forEach((t, k) => { soffio({ t, f: 3200, q: .9, d: .03, v: .22, pan: [-.5, 0, .5][k] }); tono({ t, f: 180, f2: 90, d: .04, v: .2 }); }); },
-      /* i dadi scossi nella mano e lanciati */
-      "dado-lancio"(o) { const n = o.moneta ? 0 : 9; for (let k = 0; k < n; k++) { const t = k * .028 + Math.random() * .012; soffio({ t, f: 3600 + Math.random() * 1800, q: 2.2, d: .018, v: .1 + Math.random() * .08 }); tono({ t, f: 2300 + Math.random() * 1500, d: .03, v: .04 }); }
-        if (o.moneta) { tono({ f: 5200, d: .5, v: .1 }); tono({ f: 7900, d: .35, v: .06 }); soffio({ f: 6000, q: 3, d: .03, v: .2 }); } soffio({ t: o.moneta ? .02 : .24, f: 700, f2: 2400, q: .9, d: .22, v: .1, a: .08 }); },
-      /* un rimbalzo sul tavolo: forza da 0 a 1 (da quanto in alto cade), pan da −1 (sinistra) a 1 (destra) */
-      "dado-urto"(o) { const f = Math.max(.08, Math.min(1, o.forza || .5)), pan = o.pan || 0, sv = 1 + (Math.random() - .5) * .16;
+      /* i dadi di vetro scossi nella mano (tanti ticchettii chiari) e poi lanciati */
+      "dado-lancio"(o) { if (o.moneta) { tono({ f: 5200, d: .5, v: .1 }); tono({ f: 7900, d: .35, v: .06 }); soffio({ f: 6000, q: 3, d: .03, v: .2 }); soffio({ t: .02, f: 700, f2: 2400, q: .9, d: .22, v: .1, a: .08 }); return; }
+        for (let k = 0; k < 12; k++) { const t = k * .023 + Math.random() * .012, f = 5200 + Math.random() * 4200, v = .05 + Math.random() * .06, pan = Math.random() - .5; soffio({ t, tipo: "highpass", f: 6000, q: .7, d: .005, v: v * 1.6, pan, a: .0008 }); tono({ t, f, d: .022 + Math.random() * .02, v, pan, a: .0008 }); tono({ t, f: f * 1.53, d: .016, v: v * .5, pan, a: .0008 }); }
+        soffio({ t: .27, f: 900, f2: 2800, q: .8, d: .2, v: .07, a: .09 }); },
+      /* un rimbalzo sul tavolo: forza da 0 a 1 (da quanto in alto cade), pan da −1 (sinistra) a 1 (destra).
+         Vetro su legno: uno schiocco secco, poi parziali alte e non armoniche (suonano più a lungo se il colpo è forte) e un filo di legno sotto;
+         i colpi forti battono due o tre volte in pochi centesimi di secondo, spigolo e poi faccia, come fa un dado vero. */
+      "dado-urto"(o) { const f = Math.max(.06, Math.min(1, o.forza || .5)), pan = o.pan || 0, sv = 1 + (Math.random() - .5) * .14;
         if (o.moneta) { soffio({ f: 6200, q: 2.5, d: .02, v: .22 * f, pan }); [4180, 6120, 9050].forEach((x, k) => tono({ f: x * sv, d: .16 + .32 * f - k * .04, v: (.13 - k * .035) * f, pan })); tono({ f: 190, f2: 100, d: .05, v: .2 * f, pan }); return; }
-        soffio({ f: 3400 * sv, q: 1.3, d: .022 + .02 * f, v: .34 * f, pan }); [2140, 3290, 4510].forEach((x, k) => tono({ f: x * sv, d: .05 + .1 * f - k * .012, v: (.1 - k * .025) * f, pan })); tono({ f: 170, f2: 70, d: .05 + .04 * f, v: .42 * f, pan }); soffio({ tipo: "lowpass", f: 500, q: .7, d: .04, v: .2 * f, pan }); },
-      /* il dado si ferma */
-      "dado-fermo"(o) { soffio({ f: 3000, q: 1.5, d: .02, v: .12 }); tono({ f: 2400, d: .05, v: .04 }); if (o.venti) [1318.5, 1568, 2093, 2637].forEach((f, k) => tono({ t: .12 + k * .07, f, d: .5, v: .09, tipo: "triangle" })); },
+        const colpo = (t, k) => { soffio({ t, tipo: "highpass", f: 5200, q: .7, d: .005 + .006 * k, v: .5 * k, pan, a: .0008 });
+          [3150, 4870, 7240, 9810, 12400].forEach((x, q) => tono({ t, f: x * sv * (1 + (Math.random() - .5) * .03), d: (.03 + .17 * k) / (1 + q * .45), v: .13 * k / (1 + q * .6), pan, a: .0008 }));
+          tono({ t, f: 230, f2: 130, d: .028 + .022 * k, v: .17 * k, pan, a: .001 }); };
+        colpo(0, f); if (f > .42) colpo(.017 + Math.random() * .018, f * .42); if (f > .78) colpo(.05 + Math.random() * .02, f * .2); },
+      /* il dado si ferma: un ultimo tocco di vetro (e uno scintillio se esce 20) */
+      "dado-fermo"(o) { soffio({ tipo: "highpass", f: 5500, q: .7, d: .005, v: .12, a: .0008 }); tono({ f: 4300, d: .06, v: .05, a: .0008 }); tono({ f: 6900, d: .04, v: .03, a: .0008 }); if (o.venti) [1318.5, 1568, 2093, 2637].forEach((f, k) => tono({ t: .12 + k * .07, f, d: .5, v: .09, tipo: "triangle" })); },
+      /* i mezzi: il tram (campanella e rotaia), il bus (le porte che soffiano e il «din-don» della fermata), la metro (tre note delle porte e il soffio in galleria) */
+      tram() { campana(0, 1245, .26); campana(.3, 1245, .3); soffio({ t: .05, tipo: "lowpass", f: 140, q: .7, d: .9, v: .2, a: .2 }); soffio({ t: .5, f: 2600, q: 6, d: .5, v: .03, a: .2 }); },
+      bus() { soffio({ tipo: "highpass", f: 3200, f2: 1400, q: .6, d: .42, v: .22, a: .03 }); tono({ t: .5, f: 659.3, d: .45, v: .16, tipo: "triangle", a: .01 }); tono({ t: .5, f: 1318.5, d: .3, v: .04 }); tono({ t: .82, f: 523.3, d: .6, v: .16, tipo: "triangle", a: .01 }); tono({ t: .82, f: 1046.5, d: .35, v: .04 }); tono({ t: .1, f: 78, f2: 62, d: 1.1, v: .12, tipo: "sawtooth", a: .2 }); },
+      metro() { [[0, 880], [.2, 698.5], [.4, 587.3]].forEach(([t, f]) => { tono({ t, f, d: .34, v: .17, a: .008 }); tono({ t, f: f * 2, d: .2, v: .04, a: .008 }); }); soffio({ t: .55, f: 260, f2: 1100, q: .7, d: 1.1, v: .22, a: .5 }); soffio({ t: .7, tipo: "lowpass", f: 120, q: .8, d: 1, v: .18, a: .4 }); },
       prova() { campana(0, 1046.5, .22); campana(.22, 1318.5, .22); }
     };
     /* suona(nome, {…}): torna true se il suono è partito (o partirà appena l'audio si sveglia) */

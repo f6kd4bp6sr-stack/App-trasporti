@@ -106,3 +106,33 @@ carte nuove basta una voce senza `n`/`v`), con parole nostre. Si cambiano **tutt
 `python3 sorgenti/family/moduli/carte/verifica_regole.py <i due file>` deve dire ✅. Non serve ricostruire l'app né rifare le prove:
 il codice non cambia. Se invece cambia un numero o una regola di TURNO/PAROLE/FORMATI/CASI (dentro `modulo.js`), quello non si tocca
 in automatico: lo si segnala e lo si fa a mano con `sh sorgenti/controlla.sh`.
+
+## A che cosa serve, e le aggiunte del 9/12/2026 (notte)
+
+Il modulo fa **tre cose sole**: tiene i punti, lancia i dadi, fa consultare il regolamento. Le carte e i mazzi sono quelli veri,
+sul tavolo (lo dice la prima riga di «Nuova partita»).
+
+- **Il caso dei dadi**: `caso(n)` usa il generatore del sistema (`crypto.getRandomValues`) e scarta i valori fuori misura, così
+  ogni faccia ha esattamente la stessa probabilità (niente resto della divisione). Vale per d20, d6, due dadi, moneta, «chi
+  comincia» e per il primo di mano. La prova tira 24.000 volte ogni tipo e controlla: chi-quadro sulle facce, indipendenza tra un
+  tiro e il seguente, somme dei due dadi, e che la faccia mostrata sia il numero estratto. L'animazione non decide niente: il
+  risultato è estratto prima.
+- **Il nome del mazzo** (facoltativo, 18 lettere): campo `m` del giocatore; compare sulla scheda, nelle ultime partite e in una
+  tabella «mazzi» della statistica.
+- **La ricerca nel regolamento**: campo `[data-cerca]` nella pagina e nel foglio «📖 Regolamento» del menu del tavolo. Cerca in
+  turno, parole chiave, numeri, casi frequenti, abitudini del tavolo, regole cambiate e regole di casa; senza accenti, tutte le
+  parole scritte devono esserci; la parola trovata è in evidenza.
+- **Le abitudini del tavolo** (`USI`, 16 voci in quattro momenti: prima, durante, sempre, in tre o quattro): ricerca fatta il
+  9/12/2026 sul regolamento ufficiale del 6/11/2026, sulle norme di torneo del 27/2/2026 e su guide dei giocatori; testi nostri.
+  `tipo: "regola"` (3 voci) vuol dire che è scritto nel regolamento; le altre sono usi, e in casa decide il tavolo. Le cinque di
+  «prima» stanno anche in cima a «Nuova partita». La stessa verifica ha confermato tutti i numeri dell'app e ha portato due
+  precisazioni: travolgere vale anche attaccando una battaglia; a coppie (Gigante a Due Teste) la squadra che comincia non pesca.
+- **Le creature** (`CREA`, tra i segni `/*CREATURE*/`): grifone (Sole), serpente marino (Onda), pipistrello (Ombra), drago
+  (Fiamma), cervo (Foglia). Disegni nostri, solo tracciati in `currentColor`, per `viewBox 0 0 200 200`. Stanno nel medaglione
+  dietro al numero (`.cg-cr`), in filigrana sulla scheda (`.cg-em`) e nella fascia in cima alla pagina. I simboli piccoli
+  (sole, onda…) restano accanto al nome e nella scelta dell'elemento.
+- **Gli sfondi delle schede**: uno per elemento (`.cg-p[data-el=…]`): raggi, onde, cielo stellato, brace, luce tra i rami. Solo
+  sfumature CSS, nessuna immagine.
+- **Dadi di vetro**: prima di aprirsi il dado dondola tre volte; a ogni urto riceve una spinta di rotazione su un asse a caso e
+  fa una scintilla; i suoni `dado-lancio`, `dado-urto`, `dado-fermo` sono vetro su legno (un ticchettio acuto, parziali alte, un
+  colpo sordo sotto), più forti e doppi negli urti forti.

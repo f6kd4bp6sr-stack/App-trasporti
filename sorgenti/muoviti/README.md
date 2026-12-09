@@ -127,3 +127,10 @@ Linguette: niente pastiglia nera; la pagina aperta prende un colore tenue (tram 
 - 8/12/2026: menu ☰ anche nella pagina Muoviti (accanto all'orologio); Regia → Collegamenti → 🛟 Copia di ripristino; prove automatiche
   in `sorgenti/prove/` e `sorgenti/controlla.sh` (da lanciare prima di ogni pubblicazione). Dettagli nel README di Family.
 
+
+## Menu laterale: «Da verificare» (9/12/2026, notte)
+
+Il menu laterale è diviso in gruppi: le pagine, «Le sezioni», «🔎 Da verificare», «La mia app», «Regia». In «Da verificare»
+stanno Barzellette e i moduli personali degli altri (Turni, Calcio, Carte: `daVerificare()`), aperti con `provaModulo(el, id)`
+dentro una pagina di prova: servono solo a controllare l'impaginazione, i dati sono quelli di questo telefono. Per Calcio la
+CSP ammette `site.api.espn.com` e `a.espncdn.com`.

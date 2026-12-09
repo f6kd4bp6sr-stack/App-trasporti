@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Muoviti</title>
 <script>document.documentElement.classList.add("mv-chiaro")</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; connect-src 'self' https://site.api.espn.com https://api.open-meteo.com https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <style>
 /* Muoviti · nero, arancio per l'orario che conta, Avenir Next Condensed per gli orari */
 :root{color-scheme:dark;--bg:#000;--ink:#f5f5f7;--mut:#b8b8bd;--line:#2c2c2e;--card:#1c1c1e;--zone:#121212;--or:#ff7a33;--or2:#ff8c4d;--ok:#4cd88a;--cn:"Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;--ui:-apple-system,system-ui,sans-serif}
@@ -1025,7 +1025,13 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{el.classList.add("fm");el.onclick=null;el.onchange=null;const g=el.dataset.giro;FM.caricaModuli(["turni"]).then(()=>{if(el.dataset.giro!==g)return;const m=FM.moduli.turni;if(!m){el.innerHTML='<div class="card"><p>Non riesco a caricare il modulo dei turni: controlla la connessione e riprova.</p></div>';return}el.innerHTML='<div id="fmMod"></div>';try{m.pagina(el.querySelector("#fmMod"))}catch(e){el.innerHTML='<div class="card"><p>Il modulo dei turni ha dati che non riesce a leggere.</p></div>'}})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{/* il catalogo si scarica una volta per apertura dell'app; a ogni ridisegno si usa quello già letto (niente «Carico…» né salto in cima); se nel frattempo si è cambiata pagina non si disegna */
    const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)],biglietti:["🎄 Biglietti",el=>FM.ui.biglietti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
  const TIT={oggi:"Oggi",messaggi:"Messaggi",calendario:"Calendario",regia:"Regia"};
- const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});return o};
+ const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});
+  /* «da verificare»: gli ampliamenti personali degli altri (Calcio, Carte, Turni…) aperti qui con i miei dati, solo per controllarne l'impaginazione */
+  if(tab==="oggi")daVerificare().forEach(x=>{o["prova-"+x.id]=[x.icona+" "+(x.breve||x.nome),el=>provaModulo(el,x.id)]});return o};
+ const daVerificare=()=>{try{return FM.catalogo().filter(x=>x&&x.evidenza&&!x.nascosto&&x.sezione==="mio")}catch(e){return[]}};
+ function provaModulo(el,id){const giro=el.dataset.giro,x=FM.catalogo().find(y=>y.id===id)||{};el.innerHTML=`<p class="mut" style="padding:8px 2px">Apro ${E(x.nome||id)}…</p>`;
+  FM.caricaModuli([id]).then(()=>{if(el.dataset.giro!==giro)return;const m=FM.moduli[id];if(!m||typeof m.pagina!=="function"){el.innerHTML=`<div class="card"><p>Questo ampliamento qui non si può aprire.</p></div>`;return}
+   el.innerHTML=`<p class="mut" style="font-size:12.5px;margin:0 2px 8px">🔎 Prova di impaginazione: qui ${E(x.nome||id)} usa i tuoi dati, non quelli di chi lo ha nell'app.</p><div id="fmProva"></div>`;m.pagina(el.querySelector("#fmProva"));try{FM.suoni.suona(id)}catch(e){}}).catch(()=>{if(el.dataset.giro===giro)el.innerHTML=`<div class="card"><p>Non riesco ad aprirlo adesso: riprova.</p></div>`})}
  /* l'app parte sempre da Oggi (e ci torna dopo 5 minuti in background) */
  let tab="oggi",sub="oggi";
  const scrive=()=>{const a=document.activeElement;if(a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName))return true;
@@ -1077,7 +1083,9 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   FM.setVista("marco");const sez=["noi","angolo","altro"].filter(s=>FM.idsSezione(s).length).map(s=>voce("oggi",s,FM.SEZIONI[s].i+" "+E(FM.nomeSezione(s)))).join("");
   /* gli ampliamenti «in evidenza» delle sezioni che vedo anch'io (per esempio le Barzellette): una voce a parte, che li apre direttamente */
   const evid=["noi","angolo"].flatMap(s=>FM.idsSezione(s).map(id=>[s,FM.catalogo().find(x=>x.id===id)])).filter(x=>x[1]&&x[1].evidenza).map(([s,x])=>voce("oggi",s,x.icona+" "+E(x.breve||x.nome)).replace('data-k="','data-mod="'+E(x.id)+'" data-k="').replace(' on"','"')).join("");FM.setVista(tab==="regia"?"regia":"marco");
-  $f("fmMenuV").innerHTML=voce("oggi","oggi","🏠 Oggi")+voce("muoviti","","🚋 Muoviti")+voce("messaggi","messaggi","💬 Messaggi")+voce("calendario","calendario","🗓️ Calendario")+voce("oggi","checkin","📍 Check-in")+sez+evid+voce("oggi","imp","⚙️ Impostazioni")+
+  const prove=daVerificare().map(x=>voce("oggi","prova-"+x.id,x.icona+" "+E(x.breve||x.nome))).join("");
+  $f("fmMenuV").innerHTML=voce("oggi","oggi","🏠 Oggi")+voce("muoviti","","🚋 Muoviti")+voce("messaggi","messaggi","💬 Messaggi")+voce("calendario","calendario","🗓️ Calendario")+voce("oggi","checkin","📍 Check-in")+
+   (sez?`<p>👨‍👩‍👧 Le sezioni</p>`+sez:"")+(evid||prove?`<p>🔎 Da verificare</p>`+evid+prove:"")+`<p>⚙️ La mia app</p>`+voce("oggi","imp","⚙️ Impostazioni")+
    `<p>🧭 Regia</p>`+Object.keys(PAG.regia).map(k=>voce("regia",k,PAG.regia[k][0],"regia")).join("");
   M.classList.add("aperto");M.setAttribute("aria-hidden","false");$f("fmMenuBtn").setAttribute("aria-expanded","true")}
  function chiudiMenu(){M.classList.remove("aperto");M.setAttribute("aria-hidden","true");$f("fmMenuBtn").setAttribute("aria-expanded","false")}

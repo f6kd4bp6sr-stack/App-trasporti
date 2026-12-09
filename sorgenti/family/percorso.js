@@ -166,8 +166,10 @@
 
   async function calcola(porta) { S.ris = null; S.orari = null; S.scelto = 0; if (!S.G || !S.da || !S.a) { disegna(); return; } S.calcolo = true; disegna();
     await new Promise(r => setTimeout(r, 20)); try { S.ris = proposte(S.da, S.a, partoMin()); } catch (e) { S.ris = []; } S.calcolo = false;
-    if (S.ris.length) { S.scelto = Math.max(0, S.ris.findIndex(p => p.mezzi)); /* si apre sul primo percorso con i mezzi; «a piedi» resta tra le proposte */ S.orari = await conOrari(S.ris[S.scelto], partoMin(), false); } disegna(); if (porta) mostra("#pcOpz"); }
-  async function scegli(i) { S.scelto = i; S.orari = await conOrari(S.ris[i], partoMin(), false); disegna(); }
+    if (S.ris.length) { S.scelto = Math.max(0, S.ris.findIndex(p => p.mezzi)); /* si apre sul primo percorso con i mezzi; «a piedi» resta tra le proposte */ S.orari = await conOrari(S.ris[S.scelto], partoMin(), false); } disegna(); if (porta) { mostra("#pcOpz"); suonoDi(S.ris[S.scelto]); } }
+  /* il suono del primo mezzo del percorso scelto: tram, bus o metro */
+  const suonoDi = p => { try { const x = p && p.passi.find(y => y.vi != null); if (x && typeof S.opz.suono === "function") S.opz.suono(S.G.V[x.vi].tipo); } catch (e) {} };
+  async function scegli(i) { S.scelto = i; S.orari = await conOrari(S.ris[i], partoMin(), false); disegna(); suonoDi(S.ris[i]); }
   async function orariVeri() { if (S.chiedo || !S.ris || !S.ris[S.scelto] || !S.ris[S.scelto].mezzi) return; S.chiedo = true; disegna();
     try { const rin = typeof S.opz.rinfresca === "function" ? Promise.resolve().then(() => S.opz.rinfresca()).catch(() => {}) : null; /* insieme agli orari si rileggono gli avvisi GTT (scioperi, deviazioni) */
       S.orari = await conOrari(S.ris[S.scelto], partoMin(), true); if (rin) await Promise.race([rin, new Promise(r => setTimeout(r, 4000))]); } finally { S.chiedo = false; disegna(); } }

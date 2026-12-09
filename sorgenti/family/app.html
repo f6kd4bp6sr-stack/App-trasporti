@@ -111,6 +111,23 @@ html.locked #lockScr{display:grid}
 #lockScr button{min-height:50px;border:0;border-radius:14px;font:700 17px -apple-system,system-ui,sans-serif;background:var(--c);color:#fff}
 #lockScr button.alt{background:var(--fm-line);color:var(--fm-ink)}
 #lockScr input{font:22px -apple-system,system-ui,sans-serif;text-align:center;letter-spacing:6px;border:1px solid var(--fm-line);border-radius:12px;padding:10px;width:100%;background:var(--fm-card);color:var(--fm-ink)}
+/* ---------- grafica e movimento (9/12/2026): un velo del colore di ognuno in cima alla pagina, schede con un filo di rilievo, le parti della pagina che
+   entrano una dopo l'altra quando si cambia pagina, i tasti che rispondono al tocco, il menu che arriva voce per voce. Con «Riduci movimento» niente di tutto questo. ---------- */
+html:not(.con-sfondo) body{background:radial-gradient(130% 46% at 50% -12%,color-mix(in srgb,var(--c) 13%,var(--fm-bg)),var(--fm-bg) 62%) no-repeat var(--fm-bg);background-attachment:fixed}
+html:not(.con-sfondo) .fm .card{box-shadow:0 1px 1px rgba(0,0,0,.03),0 10px 22px -18px rgba(0,0,0,.28);background-image:linear-gradient(180deg,color-mix(in srgb,var(--c) 5%,transparent),transparent 46px)}
+html:root[data-tema=scuro]:not(.con-sfondo) .fm .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}@media (prefers-color-scheme:dark){html:root:not([data-tema=chiaro]):not(.con-sfondo) .fm .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}}
+header{transition:box-shadow .25s}header.giu{box-shadow:0 1px 0 var(--fm-line),0 10px 18px -16px rgba(0,0,0,.35)}
+header .dot{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}header .dot.gira{transform:rotate(-8deg) scale(1.08)}
+@keyframes fmEntra{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.fm-entra{animation:fmEntra .36s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k,0) * 38ms)}
+.fm button,.pgt button,nav button span,#menu .pann button{transition:transform .14s cubic-bezier(.3,1.4,.5,1),filter .14s,background-color .2s,color .2s,box-shadow .2s}
+.fm button:active,.pgt button:active,#menu .pann button:active{transform:scale(.965);filter:brightness(.97)}nav button:active span{transform:scale(.9)}
+.fm .pgt button[aria-selected=true] span{animation:fmSalto .35s ease-out}
+@keyframes fmVoce{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+#menu.aperto .pann button,#menu.aperto .pann h2{animation:fmVoce .3s cubic-bezier(.2,.8,.2,1) both}#menu.aperto .pann button:nth-of-type(1){animation-delay:.03s}#menu.aperto .pann button:nth-of-type(2){animation-delay:.06s}#menu.aperto .pann button:nth-of-type(3){animation-delay:.09s}#menu.aperto .pann button:nth-of-type(4){animation-delay:.12s}#menu.aperto .pann button:nth-of-type(5){animation-delay:.15s}#menu.aperto .pann button:nth-of-type(6){animation-delay:.18s}#menu.aperto .pann button:nth-of-type(n+7){animation-delay:.21s}
+#menu .velo{animation:appare .25s both}
+.fm details.fm-apre[open]>summary~*{animation:fmEntra .26s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){.fm-entra,#menu.aperto .pann button,#menu.aperto .pann h2,#menu .velo,.fm details.fm-apre[open]>summary~*,.fm .pgt button[aria-selected=true] span{animation:none}.fm button,.pgt button,nav button span,#menu .pann button,header,header .dot{transition:none}.fm button:active,.pgt button:active,#menu .pann button:active,nav button:active span{transform:none}}
 </style>
 </head>
 <body>
@@ -249,6 +266,8 @@ function lineeTolte() { const p = FM.mio().prof || {}; if (!Array.isArray(p.line
   const via = (P.tolte || []).filter(l => p.linee.some(x => x && x.lin === l) && !L.get("tolta-" + l, 0)); if (!via.length) return;
   via.forEach(l => L.set("tolta-" + l, 1)); salvaLinee(p.linee.filter(x => x && !via.includes(x.lin))); }
 window.addEventListener("fm-sync", lineeTolte);
+/* il suono della pagina dei mezzi che si sta guardando: tram, bus o metro (le altre pagine restano zitte; «Percorso» suona quando si sceglie un percorso) */
+function mezzoPagina(i) { const L0 = linee(); if (i < L0.length) return TRAM.includes(String(L0[i].lin)) ? "tram" : "bus"; return i === L0.length + NP ? "metro" : ""; }
 /* «Percorso» (percorso.js): una pagina in più tra le linee e la metro, per chi ce l'ha nel profilo */
 const NP = P.percorso && window.PERCORSO ? 1 : 0;
 const ETI = ["Andata", "Ritorno"];
@@ -311,7 +330,7 @@ function uiTrasporti(el) {
   /* Fermate vicine, Linee, Agenzie, Gestione: vicino.js (lo stesso di Muoviti), disegnate quando apri la pagina */
   const vic = i => { const s = SEZ[i - iV]; if (!window.VICINO || !s) return; const box = el.querySelector(`[data-vic="${s[0]}"]`); if (box) VICINO.pagina(s[0], box, { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [],
     vai: x => { const k = SEZ.findIndex(z => z[0] === x), b = el.querySelector(`.pgt button[data-p="${iV + k}"]`); if (b) b.click(); } }); };
-  const set = i => { pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); vic(i); disTr(el); };
+  const set = i => { const era = pgT; pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); vic(i); disTr(el); if (i !== era) { const sm = mezzoPagina(i); if (sm) FM.suoni.suona(sm); } };
   vic(pgT); disTr(el);
   requestAnimationFrame(() => { pg.scrollLeft = pgT * pg.clientWidth; });
   let tm; pg.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => set(Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth))), 80); }, { passive: true });
@@ -337,7 +356,7 @@ function uiTrasporti(el) {
     const o = e.target.closest("[data-ora]"); if (o) { L.set("ora-" + o.dataset.ora, o.value || ""); const b = el.querySelector(`[data-adesso="${o.dataset.ora}"]`); if (b) b.className = "mini" + (o.value ? " alt" : ""); aggiornaLive(el); } };
   if (NP) PERCORSO.pagina(el.querySelector("#pcBox"), { dati: "../../muoviti/fermate.json", chiave: PRE, adesso: nowF, viaggio: FM.viaggioHtml, cambiato: () => disTr(el),
     orari: pal => loadRT(pal, "", false).then(r => { if (!r.ts || Date.now() - r.ts > 3 * 60000) throw new Error(r.err || "GTT non risponde"); return r.t; }),
-    orariMetro: (pal, verso) => FM.metroPassaggi(pal, verso), festivo: FM.festivo, orarioMetro: FM.orarioMetro, avvisi: avvPercorso, rinfresca: () => window.FM_AVVISI ? FM_AVVISI.aggiorna(true) : null }); /* gli orari veri: una richiesta a GTT per ogni fermata dove si sale, solo con «Orari veri adesso» */
+    suono: tipo => FM.suoni.suona(tipo), orariMetro: (pal, verso) => FM.metroPassaggi(pal, verso), festivo: FM.festivo, orarioMetro: FM.orarioMetro, avvisi: avvPercorso, rinfresca: () => window.FM_AVVISI ? FM_AVVISI.aggiorna(true) : null }); /* gli orari veri: una richiesta a GTT per ogni fermata dove si sale, solo con «Orari veri adesso» */
   FM.ui.metro(el.querySelector("#metroBox")); // gli orari si chiedono solo con «Aggiorna orario» (o quando si inserisce una fermata)
 }
 /* disegno della pagina dei trasporti aperta (solo quella: le altre restano vuote). Nelle linee il tasto «Aggiorna orario» del disegno funziona
@@ -579,7 +598,14 @@ const NASCOSTE = { guida: { i: "📖", n: "Come funziona", f: uiGuida }, checkin
 let pagina = L.get("pagina", null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
 if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e come funziona l'app */
 pgT = L.get("pgT", 0);
-function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona("trasporti"); }
+const MUOVI = () => { try { return (window.FM_MUOVI === true || !navigator.webdriver) && !matchMedia("(prefers-reduced-motion:reduce)").matches; } catch (e) { return false; } };
+function entrata() { if (!MUOVI()) return 0; const m = $("main"); if (!m) return 0; const parti = [...m.querySelectorAll(".big,.q,.card,.pgt,.dis,.tile,.oggi-tram,.vc-oggi,.pc-opz,.bz-foglio")].filter(x => !x.closest(".fm-entra") && x.getBoundingClientRect().top < innerHeight).slice(0, 9);
+  parti.forEach((x, k) => { x.style.setProperty("--k", k); x.classList.add("fm-entra"); }); setTimeout(() => parti.forEach(x => { x.classList.remove("fm-entra"); x.style.removeProperty("--k"); }), 900);
+  const d = document.querySelector("header .dot"); if (d) { d.classList.add("gira"); setTimeout(() => d.classList.remove("gira"), 320); } return parti.length; }
+/* un riquadro «apri e chiudi» sale appena quando lo apre un tocco (non quando la pagina si ridisegna con il riquadro già aperto) */
+document.addEventListener("click", e => { const su = e.target.closest && e.target.closest(".fm summary"), d = su && su.parentElement; if (!d || d.tagName !== "DETAILS" || d.open || !MUOVI()) return; d.classList.add("fm-apre"); setTimeout(() => d.classList.remove("fm-apre"), 400); }, true);
+addEventListener("scroll", () => { const h = document.querySelector("header"); if (h) h.classList.toggle("giu", (window.scrollY || 0) > 6); }, { passive: true });
+function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); if (pagina !== eraPagina) entrata(); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona(mezzoPagina(pgT) || "trasporti"); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
 /* Oggi: il quarto riquadro è la lista della spesa, o la prima sezione accesa da Regia, o le mie idee */
@@ -667,7 +693,7 @@ $("nav").addEventListener("click", e => { const b = e.target.closest("button"); 
 /* menu laterale: entra da destra (☰ o scorrendo verso sinistra), con tutte le sezioni */
 /* ampliamenti «in evidenza» nel catalogo (Calcio, Libro delle barzellette): un tocco e si aprono, da Oggi e dal menu */
 const inEvidenza = () => sezioniAttive().flatMap(k => FM.idsSezione(k).map(id => ({ k, id, c: (FM.catalogo() || []).find(m => m.id === id) }))).filter(x => x.c && x.c.evidenza && (!x.c.proprietario || x.c.proprietario === P.code)); /* l'angolo di un altro resta nella sua sezione */
-function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; const era = pagina === k && FM.sezioneAperta() === id; apri(k); FM.apriModulo(id); render(); if (!era && FM.suoni.nomi().includes(id)) FM.suoni.suona(id); }
+function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; const era = pagina === k && FM.sezioneAperta() === id; apri(k); FM.apriModulo(id); render(); if (!era) entrata(); if (!era && FM.suoni.nomi().includes(id)) FM.suoni.suona(id); }
 function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
 function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
   const ev = inEvidenza();

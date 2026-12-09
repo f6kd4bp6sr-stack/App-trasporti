@@ -571,3 +571,15 @@ Restano (non si possono risolvere con i dati che ci sono): si cerca per fermata 
 fine servizio delle singole linee né le frequenze (le attese sono stime finché non si chiedono gli orari veri); GTT dà solo i prossimi
 passaggi, quindi per un cambio lontano nel tempo l'orario del secondo mezzo può restare «circa»; a piedi è una stima in linea d'aria.
 
+
+## Grafica e movimento, suoni dei mezzi (9/12/2026, notte)
+
+- **Movimento** (`app.html`, in fondo allo stile): cambiando pagina le prime parti visibili (al massimo nove) entrano una dopo
+  l'altra (`entrata()`, classe `fm-entra`, tolta dopo 0,9 s); i tasti rispondono al tocco rimpicciolendosi appena; le voci del
+  menu laterale arrivano una per volta; i riquadri «apri e chiudi» si aprono con una breve salita; la testata prende un filo
+  d'ombra quando si scorre. Niente di tutto questo con «Riduci movimento» e durante le prove automatiche (`navigator.webdriver`),
+  salvo `window.FM_MUOVI = true` che serve alla prova in `suoni_t.py`.
+- **Grafica**: un velo del colore personale in cima alla pagina e schede con un filo di rilievo (solo senza sfondo scelto).
+- **Suoni dei mezzi**: `tram`, `bus`, `metro` in `FM.suoni`. Aprendo i mezzi e cambiando scheda suona il mezzo di quella linea
+  (`mezzoPagina(i)`); in «Percorso» suona il primo mezzo del percorso scelto (`suonoDi`). Il vecchio `trasporti` resta per le
+  pagine senza un mezzo preciso.

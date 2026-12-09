@@ -48,6 +48,7 @@ async def main():
         s=await E.evaluate(ST); t=await E.inner_text('#pcBox'); print('stato', s)
         if notte: print('(di notte passano solo le notturne: i controlli sul percorso di giorno si saltano)')
         else:
+            atteso('tram' in await E.evaluate("FM.suoni.registro()"), 'scelto il percorso, suona il primo mezzo (qui il tram)')
             atteso(s['da']=='Campanella Cap' and s['a']=='Gran Madre' and s['n']>=1 and s['cambi']==0 and 20<=s['min']<=45, 'Campanella → Gran Madre: c\'è il diretto (il 13), in un tempo sensato: '+str(s))
             atteso('diretto' in t and 'Sali a' in t and 'Scendi a' in t and 'palina' in t and 'circa' in t and 'Orari stimati' in t and s['orari'] and not s['orari']['veri'], 'dettagli: dove si sale e dove si scende, con gli orari stimati finché non si chiedono quelli veri')
             atteso(await E.evaluate("[...document.querySelectorAll('#pcDett details')].length")>=1 and 'XVIII Dicembre' in await E.evaluate("(()=>{const d=document.querySelector('#pcDett details');d.open=true;return d.innerText})()"), '«Tutte le fermate» si apre: l\'elenco con gli orari (i numeri romani restano maiuscoli)')
