@@ -747,6 +747,12 @@
 
   FM.registra({
     id: ID, nome: "Libro delle barzellette", icona: "😂",
+    /* i tasti del disegno in alto: quella di oggi, l'indice, una a caso, le preferite */
+    azione(a) { if (!radice || !radice.isConnected) return; const tocca = sel => { const x = radice.querySelector(sel); if (x) x.click(); return !!x; };
+      if (a === "oggi") { if (vista !== "libro") tocca('[data-bz="chiudi"]'); const o = radice.querySelector(".bz-oggi"); if (o) { o.scrollIntoView({ behavior: "smooth", block: "center" }); tocca('.bz-oggi [data-bz="oggi"]'); } return; }
+      if (a === "indice") { if (vista !== "indice") tocca('[data-bz="indice"]'); return; }
+      if (a === "caso") { if (vista !== "libro") tocca('[data-bz="chiudi"]'); tocca('[data-bz="caso"]'); const f = radice.querySelector(".bz-foglio"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      if (a === "preferite") { if (vista !== "indice") tocca('[data-bz="indice"]'); tocca('[data-cat="pref"]'); } },
     elenco: B, chiave, delGiorno, ordine: c => (DEL_CAPITOLO[c] || []).slice(), capitoli: CAPITOLI.map(c => ({ id: c.id, nome: c.nome, icona: c.icona })), /* per le prove e per chi volesse riusare i testi */
     riassunto() { return "oggi: " + taglia(piano(B[delGiorno()].d), 34); },
     pagina(el) {

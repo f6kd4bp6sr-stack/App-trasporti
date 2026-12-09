@@ -168,6 +168,13 @@
     apertura() { return aggiorna(false, false).catch(() => false); },
     /* per «trascina per aggiornare» */
     aggiorna(forza) { return aggiorna(forza !== false, false); },
+    /* i tasti del disegno in alto: ognuno fa una cosa precisa della pagina */
+    azione(a) { const el = elAperto; if (!el || !el.isConnected || !el.querySelector(".ca-pag")) return; const s = scelte(), mostra = sel => setTimeout(() => { const g = el.querySelectorAll(".ca-pag .calpg")[pag], x = g && g.querySelector(sel); if (x) x.scrollIntoView({ behavior: "smooth", block: "center" }); }, 350);
+      if (a === "aggiorna") { aggiorna(true, false).catch(() => {}); return; }
+      if (a === "classifica") { if (el._vai) el._vai(s.squadre.length, true); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+      if (pag >= s.squadre.length && el._vai) el._vai(0, false);
+      if (a === "partita") { mostra(".ca-big"); return; }
+      if (a === "giocatori") { rosaTutta[s.squadre[pag] || s.squadre[0]] = true; if (el._disegna) el._disegna(); mostra("[data-rosa]"); } },
     pagina(el) {
       stile(); elAperto = el; clearInterval(timer);
       const disegna = () => { const s = scelte(), mie = s.squadre;

@@ -544,7 +544,7 @@ pgT = L.get("pgT", 0);
 function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
 /* il disegno parla di un ampliamento preciso (zaino, turni): se quello non c'è, o se è aperto un altro ampliamento (Calcio, barzellette), niente disegno */
-const disSezione = k => { const ids = FM.idsSezione(k), ap = FM.sezioneAperta(); if (k === "noi") return "noi"; if (ids.includes("zaino")) return !ap || ap === "zaino" || ap === "settimana" ? "angolo" : ""; return ids.includes("turni") && (!ap || ap === "turni") ? "turni" : ""; };
+const disSezione = k => { const ids = FM.idsSezione(k), ap = FM.sezioneAperta(); if (ap && window.FM_DISEGNI && FM_DISEGNI.elenco.includes(ap) && FM.moduli[ap] && typeof FM.moduli[ap].azione === "function") return ap; /* l'ampliamento aperto ha la sua striscia di tasti */ if (k === "noi") return "noi"; if (ids.includes("zaino")) return !ap || ap === "zaino" || ap === "settimana" ? "angolo" : ""; return ids.includes("turni") && (!ap || ap === "turni") ? "turni" : ""; };
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
 /* Oggi: il quarto riquadro è la lista della spesa, o la prima sezione accesa da Regia, o le mie idee */
 const quartoOggi = () => { if (conLista()) return ["🛒", "la lista", "della spesa", "spesa"];
@@ -565,7 +565,8 @@ function disPagina(su) { const d = $("fmDis"); if (!d || !window.FM_DISEGNI) ret
   let o; try { o = k === "calendario" ? FM_DISEGNI.datiCalendario(FM) : k === "turni" ? FM_DISEGNI.datiTurni(FM) : k === "oggi" ? { quarto: quartoOggi() } : undefined; } catch (x) { o = undefined; }
   const firma = k + "|" + new Date().toDateString() + "|" + (o ? JSON.stringify(o) : ""); if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = k ? FM_DISEGNI.svg(k, o) : ""; } }
 /* i riquadri del disegno di Oggi sono scorciatoie */
-function vaiDa(v) { if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { pgT = linee().length + 1; L.set("pgT", pgT); apri("trasporti"); return; }
+function vaiDa(v) { if (typeof v === "string" && v.startsWith("az:")) { const [, id, az] = v.split(":"), m = FM.moduli[id]; if (m && typeof m.azione === "function" && FM.sezioneAperta() === id) m.azione(az); return; }
+  if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { pgT = linee().length + 1; L.set("pgT", pgT); apri("trasporti"); return; }
   if (v === "spesa") { const s = conLista(); if (s) { apri(s); FM.apriModulo("lista"); render(); } return; }
   apri(v); }
 $("fmDis").addEventListener("click", e => { const g = e.target.closest("[data-vai]"); if (g) vaiDa(g.dataset.vai); });
