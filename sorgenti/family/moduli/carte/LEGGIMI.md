@@ -93,8 +93,16 @@ scelto — «Regole cambiate: scegliete come giocare». Le stesse novità compai
 dopo» fa giocare lo stesso). Le scelte stanno nei dati propri (`scelte`: `n` o `v` per id); quelle «alla vecchia» compaiono tra le
 regole di casa e nel menu della partita.
 
-**Per aggiornare** (lo fa il controllo periodico): guardare la data del testo sulla pagina ufficiale delle regole e gli annunci del
-formato Commander; se c'è una data nuova, leggere il bollettino, aggiungere in cima a `NOVITA` solo i cambi che toccano il gioco in
-casa (per le sole carte nuove basta una voce senza scelta), aggiornare `REG`, correggere TURNO/PAROLE/FORMATI/CASI se serve,
-aggiornare `carte_t.py` se cambiano date o numero di voci, poi `sh sorgenti/controlla.sh`.
+**Dove stanno i dati.** In `regole.json` (qui accanto), pubblicato da `pubblica.py` come `family/moduli/carte-regole.json`: `testo`,
+`controllo`, `prossime` e `novita`. Il modulo ne tiene una copia dentro (per quando non c'è rete), ma all'apertura legge il file
+(al massimo ogni 6 ore) e lo usa se il suo `controllo` non è più vecchio; lo ricorda sul telefono (`fm-carte-regole`). Tutto viene
+ripulito e mostrato come testo; una voce scritta male si scarta.
 
+**Per aggiornare** (lo fa il controllo periodico, ogni settimana): guardare la data del testo sulla pagina ufficiale delle regole e
+gli annunci del formato Commander. Sempre: mettere in `controllo` la data di oggi e togliere da `prossime` le date ormai controllate.
+Se c'è una data nuova: leggere il bollettino, aggiungere in cima a `novita` solo i cambi che toccano il gioco in casa (per le sole
+carte nuove basta una voce senza `n`/`v`), con parole nostre. Si cambiano **tutti e due** i file, uguali
+(`sorgenti/family/moduli/carte/regole.json` e `family/moduli/carte-regole.json`), poi
+`python3 sorgenti/family/moduli/carte/verifica_regole.py <i due file>` deve dire ✅. Non serve ricostruire l'app né rifare le prove:
+il codice non cambia. Se invece cambia un numero o una regola di TURNO/PAROLE/FORMATI/CASI (dentro `modulo.js`), quello non si tocca
+in automatico: lo si segnala e lo si fa a mano con `sh sorgenti/controlla.sh`.

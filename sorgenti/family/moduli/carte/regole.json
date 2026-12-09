@@ -1,0 +1,68 @@
+{
+ "testo": "2026-11-06",
+ "controllo": "2026-12-09",
+ "prossime": [
+  [
+   "2026-12-14",
+   "aggiornamento di Commander (carte bandite e fasce di gioco)"
+  ],
+  [
+   "2027-02-05",
+   "nuova espansione: il testo delle regole di solito si aggiorna la settimana prima"
+  ]
+ ],
+ "novita": [
+  {
+   "id": "trk26",
+   "dal": "2026-11-13",
+   "t": "Solo regole per le carte nuove",
+   "s": "Nessun cambio nel modo di giocare: il testo del 6 novembre 2026 aggiunge le regole per le abilità delle carte uscite a novembre e precisa un dettaglio su forza e costituzione delle carte che non sono creature.",
+   "x": "Chi non usa le carte nuove non deve imparare niente. Chi le usa trova la spiegazione delle abilità nuove sulle carte stesse, nel testo tra parentesi."
+  },
+  {
+   "id": "sola26",
+   "dal": "2026-10-02",
+   "t": "«Attacca da sola» in tre o quattro",
+   "s": "Una creatura «attacca un giocatore da sola» se è l'unica che attacca quel giocatore, anche se altre tue creature attaccano altri avversari.",
+   "x": "Serve per le carte che premiano chi attacca un giocatore da solo. Prima la regola non era scritta e si poteva intendere «l'unica creatura che attacca in tutto il turno». In due giocatori non cambia niente.",
+   "n": "Nuova: conta giocatore per giocatore",
+   "v": "Vecchia: l'unica ad attaccare nel turno"
+  },
+  {
+   "id": "mana26",
+   "dal": "2026-08-14",
+   "t": "Mana che tocca il mazzo: non è più «al volo»",
+   "s": "Un'abilità attivata che dà mana ma intanto pesca, macina o cerca nel mazzo non è più un'abilità di mana: va in pila, gli altri possono rispondere, e non si usa mentre si sta pagando una magia.",
+   "x": "Le abilità di mana normali (TAPpare una terra, per esempio) restano immediate e senza risposta. Cambia solo per le poche carte che, nel dare mana, muovono carte da o verso il mazzo: prima si potevano usare a metà del lancio di una magia, ora vanno attivate prima, come un'abilità qualunque.",
+   "n": "Nuova: va in pila",
+   "v": "Vecchia: immediata come il mana"
+  },
+  {
+   "id": "ibrido26",
+   "dal": "2026-02-09",
+   "t": "Commander: mana ibrido, resta com'era",
+   "s": "Si era parlato di cambiarla, ma la regola è stata confermata: una carta con un simbolo ibrido (metà e metà) conta di tutti e due i colori, quindi entra solo nei mazzi il cui comandante li ha entrambi.",
+   "x": "La proposta era di poter trattare il simbolo ibrido come uno solo dei suoi due colori quando si costruisce il mazzo. A febbraio 2026 chi cura il formato ha deciso di non cambiare. In casa potete accordarvi diversamente: è una delle regole di casa più diffuse.",
+   "n": "Ufficiale: servono tutti e due i colori",
+   "v": "Di casa: basta uno dei due colori"
+  },
+  {
+   "id": "veicoli25",
+   "dal": "2025-08-01",
+   "t": "Commander: anche un Veicolo può comandare",
+   "s": "I Veicoli leggendari e le Astronavi leggendarie che hanno forza e costituzione possono essere scelti come comandante.",
+   "x": "Prima il comandante doveva essere una creatura leggendaria (o una carta che lo dice espressamente). Dall'estate 2025 valgono anche Veicoli e Astronavi leggendari, purché abbiano forza e costituzione.",
+   "n": "Nuova: Veicoli e Astronavi sì",
+   "v": "Vecchia: solo creature"
+  },
+  {
+   "id": "danno24",
+   "dal": "2024-11-15",
+   "t": "Più bloccanti: niente più ordine del danno",
+   "s": "Se più creature bloccano la tua attaccante non devi più metterle in fila: al momento del danno lo dividi tra loro come vuoi.",
+   "x": "Prima l'attaccante dichiarava un ordine tra i bloccanti e doveva assegnare danno letale al primo prima di passare al secondo. Ora si decide tutto al momento del danno, quando si sa già che cosa è stato giocato nel frattempo. Lo stesso vale per una creatura che ne blocca più d'una.",
+   "n": "Nuova: divido come voglio",
+   "v": "Vecchia: ordine dichiarato prima"
+  }
+ ]
+}

@@ -28,7 +28,7 @@ async def main():
         await E.set_viewport_size({'width':390,'height':844})
         # ---- le regole che cambiano: date, novità in cima alla pagina, scelta di casa ----
         atteso('carte' in await E.evaluate("FM.suoni.registro()"), 'aprendo le Carte parte il suono delle carte')
-        t=await E.inner_text('#main'); n0=await E.evaluate("FM.moduli.carte.prova.NOVITA.length")
+        t=await E.inner_text('#main'); n0=await E.evaluate("FM.moduli.carte.prova.NOVITA().length")
         atteso('testo del 6 novembre 2026' in t and 'controllate il 9 dicembre 2026' in t and ('14 dicembre 2026' in t) and '5 febbraio 2027' in t, 'regole: data del testo ufficiale, data del controllo e prossimi aggiornamenti attesi')
         atteso(n0>=6 and await E.locator('[data-s="novita"] .cr-nv').count()==n0 and 'Regole cambiate' in t, 'in cima alla pagina le regole cambiate, ancora da scegliere: '+str(n0))
         atteso(await E.evaluate("[...document.querySelectorAll('[data-s=\"novita\"] .cr-nv')].every(x=>x.querySelector('.quando').textContent.startsWith('dal ')&&x.querySelector('.sin').textContent.length>40&&x.querySelector('details summary').textContent==='Spiegami'&&x.querySelector('details p').textContent.length>40&&x.querySelectorAll('.sc button').length>=1)"), 'ogni novità ha la data, la sintesi, «Spiegami» che si apre e si chiude, e la scelta')
@@ -42,6 +42,17 @@ async def main():
         for W in (390,320):
             await E.set_viewport_size({'width':W,'height':844 if W>380 else 568}); await E.wait_for_timeout(300); pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione con le novità a {W} punti: {pr}')
         await E.set_viewport_size({'width':390,'height':844}); await E.screenshot(path=os.path.join(TMP,'carte_novita.png'),full_page=True)
+        # ---- una data nuova: il controllo periodico aggiorna «carte-regole.json»; il modulo lo legge e la novità torna in cima, da scegliere ----
+        f=await E.evaluate("fetch(new URL('../moduli/carte-regole.json',location.href)).then(r=>r.json())")
+        atteso(f['testo']=='2026-11-06' and len(f['novita'])==n0 and f['novita'][0]['id']=='trk26', 'accanto al modulo c\'è «carte-regole.json» con le stesse date e novità')
+        nuovo=dict(f); nuovo['testo']='2027-01-29'; nuovo['controllo']='2027-02-02'; nuovo['prossime']=[['2027-04-09','nuova espansione']]
+        nuovo['novita']=[{'id':'prova27','dal':'2027-02-05','t':'Regola <b>di prova</b>','s':'Una sintesi di prova <img src=x onerror=window._x=1> lunga abbastanza da sembrare vera.','x':'Spiegazione di prova <script>window._x=1</script> lunga abbastanza da sembrare vera, davvero.','n':'Nuova: così','v':'Vecchia: cosà'},{'id':'ROTTA','dal':'ieri','t':'x','s':'y'}]+f['novita']
+        atteso(await E.evaluate("(j)=>FM.moduli.carte.prova.applicaRegole(j)", nuovo), 'un file con un controllo più recente viene accolto')
+        await E.evaluate("document.querySelector('#fmDis [data-vai=\"az:carte:regole\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await E.wait_for_timeout(300); await apri(E); t=await E.inner_text('#main')
+        atteso('testo del 29 gennaio 2027' in t and 'controllate il 2 febbraio 2027' in t and '9 aprile 2027' in t and await E.locator('[data-s="novita"] .cr-nv').count()==n0-2+1 and 'Regola <b>di prova</b>' in await E.inner_text('[data-s="novita"] .cr-nv .tit'), 'data nuova: cambiano le date e la novità compare in cima, da scegliere: '+str(await E.locator('[data-s="novita"] .cr-nv').count()))
+        atteso(not await E.evaluate("window._x") and not await E.evaluate("!!document.querySelector('.cr-nv b, .cr-nv img, .cr-nv script')") and await E.evaluate(M+".NOVITA().length")==n0+1, 'i testi del file restano testo, e una voce scritta male viene scartata')
+        vecchio=dict(f); vecchio['controllo']='2026-01-01'; atteso(not await E.evaluate("(j)=>FM.moduli.carte.prova.applicaRegole(j)", vecchio) and not await E.evaluate("FM.moduli.carte.prova.applicaRegole({testo:'x'})"), 'un file più vecchio o scritto male non cambia niente')
+        await tocca(E,'[data-s="novita"] [data-a="nv"][data-id="prova27"][data-v="n"]'); atteso(await E.locator('[data-s="novita"] .cr-nv').count()==n0-2, 'scelta anche quella, in cima restano le altre')
         # ---- Commander a quattro ----
         await tocca(E,'[data-modo="commander"]'); await tocca(E,'[data-n="4"]'); atteso(await E.locator('[data-gn]').count()==4, 'a quattro: quattro nomi da scrivere')
         await E.fill('[data-gn="1"]','<b>Zed</b>'); await tocca(E,'[data-ge="1:onda"]'); atteso(await E.input_value('[data-gn="1"]')=='<b>Zed</b>', 'scegliere il colore non cancella il nome scritto')

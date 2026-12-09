@@ -122,6 +122,10 @@ def main():
         if voce["id"].startswith("_") or not f.exists(): sys.exit(f"ampliamento «{voce['id']}» nel catalogo senza cartella")
         js = f.read_text(encoding="utf-8"); controlla_js(js, str(f)); (MOD / (voce["id"] + ".js")).write_text(js, encoding="utf-8")
     (MOD / "catalogo.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")
+    # dati che un controllo periodico aggiorna senza toccare il codice: sorgenti/family/moduli/<id>/regole.json → family/moduli/<id>-regole.json
+    for voce in cat:
+        r = SRC / "moduli" / voce["id"] / "regole.json"
+        if r.exists(): json.loads(r.read_text(encoding="utf-8")); shutil.copyfile(r, MOD / (voce["id"] + "-regole.json"))
     print("ampliamenti:", ", ".join(v["id"] for v in cat) or "nessuno")
     print("versione ingressi", ver, "— ora esegui python3 sorgenti/muoviti/pubblica.py per aggiornare Regia")
 
