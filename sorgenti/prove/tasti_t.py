@@ -61,6 +61,21 @@ async def main():
         atteso([x['v'] for x in t]==['mod:angolo:barzellette','mod:angolo:settimana'], 'angolo: un tasto per ogni ampliamento: '+str([x['v'] for x in t]))
         await B.evaluate(TOCCA,'mod:angolo:settimana'); await B.wait_for_timeout(1200); atteso(await B.evaluate("FM.sezioneAperta()")=='settimana', 'angolo: il tasto apre l\'ampliamento')
         t=await controlla(B,'La mia settimana',3); await B.evaluate(TOCCA,'fx:click:#fmMod [data-a="nuova"]'); await B.wait_for_timeout(600); atteso(await B.locator('#sC').count()==1, 'Settimana: «nuova» apre la nuova attività')
+        # ---- Regia: nelle sezioni con gli ampliamenti (Noi due, l'angolo) ci sono i tasti, non più il disegno dello zaino (che è nascosto) ----
+        await R.evaluate("FM.sync()"); await R.wait_for_timeout(900); await R.click('#fmTab [data-t=oggi]'); await R.wait_for_timeout(700)
+        await R.click('#fmMenuBtn'); await R.wait_for_timeout(300); voci=await R.evaluate("[...document.querySelectorAll('#fmMenuV [data-k]')].map(b=>b.dataset.k)"); await R.evaluate("document.querySelector('#fmMenuBtn').click()"); print('Regia, voci del menu:', voci)
+        visti=0
+        for k in [x for x in ['noi','angolo'] if x in voci]:
+            await R.click('#fmMenuBtn'); await R.wait_for_timeout(300); await R.click(f'#fmMenuV [data-k={k}]'); await R.wait_for_timeout(1000)
+            dis=await R.evaluate("(()=>{const d=document.getElementById('fmDis');return {testo:d?d.textContent:'',tasti:[...document.querySelectorAll('#fmDis [data-vai]')].map(g=>g.dataset.vai)}})()"); print('Regia,',k+':',dis['tasti'])
+            atteso('zaino' not in dis['testo'].lower() and len(dis['tasti'])>=2, 'Regia, «%s»: tasti al posto del disegno, e niente zaino: %s' % (k, dis['testo'][:60]))
+            if k=='angolo': await R.screenshot(path=os.path.join(TMP,'tasti_regia_angolo.png'))
+            if k=='angolo':
+                visti+=1; atteso(dis['tasti']==['mod:angolo:barzellette','mod:angolo:settimana'], 'Regia, angolo: un tasto per ampliamento: %s' % dis['tasti'])
+                await R.evaluate("document.querySelector('#fmDis [data-vai=\"mod:angolo:barzellette\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await R.wait_for_timeout(1500)
+                t2=await R.evaluate("[...document.querySelectorAll('#fmDis [data-vai]')].map(g=>g.dataset.vai)"); atteso(await R.evaluate("FM.sezioneAperta()")=='barzellette' and 'az:barzellette:indice' in t2, 'Regia: il tasto apre le barzellette, che portano i loro tasti: %s' % t2)
+                await R.evaluate("document.querySelector('#fmDis [data-vai=\"az:barzellette:indice\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await R.wait_for_timeout(700); atteso(await R.locator('.bz-indice').count()==1, 'Regia: il tasto «indice» apre l\'indice')
+        atteso(visti==1, 'Regia: la sezione dell\'angolo ha i tasti (viste %d)' % visti)
         # ---- «Riduci movimento»: i tasti restano, fermi ----
         await E.evaluate("window.FM_DIS_FERMO=true; document.getElementById('fmDis').dataset.ora=''; apri('casa')"); await E.wait_for_timeout(700)
         atteso(len(await tasti(E))==4 and not await E.evaluate("!!document.querySelector('#fmDis animate, #fmDis animateTransform')"), 'con «Riduci movimento» i tasti ci sono ma non si muovono')

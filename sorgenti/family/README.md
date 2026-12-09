@@ -416,7 +416,8 @@ una cosa precisa della pagina e portano un **dato vero** (`FM_DISEGNI.tasti(etic
   o, in mancanza, i tasti della sezione: uno per ampliamento, con il suo `riassunto()`.
 - I testi dei dati passano sempre da `X()` (restano testo) e vengono accorciati per stare nel riquadro. Con «Riduci movimento» i
   tasti restano, fermi. In Messaggi la striscia è in cima alla conversazione (si vede scorrendo in su: la chat parte dal fondo).
-- Regia (Muoviti) usa ancora i disegni di prima (`FM_DISEGNI.svg`). Prove: `tasti_t.py`, più i tasti in `calcio_t.py` e `barzellette_t.py`.
+- Regia (Muoviti) usa ancora i disegni di prima (`FM_DISEGNI.svg`), tranne nelle sezioni con gli ampliamenti (Noi due, l'angolo):
+  lì ci sono i tasti (`tastiFam`), perché il vecchio disegno dell'angolo parlava dello zaino, che è nascosto. Prove: `tasti_t.py`, più i tasti in `calcio_t.py` e `barzellette_t.py`.
 
 ## Pagina della festa: più Natale, meno Capodanno (8/12/2026)
 `sorgenti/festa/index.html`: al tocco il regalo si apre in poche scintille d'oro; poi **l'albero di Natale si costruisce** (base,

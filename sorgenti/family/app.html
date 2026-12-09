@@ -581,7 +581,7 @@ const turnoDiOggi = () => { try { const t = FM.turnoDel && FM.turnoDel(FM.iso(ne
 const GESTI_GIRO = ["salta", "batte", "dondola", "gira"];
 /* ampliamenti che non hanno tasti propri: quelli di tutta la sezione (uno per ampliamento, con il suo riassunto) */
 function tastiSezione(k) { const ids = FM.idsSezione(k).slice(0, 4), cat = FM.catalogo() || []; if (ids.length < 2) return null;
-  return { lab: FM.nomeSezione(k) + ": un tasto per ogni cosa che c'è", titolo: (k === "angolo" && FM.proprietario(k) === P.code ? "il mio angolo" : FM.nomeSezione(k).toLowerCase()) + ": che cosa apri?",
+  return { lab: FM.nomeSezione(k) + ": un tasto per ogni cosa che c'è", titolo: (k === "angolo" && FM.proprietario(k) === P.code ? "Il mio angolo" : FM.nomeSezione(k)) + ": che cosa apri?",
     tes: ids.map((id, i) => { const c = cat.find(m => m.id === id) || {}, m = FM.moduli[id]; let r = ""; try { r = m && m.riassunto ? String(m.riassunto() || "") : ""; } catch (e) {} return [c.icona || "🧩", c.breve || c.nome || id, r.replace(/^[^:]{1,12}:\s*/, "") || "apri", "mod:" + k + ":" + id, GESTI_GIRO[i % 4]]; }) }; }
 /* ampliamenti senza un file proprio di tasti: si appoggiano ai comandi che la loro pagina ha già */
 const TASTI_MOD = {

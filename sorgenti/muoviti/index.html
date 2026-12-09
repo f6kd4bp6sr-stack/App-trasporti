@@ -1046,13 +1046,24 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  const DIS={oggi:{oggi:"oggi",noi:"noi",angolo:"angolo"},messaggi:{messaggi:"messaggi"},calendario:{calendario:"calendario"},regia:{bacheca:"regia",calendario:"calendario",turni:"turni"}};
  /* calendario: la settimana di oggi e il prossimo appuntamento (disegni.js, lo stesso calcolo delle app di tutti) */
  const datiCal=()=>FM_DISEGNI.datiCalendario(FM);
+ /* le sezioni con gli ampliamenti (Noi due, l'angolo): al posto del vecchio disegno (quello dell'angolo parlava dello zaino, che per ora non c'è)
+    i tasti animati come nelle app di tutti: quelli dell'ampliamento aperto se li ha (tasti()), altrimenti uno per ampliamento con il suo riassunto */
+ const GESTI_T=["salta","batte","dondola","gira"];
+ function tastiFam(k){const ap=FM.sezioneAperta(),m=ap&&FM.moduli[ap];
+  if(m&&typeof m.tasti==="function"){let t=null;try{t=m.tasti()}catch(e){}if(t&&t.tes)return{lab:t.lab||"",titolo:t.titolo||"",tes:t.tes.map(x=>{const y=x.slice();y[3]=String(y[3]).startsWith("@")?String(y[3]).slice(1):"az:"+ap+":"+y[3];return y})}}
+  const ids=FM.idsSezione(k).slice(0,4),cat=FM.catalogo()||[];if(ids.length<2)return null;
+  return{lab:FM.nomeSezione(k)+": un tasto per ogni cosa che c'è",titolo:FM.nomeSezione(k)+": che cosa apri?",tes:ids.map((id,i)=>{const c=cat.find(x=>x.id===id)||{},mo=FM.moduli[id];let r="";try{r=mo&&mo.riassunto?String(mo.riassunto()||""):""}catch(e){}
+   return[c.icona||"🧩",c.breve||c.nome||id,r.replace(/^[^:]{1,12}:\s*/,"")||"apri","mod:"+k+":"+id,GESTI_T[i%4]]})}}
  function disFam(){const d=$f("fmDis");if(!d||!window.FM_DISEGNI)return;const k=tab==="muoviti"?"":((DIS[tab]||{})[sub]||"");let o;try{o=k==="calendario"?datiCal():k==="turni"?FM_DISEGNI.datiTurni(FM):undefined}catch(x){o=undefined}
-  const firma=k+"|"+new Date().toDateString()+"|"+(o?JSON.stringify(o):"");if(d.dataset.ora!==firma){d.dataset.ora=firma;d.innerHTML=k?FM_DISEGNI.svg(k,o):""}
+  let t=null;if((k==="angolo"||k==="noi")&&FM_DISEGNI.tasti){try{t=tastiFam(k)}catch(x){t=null}}
+  const firma=t?JSON.stringify(t):k==="angolo"?"":k+"|"+new Date().toDateString()+"|"+(o?JSON.stringify(o):"");if(d.dataset.ora!==firma){d.dataset.ora=firma;d.innerHTML=t?FM_DISEGNI.tasti(t.lab,t.titolo,t.tes):k&&k!=="angolo"?FM_DISEGNI.svg(k,o):""}
   /* Oggi: i riquadri del disegno sono scorciatoie */
   d.onclick=e=>{const g=e.target.closest("[data-vai]");if(g)vaiDa(g.dataset.vai)};d.onkeydown=e=>{const g=e.target.closest&&e.target.closest("[data-vai]");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();vaiDa(g.dataset.vai)}};
   if(window.mvDisegni)mvDisegni()}
  window.FM_DIS_RINFRESCA=()=>{if(!R.hidden)disFam()};/* un modulo (Turni) ridisegna il disegno in alto dopo un salvataggio */
  function vaiDa(v){if(v==="messaggi"||v==="calendario"){vaiTab(v);return}
+  if(typeof v==="string"&&v.startsWith("mod:")){const id=v.split(":")[2];FM.chiudiChat();if(id)FM.apriModulo(id);disegna();R.scrollTop=0;return}
+  if(typeof v==="string"&&v.startsWith("az:")){const[,id,az]=v.split(":"),m=FM.moduli[id];if(m&&typeof m.azione==="function"&&FM.sezioneAperta()===id){m.azione(az);setTimeout(disFam,600)}return}
   if(v==="fermate"){vaiTab("muoviti");setTimeout(()=>{const b=document.querySelector('.pgt [data-p="4"]');if(b)b.click()},60);return}
   if(v==="spesa"){FM.setVista("marco");sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();if(FM.idsSezione("noi").includes("lista"))FM.apriModulo("lista");disegna();R.scrollTop=0}}
  function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione()}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
