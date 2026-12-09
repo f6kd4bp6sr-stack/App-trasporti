@@ -15,7 +15,8 @@ def evento(eid, dm, c, f, gc=None, gf=None, stato='pre', minuto='', scoreboard=T
     return {'id':eid,'date':iso(dm),'name':'x','status':st,'competitions':[comp]}
 CLASS={'children':[{'abbreviation':'2026-2027','standings':{'entries':[{'team':squadra(i),'stats':[{'name':'gamesPlayed','value':13.0},{'name':'wins','value':float(max(0,11-i//2))},{'name':'ties','value':2.0},{'name':'losses','value':float(i//2)},{'name':'pointsFor','value':float(30-i)},{'name':'pointsAgainst','value':float(10+i)},{'name':'points','value':float(40-2*i)},{'name':'rank','value':float(i+1)}]} for i in range(20)]}}]}
 GOL=[{'type':{'text':'Goal'},'clock':{'displayValue':"23'"},'team':{'id':'103'},'scoringPlay':True,'athletesInvolved':[{'displayName':'Attaccante Uno'}]},{'type':{'text':'Goal'},'clock':{'displayValue':"51'"},'team':{'id':'110'},'scoringPlay':True,'penaltyKick':True,'athletesInvolved':[{'displayName':'Punta Due'}]}]
-def tabellone(): return {'events':[evento('9001',-60,0,1,1,1,'in',"62'",True,GOL), evento('9002',-3000,2,3,2,0,'post','',True), evento('9003',2000,4,5)]}
+PUNTI=[1,1]
+def tabellone(): return {'events':[evento('9001',-60,0,1,PUNTI[0],PUNTI[1],'in',"62'",True,GOL), evento('9002',-3000,2,3,2,0,'post','',True), evento('9003',2000,4,5)]}
 def calendario(tid, fixture):
     i=[n[0] for n in NOMI].index(tid)
     if fixture: return {'events':[evento('8%s1'%tid,5000,i,6,scoreboard=False), evento('8%s2'%tid,15000,7,i,scoreboard=False)]}
@@ -93,6 +94,13 @@ async def main():
         tt=await E.evaluate(TT); print('tasti:', tt)
         atteso(len(tt)==4 and 'MIL 1–1 INT' in tt[0] and 'in corso' in tt[0] and '2ª · 38 punti' in tt[1] and '1 non disponibile' in tt[2] and 'alle ' in tt[3] and all(int(x.split('→')[2])>=44 for x in tt), 'Calcio: quattro tasti con partita in corso, posizione, indisponibili e ora dell\'aggiornamento')
         atteso(await E.evaluate("!!document.querySelector('#fmDis circle[fill=\"#e03131\"]')"), 'sul tasto della partita in corso c\'è il segno rosso')
+        # i suoni: all'apertura il fischio del calcio d'inizio; se la squadra del cuore (qui l'Inter, in trasferta) segna mentre l'app è aperta, fischio e striscia «GOL»
+        GOLN="FM.suoni.registro().filter(x=>x==='gol').length"
+        atteso('calcio' in await E.evaluate("FM.suoni.registro()"), 'aprendo il Calcio parte il suono del calcio d\'inizio')
+        r0=await E.evaluate(GOLN); PUNTI[1]=2; await E.evaluate("FM.moduli.calcio.aggiorna(true)"); await E.wait_for_timeout(1500)
+        g=await E.evaluate("["+GOLN+", (document.querySelector('.ca-gol')||{}).innerText||'']"); atteso(g[0]==r0+1 and 'GOL INTER' in g[1] and '1–2' in g[1], 'gol della squadra del cuore: fischio e striscia «GOL»: '+str(g))
+        PUNTI[0]=2; await E.evaluate("FM.moduli.calcio.aggiorna(true)"); await E.wait_for_timeout(1500); atteso(await E.evaluate(GOLN)==r0+1, 'se segna l\'altra squadra niente fischio')
+        PUNTI[0]=1; PUNTI[1]=1; await E.evaluate("FM.moduli.calcio.aggiorna(true)"); await E.wait_for_timeout(1500); atteso(await E.evaluate(GOLN)==r0+1, 'un risultato corretto all\'indietro non fa fischiare')
         TOC="(a)=>document.querySelector('#fmDis [data-vai=\"az:calcio:'+a+'\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"
         await E.evaluate(TOC,'classifica'); await E.wait_for_timeout(1200); atteso('Serie A' in await E.inner_text('.ca-tabs .on'), 'tasto «classifica»: apre la pagina della Serie A')
         await E.evaluate(TOC,'giocatori'); await E.wait_for_timeout(1500); atteso('Inter' in await E.inner_text('.ca-tabs .on') and 'PORTIERI' in (await E.inner_text('.ca-pag')).upper(), 'tasto «giocatori»: torna alla squadra e apre tutta la rosa')

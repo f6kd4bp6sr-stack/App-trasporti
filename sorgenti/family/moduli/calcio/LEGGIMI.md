@@ -34,3 +34,12 @@ Prove: `sorgenti/prove/calcio_t.py` (servizio finto, dati inventati).
 ## Tasti in cima alla pagina
 `tasti()` dà i quattro tasti animati (partita in corso o prossima, posizione in classifica, giocatori non disponibili, ora
 dell'ultimo aggiornamento) per la squadra della pagina aperta; `azione(nome)` fa la cosa: `partita`, `classifica`, `giocatori`, `aggiorna`.
+
+## I fischi (9/12/2026)
+Aprendo la sezione suona il calcio d'inizio (`FM.suoni`, suono `calcio`). Mentre l'app è aperta (qualunque pagina) e una partita
+seguita è in corso, il risultato si rilegge ogni minuto: se la squadra del cuore ha un gol in più rispetto alla lettura di meno di
+5 minuti prima, fischio lungo e boato (`gol`) e striscia verde «GOL …» in cima alla pagina per due minuti e mezzo; `calcio` anche
+quando la partita comincia, `fine` (tre fischi) quando finisce. Se segna l'altra squadra, o se un risultato viene corretto
+all'indietro, niente. A telefono bloccato o app chiusa non si può: l'app non riceve niente quando non è aperta (servirebbe un
+servizio che manda notifiche, che qui non c'è). Il ritardo dipende dalla fonte: di solito entro un minuto o due dal gol vero.
+

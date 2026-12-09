@@ -69,17 +69,26 @@
   /* aggiornamento: classifica, giornata (da 4 giorni fa a 8 giorni avanti), e per ogni squadra seguita le partite fatte e le prossime.
      Le rose (pesanti) solo se hanno più di 12 ore, o se le si chiede. Niente richieste a raffica: una alla volta ogni 5 minuti, 1 se si gioca. */
   let giro = null;
+  /* il fischio: se la squadra del cuore segna mentre l'app è aperta (confronto con il risultato letto meno di 5 minuti prima), fischio e boato;
+     fischio anche al calcio d'inizio e alla fine. A telefono spento o app chiusa non si può: l'app non riceve niente quando non è aperta. */
+  const mieGol = (p, id) => p.casa.id === id ? p.casa.gol : p.fuori.gol;
+  function fischi(prima, tPrima) { const s = scelte(), id = s.tifo || s.squadre[0]; if (!id || !tPrima || Date.now() - tPrima > 5 * 60000) return;
+    (M.giornata || []).filter(p => p.casa.id === id || p.fuori.id === id).forEach(p => { const v = prima[p.id]; if (!v) return; const g0 = +mieGol(v, id) || 0, g1 = +mieGol(p, id) || 0, suoni = FM.suoni;
+      if ((p.stato === "in" || p.stato === "post") && v.stato !== "post" && g1 > g0) { STATO.gol = { t: Date.now(), testo: "GOL " + nomeSq(id).toUpperCase() + "!  " + p.casa.sigla + " " + risultato(p) + " " + p.fuori.sigla }; if (suoni) suoni.suona("gol", { sempre: true }); }
+      else if (v.stato === "pre" && p.stato === "in") { if (suoni) suoni.suona("calcio", { sempre: true }); }
+      else if (v.stato === "in" && p.stato === "post") { if (suoni) suoni.suona("fine", { sempre: true }); } }); }
   function aggiorna(forza, conRose) { if (giro) return giro; const ora = Date.now(), attesa = inCorso() ? 60000 : 5 * 60000;
     if (!forza && ora - (M.t.tutto || 0) < attesa) return Promise.resolve(false);
     STATO.inCorso = true; STATO.err = ""; avvisa();
     giro = (async () => { const s = scelte().squadre, da = new Date(ora - 4 * 864e5), a = new Date(ora + 8 * 864e5); let riusciti = 0;
+      const prima = {}, tPrima = M.t.giornata || 0; (M.giornata || []).forEach(p => { prima[p.id] = { stato: p.stato, casa: { id: p.casa.id, gol: p.casa.gol }, fuori: { id: p.fuori.id, gol: p.fuori.gol } }; });
       const prova = async f => { try { await f(); riusciti++; } catch (e) { STATO.err = String(e && e.message || e).slice(0, 80); } };
       await Promise.all([
         prova(async () => { M.classifica = leggiClassifica(await prendi("/v2/sports/" + LEGA + "/standings")); M.t.classifica = Date.now(); }),
         prova(async () => { /* prima tutte le partite dei giorni intorno a oggi; se il servizio non accetta l'intervallo, quelle del giorno (e per un giorno non si riprova) */
           let j = null; if (Date.now() - (M.t.senzaIntervallo || 0) > 864e5) { try { j = await prendi("/site/v2/sports/" + LEGA + "/scoreboard?dates=" + AAAAMMGG(da) + "-" + AAAAMMGG(a)); M.t.senzaIntervallo = 0; } catch (e) { M.t.senzaIntervallo = Date.now(); } }
           if (!j) j = await prendi("/site/v2/sports/" + LEGA + "/scoreboard");
-          M.giornata = leggiPartite(j).sort((x, y) => x.q < y.q ? -1 : 1); M.t.giornata = Date.now(); })
+          M.giornata = leggiPartite(j).sort((x, y) => x.q < y.q ? -1 : 1); M.t.giornata = Date.now(); try { fischi(prima, tPrima); } catch (e) {} })
       ].concat(s.map(id => prova(async () => { const [f, p] = await Promise.all([prendi("/site/v2/sports/" + LEGA + "/teams/" + id + "/schedule"), prendi("/site/v2/sports/" + LEGA + "/teams/" + id + "/schedule?fixture=true").catch(() => ({ events: [] }))]);
         const fatte = leggiPartite(f).filter(x => x.stato === "post").sort((x, y) => x.q < y.q ? 1 : -1).slice(0, 8), viste = new Set(fatte.map(x => x.id));
         const prossime = leggiPartite(p).concat(leggiPartite(f)).filter(x => x.stato !== "post" && !viste.has(x.id) && (x.stato === "in" || new Date(x.q).getTime() > Date.now() - 4 * 3600000)).filter((x, i, v) => v.findIndex(y => y.id === x.id) === i).sort((x, y) => x.q < y.q ? -1 : 1).slice(0, 5);
@@ -106,6 +115,7 @@
 .fm .ca .ca-testa{display:flex;align-items:center;gap:12px}.fm .ca .ca-testa img{width:54px;height:54px;object-fit:contain;flex:none}.fm .ca .ca-testa b{display:block;font-size:22px;line-height:1.1}.fm .ca .ca-testa small{display:block;margin-top:3px;color:var(--fm-mut);font-size:13.5px}
 .fm .ca .ca-forma{display:flex;gap:4px;margin-top:6px}.fm .ca .ca-forma i{width:20px;height:20px;border-radius:6px;font:800 11px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;color:#fff}
 .fm .ca .V{background:#2fa84f}.fm .ca .N{background:#8e8e93}.fm .ca .P{background:#d9453d}
+.fm .ca .ca-gol{margin:0 0 10px;padding:12px 10px;border-radius:14px;text-align:center;font:800 17px/1.25 -apple-system,system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#1e9e58,#0f6b3a);animation:caGol 1s ease-in-out 4}@keyframes caGol{50%{transform:scale(1.03);filter:brightness(1.25)}}@media (prefers-reduced-motion:reduce){.fm .ca .ca-gol{animation:none}}
 .fm .ca .ca-big{text-align:center}.fm .ca .ca-big .eti{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--fm-mut)}.fm .ca .ca-big .eti.viva{color:#d9453d}
 .fm .ca .ca-vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.fm .ca .ca-vs .sq{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;font-weight:700;font-size:14.5px;text-align:center;line-height:1.15}
 .fm .ca .ca-vs .sq img{width:46px;height:46px;object-fit:contain}.fm .ca .ca-vs .ris{font:800 34px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;white-space:nowrap}.fm .ca .ca-vs .ris.ora{font-size:24px;color:var(--a)}
@@ -193,7 +203,7 @@
         const n = mie.length + 1; if (pag >= n) pag = 0;
         const quandoAgg = M.t.tutto ? "aggiornato " + giorno(new Date(M.t.tutto)) + " alle " + oraHM(M.t.tutto) : "mai aggiornato";
         const scroll = (el.querySelector(".ca-pag") || {}).scrollLeft; el.style.minHeight = el.offsetHeight + "px"; /* la pagina non «salta» mentre si ridisegna */
-        el.innerHTML = `<div class="ca"><div class="ca-su"><p class="mut">${STATO.inCorso ? "Aggiorno…" : esc(quandoAgg)}${STATO.err && !STATO.inCorso ? ` · <span style="color:#b3261e">non riuscito del tutto (${esc(STATO.err)})</span>` : ""}${inCorso() ? " · si gioca: ogni minuto" : ""}</p><button type="button" data-a="aggiorna"${STATO.inCorso ? " disabled" : ""}>🔄 Aggiorna</button></div>
+        el.innerHTML = `<div class="ca">${STATO.gol && Date.now() - STATO.gol.t < 150000 ? `<div class="ca-gol" role="status">⚽ ${esc(STATO.gol.testo)}</div>` : ""}<div class="ca-su"><p class="mut">${STATO.inCorso ? "Aggiorno…" : esc(quandoAgg)}${STATO.err && !STATO.inCorso ? ` · <span style="color:#b3261e">non riuscito del tutto (${esc(STATO.err)})</span>` : ""}${inCorso() ? " · si gioca: ogni minuto" : ""}</p><button type="button" data-a="aggiorna"${STATO.inCorso ? " disabled" : ""}>🔄 Aggiorna</button></div>
           <div class="ca-tabs" role="tablist">${mie.map((id, i) => `<button type="button" role="tab" data-pag="${i}" class="${pag === i ? "on" : ""}" aria-selected="${pag === i}">${img(logoSq(id))}${esc(nomeSq(id))}</button>`).join("")}<button type="button" role="tab" data-pag="${n - 1}" class="${pag === n - 1 ? "on" : ""}" aria-selected="${pag === n - 1}">🏆 Serie A</button></div>
           <div class="calp ca-pag">${mie.map(id => `<div class="calpg">${paginaSquadra(id, mie)}</div>`).join("")}<div class="calpg">${paginaSerie(mie)}</div></div>
           ${(PRONTE[FM.io()] || []).length > 1 ? `<p class="mut" style="text-align:center;font-size:12.5px;margin:10px 0 0">Tifi ${esc(nomeSq(s.tifo || mie[0]))} · <button type="button" class="mini alt" data-a="cambia">cambia</button></p>` : ""}
@@ -221,5 +231,7 @@
       timer = setInterval(() => { if (!el.isConnected || elAperto !== el) { clearInterval(timer); return; } if (!document.hidden) aggiorna(false, false).catch(() => {}); }, 30000);
     }
   });
-  FM.moduli[ID].prova = { leggiClassifica, leggiPartite, leggiRosa, leggiFormazioni, memoria: () => M, scelte };
+  /* anche con un'altra pagina aperta: se una partita seguita è in corso (o sta per cominciare) si legge il risultato ogni minuto, così il fischio arriva */
+  setInterval(() => { try { if (!document.hidden && (FM.moduliAttivi(FM.io()) || []).includes(ID) && inCorso()) aggiorna(false, false).catch(() => {}); } catch (e) {} }, 60000);
+  FM.moduli[ID].prova = { leggiClassifica, leggiPartite, leggiRosa, leggiFormazioni, memoria: () => M, scelte, stato: () => STATO };
 })();

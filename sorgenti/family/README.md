@@ -520,3 +520,13 @@ rete, non ha service worker né manifest; `controlla.sh` si ferma se nella pagin
   nella console è un collegamento che si apre in Safari. La pagina riceve dopo `#` i dati dei QR della festa delle persone scelte
   (separati da `~`), disegna le lettere a mezzo A4 e ha il tasto «Stampa» (o Condividi → Stampa). Come la festa, non carica niente
   di Family, non salva e non invia niente; `controlla.sh` lo verifica. La stampa interna di prima (`#fmStampa`) è stata tolta.
+
+## Suoni (9/12/2026)
+`FM.suoni` in `motore.js` crea tutti i suoni con Web Audio (oscillatori e rumore filtrato): nessun file audio, niente di copiato.
+`FM.suoni.suona(nome, {…})`; i nomi: `trasporti` (campanella del tram, aprendo Muoviti), `barzellette` («ba-dum-tss»), `calcio`
+(fischio e pallone), `gol`, `fine`, `carte`, `mescola`, `dado-lancio`, `dado-urto`, `dado-fermo`, `prova`. Un ampliamento ha il suono
+di apertura se esiste una ricetta con il suo stesso id (parte da `apriAmpliamento` in `app.html` e dall'elenco della sezione).
+L'iPhone lascia suonare solo dopo un tocco: l'audio si sveglia al primo tocco; se non è sveglio il suono si salta. All'avvio non
+suona niente. Si spengono da Impostazioni → Suoni (chiave `fm-suoni` sul telefono); il tasto laterale del silenzioso li tace comunque.
+Prova: `sorgenti/prove/suoni_t.py`.
+

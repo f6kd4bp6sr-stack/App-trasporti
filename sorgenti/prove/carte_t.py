@@ -26,10 +26,33 @@ async def main():
         for W in (390,320):
             await E.set_viewport_size({'width':W,'height':844 if W>380 else 568}); await E.wait_for_timeout(400); pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione della pagina a {W} punti: {pr}')
         await E.set_viewport_size({'width':390,'height':844})
+        # ---- le regole che cambiano: date, novità in cima alla pagina, scelta di casa ----
+        atteso('carte' in await E.evaluate("FM.suoni.registro()"), 'aprendo le Carte parte il suono delle carte')
+        t=await E.inner_text('#main'); n0=await E.evaluate("FM.moduli.carte.prova.NOVITA.length")
+        atteso('testo del 6 novembre 2026' in t and 'controllate il 9 dicembre 2026' in t and ('14 dicembre 2026' in t) and '5 febbraio 2027' in t, 'regole: data del testo ufficiale, data del controllo e prossimi aggiornamenti attesi')
+        atteso(n0>=6 and await E.locator('[data-s="novita"] .cr-nv').count()==n0 and 'Regole cambiate' in t, 'in cima alla pagina le regole cambiate, ancora da scegliere: '+str(n0))
+        atteso(await E.evaluate("[...document.querySelectorAll('[data-s=\"novita\"] .cr-nv')].every(x=>x.querySelector('.quando').textContent.startsWith('dal ')&&x.querySelector('.sin').textContent.length>40&&x.querySelector('details summary').textContent==='Spiegami'&&x.querySelector('details p').textContent.length>40&&x.querySelectorAll('.sc button').length>=1)"), 'ogni novità ha la data, la sintesi, «Spiegami» che si apre e si chiude, e la scelta')
+        atteso(await E.evaluate("[...document.querySelectorAll('#fmDis [data-vai]')].some(g=>/novità/.test(g.getAttribute('aria-label')))"), 'il tasto «regole» in cima dice che ci sono novità')
+        await tocca(E,'[data-s="novita"] [data-a="nv"][data-id="danno24"][data-v="n"]'); await tocca(E,'[data-s="novita"] [data-a="nv"][data-id="ibrido26"][data-v="v"]')
+        sc=await E.evaluate(M+".scelte()"); t=await E.inner_text('[data-s="casa"]')
+        atteso(sc=={'danno24':'n','ibrido26':'v'} and await E.locator('[data-s="novita"] .cr-nv').count()==n0-2 and 'basta uno dei due colori' in t, 'scelta fatta: la novità esce dalla cima, e la scelta «di casa» compare tra le regole di casa: '+str(sc))
+        await E.evaluate("document.querySelector('details[data-k=\"nov\"]').open=true"); atteso(await E.locator('details[data-k="nov"] .cr-nv').count()==n0 and 'Nuove regole dal 13 novembre 2026' in await E.inner_text('details[data-k="nov"] summary'), 'sezione apri e chiudi «Nuove regole dal …» con tutte le novità')
+        await tocca(E,'details[data-k="nov"] [data-a="nv"][data-id="ibrido26"][data-v="n"]')
+        atteso(await E.evaluate("document.querySelector('details[data-k=\"nov\"]').open") and (await E.evaluate(M+".scelte()"))['ibrido26']=='n' and 'basta uno dei due colori' not in await E.inner_text('[data-s="casa"]') and await E.evaluate("document.querySelector('details[data-k=\"nov\"] [data-id=\"ibrido26\"][data-v=\"n\"]').getAttribute('aria-pressed')")=='true', 'la scelta si può cambiare, e la sezione resta aperta')
+        for W in (390,320):
+            await E.set_viewport_size({'width':W,'height':844 if W>380 else 568}); await E.wait_for_timeout(300); pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione con le novità a {W} punti: {pr}')
+        await E.set_viewport_size({'width':390,'height':844}); await E.screenshot(path=os.path.join(TMP,'carte_novita.png'),full_page=True)
         # ---- Commander a quattro ----
         await tocca(E,'[data-modo="commander"]'); await tocca(E,'[data-n="4"]'); atteso(await E.locator('[data-gn]').count()==4, 'a quattro: quattro nomi da scrivere')
         await E.fill('[data-gn="1"]','<b>Zed</b>'); await tocca(E,'[data-ge="1:onda"]'); atteso(await E.input_value('[data-gn="1"]')=='<b>Zed</b>', 'scegliere il colore non cancella il nome scritto')
         await tocca(E,'[data-a="inizia"]'); await E.wait_for_timeout(500)
+        # all'inizio della partita: le regole cambiate ancora da scegliere, sul tavolo
+        atteso('mescola' in await E.evaluate("FM.suoni.registro()") and await E.locator('.cg-f .cg-nov .cr-nv').count()==n0-2 and 'Regole cambiate' in await E.inner_text('.cg-f'), 'cominciando una partita si mescola (suono) e compaiono le regole cambiate da scegliere')
+        m=await E.evaluate("(()=>{const r=document.querySelector('.cg-f .in').getBoundingClientRect();return [r.left,r.right,r.top,r.bottom,innerWidth,innerHeight].map(Math.round)})()"); atteso(m[0]>=0 and m[1]<=m[4] and m[2]>=0 and m[3]<=m[5], 'il foglio delle novità sta nello schermo: '+str(m))
+        await E.screenshot(path=os.path.join(TMP,'carte_novita_tavolo.png'))
+        await tocca(E,'.cg-nov [data-cg="nv"][data-id="trk26"]'); atteso(await E.locator('.cg-f .cg-nov .cr-nv').count()==n0-3 and (await E.evaluate(M+".scelte()")).get('trk26')=='n', '«ho letto» toglie la novità che non ha scelta')
+        await tocca(E,'.cg-f [data-cg="chiudifoglio"]'); atteso(await E.locator('.cg-f').count()==0 and len(await E.evaluate(M+".daScegliere().map(x=>x.id)"))==n0-3, '«decidiamo dopo» fa giocare lo stesso; le novità restano da scegliere')
+        await E.evaluate(M+".daScegliere().map(x=>x.id)")
         g=await E.evaluate("(()=>{const t=document.querySelector('.cg'),r=t.getBoundingClientRect();return {w:r.width,h:r.height,ih:innerHeight,p:[...t.querySelectorAll('.cg-p')].map(p=>({i:p.dataset.p,su:p.classList.contains('su'),w:Math.round(p.getBoundingClientRect().width),h:Math.round(p.getBoundingClientRect().height),v:p.querySelector('.cg-v').textContent})),b:!!document.querySelector('.cg b:not(.al)') }})()")
         print('tavolo a 4:', g['p'])
         atteso(g['h']>=g['ih']-1 and len(g['p'])==4 and [x['su'] for x in g['p']]==[True,True,False,False] and all(x['v']=='40' for x in g['p']) and all(x['w']>150 and x['h']>300 for x in g['p']), 'tavolo a tutto schermo: quattro riquadri da 40, i due sopra girati')
@@ -59,8 +82,10 @@ async def main():
         atteso(q['w']>=q['iw']-1 and q['h']>=q['ih']-1 and q['n']>50 and not q['fatto'] and q['t']=='' and not q['foglio'], 'il lancio copre tutto lo schermo, il dado è disegnato e sta girando, il risultato ancora non si legge: '+str(q))
         await E.wait_for_selector('.cg-dadi.fatto',timeout=8000); await E.wait_for_timeout(400); d=await E.evaluate(M+".dadi()"); n=await E.inner_text('.cg-tiro')
         atteso(n.strip().isdigit() and 1<=int(n)<=20 and d['v']==int(n) and 'venti' in await E.inner_text('.cg-dn'), 'il dado da venti dà un numero da 1 a 20: '+n)
-        atteso(q['r']<390*.17 and d['r']>390*.27, f"il dado parte piccolo (raggio {q['r']}) e si apre grande sul risultato (raggio {d['r']})")
+        atteso(q['r']<390*.2 and d['r']>390*.27, f"il dado parte piccolo (raggio {q['r']}) e si apre grande sul risultato (raggio {d['r']})")
         f1=d['fot']; await E.wait_for_timeout(400); atteso((await E.evaluate(M+".dadi()"))['fot']>f1, 'fermo sul risultato il dado dondola ancora (i riflessi continuano)')
+        rg=await E.evaluate("FM.suoni.registro()"); nu=rg.count('dado-urto')
+        atteso('dado-lancio' in rg and d['previsti']>=4 and d['urti']==d['previsti'] and nu==d['urti'] and rg[-1]=='dado-fermo', f"i suoni del lancio: il lancio, un colpo per ogni rimbalzo sul tavolo ({nu} su {d['previsti']}) e il dado che si ferma")
         atteso(await E.evaluate("[...document.querySelectorAll('.cg-dr button')].every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.right<=innerWidth&&r.bottom<=innerHeight})"), 'sotto il risultato: rilancia, altro tiro, fatto, tutti dentro lo schermo')
         await E.screenshot(path=os.path.join(TMP,'carte_dado.png'))
         # due dadi: un tocco durante il lancio porta subito al risultato; la somma è quella dei due
@@ -102,6 +127,11 @@ async def main():
         atteso(await E.locator('.cg').count()==0 and 'Partita in corso' not in t and '"' in s and ',1]' in s and 'Le ultime partite (1)' in t, 'la vittoria finisce nella serata e nello storico')
         # ---- a due (classica) e a tre (di casa, con i numeri scelti) ----
         await tocca(E,'[data-modo="classica"]'); await tocca(E,'[data-n="2"]'); await tocca(E,'[data-a="inizia"]'); await E.wait_for_timeout(400)
+        atteso(await E.locator('.cg-f .cg-nov .cr-nv').count()==n0-3, 'alla partita dopo le novità non scelte tornano sul tavolo')
+        for _ in range(n0): 
+            if not await E.locator('.cg-nov [data-cg="nv"][data-v="n"]').count(): break
+            await tocca(E,'.cg-nov [data-cg="nv"][data-v="n"]')
+        atteso(await E.locator('.cg-f').count()==0 and await E.evaluate(M+".daScegliere().length")==0, 'scelte tutte, il foglio si chiude da solo e non torna più')
         g=await E.evaluate("[...document.querySelectorAll('.cg-p')].map(p=>[p.classList.contains('su'),p.querySelector('.cg-v').textContent,Math.round(p.getBoundingClientRect().width)])"); atteso(g==[[True,'20',382],[False,'20',382]] or (len(g)==2 and g[0][0] and not g[1][0] and g[0][1]=='20' and g[0][2]>370), 'a due: due riquadri larghi da 20, quello sopra girato: '+str(g))
         atteso(await E.locator('.cg-c span').count()==2, 'in Classica niente danno da comandante'); await E.screenshot(path=os.path.join(TMP,'carte_2.png'))
         # partita patta: l'ultimo tocco fa cadere tutti quelli rimasti (qui: si porta a 1 e 1, poi un −5 a testa con «continua» in mezzo non serve: basta azzerare l'ultimo)

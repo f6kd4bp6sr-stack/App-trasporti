@@ -507,12 +507,15 @@ function uiImpostazioni(el) {
     <div class="card"><h3>Aspetto</h3><p>Lo sfondo: bianco, un colore tenue o una tua foto. Resta solo su questo telefono.</p>${sceltaTinta()}<div style="display:flex;gap:8px;margin:8px 0"><label class="btn mini file">🖼️ ${L.get("sfondo", "") ? "Cambia la foto di sfondo" : "Foto di sfondo"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button class="mini alt" data-a="sfvia">Togli</button>` : ""}</div><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
     <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
     ${FM.puoPallino() ? `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk() ? "Attivo: sull'icona compare il numero delle novità (messaggi da leggere, cene a cui rispondere). Si aggiorna ogni volta che apri o chiudi Family." : "Mostra sull'icona di Family il numero delle novità. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk() ? "" : `<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>` : ""}
+    <div class="card" id="impSuoni"><h3>🔊 Suoni</h3><p>${FM.suoni.acceso() ? "Accesi: un suono quando apri Muoviti, le Barzellette, il Calcio o le Carte, i dadi che rimbalzano, il fischio al gol." : "Spenti."} Con il tasto laterale del silenzioso l'iPhone li tace comunque.</p><div style="display:flex;gap:8px"><button class="w alt" data-a="suoni" aria-pressed="${FM.suoni.acceso()}">${FM.suoni.acceso() ? "Spegni i suoni" : "Accendi i suoni"}</button>${FM.suoni.acceso() ? `<button class="w alt" data-a="suonoprova">Prova</button>` : ""}</div></div>
     <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
     ${!c || ["errore", "scollegato"].includes(FM.stato.fase) ? `<div class="card"><h3>Collegamento non riuscito</h3><p>Family non riesce a sincronizzarsi. Se Marco ti ha mandato un codice nuovo, usalo qui.</p><button class="w alt" data-a="ricollega">Ricollega con un nuovo codice</button></div>` : ""}
     <p class="mut" style="text-align:center;font-size:13px;margin:14px 0">Versione ${VER.slice(0, 6)}</p>`;
   el.onclick = async e => { const a = e.target.closest("[data-a]"); if (!a) return;
     if (a.dataset.a === "on") { try { await Lock.on(el.querySelector("#pin").value.trim()); uiImpostazioni(el); } catch (x) { el.querySelector("#err").textContent = x.message || "Face ID non disponibile"; } }
     if (a.dataset.a === "off") { Lock.off(); uiImpostazioni(el); }
+    if (a.dataset.a === "suoni") { FM.suoni.imposta(!FM.suoni.acceso()); uiImpostazioni(el); if (FM.suoni.acceso()) FM.suoni.suona("prova", { sempre: true }); return; }
+    if (a.dataset.a === "suonoprova") { FM.suoni.suona("prova", { sempre: true }); return; }
     if (a.dataset.a === "pallino") { try { await FM.attivaPallino(); aggiornaPallino(); uiImpostazioni(el); } catch (x) { el.querySelector("#err") ? el.querySelector("#err").textContent = x.message : alert(x.message); } }
     if (a.dataset.a === "nome") { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); a.textContent = "Salvato ✓"; }
     if (a.dataset.a === "idee") apri("idee");
@@ -555,7 +558,7 @@ const NASCOSTE = { guida: { i: "📖", n: "Come funziona", f: uiGuida }, checkin
 let pagina = L.get("pagina", null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
 if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e come funziona l'app */
 pgT = L.get("pgT", 0);
-function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
+function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona("trasporti"); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
 /* Oggi: il quarto riquadro è la lista della spesa, o la prima sezione accesa da Regia, o le mie idee */
@@ -643,7 +646,7 @@ $("nav").addEventListener("click", e => { const b = e.target.closest("button"); 
 /* menu laterale: entra da destra (☰ o scorrendo verso sinistra), con tutte le sezioni */
 /* ampliamenti «in evidenza» nel catalogo (Calcio, Libro delle barzellette): un tocco e si aprono, da Oggi e dal menu */
 const inEvidenza = () => sezioniAttive().flatMap(k => FM.idsSezione(k).map(id => ({ k, id, c: (FM.catalogo() || []).find(m => m.id === id) }))).filter(x => x.c && x.c.evidenza && (!x.c.proprietario || x.c.proprietario === P.code)); /* l'angolo di un altro resta nella sua sezione */
-function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; apri(k); FM.apriModulo(id); render(); }
+function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; const era = pagina === k && FM.sezioneAperta() === id; apri(k); FM.apriModulo(id); render(); if (!era && FM.suoni.nomi().includes(id)) FM.suoni.suona(id); }
 function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
 function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
   const ev = inEvidenza();

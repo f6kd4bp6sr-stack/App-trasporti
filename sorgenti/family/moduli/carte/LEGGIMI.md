@@ -75,3 +75,26 @@ da mano, mazzo, cimitero, esilio. Nessuna correzione ai testi. Un articolo che p
 Il 14/12/2026 è annunciato un aggiornamento di Commander (carte bandite e fasce): da ricontrollare quel giorno.
 Limite noto del segnapunti: un solo contatore di danno da comandante per avversario (chi gioca con due comandanti li somma a mano).
 
+## I suoni (dal 9/12/2026, sera)
+Creati da `FM.suoni` (in `motore.js`, Web Audio: nessun file). Aprendo la sezione: `carte` (carte mescolate e un accordo che sale,
+motivo nostro: i suoni e le musiche ufficiali del gioco non si possono usare). Cominciando una partita: `mescola`.
+Dadi: `dado-lancio` alla partenza; la caduta di ogni dado è decisa prima (`B.U`: quando tocca il tavolo, dove, con che forza —
+salti sempre più bassi e più vicini, come una pallina) e a ogni tocco parte `dado-urto` con la forza (da quanto in alto cade) e la
+posizione a sinistra o a destra, più un anello che si allarga sul tavolo; la moneta ha il suono metallico e alla fine gira su sé
+stessa; `dado-fermo` quando si apre il risultato (con uno scintillio se esce 20). Si spengono da Impostazioni.
+
+## Le regole che cambiano
+`REG` tiene la data del testo ufficiale in vigore (`testo`), quella dell'ultimo controllo (`controllo`) e i prossimi aggiornamenti
+attesi (`prossime`: data e che cosa). `NOVITA` è l'elenco delle novità, la più recente in cima: `id` (lettere minuscole e cifre),
+`dal`, titolo `t`, sintesi `s`, spiegazione `x` e, se si può scegliere, le due maniere `n` (nuova o ufficiale) e `v` (vecchia o di
+casa). Testi nostri, mai copiati. La pagina mostra: le date in testa alle regole (con un avviso se una data attesa è passata e qui
+non si è ancora ricontrollato), la sezione apri e chiudi «Nuove regole dal …» con tutte le novità, e in cima — finché non si è
+scelto — «Regole cambiate: scegliete come giocare». Le stesse novità compaiono sul tavolo quando comincia una partita («Decidiamo
+dopo» fa giocare lo stesso). Le scelte stanno nei dati propri (`scelte`: `n` o `v` per id); quelle «alla vecchia» compaiono tra le
+regole di casa e nel menu della partita.
+
+**Per aggiornare** (lo fa il controllo periodico): guardare la data del testo sulla pagina ufficiale delle regole e gli annunci del
+formato Commander; se c'è una data nuova, leggere il bollettino, aggiungere in cima a `NOVITA` solo i cambi che toccano il gioco in
+casa (per le sole carte nuove basta una voce senza scelta), aggiornare `REG`, correggere TURNO/PAROLE/FORMATI/CASI se serve,
+aggiornare `carte_t.py` se cambiano date o numero di voci, poi `sh sorgenti/controlla.sh`.
+

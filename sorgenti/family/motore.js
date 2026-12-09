@@ -996,7 +996,7 @@
       const altri = sez === "noi" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== io() && c !== "r") : [];
       el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop ? (chiVede.filter(c => c !== prop).length ? "Qui ci sono le tue cose: le condividi con " + chiVede.filter(c => c !== prop).map(c => esc(nome(c))).join(" e ") + "." : "Qui ci sono le tue cose.") : (chiVede.filter(c => c !== io()).length ? "Lo condividi con " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + "." : "")}</p></div>` : "") + (sez === "noi" && altri.length ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Tu e ${esc(altri.map(nome).join(", "))}</b><small>in Family lo vedete solo voi</small></div></div></div>` : "") +
         (ids.length ? ids.map(mid => { const m = MODULI[mid]; return m ? `<div class="card" data-sezmod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
-      el.onclick = e => { const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uiSezione(el, sez, titolo); rinfrescaDisegno(); } };
+      el.onclick = e => { const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uiSezione(el, sez, titolo); rinfrescaDisegno(); SUONI.suona(sezAperta); } };
     });
   }
 
@@ -1332,7 +1332,65 @@
   const badgeOk = () => "setAppBadge" in navigator && typeof Notification !== "undefined" && Notification.permission === "granted";
   function pallino(n) { if (!("setAppBadge" in navigator)) return; try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} }
   async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await Notification.requestPermission(); if (r !== "granted") throw new Error("permesso non concesso: si può dare in Impostazioni → Notifiche"); return true; }
-  window.FM = { demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti,
+  /* ---------- i suoni: tutti creati qui con Web Audio (oscillatori e rumore filtrato). Nessun file audio, niente di copiato.
+     L'iPhone lascia suonare solo dopo un tocco: al primo tocco l'audio si sveglia. Se non è sveglio il suono si salta (non parte in ritardo).
+     Si spengono da Impostazioni (chiave «fm-suoni» sul telefono). Con il tasto laterale del silenzioso l'iPhone li tace comunque. ---------- */
+  const SUONI = (() => { let ac = null, usc = null, bianco = null; const reg = [], ultimo = {};
+    const acceso = () => { try { return localStorage.getItem("fm-suoni") !== "0"; } catch (e) { return true; } };
+    const ctx = () => { if (ac) return ac; const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+      try { ac = new C(); usc = ac.createGain(); usc.gain.value = .85; const co = ac.createDynamicsCompressor(); usc.connect(co); co.connect(ac.destination);
+        bianco = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = bianco.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { ac = null; } return ac; };
+    const sveglia = () => { if (!acceso()) return; const a = ctx(); if (a && a.state !== "running") { try { a.resume().catch(() => {}); } catch (e) {} } };
+    try { ["pointerdown", "touchend", "click", "keydown"].forEach(ev => window.addEventListener(ev, sveglia, { capture: true, passive: true })); } catch (e) {}
+    const esci = (n, pan) => { if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); n.connect(p); p.connect(usc); } else n.connect(usc); };
+    const inv = (g, t, a, d, v) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
+    /* una nota: f (e f2 se scivola), t quando, a attacco, d durata, v volume, tipo dell'onda, vib [quante volte al secondo, di quanto] */
+    function tono(o) { const t = ac.currentTime + (o.t || 0), a = o.a || .004, os = ac.createOscillator(), g = ac.createGain(); os.type = o.tipo || "sine"; os.frequency.setValueAtTime(o.f, t); if (o.f2) os.frequency.exponentialRampToValueAtTime(o.f2, t + a + o.d);
+      if (o.vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + a + o.d + .1); }
+      inv(g, t, a, o.d, o.v || .2); os.connect(g); esci(g, o.pan); os.start(t); os.stop(t + a + o.d + .08); }
+    /* un soffio di rumore passato in un filtro: f la frequenza del filtro (f2 se scivola), q quanto è stretto */
+    function soffio(o) { const t = ac.currentTime + (o.t || 0), a = o.a || .002, s = ac.createBufferSource(), fi = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = bianco; s.loop = true; fi.type = o.tipo || "bandpass"; fi.frequency.setValueAtTime(o.f || 2000, t); if (o.f2) fi.frequency.exponentialRampToValueAtTime(o.f2, t + a + o.d); fi.Q.value = o.q || 1;
+      inv(g, t, a, o.d, o.v || .2); s.connect(fi); fi.connect(g); esci(g, o.pan); s.start(t, Math.random() * .9); s.stop(t + a + o.d + .08); }
+    const fischio = (t, d, v) => { tono({ t, f: 2860, d, v: v * .5, tipo: "square", vib: [47, 70], a: .012 }); tono({ t, f: 2985, d, v: v * .4, tipo: "sine", vib: [47, 90], a: .012 }); soffio({ t, f: 3000, q: 3, d, v: v * .5, a: .012 }); };
+    const campana = (t, f, v) => [[1, 1, 1.1], [2.76, .5, .7], [5.4, .22, .4], [8.9, .1, .25]].forEach(p => tono({ t, f: f * p[0], d: p[2], v: v * p[1], a: .002 }));
+    const R = {
+      /* Barzellette: il «ba-dum-tss» del batterista dopo la battuta */
+      barzellette() { tono({ f: 190, f2: 120, d: .14, v: .5 }); soffio({ f: 1800, q: .8, d: .06, v: .25 }); tono({ t: .17, f: 140, f2: 85, d: .17, v: .55 }); soffio({ t: .17, f: 1200, q: .8, d: .06, v: .22 });
+        soffio({ t: .4, tipo: "highpass", f: 6500, q: .7, d: .7, v: .3 }); tono({ t: .4, f: 5200, d: .5, v: .03, tipo: "square" }); tono({ t: .4, f: 7340, d: .4, v: .025, tipo: "square" }); },
+      /* Muoviti: la campanella del tram, due tocchi, e un filo di rotaia */
+      trasporti() { campana(0, 1245, .26); campana(.3, 1245, .3); soffio({ t: .05, tipo: "lowpass", f: 140, q: .7, d: .9, v: .2, a: .2 }); },
+      /* Calcio: il fischio del calcio d'inizio e il tocco al pallone */
+      calcio() { fischio(0, .55, .32); tono({ t: .72, f: 150, f2: 52, d: .13, v: .6 }); soffio({ t: .72, tipo: "lowpass", f: 900, q: .7, d: .05, v: .3 }); },
+      /* gol della squadra del cuore: fischio lungo e il boato dello stadio */
+      gol() { fischio(0, .95, .34); soffio({ t: .25, f: 850, q: .5, d: 2.2, v: .34, a: .5 }); soffio({ t: .3, f: 420, q: .6, d: 2.3, v: .26, a: .6 }); soffio({ t: .4, f: 1900, q: .8, d: 1.6, v: .12, a: .5 }); },
+      /* fine partita: tre fischi */
+      fine() { fischio(0, .28, .3); fischio(.4, .28, .3); fischio(.8, .7, .32); },
+      /* Carte: le carte che si mescolano e un accordo che sale (motivo nostro) */
+      carte() { for (let k = 0; k < 20; k++) soffio({ t: k * .021 + k * k * .0004, f: 2600 + Math.random() * 2200, q: 1.4, d: .014, v: .13 + Math.random() * .09, pan: (k % 2 ? .35 : -.35) }); soffio({ t: .5, f: 500, f2: 3400, q: 1.2, d: .5, v: .1, a: .15 });
+        [293.66, 440, 587.33, 739.99, 880, 1174.66].forEach((f, k) => { tono({ t: .62 + k * .085, f, d: 1.5 - k * .12, v: .11, tipo: "triangle", a: .01 }); tono({ t: .62 + k * .085, f: f * 2.005, d: .9, v: .035, a: .01 }); }); tono({ t: .62, f: 73.42, d: 1.8, v: .16, a: .06 }); },
+      /* si mescola e si dà carte: all'inizio di una partita */
+      mescola() { for (let k = 0; k < 26; k++) soffio({ t: k * .019, f: 2400 + Math.random() * 2600, q: 1.4, d: .013, v: .12 + Math.random() * .1, pan: (k % 2 ? .4 : -.4) }); [.62, .74, .86].forEach((t, k) => { soffio({ t, f: 3200, q: .9, d: .03, v: .22, pan: [-.5, 0, .5][k] }); tono({ t, f: 180, f2: 90, d: .04, v: .2 }); }); },
+      /* i dadi scossi nella mano e lanciati */
+      "dado-lancio"(o) { const n = o.moneta ? 0 : 9; for (let k = 0; k < n; k++) { const t = k * .028 + Math.random() * .012; soffio({ t, f: 3600 + Math.random() * 1800, q: 2.2, d: .018, v: .1 + Math.random() * .08 }); tono({ t, f: 2300 + Math.random() * 1500, d: .03, v: .04 }); }
+        if (o.moneta) { tono({ f: 5200, d: .5, v: .1 }); tono({ f: 7900, d: .35, v: .06 }); soffio({ f: 6000, q: 3, d: .03, v: .2 }); } soffio({ t: o.moneta ? .02 : .24, f: 700, f2: 2400, q: .9, d: .22, v: .1, a: .08 }); },
+      /* un rimbalzo sul tavolo: forza da 0 a 1 (da quanto in alto cade), pan da −1 (sinistra) a 1 (destra) */
+      "dado-urto"(o) { const f = Math.max(.08, Math.min(1, o.forza || .5)), pan = o.pan || 0, sv = 1 + (Math.random() - .5) * .16;
+        if (o.moneta) { soffio({ f: 6200, q: 2.5, d: .02, v: .22 * f, pan }); [4180, 6120, 9050].forEach((x, k) => tono({ f: x * sv, d: .16 + .32 * f - k * .04, v: (.13 - k * .035) * f, pan })); tono({ f: 190, f2: 100, d: .05, v: .2 * f, pan }); return; }
+        soffio({ f: 3400 * sv, q: 1.3, d: .022 + .02 * f, v: .34 * f, pan }); [2140, 3290, 4510].forEach((x, k) => tono({ f: x * sv, d: .05 + .1 * f - k * .012, v: (.1 - k * .025) * f, pan })); tono({ f: 170, f2: 70, d: .05 + .04 * f, v: .42 * f, pan }); soffio({ tipo: "lowpass", f: 500, q: .7, d: .04, v: .2 * f, pan }); },
+      /* il dado si ferma */
+      "dado-fermo"(o) { soffio({ f: 3000, q: 1.5, d: .02, v: .12 }); tono({ f: 2400, d: .05, v: .04 }); if (o.venti) [1318.5, 1568, 2093, 2637].forEach((f, k) => tono({ t: .12 + k * .07, f, d: .5, v: .09, tipo: "triangle" })); },
+      prova() { campana(0, 1046.5, .22); campana(.22, 1318.5, .22); }
+    };
+    /* suona(nome, {…}): torna true se il suono è partito (o partirà appena l'audio si sveglia) */
+    function suona(nome, o) { o = o || {}; reg.push(nome); if (reg.length > 80) reg.shift(); if (!acceso() || !R[nome]) return false; const a = ctx(); if (!a) return false;
+      const ora = Date.now(); if (!o.sempre && ultimo[nome] && ora - ultimo[nome] < 1200) return false; ultimo[nome] = ora;
+      const via = () => { try { R[nome](o); } catch (e) {} };
+      if (a.state === "running") via(); else { try { a.resume().then(() => { if (Date.now() - ora < 450) via(); }).catch(() => {}); } catch (e) {} } return true; }
+    return { suona, acceso, imposta: v => { try { localStorage.setItem("fm-suoni", v ? "1" : "0"); } catch (e) {} if (v) sveglia(); }, registro: () => reg.slice(), stato: () => ac ? ac.state : "", nomi: () => Object.keys(R),
+      /* per le prove: esegue ogni ricetta e dice quali non riescono */
+      collauda: () => { if (!ctx()) return ["niente audio"]; return Object.keys(R).map(n => { try { R[n]({ forza: .7, pan: .3 }); R[n]({ moneta: true, venti: true }); return ""; } catch (e) { return n + ": " + (e && e.message); } }).filter(Boolean); } }; })();
+
+  window.FM = { demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
