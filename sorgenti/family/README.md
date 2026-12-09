@@ -408,6 +408,9 @@ silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, n
 Nuovo ampliamento `carte` (Per me, solo C, in evidenza e nella barra in basso): vedi `moduli/carte/LEGGIMI.md`. Il tavolo è un
 riquadro a tutto schermo aggiunto a `document.body` (`.cg`), fuori dalla pagina dell'ampliamento. Nessun servizio esterno.
 
+Aggiunte del pomeriggio del 9/12/2026: dadi di vetro a tutto schermo (solidi disegnati su `canvas`, niente immagini), statistica di fine partita (grafico, tabella, premi; numeri salvati nello storico) e seconda verifica delle regole. Dettagli in `moduli/carte/LEGGIMI.md`.
+
+
 ## Tasti funzione animati in cima a ogni pagina (9/12/2026)
 Nelle app personali la striscia sotto il titolo non è più un disegno che spiega, ma **fino a quattro tasti animati** che fanno
 una cosa precisa della pagina e portano un **dato vero** (`FM_DISEGNI.tasti(etichetta, titolo, tasti)` in `disegni.js`; ogni tasto è

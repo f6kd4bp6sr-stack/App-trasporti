@@ -52,8 +52,29 @@ async def main():
         await tocca(E,'.cg-c[data-i="3"]'); await tocca(E,'.cg-pop [data-cg="ve"][data-i="3"][data-d="1"]',10); atteso(await E.evaluate(M+".partita().g[3].ko")=='veleno', 'dieci segnalini veleno: sconfitto'); await tocca(E,'[data-cg="chiudipop"]')
         # turno: salta gli sconfitti; dado
         di=await E.evaluate(M+".partita().di"); await tocca(E,'[data-cg="turno"]'); d2=await E.evaluate(M+".partita().di"); atteso(d2 in (0,1) and d2!=di or di in (2,3), f'il turno passa a un giocatore ancora in gioco ({di}→{d2})')
-        await tocca(E,'[data-cg="dado"]'); await tocca(E,'[data-cg="tira"][data-k="d20"]'); n=await E.inner_text('.cg-tiro'); atteso(n.strip().isdigit() and 1<=int(n)<=20, 'il dado da venti dà un numero da 1 a 20: '+n)
-        await E.screenshot(path=os.path.join(TMP,'carte_dado.png')); await tocca(E,'.cg-f .pr')
+        # i dadi di vetro: il lancio copre tutto lo schermo, il dado parte piccolo e si apre grande sul risultato
+        await tocca(E,'[data-cg="dado"]'); atteso(await E.locator('.cg-f [data-cg="tira"]').count()==5, 'dadi: da venti, da sei, due dadi, moneta, chi comincia')
+        await E.evaluate("document.querySelector('[data-cg=\"tira\"][data-k=\"d20\"]').click()"); await E.wait_for_timeout(380)
+        q=await E.evaluate("(()=>{const d=document.querySelector('.cg-dadi'),c=d.querySelector('canvas'),r=c.getBoundingClientRect(),x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<x.length;i+=40)if(x[i]>20)n++;return {w:r.width,h:r.height,iw:innerWidth,ih:innerHeight,n,fatto:d.classList.contains('fatto'),t:d.querySelector('.cg-tiro').textContent,r:"+M+".dadi().r,foglio:!!document.querySelector('.cg-f')}})()")
+        atteso(q['w']>=q['iw']-1 and q['h']>=q['ih']-1 and q['n']>50 and not q['fatto'] and q['t']=='' and not q['foglio'], 'il lancio copre tutto lo schermo, il dado è disegnato e sta girando, il risultato ancora non si legge: '+str(q))
+        await E.wait_for_selector('.cg-dadi.fatto',timeout=8000); await E.wait_for_timeout(400); d=await E.evaluate(M+".dadi()"); n=await E.inner_text('.cg-tiro')
+        atteso(n.strip().isdigit() and 1<=int(n)<=20 and d['v']==int(n) and 'venti' in await E.inner_text('.cg-dn'), 'il dado da venti dà un numero da 1 a 20: '+n)
+        atteso(q['r']<390*.17 and d['r']>390*.27, f"il dado parte piccolo (raggio {q['r']}) e si apre grande sul risultato (raggio {d['r']})")
+        f1=d['fot']; await E.wait_for_timeout(400); atteso((await E.evaluate(M+".dadi()"))['fot']>f1, 'fermo sul risultato il dado dondola ancora (i riflessi continuano)')
+        atteso(await E.evaluate("[...document.querySelectorAll('.cg-dr button')].every(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.right<=innerWidth&&r.bottom<=innerHeight})"), 'sotto il risultato: rilancia, altro tiro, fatto, tutti dentro lo schermo')
+        await E.screenshot(path=os.path.join(TMP,'carte_dado.png'))
+        # due dadi: un tocco durante il lancio porta subito al risultato; la somma è quella dei due
+        await tocca(E,'.cg-dadi [data-cg="dado"]'); atteso(await E.locator('.cg-dadi').count()==0 and await E.locator('.cg-f [data-cg="tira"]').count()==5, '«altro tiro» riporta alla scelta')
+        await E.evaluate("document.querySelector('[data-cg=\"tira\"][data-k=\"2d6\"]').click()"); await E.wait_for_timeout(200); await E.evaluate("document.querySelector('.cg-dadi canvas').click()"); await E.wait_for_selector('.cg-dadi.fatto',timeout=1500)
+        n=(await E.inner_text('.cg-tiro')).strip(); t=await E.inner_text('.cg-dn'); ab=[int(x) for x in t.split('·')[1].split('+')]
+        atteso(len(ab)==2 and all(1<=x<=6 for x in ab) and sum(ab)==int(n), 'due dadi: un tocco salta al risultato, e il numero grande è la somma: '+t+' = '+n)
+        await tocca(E,'.cg-dadi [data-cg="tira"]'); await E.evaluate("document.querySelector('.cg-dadi canvas').click()"); await E.wait_for_selector('.cg-dadi.fatto',timeout=1500); atteso('due dadi' in await E.inner_text('.cg-dn'), '«rilancia» tira di nuovo gli stessi dadi')
+        await tocca(E,'.cg-dadi [data-cg="dado"]'); await E.evaluate("document.querySelector('[data-cg=\"tira\"][data-k=\"moneta\"]').click()"); await E.wait_for_timeout(150); await E.evaluate("document.querySelector('.cg-dadi canvas').click()"); await E.wait_for_selector('.cg-dadi.fatto',timeout=1500)
+        atteso((await E.inner_text('.cg-tiro')).strip() in ('Testa','Croce'), 'la moneta dà testa o croce')
+        # con «Riduci movimento» niente volo: subito il risultato, fermo
+        await E.emulate_media(reduced_motion='reduce'); await tocca(E,'.cg-dadi [data-cg="dado"]'); await E.evaluate("document.querySelector('[data-cg=\"tira\"][data-k=\"d6\"]').click()"); await E.wait_for_timeout(350)
+        d=await E.evaluate(M+".dadi()"); f1=d['fot']; await E.wait_for_timeout(300); atteso(d['fatto'] and 1<=d['v']<=6 and (await E.evaluate(M+".dadi()"))['fot']==f1, 'con «riduci movimento» il dado non vola e non dondola: '+str(d))
+        await E.emulate_media(reduced_motion='no-preference'); await tocca(E,'[data-cg="chiudidadi"]'); atteso(await E.locator('.cg-dadi').count()==0 and await E.locator('.cg-f').count()==0, '«fatto» chiude i dadi e si torna al tavolo')
         await E.screenshot(path=os.path.join(TMP,'carte_4.png'))
         # si esce e si rientra: la partita resta (anche ricaricando)
         await tocca(E,'[data-cg="menu"]'); await tocca(E,'[data-cg="esci"]'); await E.wait_for_timeout(400)
@@ -64,7 +85,19 @@ async def main():
         # vittoria: resta un solo giocatore
         await tocca(E,'.cg-c[data-i="1"]'); await tocca(E,'.cg-pop [data-cg="v"][data-i="1"][data-d="-5"]',8); await E.wait_for_timeout(200)
         atteso('Vince' in await E.inner_text('.cg-f') and await E.locator('.cg-f [data-cg="vince"][data-i="0"]').count()==1, 'resta un solo giocatore: «Vince …»')
-        await E.screenshot(path=os.path.join(TMP,'carte_vince.png')); await tocca(E,'[data-cg="vince"]'); await E.wait_for_timeout(600)
+        await E.screenshot(path=os.path.join(TMP,'carte_vince.png'))
+        # la statistica di fine partita: grafico e premi sul foglio della vittoria, tutti i numeri a parte
+        S=await E.evaluate(M+".statistica()"); print('statistica:', [(x['n'],x['fin'],x['dan'],x['cur'],x['colpo'],x['ko'],x['koT']) for x in S['g']], S['ord'], S['premi'])
+        atteso(S['ord'][0]==0 and S['g'][0]['cur']==3 and S['g'][0]['dan']==0 and S['g'][0]['cmdOut']==21 and S['g'][2]['cdMax']==21 and S['g'][2]['ko']=='comandante' and S['g'][3]['ve']==10 and S['g'][3]['ko']=='veleno', 'statistica: cure, danni, comandante e veleno contati giusti')
+        atteso(S['g'][1]['dan']==44 and S['g'][1]['colpo']==40 and S['g'][1]['ko']=='vita' and S['g'][1]['fin']==-4 and S['tocchi']==46, 'statistica: il tocco annullato non conta (44 danni, non 45) e i tocchi vicini fanno un colpo solo da 40')
+        atteso(await E.locator('.cg-f .cg-gr path').count()==4 and await E.locator('.cg-f .cg-pr li').count()==2 and 'Colpo più grosso' in await E.inner_text('.cg-f'), 'sul foglio della vittoria: il grafico dei punti vita (una linea a testa) e due premi')
+        await tocca(E,'.cg-f [data-cg="stat"]'); t=await E.inner_text('.cg-f')
+        atteso(await E.locator('.cg-tb tr').count()==5 and 'Com\'è andata' in t and '🏆' in await E.inner_text('.cg-tb tr:nth-child(2)') and '<b>Zed</b>' in t and not await E.evaluate("!!document.querySelector('.cg-tb td b b, .cg-lg b')"), '«tutti i numeri»: una riga a testa in ordine di arrivo, il vincitore in cima, i nomi restano testo')
+        m=await E.evaluate("(()=>{const r=document.querySelector('.cg-f .in').getBoundingClientRect(),t=document.querySelector('.cg-tb').getBoundingClientRect();return [r.left,r.right,r.top,r.bottom,t.left,t.right,innerWidth,innerHeight].map(Math.round)})()")
+        atteso(m[0]>=0 and m[1]<=m[6] and m[2]>=0 and m[3]<=m[7] and m[5]<=m[1]+1, 'la statistica sta nello schermo, la tabella non esce dal foglio: '+str(m))
+        await E.screenshot(path=os.path.join(TMP,'carte_stat.png')); await tocca(E,'.cg-f .pr'); atteso('Vince' in await E.inner_text('.cg-f'), '«indietro» riporta alla vittoria')
+        await tocca(E,'[data-cg="vince"]'); await E.wait_for_timeout(600)
+        st=await E.evaluate("FM.datiModulo('carte').storico[0]"); atteso(len(st.get('s',[]))==4 and st['s'][1][1]==44 and st['s'][0][0]==43 and 'Statistiche (1 partita)' in await E.inner_text('#main'), 'nello storico restano i numeri di ognuno, e la pagina mostra le statistiche: '+str(st.get('s')))
         t=await E.inner_text('#main'); s=await E.evaluate("JSON.stringify("+M+".serata())"); print('serata:', s)
         atteso(await E.locator('.cg').count()==0 and 'Partita in corso' not in t and '"' in s and ',1]' in s and 'Le ultime partite (1)' in t, 'la vittoria finisce nella serata e nello storico')
         # ---- a due (classica) e a tre (di casa, con i numeri scelti) ----
