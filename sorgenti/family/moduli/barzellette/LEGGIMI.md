@@ -45,3 +45,14 @@ I testi aggiunti dopo aver guardato le raccolte in rete (generi e battute della 
 ## Tasti in cima alla pagina
 `tasti()` dà i quattro tasti animati (di oggi, indice con il numero dei capitoli, a caso con il totale, preferite con il numero
 delle stelle); `azione(nome)` fa la cosa: `oggi`, `indice`, `caso`, `preferite`.
+
+## Quarto giro (9/12/2026, sera): 647 testi in 19 capitoli
+Dopo una ricerca in rete su colmi, freddure e battute per bambini (per vedere i generi e i meccanismi: modi di dire presi alla lettera,
+«che differenza c'è», «sai perché») sono stati aggiunti 176 testi, tutti scritti o riscritti da noi (nessuna raccolta copiata, nessun
+personaggio protetto): 40 colmi, 35 «Battute spiritose» (capitolo nuovo, 💬), 48 «Domande buffe» (capitolo nuovo, ❓: «che differenza
+c'è tra…» e «perché…»), e altri per Animali, Scuola, A tavola, Freddure, Inverno e Natale. Prima di inserirli si scartano quelli già
+presenti (stessa domanda o stessa risposta): 27 scartati. I capitoli nuovi sono due e non tre perché l'indice, con Tutte e Preferite,
+deve restare di 21 voci (sette righe): a 375×667 si vede tutto senza scorrere.
+Nell'app di Marco la voce «😂 Barzellette» sta anche nel menu laterale (gli ampliamenti «in evidenza» delle sezioni che vede) e apre
+direttamente il libro.
+

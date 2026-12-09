@@ -38,7 +38,8 @@ async def main():
         for x in el: cat[x['c']]=cat.get(x['c'],0)+1
         print('barzellette',len(el),'| per categoria',cat)
         capi=await E.evaluate(M+".capitoli"); CAPI=[c['id'] for c in capi]
-        atteso(len(el)>=300, f'almeno 300 barzellette ({len(el)})')
+        atteso(len(el)>=600, f'almeno 600 barzellette ({len(el)})')
+        atteso({'battute','domande'}<=set(CAPI) and cat.get('colmi',0)>=70 and cat.get('domande',0)>=40 and cat.get('battute',0)>=30, f"ci sono i capitoli nuovi (battute spiritose, domande buffe) e i colmi sono almeno 70 ({cat.get('colmi',0)})")
         atteso(len(CAPI)==len(set(CAPI)) and set(cat)==set(CAPI), 'ogni testo sta in un capitolo dell\'indice e nessun capitolo è vuoto: %s' % sorted(set(cat)^set(CAPI)))
         for c in CAPI: atteso(cat.get(c,0)>=15, f'capitolo {c}: almeno 15 testi ({cat.get(c,0)})')
         atteso({'colmi','indovinelli','animali','scuola','freddure','toctoc'}<=set(CAPI) and len(CAPI)>6, 'ci sono i sei capitoli di partenza e altri nuovi')
@@ -222,5 +223,13 @@ async def main():
             px=await E.evaluate("parseFloat(getComputedStyle(document.querySelector('.bz-d')).fontSize)")
             atteso(px>=25, f'a {W} punti il testo della barzelletta resta a 25px: {px}')
             await E.screenshot(path=os.path.join(TMP, f'barzellette_{W}.png'), full_page=True)
+        # ---- nell'app di Marco: «Barzellette» sta anche nel menu laterale e si apre direttamente ----
+        await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1500)
+        await R.evaluate("document.getElementById('fmMenuBtn').click()"); await R.wait_for_timeout(400)
+        voci=await R.evaluate("[...document.querySelectorAll('#fmMenuV button')].map(b=>b.innerText.trim()+(b.dataset.mod?' ['+b.dataset.mod+']':''))")
+        atteso(any('Barzellette' in v and '[barzellette]' in v for v in voci) and not any('[zaino]' in v for v in voci), 'nel menu laterale di Marco c\'è «Barzellette»: '+str(voci))
+        await R.evaluate("document.querySelector('#fmMenuV [data-mod=\"barzellette\"]').click()"); await R.wait_for_timeout(1500)
+        atteso(await R.locator('.bz-foglio').count()==1 and 'barzellette' in await R.evaluate("FM.suoni.registro()") and await R.evaluate("FM.moduli.barzellette.elenco.length")==len(el), 'toccandola si apre il libro, con tutte le barzellette (e il suo suono)')
+        pr=await R.evaluate(CHK); atteso(not pr, f'impaginazione del libro nell\'app di Marco: {pr}')
         print('errori',eR,eE); await b.close()
 asyncio.run(main())
