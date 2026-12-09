@@ -1390,7 +1390,7 @@
       /* per le prove: esegue ogni ricetta e dice quali non riescono */
       collauda: () => { if (!ctx()) return ["niente audio"]; return Object.keys(R).map(n => { try { R[n]({ forza: .7, pan: .3 }); R[n]({ moneta: true, venti: true }); return ""; } catch (e) { return n + ": " + (e && e.message); } }).filter(Boolean); } }; })();
 
-  window.FM = { demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI,
+  window.FM = { demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,

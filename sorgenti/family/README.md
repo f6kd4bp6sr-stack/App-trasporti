@@ -552,3 +552,22 @@ si leva una volta sola (`lineeTolte`, segno `tolta-<linea>` sul telefono); se un
   risposta restano le stime («circa»). Con un'ora di partenza lontana gli orari veri non ci sono ancora.
 - Prova: `sorgenti/prove/percorso_t.py`.
 
+### Percorso: controllo delle criticità (9/12/2026, sera)
+Provati 1.500 percorsi a caso tra fermate di tutta la rete: nessun errore di calcolo (ogni salita è dove si è arrivati, i minuti tornano,
+nessuna linea non ammessa), 4 millesimi di secondo in media. Sistemato:
+- **Tastiera su iPhone**: mentre si scrive si rifà solo l'elenco dei risultati; prima il campo veniva ricreato a ogni lettera (su iPhone chiude la tastiera).
+- **Metro**: la stazione ha una palina sola per i due sensi, quindi gli orari veri si chiedono per direzione (`FM.metroPassaggi`); la metro
+  si propone solo quando è aperta (`FM.orarioMetro`: lunedì sera chiude prima, nei festivi apre alle 7) e quando è chiusa si usa il bus M1S.
+- **Feste**: nei giorni di festa (`FM.festivo`) valgono le linee della domenica (niente «feriali»), con l'avviso.
+- **Scioperi e deviazioni**: gli avvisi GTT (`avvPercorso`): lo sciopero in cima a ogni percorso, l'avviso di una linea nel percorso che la usa;
+  con «Orari veri» si rileggono anche gli avvisi.
+- **A piedi**: se partenza e arrivo sono vicini (fino a 2 km) c'è anche la proposta «a piedi», con minuti e distanza.
+- **Quattro mezzi** solo se con tre non si arriva (i percorsi senza soluzione passano dal 10% al 2,5%, tutti tra frazioni lontane).
+- **Parti dopo**: i passaggi successivi del primo mezzo si toccano, e il percorso riparte da lì con gli orari veri.
+- Sotto ogni mezzo l'avviso se GTT non dà passaggi di quella linea; la sera tardi e la mattina presto un richiamo a chiedere gli orari veri;
+  l'ora in cui gli orari sono stati letti; stessa linea ripresa su un'altra corsa detta chiaramente; Invio sceglie il primo risultato.
+
+Restano (non si possono risolvere con i dati che ci sono): si cerca per fermata e non per indirizzo; non si conoscono gli orari di inizio e
+fine servizio delle singole linee né le frequenze (le attese sono stime finché non si chiedono gli orari veri); GTT dà solo i prossimi
+passaggi, quindi per un cambio lontano nel tempo l'orario del secondo mezzo può restare «circa»; a piedi è una stima in linea d'aria.
+
