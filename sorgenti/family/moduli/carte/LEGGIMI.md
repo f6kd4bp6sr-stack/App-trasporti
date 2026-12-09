@@ -43,3 +43,8 @@ Cornice dorata, fondo dell'elemento con trama, effetti dell'elemento (braci, bol
 fermi con «Riduci movimento»), anello della vita intorno al numero (rosso sotto un quarto), targhetta con il simbolo, timbro
 «Sconfitto», trofeo con i raggi. Il tavolo si costruisce una volta: a ogni tocco si riscrive solo `.cg-in`, così gli effetti non ripartono.
 
+Tavolo a tutto schermo: margini di 2–3 px e cornice sottile. Ogni scheda è un «contenitore» (`container-type:size`): medaglione
+e numero si misurano sulla scheda (unità `cqw`/`cqh`), quindi riempiono lo spazio a 2, 3 e 4 giocatori; sotto i 260 px di
+larghezza i segnalini si stringono (`@container`). Numeri con cifre allineate (`lining-nums`: su iPhone Georgia le dava «ballerine»),
+tre cifre più piccole (classe `tre`), tacche nell'anello, lustro che passa (`.cg-lu`). Dove `cq` non c'è valgono le misure in `vmin`.
+
