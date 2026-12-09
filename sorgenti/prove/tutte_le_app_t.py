@@ -2,10 +2,10 @@ import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 import asyncio
 NOMI={'a':'Anna','b':'Bice','c':'Carlo','d':'Dario','e':'Elena'}
-ATTESI={'a':{'tile':['Lista della spesa','Noi due'],'no':['Il mio angolo','Per me'],'linee':['3']},
+ATTESI={'a':{'tile':['Lista della spesa','Noi due'],'no':['Il mio angolo','Per me'],'linee':[],'percorso':True},
         'b':{'tile':['Il mio angolo'],'no':['Lista della spesa','Noi due','Per me'],'linee':['4']},
         'c':{'tile':[],'no':['Lista della spesa','Noi due','angolo','Per me'],'linee':[],'posto':''},
-        'd':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':['13']},
+        'd':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':[],'percorso':True},
         'e':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':['10','60']}}
 async def main():
     async with async_playwright() as pw:
@@ -47,6 +47,9 @@ async def main():
             await X.evaluate("apri('trasporti')"); await X.wait_for_timeout(1500); tr=await X.inner_text('#main')
             for l in ATTESI[k]['linee']:
                 if 'Linea '+l not in tr: problemi.append((k,'manca linea',l))
+            # a e d non hanno più una linea fissa (niente 3 e niente 13): scelgono partenza e arrivo nella pagina «Percorso»
+            schede=await X.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())")
+            if (any('Percorso' in x for x in schede))!=bool(ATTESI[k].get('percorso')) or (ATTESI[k].get('percorso') and (any(x.endswith('Linea 3') or x.endswith('Linea 13') for x in schede) or 'Da dove a dove' not in tr)): problemi.append((k,'pagina Percorso solo per a e d, senza le linee 3 e 13',schede))
             if 'I miei posti' in tr or 'maps.apple' in await X.content(): problemi.append((k,'Mappe ancora presente'))
             await X.evaluate("apri('calendario')"); await X.wait_for_timeout(500)
             if 'Cena di Natale' not in await X.inner_text('#main'): problemi.append((k,'Natale non in calendario'))

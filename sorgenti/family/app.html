@@ -46,7 +46,7 @@ nav[hidden]{display:none}
 /* trasporti a pagine, come Muoviti */
 .pgt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0 10px}
 .fm .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:42px;padding:3px 2px;border-radius:14px;border:1px solid transparent;background:var(--fm-card);color:var(--fm-mut);font:600 12.5px/1.1 -apple-system,system-ui,sans-serif;text-align:center;overflow:hidden}
-.fm .pgt button span{font-size:22px;line-height:1}.fm .pgt button{min-height:52px;gap:2px;font-size:15px}
+.fm .pgt button span{font-size:22px;line-height:1}.fm .pgt button{min-height:52px;gap:2px;font-size:15px}@media (max-width:350px){.fm .pgt button{font-size:12.5px;letter-spacing:-.2px}}
 .pgt [data-g=l]{--tb:#ffe0c7;--td:#ff9a5c;--tf:#c2410c}.pgt [data-g=m]{--tb:#d6e4fd;--td:#7ea4f3;--tf:#1d4ed8}.pgt [data-g=v]{--tb:#cfeedd;--td:#6cc493;--tf:#15803d}.pgt [data-g=a]{--tb:#e3d8fa;--td:#a993ec;--tf:#6d28d9}.pgt [data-g=p]{--tb:#f2f2f4;--td:#c7c7cc;--tf:#3a3a3c}
 :root[data-tema=scuro] .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root[data-tema=scuro] .pgt [data-g=l]{--tf:#fdba74}:root[data-tema=scuro] .pgt [data-g=m]{--tf:#a5c0fb}:root[data-tema=scuro] .pgt [data-g=v]{--tf:#86efac}:root[data-tema=scuro] .pgt [data-g=a]{--tf:#c4b5fd}:root[data-tema=scuro] .pgt [data-g=p]{--tf:#e5e5ea}
 @media (prefers-color-scheme:dark){:root:not([data-tema]) .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root:not([data-tema]) .pgt [data-g=l]{--tf:#fdba74}:root:not([data-tema]) .pgt [data-g=m]{--tf:#a5c0fb}:root:not([data-tema]) .pgt [data-g=v]{--tf:#86efac}:root:not([data-tema]) .pgt [data-g=a]{--tf:#c4b5fd}:root:not([data-tema]) .pgt [data-g=p]{--tf:#e5e5ea}}
@@ -173,6 +173,7 @@ const Lock = (function () {
 <script src="motore.js?v=__VER__"></script>
 <script src="avvisi.js?v=__VER__"></script>
 <script src="vicino.js?v=__VER__"></script>
+<script src="percorso.js?v=__VER__"></script>
 <script src="disegni.js?v=__VER__"></script>
 <script src="festa.js?v=__VER__"></script>
 <script>
@@ -243,6 +244,13 @@ function lineeNuove() { const p = FM.mio().prof || {}; if (!Array.isArray(p.line
   const manca = lineeDefault().filter(l => !p.linee.some(x => x && x.lin === l.lin) && !L.get("aggiunta-" + l.lin, 0)); if (!manca.length) return;
   manca.forEach(l => L.set("aggiunta-" + l.lin, 1)); salvaLinee(p.linee.concat(manca)); }
 window.addEventListener("fm-sync", lineeNuove);
+/* linee tolte dal profilo di partenza (P.tolte): si levano una volta sola anche da quelle già salvate; se poi uno le rimette, restano */
+function lineeTolte() { const p = FM.mio().prof || {}; if (!Array.isArray(p.linee) || !p.linee.length || !FM.cfg()) return;
+  const via = (P.tolte || []).filter(l => p.linee.some(x => x && x.lin === l) && !L.get("tolta-" + l, 0)); if (!via.length) return;
+  via.forEach(l => L.set("tolta-" + l, 1)); salvaLinee(p.linee.filter(x => x && !via.includes(x.lin))); }
+window.addEventListener("fm-sync", lineeTolte);
+/* «Percorso» (percorso.js): una pagina in più tra le linee e la metro, per chi ce l'ha nel profilo */
+const NP = P.percorso && window.PERCORSO ? 1 : 0;
 const ETI = ["Andata", "Ritorno"];
 const tra = m => { const d = Math.round(m - nowF()); return d <= 0 ? "ora" : d <= 90 ? "tra " + d + "′" : ""; };
 /* orario scelto da ciascuno per ogni fermata (nessuna fascia fissa): vuoto = adesso */
@@ -282,11 +290,11 @@ function anello(min) { const m = Math.max(0, Math.round(min)), r = 42, c = 2 * M
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${m <= 0 ? "Passa ora" : "Tra " + m + " minuti"}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--fm-line)" stroke-width="9"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--c)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${m >= 60 ? 58 : 60}" text-anchor="middle" font-size="${m >= 60 ? 22 : 32}" font-weight="700" fill="var(--fm-ink)" font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif">${m <= 0 ? "ora" : m >= 60 ? "60′+" : m + "′"}</text></svg>`; }
 let pgT = 0;
 function uiTrasporti(el) {
-  const L0 = linee(), iM = L0.length, iV = L0.length + 1, iP = L0.length + 5, pagine = L0.length + 6; // linee, Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea
+  const L0 = linee(), iR = L0.length, iM = L0.length + NP, iV = iM + 1, iP = iM + 5, pagine = iM + 6; // linee, (Percorso), Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea
   const SEZ = window.VICINO ? VICINO.SEZ : [["fermate", "📍", "Fermate vicine"], ["linee", "🚌", "Linee"], ["agenzie", "🏢", "Agenzie"], ["gestione", "⚙️", "Gestione"]];
   pgT = Math.min(pgT, pagine - 1);
   const tab = (i, ico, t, g) => `<button role="tab" data-p="${i}" data-g="${g}" aria-selected="${i === pgT}"><span aria-hidden="true">${ico}</span>${t}</button>`;
-  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, TRAM.includes(String(l.lin)) ? "🚋" : "🚌", "Linea " + ESC(l.lin), "l")).join("")}${tab(iM, "Ⓜ️", "Metro", "m")}${SEZ.map((x, k) => tab(iV + k, x[1], x[2], k < 2 ? "v" : "a")).join("")}${tab(iP, "＋", "Linea", "p")}</div>
+  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, TRAM.includes(String(l.lin)) ? "🚋" : "🚌", "Linea " + ESC(l.lin), "l")).join("")}${NP ? tab(iR, "🧭", "Percorso", "l") : ""}${tab(iM, "Ⓜ️", "Metro", "m")}${SEZ.map((x, k) => tab(iV + k, x[1], x[2], k < 2 ? "v" : "a")).join("")}${tab(iP, "＋", "Linea", "p")}</div>
   <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="dis" data-dis="muoviti" data-l="${i}"></div><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button><div data-avv="${ESC(l.lin)}">${avvLinea(l.lin)}</div></div>` +
     [0, 1].map(j => { const pal = (l.pal || [])[j] || "";
       return `<div class="card ${j ? "pg-ritorno" : "pg-andata"}">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
@@ -297,6 +305,7 @@ function uiTrasporti(el) {
           : `<div style="display:grid;grid-template-columns:1fr 96px;gap:8px"><input data-discn="${ESC(l.lin)}-${j}" maxlength="40" placeholder="Scendo a (es. Porta Nuova)" value="${ESC(discesa(l.lin, j).n)}"><input data-discm="${ESC(l.lin)}-${j}" inputmode="numeric" maxlength="3" placeholder="minuti" value="${ESC(discesa(l.lin, j).min || "")}" aria-label="Minuti di viaggio"></div>`}`
         : `<b>${ETI[j]}</b><p>Scrivi il numero della palina dove prendi il ${ESC(l.lin)} (è sulla fermata).</p><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951"><button class="w" data-salva="${i}-${j}">Salva la fermata</button>`}</div>`; }).join("") +
     `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`).join("") +
+  (NP ? `<div class="pg"><div class="dis" data-dis="percorso"></div><div id="pcBox"></div></div>` : "") +
   `<div class="pg"><div class="dis" data-dis="metro"></div><div id="metroBox"></div></div>${SEZ.map((x, k) => `<div class="pg"><div class="dis" data-dis="${["vicine", "linee"][k] || ""}"></div><div data-vic="${x[0]}"></div>${k ? "" : `<p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p>`}</div>`).join("")}<div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div></div></div>`;
   const pg = el.querySelector("#pager"), tabs = [...el.querySelectorAll(".pgt button")];
   /* Fermate vicine, Linee, Agenzie, Gestione: vicino.js (lo stesso di Muoviti), disegnate quando apri la pagina */
@@ -326,6 +335,8 @@ function uiTrasporti(el) {
     const dn = e.target.closest("[data-discn],[data-discm]"); if (dn) { const k = dn.dataset.discn || dn.dataset.discm, [lin, j] = k.split("-"), d = discesa(lin, j);
       if (dn.dataset.discn) d.n = dn.value.trim().slice(0, 40); else d.min = Math.min(240, Math.max(0, parseInt(dn.value, 10) || 0)); L.set("disc-" + lin + "-" + j, d); aggiornaLive(el); return; }
     const o = e.target.closest("[data-ora]"); if (o) { L.set("ora-" + o.dataset.ora, o.value || ""); const b = el.querySelector(`[data-adesso="${o.dataset.ora}"]`); if (b) b.className = "mini" + (o.value ? " alt" : ""); aggiornaLive(el); } };
+  if (NP) PERCORSO.pagina(el.querySelector("#pcBox"), { dati: "../../muoviti/fermate.json", chiave: PRE, adesso: nowF, viaggio: FM.viaggioHtml, cambiato: () => disTr(el),
+    orari: pal => loadRT(pal, "", false).then(r => { if (!r.ts || Date.now() - r.ts > 3 * 60000) throw new Error(r.err || "GTT non risponde"); return r.t; }) }); /* gli orari veri: una richiesta a GTT per ogni fermata dove si sale, solo con «Orari veri adesso» */
   FM.ui.metro(el.querySelector("#metroBox")); // gli orari si chiedono solo con «Aggiorna orario» (o quando si inserisce una fermata)
 }
 /* disegno della pagina dei trasporti aperta (solo quella: le altre restano vuote). Nelle linee il tasto «Aggiorna orario» del disegno funziona
@@ -351,7 +362,11 @@ function tastiTr(d, carica) { const v = d.dataset.dis, n = linee().length;
   if (v === "vicine") return { lab: "Fermate vicine: tasti per trovarle, per le preferite, per la mappa e per cercare", titolo: "le fermate intorno a te",
     tes: [["📍", "trova", "dove sei adesso", 'fx:click:[data-a="trova"]', "salta"], ["⭐", "preferite", "le tue fermate", 'fx:click:[data-modo="preferiti"]', "batte"], ["🗺️", "mappa", "sulla cartina", 'fx:click:[data-a="mappa"]', "dondola"], ["🔎", "cerca", "via o posto", 'fx:click:[data-a="cerca"]', "gira"]] };
   if (v === "linee") return { lab: "Linee: tasti per cercare una linea, per le tue e per aggiungerne", titolo: "tutte le linee: dove passano",
-    tes: [["🔎", "cerca", "il numero della linea", "fx:focus:#vcLq", "dondola"], ["🚋", "le tue", n ? "linea " + linee().map(x => x.lin).join(", ") : "ancora nessuna", "pg:0", "salta"], ["➕", "aggiungi", "una linea tua", "pg:" + (n + 4), "batte"]] };
+    tes: [["🔎", "cerca", "il numero della linea", "fx:focus:#vcLq", "dondola"], ["🚋", "le tue", n ? "linea " + linee().map(x => x.lin).join(", ") : "ancora nessuna", "pg:0", "salta"], ["➕", "aggiungi", "una linea tua", "pg:" + (n + NP + 4), "batte"]] };
+  if (v === "percorso") { const s = window.PERCORSO ? PERCORSO.stato() : {};
+    return { lab: "Percorso: tasti per la partenza, l'arrivo, gli orari veri e per scambiare andata e ritorno", titolo: s.min != null ? "percorso: " + s.min + " min, " + (s.cambi ? s.cambi + (s.cambi === 1 ? " cambio" : " cambi") : "diretto") : "da dove a dove, con i cambi",
+      tes: [["🟢", "da", s.da || "scegli la partenza", 'fx:click:#pcBox [data-k="da"]', "salta"], ["🏁", "a", s.a || "scegli l'arrivo", 'fx:click:#pcBox [data-k="a"]', "batte"],
+        ["🔄", "orari", s.chiedo ? "sto chiedendo…" : s.orari ? s.orari.parto + " → " + s.orari.arrivo : "quelli veri, adesso", 'fx:click:#pcBox [data-pc="orari"]', "gira", s.orari && s.orari.veri ? "●" : ""], ["🔁", "scambia", "andata e ritorno", 'fx:click:#pcBox [data-pc="gira"]', "dondola"]] }; }
   return null; }
 function disTr(el, carica) { if (!window.FM_DISEGNI) return; el.querySelectorAll("#pager .dis").forEach(d => { const p = d.closest(".pg"), k = p ? [...p.parentNode.children].indexOf(p) : -1; let t = null; try { t = k === pgT ? tastiTr(d, carica) : null; } catch (e) { t = null; }
     const firma = t ? JSON.stringify(t) : ""; if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = t ? FM_DISEGNI.tasti(t.lab, t.titolo, t.tes) : ""; } }); }
@@ -428,7 +443,7 @@ function wizard(el) {
     el.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const v = [...el.querySelectorAll(".chips input:checked")].map(x => x.value); const a = el.querySelector("#altro").value.trim(); if (a) v.push(a); FM.profilo({ interessi: v }); avanti(); };
   } else if (passo === "linee") {
     const L0 = linee();
-    el.innerHTML = barra + `<p class="big">I tuoi mezzi GTT</p><div class="card"><p>${L0.length ? "Le tue linee sono già pronte. Se sai il numero della palina (è scritto sulla fermata) scrivilo: vedrai i passaggi in tempo reale. Se non lo sai, lo aggiungi dopo in Trasporti." : "Aggiungi le linee che usi: vedrai i passaggi in tempo reale."}</p></div>` +
+    el.innerHTML = barra + `<p class="big">I tuoi mezzi GTT</p><div class="card"><p>${L0.length ? "Le tue linee sono già pronte. Se sai il numero della palina (è scritto sulla fermata) scrivilo: vedrai i passaggi in tempo reale. Se non lo sai, lo aggiungi dopo in Trasporti." : P.percorso ? "In Muoviti trovi «Percorso»: scegli da dove parti e dove vai, e vedi mezzi, cambi e orari. Se c'è una linea che prendi sempre puoi aggiungerla qui, ma non serve." : "Aggiungi le linee che usi: vedrai i passaggi in tempo reale."}</p></div>` +
       L0.map((l, i) => `<div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}</div></div>${[0, 1].map(j => `<input data-wp="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="Palina ${ETI[j].toLowerCase()} (facoltativa)" value="${ESC((l.pal || [])[j] || "")}" style="margin-top:8px">`).join("")}</div>`).join("") +
       `<div class="card"><input id="wl" maxlength="4" placeholder="Un'altra linea? (numero)"><button class="w alt" data-a="add">Aggiungi la linea</button></div><button class="w" data-a="ok">Avanti</button>`;
     const leggi = () => { const L1 = JSON.parse(JSON.stringify(linee())); el.querySelectorAll("[data-wp]").forEach(inp => { const [i, j] = inp.dataset.wp.split("-").map(Number); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = inp.value.replace(/\D/g, ""); }); return L1; };
@@ -488,7 +503,7 @@ function uiCasa(el) {
     `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`;
   el.onclick = e => { if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } if (e.target.closest("[data-lettera]")) { FM.mostraLettera(); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go.startsWith("mod:")) { const [, k, id] = g.dataset.go.split(":"); apriAmpliamento(k, id); return; } if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
   if (vicini && window.VICINO) VICINO.pagina("oggi", el.querySelector("#fmVic"), { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [],
-    apri: dove => { pgT = linee().length + (dove === "metro" ? 0 : 1); L.set("pgT", pgT); apri("trasporti"); window.scrollTo(0, 0); } });
+    apri: dove => { pgT = linee().length + NP + (dove === "metro" ? 0 : 1); L.set("pgT", pgT); apri("trasporti"); window.scrollTo(0, 0); } });
   /* moduli e passaggi: si ridisegna solo se è arrivato qualcosa di nuovo (senza rete niente giri a vuoto) */
   const manca = sezioniAttive().flatMap(k => FM.idsSezione(k)).filter(id => !FM.moduli[id] && !provati.has(id));
   if (manca.length) { manca.forEach(id => provati.add(id)); const prima = Object.keys(FM.moduli).length; FM.caricaModuli(manca).then(() => { if (Object.keys(FM.moduli).length > prima && pagina === "casa" && !scrive()) render(); }); }
@@ -617,7 +632,7 @@ function fxTasto(v, radice) { const i = v.indexOf(":", 3), tipo = v.slice(3, i),
 /* i riquadri del disegno di Oggi sono scorciatoie */
 function vaiDa(v) { if (typeof v === "string" && v.startsWith("fx:")) { fxTasto(v); setTimeout(() => disPagina(true), 400); return; }
   if (typeof v === "string" && v.startsWith("az:")) { const [, id, az] = v.split(":"), m = FM.moduli[id]; if (m && typeof m.azione === "function" && FM.sezioneAperta() === id) { m.azione(az); setTimeout(() => disPagina(true), 600); } return; }
-  if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { pgT = linee().length + 1; L.set("pgT", pgT); apri("trasporti"); return; }
+  if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { pgT = linee().length + NP + 1; L.set("pgT", pgT); apri("trasporti"); return; }
   if (v === "spesa") { const s = conLista(); if (s) { apri(s); FM.apriModulo("lista"); render(); } return; }
   apri(v); }
 $("fmDis").addEventListener("click", e => { const g = e.target.closest("[data-vai]"); if (g) vaiDa(g.dataset.vai); });
@@ -683,9 +698,10 @@ setTimeout(aperturaModuli, 1500); document.addEventListener("visibilitychange", 
     d = dy; P.classList.toggle("on", d > 30); P.textContent = d > 90 ? "↻ Rilascia per aggiornare" : "↓ Trascina per aggiornare"; }, { passive: true });
   addEventListener("touchend", async () => { if (y0 == null || verso !== "giu") { via(); return; } y0 = null; verso = ""; if (d <= 90) { P.classList.remove("on"); return; }
     busy = true; P.textContent = "Aggiorno…";
-    try { const n = linee().length, m = $("main"), mo = moduloChe("aggiorna");
+    try { const nl = linee().length, n = nl + NP, m = $("main"), mo = moduloChe("aggiorna");
       if (mo) await mo.aggiorna(true);
-      else if (pgT < n) { const b = m.querySelector(`[data-gtt="${pgT}"]`); if (b) b.click(); }
+      else if (pgT < nl) { const b = m.querySelector(`[data-gtt="${pgT}"]`); if (b) b.click(); }
+      else if (NP && pgT === nl) await PERCORSO.orariVeri();
       else if (pgT === n) { const b = m.querySelector('#metroBox [data-a="aggiorna"]'); if (b) b.click(); }
       else if (pgT > n && pgT <= n + 4 && window.VICINO) await VICINO.aggiorna(VICINO.SEZ[pgT - n - 1][0]); } catch (x) {}
     P.textContent = "Aggiornato ✓"; setTimeout(() => { P.classList.remove("on"); busy = false; }, 800); }, { passive: true });

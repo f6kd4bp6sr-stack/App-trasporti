@@ -530,3 +530,25 @@ L'iPhone lascia suonare solo dopo un tocco: l'audio si sveglia al primo tocco; s
 suona niente. Si spengono da Impostazioni → Suoni (chiave `fm-suoni` sul telefono); il tasto laterale del silenzioso li tace comunque.
 Prova: `sorgenti/prove/suoni_t.py`.
 
+## Percorso: da dove a dove, con i cambi (9/12/2026)
+Per gli ingressi **a** e **d** (in `pubblica.py`: `"percorso": True`, `"linee": []`, `"tolte": ["3"]` / `["13"]`) non c'è più una linea fissa:
+la pagina dei mezzi si apre su «🧭 Percorso» (`percorso.js`, copiato in ogni cartella come `vicino.js`). Chi ha anche delle linee la trova
+dopo le linee e prima della metro (`NP` in `app.html` sposta di uno gli indici delle pagine). Una linea in `tolte` già salvata nel profilo
+si leva una volta sola (`lineeTolte`, segno `tolta-<linea>` sul telefono); se uno la rimette a mano resta.
+
+- **Scelta**: «Partenza» e «Arrivo» si cercano per nome della fermata (i *luoghi* sono le fermate con lo stesso nome a meno di 450 m, con
+  le linee che ci passano); per la partenza c'è anche «📍 Dove sono adesso» (fermate entro 600 m; la posizione non esce dal telefono).
+  Le ultime scelte restano in elenco. Partenza e arrivo si ricordano solo sul telefono (`pc-da`, `pc-a`, `pc-recenti`): non si sincronizzano.
+- **Calcolo** (sul telefono, nessun servizio esterno): da `muoviti/fermate.json` (GTFS GTT: per ogni linea e verso i minuti tra le fermate).
+  A giri, un mezzo per giro, fino a tre mezzi; tra un mezzo e l'altro si può camminare fino a 260 m. Le attese nel calcolo sono stime
+  (metro 3, tram 5, bus 6 minuti). Fino a quattro proposte: la più veloce, quelle con meno cambi, e le alternative senza la prima linea.
+- **Quali linee**: dalla descrizione GTT — le «notturne» solo tra le 0:45 e le 4:45 (e allora solo quelle), mai «scolastico», «speciale»
+  e il bus sostitutivo della metro, le «feriali» non la domenica, «lunedì-venerdì» nemmeno il sabato. Le feste infrasettimanali e gli
+  orari di inizio e fine servizio di ogni linea non si conoscono: lo dice la nota, e «Orari veri» avvisa se GTT non dà passaggi.
+- **Dettagli**: per ogni mezzo dove si sale (con la palina) e a che ora, dove si scende, quante fermate; «Tutte le fermate» apre l'elenco
+  con gli orari (lo stesso disegno del viaggio delle linee); tra un mezzo e l'altro il cambio (stessa fermata, o a piedi con i minuti).
+- **Orari veri**: solo con «🔄 Orari veri adesso» (o trascinando in basso): una richiesta a GTT per ogni fermata dove si sale (`loadRT`,
+  lo stesso delle linee); il primo passaggio utile dopo l'arrivo del mezzo precedente, con l'attesa e i passaggi successivi. Senza
+  risposta restano le stime («circa»). Con un'ora di partenza lontana gli orari veri non ci sono ancora.
+- Prova: `sorgenti/prove/percorso_t.py`.
+

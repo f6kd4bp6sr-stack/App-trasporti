@@ -11,10 +11,10 @@ SRC, OUT = R / "sorgenti/family", R / "family"
 JSQR = R / "licenze/jsqr.js"
 
 MEMBRI = [  # lettera dell'ingresso, linee GTT già pronte, colore, versione semplificata (nessun nome: l'abbinamento è solo in Regia)
-    {"code": "a", "linee": [{"lin": "3", "pal": []}], "colore": "#d9534f"},
+    {"code": "a", "linee": [], "tolte": ["3"], "percorso": True, "colore": "#d9534f"},  # niente linea fissa: sceglie partenza e arrivo («Percorso»)
     {"code": "b", "linee": ["4"], "colore": "#2e86de"},
     {"code": "c", "linee": [{"lin": "4", "pal": []}], "discese": {}, "colore": "#1e9e5a"},
-    {"code": "d", "linee": ["13"], "colore": "#8e44ad"},
+    {"code": "d", "linee": [], "tolte": ["13"], "percorso": True, "colore": "#8e44ad"},
     {"code": "e", "linee": [{"lin": "10", "pal": []}, {"lin": "60", "pal": []}], "colore": "#ff5fa2"},
 ]
 
@@ -39,7 +39,7 @@ def sw(cache):
     return f"""// Family: funziona anche senza internet. Cache {cache}
 const CACHE = '{cache}';
 const PREF = CACHE.replace(/-[0-9a-f]+$/, '-');
-const FILES = ['./', './index.html', './motore.js', './vicino.js', './disegni.js', './festa.js', './avvisi.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './motore.js', './vicino.js', './percorso.js', './disegni.js', './festa.js', './avvisi.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {{ cache: 'reload' }})))).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREF) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 const SCOPE = new URL(self.registration.scope).pathname;
@@ -79,6 +79,8 @@ def main():
     controlla_js(motore, "motore.js")
     vicino = (SRC / "vicino.js").read_text(encoding="utf-8")  # «📍 Vicine», lo stesso file anche in Muoviti
     controlla_js(vicino, "vicino.js")
+    percorso = (SRC / "percorso.js").read_text(encoding="utf-8")  # «Da dove a dove»: il percorso con i cambi (per chi ha "percorso" nel profilo)
+    controlla_js(percorso, "percorso.js")
     disegni = (SRC / "disegni.js").read_text(encoding="utf-8")  # disegni animati delle pagine, gli stessi di Muoviti
     controlla_js(disegni, "disegni.js")
     avvisi = (SRC / "avvisi.js").read_text(encoding="utf-8")  # avvisi GTT letti solo quando servono
@@ -87,7 +89,7 @@ def main():
     controlla_js(festa, "festa.js")
     mods = b"".join(f.read_bytes() for f in sorted((SRC / "moduli").rglob("*")) if f.is_file())
     perc = json.loads((SRC / "percorsi.json").read_text(encoding="utf-8"))  # elenchi delle fermate GTT per la simulazione del viaggio
-    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + disegni.encode() + festa.encode() + avvisi.encode() + mods + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
+    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + percorso.encode() + disegni.encode() + festa.encode() + avvisi.encode() + mods + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
     for m in MEMBRI:
         p = dict(m, ruolo="membro", titolo="Family")
         mie = [l if isinstance(l, str) else l["lin"] for l in m.get("linee", [])]
@@ -97,6 +99,7 @@ def main():
         (d / "index.html").write_text(pagina, encoding="utf-8")
         (d / "motore.js").write_text(motore, encoding="utf-8")
         (d / "vicino.js").write_text(vicino, encoding="utf-8")
+        (d / "percorso.js").write_text(percorso, encoding="utf-8")
         (d / "disegni.js").write_text(disegni, encoding="utf-8")
         (d / "festa.js").write_text(festa, encoding="utf-8")
         (d / "avvisi.js").write_text(avvisi, encoding="utf-8")
