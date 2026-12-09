@@ -404,6 +404,20 @@ silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, n
   Le scelte già fatte restano nei dati; `FM.ui.mieiModuli` resta nel motore per quando servirà.
 - In Regia → Moduli gli ampliamenti personali (sezione «Per me») dicono «Personale…» invece di «Condiviso tra…».
 
+## Tasti funzione animati in cima a ogni pagina (9/12/2026)
+Nelle app personali la striscia sotto il titolo non è più un disegno che spiega, ma **fino a quattro tasti animati** che fanno
+una cosa precisa della pagina e portano un **dato vero** (`FM_DISEGNI.tasti(etichetta, titolo, tasti)` in `disegni.js`; ogni tasto è
+`[emoji, nome, dato, che cosa fa, gesto, segno]`; gesti: salta, gira, batte, dondola; segno: `●` = sta succedendo adesso, o un numero).
+- `app.html`: `tastiPagina()` decide i tasti di Oggi, Messaggi, Calendario e delle sezioni; `tastiTr()` quelli delle pagine dei mezzi
+  (linea, metro, fermate vicine, linee). «Che cosa fa»: una pagina, `mod:sezione:ampliamento`, `az:ampliamento:azione`
+  (la `azione()` dell'ampliamento), `fx:click|focus|vedi:selettore` (usa un comando che la pagina ha già), `pg:n` (pagina dei mezzi).
+- Un ampliamento può dare i suoi tasti con `tasti()` + `azione(nome)` (Calcio: partita in corso o prossima, posizione, indisponibili,
+  ora dell'aggiornamento; Barzellette: di oggi, capitoli, quante, preferite). Chi non li ha usa `TASTI_MOD` (Turni, La mia settimana)
+  o, in mancanza, i tasti della sezione: uno per ampliamento, con il suo `riassunto()`.
+- I testi dei dati passano sempre da `X()` (restano testo) e vengono accorciati per stare nel riquadro. Con «Riduci movimento» i
+  tasti restano, fermi. In Messaggi la striscia è in cima alla conversazione (si vede scorrendo in su: la chat parte dal fondo).
+- Regia (Muoviti) usa ancora i disegni di prima (`FM_DISEGNI.svg`). Prove: `tasti_t.py`, più i tasti in `calcio_t.py` e `barzellette_t.py`.
+
 ## Pagina della festa: più Natale, meno Capodanno (8/12/2026)
 `sorgenti/festa/index.html`: al tocco il regalo si apre in poche scintille d'oro; poi **l'albero di Natale si costruisce** (base,
 quattro palchi di rami con una nota di carillon ciascuno, fili di luci che si accendono una a una con una spirale di polvere d'oro,

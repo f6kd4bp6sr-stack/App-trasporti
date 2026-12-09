@@ -51,7 +51,7 @@ nav[hidden]{display:none}
 :root[data-tema=scuro] .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root[data-tema=scuro] .pgt [data-g=l]{--tf:#fdba74}:root[data-tema=scuro] .pgt [data-g=m]{--tf:#a5c0fb}:root[data-tema=scuro] .pgt [data-g=v]{--tf:#86efac}:root[data-tema=scuro] .pgt [data-g=a]{--tf:#c4b5fd}:root[data-tema=scuro] .pgt [data-g=p]{--tf:#e5e5ea}
 @media (prefers-color-scheme:dark){:root:not([data-tema]) .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root:not([data-tema]) .pgt [data-g=l]{--tf:#fdba74}:root:not([data-tema]) .pgt [data-g=m]{--tf:#a5c0fb}:root:not([data-tema]) .pgt [data-g=v]{--tf:#86efac}:root:not([data-tema]) .pgt [data-g=a]{--tf:#c4b5fd}:root:not([data-tema]) .pgt [data-g=p]{--tf:#e5e5ea}}
 /* disegni animati delle pagine (disegni.js): una striscia sotto il titolo che spiega la pagina; i riquadri e il tasto «Aggiorna orario» si toccano */
-.disbox{max-width:640px;margin:0 auto;padding:0 16px}.dis{aspect-ratio:360/130;max-height:150px;margin:2px 0 12px;color:var(--fm-ink);--a:var(--c)}.dis:empty{display:none}.dis svg{display:block;width:100%;height:100%}.dis [data-vai]:active{opacity:.6}
+.disbox{max-width:640px;margin:0 auto;padding:0 16px}.dis{aspect-ratio:360/108;max-height:128px;margin:2px 0 12px;color:var(--fm-ink);--a:var(--c)}.dis:empty{display:none}.dis svg{display:block;width:100%;height:100%}.dis [data-vai]:active{opacity:.6}
 #fmDis{aspect-ratio:auto;max-height:none}#fmDis svg{height:auto}
 /* 🎨 colori tenui dello sfondo (solo su questo telefono) */
 .sfp{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.fm .sfp button{width:58px;height:58px;min-height:58px;padding:0 0 5px;border-radius:14px;border:2px solid var(--fm-line);background-size:cover!important;display:flex;align-items:flex-end;justify-content:center;font:600 12px -apple-system,system-ui,sans-serif;color:#5f5f66}
@@ -289,7 +289,7 @@ function uiTrasporti(el) {
   el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, TRAM.includes(String(l.lin)) ? "🚋" : "🚌", "Linea " + ESC(l.lin), "l")).join("")}${tab(iM, "Ⓜ️", "Metro", "m")}${SEZ.map((x, k) => tab(iV + k, x[1], x[2], k < 2 ? "v" : "a")).join("")}${tab(iP, "＋", "Linea", "p")}</div>
   <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="dis" data-dis="muoviti" data-l="${i}"></div><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button><div data-avv="${ESC(l.lin)}">${avvLinea(l.lin)}</div></div>` +
     [0, 1].map(j => { const pal = (l.pal || [])[j] || "";
-      return `<div class="card">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
+      return `<div class="card ${j ? "pg-ritorno" : "pg-andata"}">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
         <div class="row" style="border:0;padding-top:0"><span class="mut">Dalle</span><input type="time" data-ora="${ESC(l.lin)}-${j}" value="${ESC(oraScelta(l.lin, j))}" style="width:auto;flex:1"><button class="mini ${oraScelta(l.lin, j) ? "alt" : ""}" data-adesso="${ESC(l.lin)}-${j}">Adesso</button></div>
         <div data-live="${ESC(pal)}|${ESC(l.lin)}|${j}">${liveHtml(pal, l.lin, j)}</div><a class="tag acc" href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(pal)}">Verifica su GTT ↗</a>
         <p class="q" style="margin:12px 0 6px">Percorso</p>${rotta(l.lin, pal) ? (() => { const ro = rotta(l.lin, pal), dp = discesa(l.lin, j).p;
@@ -310,6 +310,7 @@ function uiTrasporti(el) {
     const dp = e.target.closest("[data-dep]"); if (dp) { const [lin, j, m] = dp.dataset.dep.split("|"); partenzaScelta[lin + "|" + j] = +m; aggiornaLive(el); return; }
     const ad = e.target.closest("[data-adesso]"); if (ad) { L.set("ora-" + ad.dataset.adesso, ""); const o = el.querySelector(`[data-ora="${ad.dataset.adesso}"]`); if (o) o.value = ""; ad.className = "mini"; aggiornaLive(el); return; }
     const t = e.target.closest(".pgt button"); if (t) { const i = +t.dataset.p; pg.scrollTo({ left: i * pg.clientWidth, behavior: "smooth" }); set(i); return; }
+    const fx = e.target.closest(".dis [data-vai]"); if (fx && fx.dataset.vai !== "aggiorna") { const v = fx.dataset.vai; if (v.startsWith("fx:")) { fxTasto(v, fx.closest(".pg")) || fxTasto(v, el); setTimeout(() => disTr(el), 500); } else if (v.startsWith("pg:")) { const P = el.querySelector("#pager"); if (P) P.scrollTo({ left: +v.slice(3) * P.clientWidth, behavior: "smooth" }); } return; }
     const dv = e.target.closest(".dis [data-vai=aggiorna]"); if (dv) { const b = el.querySelector(`[data-gtt="${dv.closest(".dis").dataset.l}"]`); if (b) b.click(); return; } // il tasto del disegno fa lo stesso
     const g = e.target.closest("[data-gtt]"); if (g) { const i = +g.dataset.gtt, l = linee()[i]; if (g.dataset.carica) return; g.dataset.carica = "1"; autoFino[l.lin] = Date.now() + 10 * 60000; g.textContent = "…"; disTr(el, i);
       try { await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true)).concat(window.FM_AVVISI ? [FM_AVVISI.aggiorna(true).catch(() => {})] : [])); } finally { delete g.dataset.carica; }
@@ -320,7 +321,7 @@ function uiTrasporti(el) {
     const a = e.target.closest("[data-a]"); if (!a) return;
     if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, ""); if (!v) return; salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
   };
-  el.onkeydown = e => { const dv = e.target.closest && e.target.closest(".dis [data-vai=aggiorna]"); if (dv && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); dv.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
+  el.onkeydown = e => { const dv = e.target.closest && e.target.closest(".dis [data-vai]"); if (dv && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); dv.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
   el.onchange = e => { const dsel = e.target.closest("[data-discp]"); if (dsel) { const [lin, j] = dsel.dataset.discp.split("-"); L.set("disc-" + lin + "-" + j, Object.assign(discesa(lin, j), { p: dsel.value })); aggiornaLive(el); return; }
     const dn = e.target.closest("[data-discn],[data-discm]"); if (dn) { const k = dn.dataset.discn || dn.dataset.discm, [lin, j] = k.split("-"), d = discesa(lin, j);
       if (dn.dataset.discn) d.n = dn.value.trim().slice(0, 40); else d.min = Math.min(240, Math.max(0, parseInt(dn.value, 10) || 0)); L.set("disc-" + lin + "-" + j, d); aggiornaLive(el); return; }
@@ -338,9 +339,22 @@ window.FM_RAPIDI = () => { const v = [];
     const hm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }, viaggio = +(discesa(l.lin, j) || {}).min || 0;
     v.push({ m: e.m, t: `${TRAM.includes(String(l.lin)) ? "🚋" : "🚌"} Prendo il ${l.lin} delle ${hm(e.m)}${viaggio ? `, arrivo verso le ${hm(e.m + viaggio)}` : ""}` }); })); } catch (e) {}
   return v.sort((a, b) => a.m - b.m).slice(0, 2).map(x => x.t); };
-function disTr(el, carica) { if (!window.FM_DISEGNI) return; el.querySelectorAll("#pager .dis").forEach(d => { const p = d.closest(".pg"), k = p ? [...p.parentNode.children].indexOf(p) : -1, vuoi = k === pgT ? d.dataset.dis : "";
-    const l = vuoi === "muoviti" ? linee()[+d.dataset.l] : null, o = l ? (carica === +d.dataset.l ? { carica: true } : { min: minLinea(+d.dataset.l), ico: TRAM.includes(String(l.lin)) ? "🚋" : "🚌" }) : undefined;
-    const firma = vuoi + (o ? "|" + JSON.stringify(o) : ""); if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = vuoi ? FM_DISEGNI.svg(vuoi, o) : ""; } }); }
+/* i tasti funzione delle pagine dei mezzi (uno per pagina del pager): la linea, la metro, le fermate vicine, le linee */
+function tastiTr(d, carica) { const v = d.dataset.dis, n = linee().length;
+  if (v === "muoviti") { const i = +d.dataset.l, l = linee()[i]; if (!l) return null; const m = minLinea(i), pal = l.pal || [], ico = TRAM.includes(String(l.lin)) ? "🚋" : "🚌";
+    return { lab: "Linea " + l.lin + ": tasti per l'orario, l'andata, il ritorno e gli avvisi", titolo: "linea " + l.lin + ": quando passa",
+      tes: [["🔄", "aggiorna", carica === i ? "sto chiedendo…" : m != null ? (m <= 0 ? "sta arrivando!" : "tra " + m + " min") : "tocca per l'ora", "aggiorna", "gira", m != null && m <= 3 ? "●" : ""],
+        [ico, "andata", pal[0] ? "palina " + pal[0] : "scrivi la palina", "fx:vedi:.pg-andata", "salta"], ["🏠", "ritorno", pal[1] ? "palina " + pal[1] : "scrivi la palina", "fx:vedi:.pg-ritorno", "dondola"], ["⚠️", "avvisi", "scioperi, lavori", "fx:vedi:[data-avv]", "batte"]] }; }
+  if (v === "metro") { const h = document.querySelector("#metroBox h3"), st = h && h.textContent.includes("·") ? h.textContent.split("·").pop().trim() : "";
+    return { lab: "Metro: tasti per i prossimi treni, la tratta, il senso di marcia e il percorso", titolo: "metro 1: i prossimi treni",
+      tes: [["🔄", "aggiorna", "i treni di adesso", 'fx:click:#metroBox [data-a="aggiorna"]', "gira"], ["Ⓜ️", "tratta", st || "da dove a dove", "fx:vedi:#metroBox h3", "batte"], ["🔁", "scambia", "andata e ritorno", 'fx:click:#metroBox [data-a="scambia"]', "dondola"], ["🧭", "percorso", "tutte le fermate", "fx:click:#metroBox [data-pieg]", "salta"]] }; }
+  if (v === "vicine") return { lab: "Fermate vicine: tasti per trovarle, per le preferite, per la mappa e per cercare", titolo: "le fermate intorno a te",
+    tes: [["📍", "trova", "dove sei adesso", 'fx:click:[data-a="trova"]', "salta"], ["⭐", "preferite", "le tue fermate", 'fx:click:[data-modo="preferiti"]', "batte"], ["🗺️", "mappa", "sulla cartina", 'fx:click:[data-a="mappa"]', "dondola"], ["🔎", "cerca", "via o posto", 'fx:click:[data-a="cerca"]', "gira"]] };
+  if (v === "linee") return { lab: "Linee: tasti per cercare una linea, per le tue e per aggiungerne", titolo: "tutte le linee: dove passano",
+    tes: [["🔎", "cerca", "il numero della linea", "fx:focus:#vcLq", "dondola"], ["🚋", "le tue", n ? "linea " + linee().map(x => x.lin).join(", ") : "ancora nessuna", "pg:0", "salta"], ["➕", "aggiungi", "una linea tua", "pg:" + (n + 4), "batte"]] };
+  return null; }
+function disTr(el, carica) { if (!window.FM_DISEGNI) return; el.querySelectorAll("#pager .dis").forEach(d => { const p = d.closest(".pg"), k = p ? [...p.parentNode.children].indexOf(p) : -1; let t = null; try { t = k === pgT ? tastiTr(d, carica) : null; } catch (e) { t = null; }
+    const firma = t ? JSON.stringify(t) : ""; if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = t ? FM_DISEGNI.tasti(t.lab, t.titolo, t.tes) : ""; } }); }
 function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l, j] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l, j === undefined || j === "" ? null : +j); });
   el.querySelectorAll("[data-avv]").forEach(b => { b.innerHTML = avvLinea(b.dataset.avv); }); }
 /* avvisi GTT della linea (scioperi per tutte): da avvisi.js, chiesti con «Aggiorna orario» e una volta al giorno all'apertura */
@@ -543,8 +557,6 @@ if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e c
 pgT = L.get("pgT", 0);
 function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
-/* il disegno parla di un ampliamento preciso (zaino, turni): se quello non c'è, o se è aperto un altro ampliamento (Calcio, barzellette), niente disegno */
-const disSezione = k => { const ids = FM.idsSezione(k), ap = FM.sezioneAperta(); if (ap && window.FM_DISEGNI && FM_DISEGNI.elenco.includes(ap) && FM.moduli[ap] && typeof FM.moduli[ap].azione === "function") return ap; /* l'ampliamento aperto ha la sua striscia di tasti */ if (k === "noi") return "noi"; if (ids.includes("zaino")) return !ap || ap === "zaino" || ap === "settimana" ? "angolo" : ""; return ids.includes("turni") && (!ap || ap === "turni") ? "turni" : ""; };
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
 /* Oggi: il quarto riquadro è la lista della spesa, o la prima sezione accesa da Regia, o le mie idee */
 const quartoOggi = () => { if (conLista()) return ["🛒", "la lista", "della spesa", "spesa"];
@@ -560,12 +572,48 @@ function disNav() { const n = FM.nonLetti(), x = inEvidenza().find(y => y.c.barr
     (x ? `<button data-m="${ESC(x.k + ":" + x.id)}" class="${suMod ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.breve || x.c.nome)}</button>` : "");
   const nav = $("nav"); if (nav.dataset.h !== h) { nav.dataset.h = h; nav.innerHTML = h; nav.classList.toggle("c5", !!x); } }
 window.FM_DIS_RINFRESCA = () => { if (!$("nav").hidden) { disPagina(true); disNav(); } }; // un modulo (Turni) chiede di ridisegnare il disegno in alto dopo un salvataggio
+/* ---------- i tasti funzione animati in cima a ogni pagina (FM_DISEGNI.tasti): ognuno fa una cosa precisa e porta un dato vero ----------
+   Ogni tasto: [emoji, nome, dato, che cosa fa, gesto, segno]. «Che cosa fa»: il nome di una pagina, "mod:sezione:ampliamento",
+   "az:ampliamento:azione" (la funzione azione() dell'ampliamento) oppure "fx:click|focus|vedi:selettore" (tocca, scrive o mostra un pezzo della pagina). */
+const quandoBreve = q => { const d = new Date(q); if (isNaN(d)) return ""; const o = new Date(); o.setHours(0, 0, 0, 0); const g = new Date(d); g.setHours(0, 0, 0, 0); const n = Math.round((g - o) / 864e5);
+  return (n === 0 ? "oggi" : n === 1 ? "domani" : ["dom", "lun", "mar", "mer", "gio", "ven", "sab"][d.getDay()] + " " + d.getDate()) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const turnoDiOggi = () => { try { const t = FM.turnoDel && FM.turnoDel(FM.iso(new Date())); return !t ? "" : t.tipo === "lavoro" ? (t.da ? t.da + (t.a ? "–" + t.a : "") : "al lavoro") : String(t.tipo || ""); } catch (e) { return ""; } };
+const GESTI_GIRO = ["salta", "batte", "dondola", "gira"];
+/* ampliamenti che non hanno tasti propri: quelli di tutta la sezione (uno per ampliamento, con il suo riassunto) */
+function tastiSezione(k) { const ids = FM.idsSezione(k).slice(0, 4), cat = FM.catalogo() || []; if (ids.length < 2) return null;
+  return { lab: FM.nomeSezione(k) + ": un tasto per ogni cosa che c'è", titolo: (k === "angolo" && FM.proprietario(k) === P.code ? "il mio angolo" : FM.nomeSezione(k).toLowerCase()) + ": che cosa apri?",
+    tes: ids.map((id, i) => { const c = cat.find(m => m.id === id) || {}, m = FM.moduli[id]; let r = ""; try { r = m && m.riassunto ? String(m.riassunto() || "") : ""; } catch (e) {} return [c.icona || "🧩", c.breve || c.nome || id, r.replace(/^[^:]{1,12}:\s*/, "") || "apri", "mod:" + k + ":" + id, GESTI_GIRO[i % 4]]; }) }; }
+/* ampliamenti senza un file proprio di tasti: si appoggiano ai comandi che la loro pagina ha già */
+const TASTI_MOD = {
+  turni: () => { const t = turnoDiOggi(), pe = FM.prossimoEvento(); return { lab: "Turni: tasti per oggi, il mese, il contratto e il calendario di famiglia", titolo: "i tuoi turni e le ore del mese",
+    tes: [["💼", "oggi", t || "nessun turno", 'fx:click:.tu-tabs [data-pag="0"]', "dondola", t && /\d/.test(t) ? "●" : ""], ["💶", "mese", "le ore fatte", 'fx:click:.tu-tabs [data-pag="1"]', "batte"], ["📋", "contratto", "orario e paga", 'fx:click:.tu-tabs [data-pag="2"]', "salta"], ["🗓️", "famiglia", pe ? quandoBreve(pe.q) : "il calendario", "calendario", "gira"]] }; },
+  settimana: () => { let r = ""; try { r = String(FM.moduli.settimana.riassunto() || ""); } catch (e) {} return { lab: "La mia settimana: tasti per oggi, domani e per aggiungere un'attività", titolo: "la settimana, un giorno alla volta",
+    tes: [["☀️", "oggi", r.replace(/^[^:]{1,12}:\s*/, "") || "che cosa c'è", "fx:vedi:#fmMod .big", "batte"], ["🌙", "domani", "e i giorni dopo", "fx:vedi:#fmMod h2", "dondola"], ["➕", "nuova", "un'attività", 'fx:click:#fmMod [data-a="nuova"]', "salta"]] }; }
+};
+function tastiPagina() { const nl = FM.nonLetti(), pe = FM.prossimoEvento();
+  if (pagina === "casa") { const q = quartoOggi(), t = turnoDiOggi(), dato = q[3] === "mod:mio:turni" || String(q[3]).endsWith(":turni") ? (t ? "oggi " + t : "i miei turni") : q[1] + " " + q[2], nomeQ = { "🛒": "spesa", "💼": "turni", "😂": "barzellette", "🎒": "zaino", "⭐": "il mio angolo", "💡": "idee" }[q[0]] || q[2];
+    return { lab: "Oggi: tasti per le fermate vicine, i messaggi, il calendario e " + nomeQ, titolo: "tutta la giornata in una pagina",
+      tes: [["🚏", "fermate", "quelle vicine", "fermate", "salta"], ["💬", "messaggi", nl ? nl + (nl === 1 ? " nuovo" : " nuovi") : "tutto letto", "messaggi", "dondola", nl || ""], ["🗓️", "calendario", pe ? quandoBreve(pe.q) : "niente in vista", "calendario", "batte"], [q[0], nomeQ, dato, q[3], "gira"]] }; }
+  if (pagina === "messaggi") { let dr = 0; try { dr = FM.daRispondere().length; } catch (e) {}
+    return { lab: "Messaggi: tasti per scrivere, proporre, fare un sondaggio e vedere che cosa aspetta una tua risposta", titolo: "la chat di famiglia: scrivi, proponi, decidi",
+      tes: [["✍️", "scrivi", "a tutti", "fx:focus:#fmTxt", "dondola"], ["🍝", "proponi", "cena o festa", 'fx:click:[data-a="formProp"]', "salta"], ["📊", "sondaggio", "una domanda", 'fx:click:[data-a="formSond"]', "batte"], ["⏳", "da rispondere", dr ? dr + (dr === 1 ? " ti aspetta" : " ti aspettano") : "sei in pari", "fx:vedi:.msg.carta", "gira", dr || ""]] }; }
+  if (pagina === "calendario") { const o = new Date(), oggi = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"][o.getDay()] + " " + o.getDate() + " " + (FM.MESI3 ? FM.MESI3[o.getMonth()] : ""), tit = pe ? FM.titoloEv(pe).replace(/^\p{Extended_Pictographic}️?\s*/u, "") : "";
+    return { lab: "Calendario: tasti per oggi, il prossimo appuntamento, uno nuovo e il mese", titolo: "gli appuntamenti di tutta la famiglia",
+      tes: [["📅", "oggi", oggi, 'fx:click:.cal-tab [data-pag="0"]', "batte"], ["⏰", pe ? quandoBreve(pe.q) : "prossimo", pe ? tit : "niente in vista", "fx:vedi:.ev, .cal-tab", "dondola", pe && new Date(pe.q).toDateString() === o.toDateString() ? "●" : ""], ["➕", "nuovo", "appuntamento", 'fx:click:.cal-tab [data-pag="1"]', "salta"], ["🗓️", "mese", "tutti i giorni", "fx:vedi:.cal-g, .cal", "gira"]] }; }
+  if (sezioniAttive().includes(pagina)) { const ap = FM.sezioneAperta(), m = ap && FM.moduli[ap];
+    if (m && typeof m.tasti === "function") { let t = null; try { t = m.tasti(); } catch (e) {} if (t && t.tes) return { lab: t.lab || "", titolo: t.titolo || "", tes: t.tes.map(x => { const y = x.slice(); y[3] = String(y[3]).startsWith("@") ? String(y[3]).slice(1) : "az:" + ap + ":" + y[3]; return y; }) }; }
+    if (ap && TASTI_MOD[ap]) return TASTI_MOD[ap]();
+    return tastiSezione(pagina); }
+  return null; }
 function disPagina(su) { const d = $("fmDis"); if (!d || !window.FM_DISEGNI) return;
-  const k = !su ? "" : pagina === "casa" ? "oggi" : pagina === "messaggi" || pagina === "calendario" ? pagina : sezioniAttive().includes(pagina) ? disSezione(pagina) : "";
-  let o; try { o = k === "calendario" ? FM_DISEGNI.datiCalendario(FM) : k === "turni" ? FM_DISEGNI.datiTurni(FM) : k === "oggi" ? { quarto: quartoOggi() } : undefined; } catch (x) { o = undefined; }
-  const firma = k + "|" + new Date().toDateString() + "|" + (o ? JSON.stringify(o) : ""); if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = k ? FM_DISEGNI.svg(k, o) : ""; } }
+  let t = null; try { t = su ? tastiPagina() : null; } catch (x) { t = null; }
+  const firma = t ? JSON.stringify(t) : ""; if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = t ? FM_DISEGNI.tasti(t.lab, t.titolo, t.tes) : ""; } }
+/* un tasto "fx:": tocca, mette il cursore o fa vedere un pezzo della pagina (dentro radice) */
+function fxTasto(v, radice) { const i = v.indexOf(":", 3), tipo = v.slice(3, i), x = (radice || $("main")).querySelector(v.slice(i + 1)); if (!x) return false;
+  if (tipo === "click") x.click(); else if (tipo === "focus") { x.scrollIntoView({ behavior: "smooth", block: "center" }); try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } } else x.scrollIntoView({ behavior: "smooth", block: "center" }); return true; }
 /* i riquadri del disegno di Oggi sono scorciatoie */
-function vaiDa(v) { if (typeof v === "string" && v.startsWith("az:")) { const [, id, az] = v.split(":"), m = FM.moduli[id]; if (m && typeof m.azione === "function" && FM.sezioneAperta() === id) m.azione(az); return; }
+function vaiDa(v) { if (typeof v === "string" && v.startsWith("fx:")) { fxTasto(v); setTimeout(() => disPagina(true), 400); return; }
+  if (typeof v === "string" && v.startsWith("az:")) { const [, id, az] = v.split(":"), m = FM.moduli[id]; if (m && typeof m.azione === "function" && FM.sezioneAperta() === id) { m.azione(az); setTimeout(() => disPagina(true), 600); } return; }
   if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { pgT = linee().length + 1; L.set("pgT", pgT); apri("trasporti"); return; }
   if (v === "spesa") { const s = conLista(); if (s) { apri(s); FM.apriModulo("lista"); render(); } return; }
   apri(v); }

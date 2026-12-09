@@ -30,3 +30,7 @@ del giorno (`scoreboard` senza date) e per un giorno non si riprova. Le partite 
 - Nei dati propri (cifrati): solo `{ squadre, tifo, chiesto }`.
 
 Prove: `sorgenti/prove/calcio_t.py` (servizio finto, dati inventati).
+
+## Tasti in cima alla pagina
+`tasti()` dà i quattro tasti animati (partita in corso o prossima, posizione in classifica, giocatori non disponibili, ora
+dell'ultimo aggiornamento) per la squadra della pagina aperta; `azione(nome)` fa la cosa: `partita`, `classifica`, `giocatori`, `aggiorna`.

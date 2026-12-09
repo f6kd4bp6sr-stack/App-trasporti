@@ -29,7 +29,7 @@ sorgenti/family/moduli/
 
 `"nascosto": true` toglie l'ampliamento a tutti, Regia compresa, senza cancellarne i dati: per rimetterlo basta togliere il campo.
 
-Un ampliamento può esporre, oltre a `riassunto()` e `pagina(el)`: `aggiorna(forza)` (usata da «trascina verso il basso») e `apertura()` (chiamata all'apertura dell'app e quando ci si torna: per chi legge dati da fuori, come Calcio).
+Un ampliamento può esporre, oltre a `riassunto()` e `pagina(el)`: `tasti()` e `azione(nome)` (i tasti animati in cima alla pagina, vedi il README di Family), `aggiorna(forza)` (usata da «trascina verso il basso») e `apertura()` (chiamata all'apertura dell'app e quando ci si torna: per chi legge dati da fuori, come Calcio).
 
 ## Accensione
 Il campo `per` del catalogo accende l'ampliamento di partenza per quelle lettere (es. `"per": ["a"]`). Quando Regia accende o spegne un ampliamento per un membro in «Moduli», vale la sua scelta per quell'ampliamento; gli altri continuano a seguire il catalogo.

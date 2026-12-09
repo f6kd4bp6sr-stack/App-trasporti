@@ -87,6 +87,18 @@ async def main():
         SENZA[0]=True; await apri_calcio(E); n=len(CH); await E.click('[data-a=aggiorna]'); await E.wait_for_timeout(1800); t=await E.inner_text('#main')
         atteso('non riuscito' not in t and sum('scoreboard' in x for x in CH[n:])==2 and "62'" in t, 'intervallo rifiutato: partite del giorno, nessun errore')
         n=len(CH); await E.click('[data-a=aggiorna]'); await E.wait_for_timeout(1800); atteso(sum('scoreboard' in x for x in CH[n:])==1, 'e non si riprova subito con l\'intervallo'); SENZA[0]=False
+        # i tasti animati in cima alla pagina portano i dati veri e fanno quello che dicono
+        await apri_calcio(E); await E.click('.ca-tabs [data-pag="0"]'); await E.wait_for_timeout(900)
+        TT="[...document.querySelectorAll('#fmDis [data-vai]')].map(g=>g.getAttribute('aria-label')+'→'+g.dataset.vai+'→'+Math.round(g.getBoundingClientRect().width))"
+        tt=await E.evaluate(TT); print('tasti:', tt)
+        atteso(len(tt)==4 and 'MIL 1–1 INT' in tt[0] and 'in corso' in tt[0] and '2ª · 38 punti' in tt[1] and '1 non disponibile' in tt[2] and 'alle ' in tt[3] and all(int(x.split('→')[2])>=44 for x in tt), 'Calcio: quattro tasti con partita in corso, posizione, indisponibili e ora dell\'aggiornamento')
+        atteso(await E.evaluate("!!document.querySelector('#fmDis circle[fill=\"#e03131\"]')"), 'sul tasto della partita in corso c\'è il segno rosso')
+        TOC="(a)=>document.querySelector('#fmDis [data-vai=\"az:calcio:'+a+'\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"
+        await E.evaluate(TOC,'classifica'); await E.wait_for_timeout(1200); atteso('Serie A' in await E.inner_text('.ca-tabs .on'), 'tasto «classifica»: apre la pagina della Serie A')
+        await E.evaluate(TOC,'giocatori'); await E.wait_for_timeout(1500); atteso('Inter' in await E.inner_text('.ca-tabs .on') and 'PORTIERI' in (await E.inner_text('.ca-pag')).upper(), 'tasto «giocatori»: torna alla squadra e apre tutta la rosa')
+        n=len(CH); await E.evaluate(TOC,'aggiorna'); await E.wait_for_timeout(1500); atteso(len(CH)>=n+6, 'tasto «aggiorna»: rilegge i dati (%d richieste)'%(len(CH)-n))
+        await E.click('.ca-tabs [data-pag="1"]'); await E.wait_for_timeout(1200); tt=await E.evaluate(TT); atteso('1ª · 40 punti' in tt[1], 'cambiando squadra i tasti portano i dati dell\'altra: '+tt[1])
+        await E.evaluate("window.scrollTo(0,0)"); await E.click('.ca-tabs [data-pag="0"]'); await E.wait_for_timeout(600)
         # si trova subito: tasto nella barra in basso, voce nel menu e riquadro in Oggi
         await E.evaluate("apri('casa')"); await E.wait_for_timeout(700); await E.evaluate("document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())")
         atteso(await E.locator('#nav [data-m="mio:calcio"]').count()==1 and await E.locator('#main [data-go="mod:mio:calcio"]').count()==1, 'Calcio nella barra in basso e in un riquadro di Oggi')

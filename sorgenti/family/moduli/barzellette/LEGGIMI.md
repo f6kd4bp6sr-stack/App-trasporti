@@ -41,3 +41,7 @@ Dentro ogni capitolo i testi sono **mescolati** (generi, vecchi e nuovi insieme)
 di ogni testo (`posto(chiave)`): aggiungerne altri in fondo all'elenco non rimescola quelli che c'erano, i nuovi si infilano in
 mezzo. `FM.moduli.barzellette.ordine(capitolo)` dà l'ordine in pagina. «Tutte» pesca a turno da ogni capitolo, già mescolato.
 I testi aggiunti dopo aver guardato le raccolte in rete (generi e battute della tradizione) sono riscritti: nessuno è copiato.
+
+## Tasti in cima alla pagina
+`tasti()` dà i quattro tasti animati (di oggi, indice con il numero dei capitoli, a caso con il totale, preferite con il numero
+delle stelle); `azione(nome)` fa la cosa: `oggi`, `indice`, `caso`, `preferite`.

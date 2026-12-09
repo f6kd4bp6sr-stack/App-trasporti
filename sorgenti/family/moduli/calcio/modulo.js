@@ -95,7 +95,8 @@
 
   /* ---------- la pagina ---------- */
   let elAperto = null, pag = 0, aperta = null, rosaTutta = {}, timer = 0;
-  const avvisa = () => { try { if (elAperto && elAperto.isConnected && elAperto._disegna) elAperto._disegna(); } catch (e) {} };
+  const tastiSu = () => { try { if (typeof window.FM_DIS_RINFRESCA === "function") window.FM_DIS_RINFRESCA(); } catch (e) {} }; /* i tasti in cima portano i dati: si rifanno quando cambiano */
+  const avvisa = () => { try { if (elAperto && elAperto.isConnected && elAperto._disegna) elAperto._disegna(); } catch (e) {} tastiSu(); };
   function stile() { if (document.getElementById("caStile")) return; const st = document.createElement("style"); st.id = "caStile"; st.textContent = `
 .fm .ca .ca-su{display:flex;align-items:center;gap:8px;margin:0 0 8px}.fm .ca .ca-su .mut{flex:1;min-width:0;font-size:12.5px;line-height:1.25}.fm .ca .ca-su button{flex:none;padding:8px 12px;font-size:14px;border-radius:10px}
 .fm .ca .ca-tabs{display:flex;gap:6px;margin:0 0 8px;overflow-x:auto;scrollbar-width:none}.fm .ca .ca-tabs::-webkit-scrollbar{display:none}
@@ -168,6 +169,14 @@
     apertura() { return aggiorna(false, false).catch(() => false); },
     /* per «trascina per aggiornare» */
     aggiorna(forza) { return aggiorna(forza !== false, false); },
+    /* i tasti animati in cima alla pagina, con i dati veri: la partita (in corso o prossima), la posizione, chi manca, l'ora dell'ultimo aggiornamento */
+    tasti() { const s = scelte(); if (!s.squadre.length || (!s.chiesto && s.squadre.length > 1)) return null; const id = s.squadre[pag] || s.tifo || s.squadre[0], io = M.classifica.find(x => x.id === id);
+      const G = (M.giornata || []).filter(p => p.casa.id === id || p.fuori.id === id), viva = G.find(p => p.stato === "in"), pr = ((M.squadre[id] || {}).prossime || [])[0] || G.find(p => p.stato === "pre"), R = (M.rose[id] || {}).v || [], fuori = R.filter(g => g.fuori).length;
+      const contro = p => (p.casa.id === id ? "con " + p.fuori.nome : "a " + p.casa.nome.replace(/^(?:AC|AS|FC|US)\s+/, ""));
+      return { lab: "Calcio: tasti per la partita, la classifica, i giocatori e per aggiornare", titolo: nomeSq(id) + (viva ? ": si gioca adesso" : ": la tua squadra in quattro tocchi"),
+        tes: [["⚽", viva ? viva.casa.sigla + " " + risultato(viva) + " " + viva.fuori.sigla : "partita", viva ? "in corso · " + viva.min : pr ? contro(pr) + " · " + giorno(new Date(pr.q)) : "in corso o prossima", "partita", "salta", viva ? "●" : ""],
+          ["🏆", "classifica", io ? io.pos + "ª · " + io.pt + " punti" : "tutta la Serie A", "classifica", "batte"], ["🧤", "giocatori", R.length ? (fuori ? fuori + (fuori === 1 ? " non disponibile" : " non disponibili") : "tutti disponibili") : "chi gioca, chi no", "giocatori", "dondola", fuori || ""],
+          ["🔄", "aggiorna", STATO.inCorso ? "sto leggendo…" : M.t.tutto ? "alle " + oraHM(M.t.tutto) : "mai aggiornato", "aggiorna", "gira"]] }; },
     /* i tasti del disegno in alto: ognuno fa una cosa precisa della pagina */
     azione(a) { const el = elAperto; if (!el || !el.isConnected || !el.querySelector(".ca-pag")) return; const s = scelte(), mostra = sel => setTimeout(() => { const g = el.querySelectorAll(".ca-pag .calpg")[pag], x = g && g.querySelector(sel); if (x) x.scrollIntoView({ behavior: "smooth", block: "center" }); }, 350);
       if (a === "aggiorna") { aggiorna(true, false).catch(() => {}); return; }
@@ -190,9 +199,9 @@
           ${(PRONTE[FM.io()] || []).length > 1 ? `<p class="mut" style="text-align:center;font-size:12.5px;margin:10px 0 0">Tifi ${esc(nomeSq(s.tifo || mie[0]))} · <button type="button" class="mini alt" data-a="cambia">cambia</button></p>` : ""}
           <p class="mut" style="text-align:center;font-size:11.5px;margin:8px 0 0">Risultati e classifiche: dati pubblici letti dal telefono quando aggiorni.</p></div>`;
         const P = el.querySelector(".ca-pag"), tabs = [...el.querySelectorAll("[data-pag]")], adatta = () => { const g = P.children[pag]; if (g) P.style.height = g.offsetHeight + "px"; };
-        const vai = (i, liscio) => { pag = i; tabs.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); }); P.scrollTo({ left: i * P.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); };
+        const vai = (i, liscio) => { if (pag !== i) setTimeout(tastiSu, 0); pag = i; tabs.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); }); P.scrollTo({ left: i * P.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); };
         el._vai = vai; if (scroll != null && Math.abs(scroll - pag * P.clientWidth) < 4) P.scrollLeft = scroll; requestAnimationFrame(() => { vai(pag, false); el.style.minHeight = ""; });
-        let ts = 0; P.onscroll = () => { clearTimeout(ts); ts = setTimeout(() => { const i = Math.round(P.scrollLeft / Math.max(1, P.clientWidth)); if (i !== pag && i >= 0 && i < n) { pag = i; tabs.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); }); adatta(); const on = tabs[i]; if (on && on.scrollIntoView) on.scrollIntoView({ inline: "nearest", block: "nearest" }); } }, 90); };
+        let ts = 0; P.onscroll = () => { clearTimeout(ts); ts = setTimeout(() => { const i = Math.round(P.scrollLeft / Math.max(1, P.clientWidth)); if (i !== pag && i >= 0 && i < n) { pag = i; tastiSu(); tabs.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); }); adatta(); const on = tabs[i]; if (on && on.scrollIntoView) on.scrollIntoView({ inline: "nearest", block: "nearest" }); } }, 90); };
         try { new ResizeObserver(adatta).observe(P.children[pag]); } catch (e) {} el.querySelectorAll("img").forEach(i => { const via = () => { if (i.classList.contains("ca-l")) i.style.visibility = "hidden"; else i.style.display = "none"; adatta(); }; if (i.complete) { if (!i.naturalWidth) via(); } else { i.addEventListener("load", adatta, { once: true }); i.addEventListener("error", via, { once: true }); } });
         if (aperta) formazioni(aperta).then(v => { el.querySelectorAll(`[data-formaz="${CSS.escape(aperta)}"]`).forEach(box => { box.innerHTML = v.length ? `<div class="ca-form">${v.map(r => `<span><b>${esc(nomeSq(r.sq))}${r.modulo ? " · " + esc(r.modulo) : ""}</b>${r.gioc.filter(g => g.tit).map(g => `<span>${esc(g.n)} ${esc(g.nome)}${g.uscito ? " ↓" : ""}</span>`).join("")}${r.gioc.some(g => !g.tit && g.entrato) ? `<span class="pan">Entrati: ${r.gioc.filter(g => !g.tit && g.entrato).map(g => esc(g.nome)).join(", ")}</span>` : ""}</span>`).join("")}</div>` : `<p class="mut" style="font-size:12.5px;margin:6px 0">Formazioni non ancora disponibili.</p>`; }); adatta(); })
           .catch(() => { el.querySelectorAll(`[data-formaz="${CSS.escape(aperta)}"]`).forEach(box => { box.innerHTML = `<p class="mut" style="font-size:12.5px;margin:6px 0">Formazioni non lette: riprova con «Aggiorna».</p>`; }); adatta(); });

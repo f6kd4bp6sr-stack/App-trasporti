@@ -719,7 +719,8 @@
       <div class="bz-az"><button type="button" class="alt" data-bz="caso">🎲 A caso</button><button type="button" class="alt" data-bz="racc">📣 Raccontala alla famiglia</button></div></div>`;
     disegnaOggi(); disegnaCapitolo(); disegnaLibro("");
   }
-  const inCima = () => { try { window.scrollTo(0, 0); } catch (e) {} };
+  /* l'indice si porta subito sotto la testata dell'app (sopra ci sono i tasti animati e «‹ indietro»), così si vede tutto */
+  const inCima = () => { try { const c = q(".bz-indice"), t = document.querySelector("header"), sotto = t && getComputedStyle(t).position === "sticky" ? t.getBoundingClientRect().bottom : 0; if (c) window.scrollBy(0, c.getBoundingClientRect().top - sotto - 8); else window.scrollTo(0, 0); } catch (e) {} };
   /* dopo la scelta di un capitolo il foglio arriva in vista (sotto la testata dell'app) */
   const alFoglio = () => { try { const c = q(".bz-capitolo"), t = document.querySelector("header"), sotto = t && getComputedStyle(t).position === "sticky" ? t.getBoundingClientRect().bottom : 0;
     if (c) window.scrollBy(0, c.getBoundingClientRect().top - sotto - 8); } catch (e) {} };
@@ -747,6 +748,9 @@
 
   FM.registra({
     id: ID, nome: "Libro delle barzellette", icona: "😂",
+    /* i tasti animati in cima alla pagina, con i numeri veri del libro */
+    tasti() { const np = dati().pref.length; return { lab: "Libro delle barzellette: tasti per quella di oggi, l'indice, una a caso e le preferite", titolo: "da dove cominci a ridere?",
+      tes: [["😂", "di oggi", "una al giorno", "oggi", "batte"], ["📖", "indice", CAPITOLI.length + " capitoli", "indice", "dondola"], ["🎲", "a caso", B.length + " in tutto", "caso", "gira"], ["⭐", "preferite", np ? np + (np === 1 ? " stella" : " stelle") : "ancora nessuna", "preferite", "salta", np || ""]] }; },
     /* i tasti del disegno in alto: quella di oggi, l'indice, una a caso, le preferite */
     azione(a) { if (!radice || !radice.isConnected) return; const tocca = sel => { const x = radice.querySelector(sel); if (x) x.click(); return !!x; };
       if (a === "oggi") { if (vista !== "libro") tocca('[data-bz="chiudi"]'); const o = radice.querySelector(".bz-oggi"); if (o) { o.scrollIntoView({ behavior: "smooth", block: "center" }); tocca('.bz-oggi [data-bz="oggi"]'); } return; }

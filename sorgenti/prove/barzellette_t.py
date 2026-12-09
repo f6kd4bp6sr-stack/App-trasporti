@@ -178,6 +178,16 @@ async def main():
         atteso(len(msgs)==prima+1 and scelta['d'] in msgs[-1] and scelta['r'] in msgs[-1], '«Raccontala» manda domanda e risposta nella chat: %s' % msgs[-1:])
         atteso('Inviata ✓' in await E.locator('[data-bz=racc]').inner_text() and await E.locator('[data-bz=racc]').is_disabled(), 'dopo l\'invio il tasto dice «Inviata ✓»')
 
+        # ---- i tasti animati in cima alla pagina: di oggi, indice, a caso, preferite (con i numeri veri) ----
+        await E.evaluate("window.scrollTo(0,0)")
+        tt=await E.evaluate("[...document.querySelectorAll('#fmDis [data-vai]')].map(g=>g.getAttribute('aria-label')+'→'+g.dataset.vai+'→'+Math.round(g.getBoundingClientRect().width))"); print('tasti:', tt)
+        atteso(len(tt)==4 and ('%d capitoli' % len(CAPI)) in tt[1] and ('%d in tutto' % len(el)) in tt[2] and all(int(x.split('→')[2])>=44 for x in tt), 'in cima quattro tasti: di oggi, indice, a caso, preferite: %s' % tt)
+        TOC="(a)=>document.querySelector('#fmDis [data-vai=\"az:barzellette:'+a+'\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"
+        await E.evaluate(TOC,'indice'); await E.wait_for_timeout(600); atteso(await E.locator('.bz-indice').count()==1, 'tasto «indice»: apre l\'indice')
+        prima=await E.evaluate("(document.querySelector('.bz-d')||{}).innerText||''"); await E.evaluate(TOC,'caso'); await E.wait_for_timeout(700)
+        atteso(await E.locator('.bz-indice').count()==0 and await E.locator('.bz-d').count()==1, 'tasto «a caso»: torna al foglio con una barzelletta')
+        await E.evaluate(TOC,'preferite'); await E.wait_for_timeout(700); atteso('Preferite' in await E.locator('.bz-capitolo').inner_text(), 'tasto «preferite»: apre le preferite')
+        await capitolo(E,'tutte'); await E.evaluate("window.scrollTo(0,0)")
         # ---- impaginazione: niente esce di lato a 393, 375 e 320 punti, nell'indice, in ogni capitolo e sul testo più lungo ----
         lungo=max(range(len(el)), key=lambda i: len(el[i]['d'])+len(el[i].get('r','')))
         for W,H in [(393,852),(375,667),(320,568)]:
