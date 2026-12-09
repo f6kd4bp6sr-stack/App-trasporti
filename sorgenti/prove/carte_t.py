@@ -1,0 +1,86 @@
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+import asyncio
+"""Ampliamento Carte (solo ingresso c): nuova partita da 2 a 4 giocatori nei tre modi, il tavolo a tutto schermo con i riquadri
+girati, vita, veleno, danno da comandante, sconfitte e vittoria, annulla, turno, dado, serata e storico, regole di casa."""
+VIA="document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())"
+M="FM.moduli.carte.prova"
+async def tocca(E, sel, volte=1):
+    for _ in range(volte): await E.evaluate("(s)=>document.querySelector(s).click()", sel)
+    await E.wait_for_timeout(120)
+async def apri(E):
+    await E.evaluate(VIA); await E.evaluate("apriAmpliamento('mio','carte')"); await E.wait_for_timeout(1300); await E.evaluate(VIA)
+async def main():
+    global ctx
+    ctx=ctx3
+    async with async_playwright() as pw:
+        b=await pw.chromium.launch(); R,eR=await ctx(b)
+        await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
+        await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
+        E,eE=await entra(b,R,'c'); D,eD=await entra(b,R,'d')
+        atteso('carte' in await E.evaluate("FM.moduliAttivi(FM.io()).join(',')") and 'carte' not in await D.evaluate("FM.moduliAttivi(FM.io()).join(',')"), 'Carte c\'è solo per l\'ingresso c')
+        await E.evaluate("apri('casa')"); await E.wait_for_timeout(700); nav=(await E.inner_text('#nav')).replace('\n',' ')
+        atteso('Carte' in nav and 'Carte' not in (await D.inner_text('#nav')), 'c ha il tasto Carte nella barra in basso, d no: '+nav)
+        await apri(E); t=await E.inner_text('#main')
+        atteso('Nuova partita' in t and 'La serata' in t and 'Regole di casa' in t and await E.locator('#fmDis [data-vai]').count()==4, 'pagina: nuova partita, serata, regole, regole di casa, e i quattro tasti in cima')
+        for W in (390,320):
+            await E.set_viewport_size({'width':W,'height':844 if W>380 else 568}); await E.wait_for_timeout(400); pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione della pagina a {W} punti: {pr}')
+        await E.set_viewport_size({'width':390,'height':844})
+        # ---- Commander a quattro ----
+        await tocca(E,'[data-modo="commander"]'); await tocca(E,'[data-n="4"]'); atteso(await E.locator('[data-gn]').count()==4, 'a quattro: quattro nomi da scrivere')
+        await E.fill('[data-gn="1"]','<b>Zed</b>'); await tocca(E,'[data-ge="1:onda"]'); atteso(await E.input_value('[data-gn="1"]')=='<b>Zed</b>', 'scegliere il colore non cancella il nome scritto')
+        await tocca(E,'[data-a="inizia"]'); await E.wait_for_timeout(500)
+        g=await E.evaluate("(()=>{const t=document.querySelector('.cg'),r=t.getBoundingClientRect();return {w:r.width,h:r.height,ih:innerHeight,p:[...t.querySelectorAll('.cg-p')].map(p=>({i:p.dataset.p,su:p.classList.contains('su'),w:Math.round(p.getBoundingClientRect().width),h:Math.round(p.getBoundingClientRect().height),v:p.querySelector('.cg-v').textContent})),b:!!document.querySelector('.cg b:not(.al)') }})()")
+        print('tavolo a 4:', g['p'])
+        atteso(g['h']>=g['ih']-1 and len(g['p'])==4 and [x['su'] for x in g['p']]==[True,True,False,False] and all(x['v']=='40' for x in g['p']) and all(x['w']>150 and x['h']>300 for x in g['p']), 'tavolo a tutto schermo: quattro riquadri da 40, i due sopra girati')
+        atteso(not await E.evaluate("!!document.querySelector('.cg .cg-n b')") and '<b>Zed</b>' in await E.evaluate("document.querySelector('.cg [data-p=\"1\"] .cg-n').textContent"), 'un nome scritto con i simboli resta testo')
+        atteso(await E.evaluate("[...document.querySelectorAll('.cg-meno,.cg-piu,.cg-c,.cg-b button')].every(b=>{const r=b.getBoundingClientRect();return r.width>=36&&r.height>=36})"), 'sul tavolo ogni tasto è grande abbastanza')
+        await tocca(E,'.cg-piu[data-i="0"]',3); await tocca(E,'.cg-meno[data-i="1"]',5)
+        v=await E.evaluate(M+".partita().g.map(x=>x.v).join()"); atteso(v=='43,35,40,40' and '+3' in await E.inner_text('.cg [data-p="0"] .cg-d') and '-5' in await E.inner_text('.cg [data-p="1"] .cg-d'), 'tocchi a destra e a sinistra: +3 e −5, con il cambio in vista: '+v)
+        await tocca(E,'[data-cg="annulla"]'); atteso(await E.evaluate(M+".partita().g[1].v")==36, '«annulla» toglie l\'ultimo tocco')
+        # danno da comandante: toglie vita, e a 21 dallo stesso comandante si è sconfitti
+        await tocca(E,'.cg-c[data-i="2"]'); atteso(await E.locator('.cg [data-p="2"] .cg-pop .r').count()==5, 'segnalini: vita ±5, veleno e un contatore per ogni comandante avversario')
+        await tocca(E,'.cg-pop [data-cg="cd"][data-i="2"][data-j="0"][data-d="1"]',21)
+        p=await E.evaluate(M+".partita().g[2]"); atteso(p['cd'][0]==21 and p['v']==19 and p['ko']=='comandante' and 'Sconfitto' in await E.inner_text('.cg [data-p="2"]'), '21 danni dallo stesso comandante: sconfitto (e la vita è scesa a 19): '+str(p))
+        await tocca(E,'.cg [data-p="2"] .cg-ko [data-cg="annulla"]'); atteso(await E.evaluate(M+".partita().g[2].ko")=='' , '«non era così» rimette in gioco')
+        await tocca(E,'.cg-pop [data-cg="cd"][data-i="2"][data-j="0"][data-d="1"]'); await tocca(E,'[data-cg="chiudipop"]')
+        # veleno
+        await tocca(E,'.cg-c[data-i="3"]'); await tocca(E,'.cg-pop [data-cg="ve"][data-i="3"][data-d="1"]',10); atteso(await E.evaluate(M+".partita().g[3].ko")=='veleno', 'dieci segnalini veleno: sconfitto'); await tocca(E,'[data-cg="chiudipop"]')
+        # turno: salta gli sconfitti; dado
+        di=await E.evaluate(M+".partita().di"); await tocca(E,'[data-cg="turno"]'); d2=await E.evaluate(M+".partita().di"); atteso(d2 in (0,1) and d2!=di or di in (2,3), f'il turno passa a un giocatore ancora in gioco ({di}→{d2})')
+        await tocca(E,'[data-cg="dado"]'); await tocca(E,'[data-cg="tira"][data-k="d20"]'); n=await E.inner_text('.cg-tiro'); atteso(n.strip().isdigit() and 1<=int(n)<=20, 'il dado da venti dà un numero da 1 a 20: '+n)
+        await E.screenshot(path=os.path.join(TMP,'carte_dado.png')); await tocca(E,'.cg-f .pr')
+        await E.screenshot(path=os.path.join(TMP,'carte_4.png'))
+        # si esce e si rientra: la partita resta (anche ricaricando)
+        await tocca(E,'[data-cg="menu"]'); await tocca(E,'[data-cg="esci"]'); await E.wait_for_timeout(400)
+        atteso(await E.locator('.cg').count()==0 and 'Partita in corso' in await E.inner_text('#main'), 'tornando all\'app la partita resta in corso')
+        await E.reload(); await E.wait_for_timeout(2500); await apri(E); atteso('Partita in corso' in await E.inner_text('#main'), 'anche ricaricando la partita è ancora lì')
+        tt=await E.evaluate("[...document.querySelectorAll('#fmDis [data-vai]')].map(g=>g.getAttribute('aria-label'))"); atteso('riprendi' in tt[0], 'il primo tasto in cima dice «riprendi»: '+str(tt))
+        await tocca(E,'[data-a="riprendi"]'); await E.wait_for_timeout(300)
+        # vittoria: resta un solo giocatore
+        await tocca(E,'.cg-c[data-i="1"]'); await tocca(E,'.cg-pop [data-cg="v"][data-i="1"][data-d="-5"]',8); await E.wait_for_timeout(200)
+        atteso('Vince' in await E.inner_text('.cg-f') and await E.locator('.cg-f [data-cg="vince"][data-i="0"]').count()==1, 'resta un solo giocatore: «Vince …»')
+        await E.screenshot(path=os.path.join(TMP,'carte_vince.png')); await tocca(E,'[data-cg="vince"]'); await E.wait_for_timeout(600)
+        t=await E.inner_text('#main'); s=await E.evaluate("JSON.stringify("+M+".serata())"); print('serata:', s)
+        atteso(await E.locator('.cg').count()==0 and 'Partita in corso' not in t and '"' in s and ',1]' in s and 'Le ultime partite (1)' in t, 'la vittoria finisce nella serata e nello storico')
+        # ---- a due (classica) e a tre (di casa, con i numeri scelti) ----
+        await tocca(E,'[data-modo="classica"]'); await tocca(E,'[data-n="2"]'); await tocca(E,'[data-a="inizia"]'); await E.wait_for_timeout(400)
+        g=await E.evaluate("[...document.querySelectorAll('.cg-p')].map(p=>[p.classList.contains('su'),p.querySelector('.cg-v').textContent,Math.round(p.getBoundingClientRect().width)])"); atteso(g==[[True,'20',382],[False,'20',382]] or (len(g)==2 and g[0][0] and not g[1][0] and g[0][1]=='20' and g[0][2]>370), 'a due: due riquadri larghi da 20, quello sopra girato: '+str(g))
+        atteso(await E.locator('.cg-c span').count()==2, 'in Classica niente danno da comandante'); await E.screenshot(path=os.path.join(TMP,'carte_2.png'))
+        await tocca(E,'[data-cg="menu"]'); await tocca(E,'[data-cg="butta"]'); await E.wait_for_timeout(400)
+        await tocca(E,'[data-modo="pers"]'); await E.fill('[data-pe="vita"]','30'); await E.fill('[data-pe="veleno"]','5'); await E.fill('[data-pe="cmd"]','0'); await tocca(E,'[data-n="3"]'); await tocca(E,'[data-a="inizia"]'); await E.wait_for_timeout(400)
+        g=await E.evaluate("[...document.querySelectorAll('.cg-p')].map(p=>[p.classList.contains('su'),p.classList.contains('largo'),p.querySelector('.cg-v').textContent])"); atteso(g==[[True,False,'30'],[True,False,'30'],[False,True,'30']], 'a tre con le regole di casa: 30 punti vita, due sopra e uno largo sotto: '+str(g))
+        await tocca(E,'.cg-c[data-i="1"]'); await tocca(E,'.cg-pop [data-cg="ve"][data-i="1"][data-d="1"]',5); atteso(await E.evaluate(M+".partita().g[1].ko")=='veleno', 'di casa: sconfitti con il veleno scelto (5)')
+        await E.screenshot(path=os.path.join(TMP,'carte_3.png')); await tocca(E,'[data-cg="chiudipop"]'); await tocca(E,'[data-cg="menu"]'); await tocca(E,'[data-cg="butta"]'); await E.wait_for_timeout(400)
+        # ---- regole di casa: aggiungi, cambia, togli; restano testo; passano dalla sincronizzazione ----
+        await E.fill('#crNuova','Primo mulligan <i>gratis</i>'); await tocca(E,'[data-a="aggiungi"]'); await E.fill('#crNuova','Chi perde comincia'); await tocca(E,'[data-a="aggiungi"]'); await E.wait_for_timeout(300)
+        atteso(await E.evaluate("JSON.stringify(FM.datiModulo('carte').regole)")=='["Primo mulligan <i>gratis</i>","Chi perde comincia"]' and not await E.evaluate("!!document.querySelector('#main .cr i')"), 'regole di casa aggiunte, e restano testo')
+        await tocca(E,'[data-a="cambia"][data-i="1"]'); await E.fill('#crCambia','Chi perde sceglie'); await tocca(E,'[data-a="salvaregola"]'); await tocca(E,'[data-a="togli"][data-i="0"]'); await E.wait_for_timeout(300)
+        atteso(await E.evaluate("JSON.stringify(FM.datiModulo('carte').regole)")=='["Chi perde sceglie"]', 'una regola si cambia e si toglie')
+        tt=await E.evaluate("[...document.querySelectorAll('#fmDis [data-vai]')].map(g=>g.getAttribute('aria-label'))"); atteso('1 regola vostra' in tt[3], 'il tasto «di casa» conta le regole: '+tt[3])
+        await E.evaluate("document.querySelector('#fmDis [data-vai=\"az:carte:regole\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); await E.wait_for_timeout(700); atteso(await E.evaluate("document.querySelector('[data-s=regole] details').open"), 'il tasto «regole» apre il turno passo per passo')
+        await E.evaluate("FM.sync()"); await E.wait_for_timeout(1200)
+        atteso(not any('fm-carte' in k or 'partita' in k.lower() for gg in G.values() for k in gg), 'la partita in corso non va nella sincronizzazione')
+        await E.screenshot(path=os.path.join(TMP,'carte_pagina.png'), full_page=True)
+        print('errori',eR,eE,eD); await b.close()
+asyncio.run(main())

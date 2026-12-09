@@ -404,6 +404,10 @@ silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, n
   Le scelte già fatte restano nei dati; `FM.ui.mieiModuli` resta nel motore per quando servirà.
 - In Regia → Moduli gli ampliamenti personali (sezione «Per me») dicono «Personale…» invece di «Condiviso tra…».
 
+## Carte: il segnapunti per le partite in casa (9/12/2026, bozza)
+Nuovo ampliamento `carte` (Per me, solo C, in evidenza e nella barra in basso): vedi `moduli/carte/LEGGIMI.md`. Il tavolo è un
+riquadro a tutto schermo aggiunto a `document.body` (`.cg`), fuori dalla pagina dell'ampliamento. Nessun servizio esterno.
+
 ## Tasti funzione animati in cima a ogni pagina (9/12/2026)
 Nelle app personali la striscia sotto il titolo non è più un disegno che spiega, ma **fino a quattro tasti animati** che fanno
 una cosa precisa della pagina e portano un **dato vero** (`FM_DISEGNI.tasti(etichetta, titolo, tasti)` in `disegni.js`; ogni tasto è

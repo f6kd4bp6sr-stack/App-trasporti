@@ -129,5 +129,22 @@
   ],
   "evidenza": true,
   "barra": true
+ },
+ {
+  "id": "carte",
+  "nome": "Carte",
+  "breve": "Carte",
+  "icona": "🃏",
+  "descrizione": "Segnapunti per le partite a carte in casa: da 2 a 4 giocatori, serata, regole e regole di casa",
+  "stato": "nuovo",
+  "sezione": "mio",
+  "per": [
+   "c"
+  ],
+  "solo": [
+   "c"
+  ],
+  "evidenza": true,
+  "barra": true
  }
 ]
