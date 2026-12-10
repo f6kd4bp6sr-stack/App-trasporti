@@ -156,15 +156,16 @@
 /* il campo dietro la pagina */
 #caCampo{position:fixed;inset:0;z-index:-1;pointer-events:none}#caCampo.dentro{position:sticky;inset:auto;top:0;height:0}
 #caCampo .erba{position:absolute;inset:0;overflow:hidden;background:repeating-linear-gradient(180deg,#2f8f49 0 8.3334%,#297f40 8.3334% 16.6667%)}#caCampo.dentro .erba{inset:0 0 auto;height:100vh}
-#caCampo .righe{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 64px);bottom:calc(env(safe-area-inset-bottom,0px) + 72px);opacity:.82}#caCampo.dentro .righe{top:calc(env(safe-area-inset-top,0px) + 104px);bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}#caCampo svg{display:block}
+#caCampo .righe{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 64px);bottom:calc(env(safe-area-inset-bottom,0px) + 72px);opacity:.7}#caCampo.dentro .righe{top:calc(env(safe-area-inset-top,0px) + 104px);bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}#caCampo svg{display:block}
 #caCampo .erba::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 78% at 50% 48%,transparent 52%,rgba(0,24,8,.42))}
 html.ca-campo{background:#256f39!important}html.ca-campo body{background:transparent!important}
 #fmRegia.ca-campo #fmCorpo>p.mut{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.7)}
 html.ca-campo header{background:color-mix(in srgb,var(--fm-bg) 66%,transparent)}
-:is(html,#fmRegia).ca-campo .fm .ca .card{background:color-mix(in srgb,var(--fm-card) 96%,transparent);box-shadow:0 10px 24px -14px rgba(0,30,10,.55)}
+/* le schede sono mezze trasparenti (10/12/2026): sotto si vede il campo; scritte grigie e righe un po' più scure, per leggersi sull'erba */
+:is(html,#fmRegia).ca-campo .fm .ca .card{background:color-mix(in srgb,var(--fm-card) 50%,transparent);background-image:none;box-shadow:0 10px 24px -14px rgba(0,30,10,.55);--fm-mut:color-mix(in srgb,var(--fm-ink) 78%,transparent);--fm-line:color-mix(in srgb,var(--fm-ink) 15%,transparent)}
 :is(html,#fmRegia).ca-campo .fm .back{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.6)}
 /* i tasti disegnati in cima: su una lavagna chiara, così le scritte non si confondono con le righe del campo */
-:is(html,#fmRegia).ca-campo #fmDis{background:color-mix(in srgb,var(--fm-bg) 90%,transparent);border-radius:18px;box-shadow:0 10px 24px -14px rgba(0,30,10,.55)}
+:is(html,#fmRegia).ca-campo #fmDis{background:color-mix(in srgb,var(--fm-bg) 60%,transparent);border-radius:18px;box-shadow:0 10px 24px -14px rgba(0,30,10,.55)}
 /* quello che sta direttamente sull'erba: scritte bianche */
 :is(html,#fmRegia).ca-campo .fm .ca .ca-su .mut,:is(html,#fmRegia).ca-campo .fm .ca .ca-nota,:is(html,#fmRegia).ca-campo .fm .ca .ca-nota .mut{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.6)}
 :is(html,#fmRegia).ca-campo .fm .ca .ca-tabs button{background:rgba(255,255,255,.9);color:#143d20}:is(html,#fmRegia).ca-campo .fm .ca .ca-tabs button.on{background:var(--a);color:#fff;box-shadow:0 0 0 2px #fff}
