@@ -625,3 +625,10 @@ In «Percorso» e in «Fermate vicine» si può scrivere una via o un corso, anc
   l'esito scritto sotto, e, dove l'iPhone lo permette (`navigator.audioSession`, iOS 16.4 e seguenti), «Anche col silenzioso»:
   di solito il tasto laterale del silenzioso fa tacere questi suoni; accendendolo la sessione audio diventa «playback» e si
   sentono lo stesso. Spento di partenza (`fm-suoni-forte`).
+
+## Percorso: «Nuovo percorso» (10/12/2026)
+
+Partenza e arrivo restano in memoria sul telefono anche chiudendo l'app (`pc-da`, `pc-a`). Per cambiarli: un tocco su uno dei due
+campi (ora c'è scritto «cambia») ne cambia uno solo; il tasto «🔄 Nuovo percorso» (`data-pc="nuovo"`) li svuota tutti e due, anche in
+memoria, e apre subito la ricerca della partenza. L'ora di partenza, quando non è scelta, mostra l'ora di adesso (vuota, su iPhone
+restava un riquadro bianco).
