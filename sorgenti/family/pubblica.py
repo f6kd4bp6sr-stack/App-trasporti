@@ -16,7 +16,7 @@ MEMBRI = [  # lettera dell'ingresso, linee GTT già pronte, colore, versione sem
     {"code": "c", "linee": [{"lin": "4", "pal": []}], "discese": {}, "colore": "#1e9e5a"},
     {"code": "d", "linee": [], "tolte": ["13"], "percorso": True, "colore": "#8e44ad"},
     {"code": "e", "linee": [{"lin": "10", "pal": []}, {"lin": "60", "pal": []}], "colore": "#ff5fa2"},
-    {"code": "f", "linee": [], "percorso": True, "colore": "#0e9aa7"},  # sesto ingresso (10/12/2026): tutto come lo standard, senza linee fisse (sceglie partenza e arrivo)
+    {"code": "f", "linee": [], "percorso": True, "senza": ["checkin"], "colore": "#0e9aa7"},  # sesto ingresso (10/12/2026): standard, senza linee fisse (sceglie partenza e arrivo) e senza il check-in
 ]
 
 def icona_svg(colore):

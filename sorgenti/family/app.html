@@ -145,6 +145,8 @@ header .dot{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}header .dot.gira
 /* Family — ingresso di un membro. Profilo della cartella da pubblica.py; nessun dato personale nel codice. */
 const VER = "__VER__"; window.FM_VER = VER;
 const P = __PROFILO__;
+/* voci tolte dal profilo (P.senza): per ora solo "checkin" — niente riquadro in Oggi, niente tasti «Parto / Arrivato», niente voce nel menu e nella guida */
+const SENZA_CK = (P.senza || []).includes("checkin");
 window.FM_NS = P.code; // memoria propria di questo ingresso: non tocca le altre app né Regia
 const $ = id => document.getElementById(id);
 /* Dimostrazione (indirizzo che finisce con #demo): l'app di questo ingresso con una famiglia finta, senza collegamento e senza rete.
@@ -213,7 +215,7 @@ const ESC = FM.esc;
 
 /* ---------- preferenze di aspetto (dal questionario del primo avvio) ---------- */
 const COLORI8 = [P.colore, "#d9534f", "#ff7a33", "#f5b700", "#1e9e5a", "#2e86de", "#8e44ad", "#ff5fa2", "#555555"];
-const pref = () => Object.assign({ tema: "chiaro", testo: "normale", colore: P.colore, inizio: "casa", evidenza: ["mezzi", "messaggi", "cena", "checkin", "idee"] }, (FM.mio().prof || {}).pref || {}, L.get("pref-prova", null) || {});
+const pref = () => Object.assign({ tema: "chiaro", testo: "normale", colore: P.colore, inizio: "casa", evidenza: ["mezzi", "messaggi", "cena", "checkin", "idee"].filter(k => !(SENZA_CK && k === "checkin")) }, (FM.mio().prof || {}).pref || {}, L.get("pref-prova", null) || {});
 /* sfondo: bianco, un colore tenue (come Muoviti) o una foto; resta solo su questo telefono. Col tema scuro i colori tenui non si usano. */
 const TINTE = [["bianco", "Bianco", "#fff"], ["sabbia", "Sabbia", "linear-gradient(180deg,#fbf2e4,#fff 72%)"], ["pesca", "Pesca", "linear-gradient(180deg,#ffece0,#fff 72%)"], ["rosa", "Rosa", "linear-gradient(180deg,#fdebf1,#fff 72%)"],
   ["lavanda", "Lavanda", "linear-gradient(180deg,#efeafc,#fff 72%)"], ["cielo", "Cielo", "linear-gradient(180deg,#e6f0fd,#fff 72%)"], ["menta", "Menta", "linear-gradient(180deg,#e4f5ec,#fff 72%)"]];
@@ -416,7 +418,7 @@ const TESTO_BENVENUTO = () => ({ titolo: "Benvenuto in Family",
 const PASSI = ["benvenuto", "collega", "foto", "aspetto", "interessi", "linee", "idea"];
 const opz = (nome, valori, scelto, multi, etichette) => `<div class="opz" data-opz="${nome}" data-multi="${multi ? 1 : ""}">${valori.map(v => `<button type="button" data-v="${ESC(v)}" aria-pressed="${multi ? (scelto || []).includes(v) : scelto === v}">${ESC((etichette || {})[v] || v)}</button>`).join("")}</div>`;
 const PAGNOMI = { casa: "Oggi", messaggi: "Messaggi", trasporti: "Muoviti", calendario: "Calendario" };
-const EVID = { mezzi: "Prossimo mezzo", messaggi: "Messaggi", cena: "Calendario e cene", checkin: "Check-in", idee: "Le mie idee" };
+const EVID = { mezzi: "Prossimo mezzo", messaggi: "Messaggi", cena: "Calendario e cene", checkin: "Check-in", idee: "Le mie idee" }; if (SENZA_CK) delete EVID.checkin;
 function wizard(el) {
   const p = L.get("passo", 0), passo = PASSI[p];
   const barra = `<div class="passi">${PASSI.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>`;
@@ -424,7 +426,7 @@ function wizard(el) {
   if (passo === "benvenuto") {
     el.innerHTML = barra + `<p class="big">${TESTO_BENVENUTO().titolo} 🎁</p>
       <div class="card"><p style="color:inherit">${TESTO_BENVENUTO().testo}</p></div>
-      <div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, legge come tutti la chat di famiglia (è una sola, per tutti) e vede tutto il calendario, check-in, linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili. Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>
+      <div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, legge come tutti la chat di famiglia (è una sola, per tutti) e vede tutto il calendario, ${SENZA_CK ? "" : "check-in, "}linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili. Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>
       <button class="w" data-a="ok">Ho letto e accetto, entro</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
   } else if (passo === "collega" && DEMO) { avanti(); /* nella dimostrazione non c'è niente da collegare */
@@ -519,6 +521,7 @@ function uiCasa(el) {
     checkin: tile("checkin", "📍 Check-in", ck ? `<b>${ESC(FM.nome(ck.da))}</b>` : "<b>Nessuno</b>", ck ? FM.ora(ck.t) : "fai sapere come stai"),
     idee: tile("idee", "💡 Le mie idee", "", "chiedi una funzione nuova")
   };
+  if (SENZA_CK) delete T.checkin;
   const spesa = conLista() ? tile("spesa", "🛒 Lista della spesa", "", riass(["lista"]).join("") || "apri la lista") : "";
   const evid = inEvidenza(), evIds = evid.map(x => x.id);
   const diretti = evid.map(x => tile("mod:" + x.k + ":" + x.id, ESC(x.c.icona + " " + x.c.nome), "", riass([x.id]).join("") || "apri")).join("");
@@ -527,7 +530,7 @@ function uiCasa(el) {
   const fe = festaDiOggi();
   el.innerHTML = `<div class="ciao">${f ? `<img src="${ESC(f)}" alt="">` : ""}<p class="big">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + (FM.promemoriaHtml ? FM.promemoriaHtml() : "") + (fe ? `<button type="button" class="rivedi" data-festa>🎆 ${ESC(fe.titolo)} <span>Rivedi la festa</span></button>` : (window.FM_FESTA ? FM_FESTA.conto(FM, P.code) : "")) + (FM.lettera && FM.lettera(P.code).trim() && new Date() < new Date(2027, 0, 7) ? `<button type="button" class="rivedi lett" data-lettera>📩 La lettera di Natale <span>Rileggila</span></button>` : "") + (vicini ? `<div id="fmVic"></div>` : "") +
     `<div class="griglia-oggi">${diretti}${spesa}${ordine.map(k => T[k]).join("")}${sez}</div>` +
-    `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`;
+    (SENZA_CK ? "" : `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`);
   el.onclick = e => { if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } if (e.target.closest("[data-lettera]")) { FM.mostraLettera(); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go.startsWith("mod:")) { const [, k, id] = g.dataset.go.split(":"); apriAmpliamento(k, id); return; } if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
   if (vicini && window.VICINO) VICINO.pagina("oggi", el.querySelector("#fmVic"), { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [],
     apri: dove => { pgT = linee().length + NP + (dove === "metro" ? 0 : 1); L.set("pgT", pgT); apri("trasporti"); window.scrollTo(0, 0); } });
@@ -585,7 +588,7 @@ const GUIDA = () => [
   ["messaggi", "💬", "Messaggi", "Una sola chat per tutta la famiglia. «🍝 Proponi» una cena o una festa e ognuno risponde con un tocco; «📊 Sondaggio» per decidere insieme. Tocca un messaggio per ❤️, rispondere o fissarlo in alto."],
   ["calendario", "🗓️", "Calendario", "Cene, feste e impegni di tutti. Rispondi «Ci sono» e scrivi che cosa porti."],
   ["checkin", "📍", "Check-in", "Un tocco per dire «sono arrivato» o «sono a casa»."]
-].concat(sezioniAttive().map(k => [k, FM.SEZIONI[k].i, FM.nomeSezione(k), FM.idsSezione(k).map(id => { const c = (FM.catalogo() || []).find(m => m.id === id); return c ? c.icona + " " + c.nome + ": " + c.descrizione : ""; }).filter(Boolean).join(" · ") || "Le cose pensate per te."]), [
+].filter(v => !(SENZA_CK && v[0] === "checkin")).concat(sezioniAttive().map(k => [k, FM.SEZIONI[k].i, FM.nomeSezione(k), FM.idsSezione(k).map(id => { const c = (FM.catalogo() || []).find(m => m.id === id); return c ? c.icona + " " + c.nome + ": " + c.descrizione : ""; }).filter(Boolean).join(" · ") || "Le cose pensate per te."]), [
   ["idee", "💡", "Le mie idee", "Manca qualcosa? Scrivilo qui: arriva a " + FM.nome("r") + ", che lo costruisce."],
   ["imp", "⚙️", "Impostazioni", "Nome e foto, colori e sfondo, blocco con Face ID, pallino delle novità sull'icona."]]);
 function uiGuida(el) { const lett = FM.lettera ? FM.lettera(P.code).trim() : "", prima = !L.get("guida", 0);
@@ -595,8 +598,9 @@ function uiGuida(el) { const lett = FM.lettera ? FM.lettera(P.code).trim() : "",
     `<div class="card"><h3>🔒 Solo nostra</h3><p>Quello che scriviamo viaggia cifrato: fuori dalla famiglia non lo legge nessuno. Niente pubblicità, niente estranei.</p></div>` +
     `<button type="button" class="w" data-g="casa">${prima ? "Ho capito, entro" : "Vai a Oggi"}</button>`;
   el.onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; if (b.dataset.g === "busta") { FM.mostraLettera(); return; } apri(b.dataset.g); }; }
-const NASCOSTE = { guida: { i: "📖", n: "Come funziona", f: uiGuida }, checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } };
+const NASCOSTE = { guida: { i: "📖", n: "Come funziona", f: uiGuida }, checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } }; if (SENZA_CK) delete NASCOSTE.checkin;
 let pagina = L.get("pagina", null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
+if (SENZA_CK && pagina === "checkin") pagina = "casa";
 if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e come funziona l'app */
 pgT = L.get("pgT", 0);
 const MUOVI = () => { try { return (window.FM_MUOVI === true || !navigator.webdriver) && !matchMedia("(prefers-reduced-motion:reduce)").matches; } catch (e) { return false; } };
@@ -695,7 +699,7 @@ $("nav").addEventListener("click", e => { const b = e.target.closest("button"); 
 /* ampliamenti «in evidenza» nel catalogo (Calcio, Libro delle barzellette): un tocco e si aprono, da Oggi e dal menu */
 const inEvidenza = () => sezioniAttive().flatMap(k => FM.idsSezione(k).map(id => ({ k, id, c: (FM.catalogo() || []).find(m => m.id === id) }))).filter(x => x.c && x.c.evidenza && (!x.c.proprietario || x.c.proprietario === P.code)); /* l'angolo di un altro resta nella sua sezione */
 function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; const era = pagina === k && FM.sezioneAperta() === id; apri(k); FM.apriModulo(id); render(); if (!era) entrata(); if (!era && FM.suoni.nomi().includes(id)) FM.suoni.suona(id); }
-function vociMenu() { return Object.assign({}, PAGINE, { checkin: NASCOSTE.checkin }, vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
+function vociMenu() { return Object.assign({}, PAGINE, SENZA_CK ? {} : { checkin: NASCOSTE.checkin }, vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
 function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
   const ev = inEvidenza();
   /* una sezione i cui ampliamenti hanno tutti la loro voce (Turni e Calcio in «Per me») non ha bisogno della propria */
