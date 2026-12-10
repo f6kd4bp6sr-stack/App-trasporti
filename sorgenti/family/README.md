@@ -18,14 +18,20 @@ Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si
 - **Spazio di famiglia**: un gist segreto dell'**account GitHub dedicato a Family** (mai l'account di questa repository). Regia lo crea in «Collegamenti» con una chiave che ha il solo permesso *gist*; il pulsante «Crea la chiave su GitHub» apre la pagina già impostata (`scopes=gist`).
 - **Album**: un secondo gist segreto creato da Regia; una foto per file (`<lettera>-<id>.fmf`), ridotta a 1280 px e cifrata sul telefono; copia decifrata in IndexedDB (`family` → `foto`). Si scarica solo aprendo la pagina Foto.
 - **Un file per telefono**: ognuno scrive solo `<lettera>.fm` (Regia `r.fm`) e legge gli altri, quindi niente conflitti.
-- **Cifratura**: AES-GCM 256 bit, dati compressi prima; la chiave di famiglia viaggia solo nel codice/QR di collegamento (`FM1:…`), letto dalla fotocamera dell'ingresso (jsQR) o incollato.
+- **Cifratura**: AES-GCM 256 bit, dati compressi prima; la chiave di famiglia viaggia solo nel codice di collegamento (`FM1:…`), che arriva all'ingresso attraverso un invito monouso (`FM2:…`, link o QR letto con jsQR, o incollato).
 - **Sincronizzazione**: all'apertura, al ritorno in primo piano, ogni 60 s ad app aperta, subito dopo ogni invio. Niente notifiche ad app chiusa.
 - **Nomi e foto**: li assegna Regia in «Collegamenti» per ogni lettera (cifrati nel suo file); ciascuno può poi cambiarli (primo avvio o Impostazioni) e vale la sua scelta. Nel codice ci sono solo le lettere.
 - **Regia vede tutto** (anche le conversazioni tra membri, in sola lettura) e il benvenuto di ogni ingresso lo dichiara; il primo avvio chiede il consenso.
 - **Telefono nuovo**: dopo il collegamento l'ingresso riprende i propri dati dal suo file.
 
 ## Installazione con il link personale
-In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `…/family/<lettera>/#FM1:…`. Si inquadra con la Fotocamera (o si apre il link in Safari), poi Condividi → «Aggiungi alla schermata Home». Con il codice nell'indirizzo la pagina toglie il manifest, così l'icona sulla Home conserva l'indirizzo completo e l'app si collega da sola alla prima apertura (poi lo ripulisce). Se il codice non arrivasse, l'app chiede di inquadrare il QR o incollare il codice. Il codice dopo `#` non arriva mai al server, ma contiene la chiave di famiglia: va dato solo alla persona.
+In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `…/family/<lettera>/#FM2:…`. Si inquadra con la Fotocamera (o si apre il link in Safari), poi Condividi → «Aggiungi alla schermata Home». Con l'invito nell'indirizzo la pagina toglie il manifest, così l'icona sulla Home conserva l'indirizzo completo e l'app si collega da sola alla prima apertura. Se l'invito non arrivasse, l'app chiede di inquadrare il QR o incollare il codice (o il link intero).
+
+**Invito monouso (10/12/2026).** Il link non contiene più la chiave GitHub né la chiave di famiglia: porta solo l'indirizzo dello spazio, la lettera e una chiave usa e getta. Il codice di collegamento vero sta nello spazio, cifrato con quella chiave, nel file `inv-<lettera>.fmi` (scadenza in chiaro davanti: `FMI.<ms>.…`). L'app che si collega legge lo spazio senza chiave GitHub (gist segreto), decifra l'invito, si collega e lo cancella. Quindi il link rimasto nella cronologia di Safari (copiata da iCloud sugli altri dispositivi) o nell'indirizzo dell'icona sulla Home non apre più niente:
+- usato una volta → «questo link è già stato usato…: chiedi a Marco un link nuovo»;
+- un nuovo «Mostra il link» per la stessa lettera sostituisce il precedente (QR, «Copia il link», «Invia…» e codice a mano sono lo stesso invito);
+- dopo 14 giorni scade e la prima app che si sincronizza lo toglie dallo spazio.
+Finché non viene usato, il link apre la famiglia: va dato solo alla persona. Il codice di riserva di Regia resta il codice completo `FM1:` (va tenuto nelle Note protette, non è un link da mandare). I codici `FM1:` delle versioni precedenti funzionano ancora. Prova: `sorgenti/prove/inviti_t.py`.
 
 ## Statistiche (Regia → 📊)
 Ogni app registra nel proprio file aperture per giorno e sezioni visitate (ultimi 90 giorni). Regia mostra per ciascuno: attività degli ultimi 14 giorni, aperture a 7 e 30 giorni, giorni attivi, messaggi e check-in della settimana, idee, sezioni più usate, versione. Il benvenuto lo dichiara.

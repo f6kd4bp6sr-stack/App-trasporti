@@ -147,6 +147,8 @@
           let txt = f.content; if (f.truncated && f.raw_url) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text();
           testi[m[1]] = txt;
         }
+        const scaduti = Object.keys(F).filter(fn => INVITO_FILE.test(fn) && scadenzaInvito((F[fn] || {}).content) < Date.now());
+        if (scaduti.length) { try { await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: Object.fromEntries(scaduti.map(fn => [fn, null])) }) }, c.token); } catch (e) {} } // inviti scaduti o rovinati: via
         const pin = L => c.me === "r" ? (mio.chiavi || {})[L] : L === "r" ? c.rpub : (((nuovi.r || tutti.r || {}).chiavi || {})[L] || (c.pins || {})[L]);
         const fidato = async L => { // accetta il file di L solo se firmato dalla chiave nota (o, la prima volta, la registra)
           const txt = testi[L], sig = (F[L + ".sig"] || {}).content, pub = (F[L + ".pub"] || {}).content, nota = pin(L);
@@ -383,23 +385,57 @@
     if (k.firma && k.firma.pub) { o.p = k.firma.pub; if (c === "r") o.s = k.firma; } // il codice di riserva di Regia porta anche la sua chiave di firma
     return "FM1:" + b64u(new TextEncoder().encode(JSON.stringify(o)));
   }
-  const linkInstallazione = c => new URL("../family/" + c + "/#" + codiceCollegamento(c), location.href).href;
+  /* inviti: il link di installazione di un membro non porta la chiave GitHub né la chiave di famiglia, ma solo un invito «FM2:»
+     (spazio, lettera e una chiave usa e getta). Il codice vero sta nello spazio, cifrato con quella chiave, nel file inv-<lettera>.fmi
+     con la scadenza in chiaro davanti. L'app che si collega lo cancella; un link nuovo per la stessa lettera sostituisce il vecchio;
+     dopo GIORNI_INVITO giorni qualunque app lo toglie. Così il link rimasto nella cronologia di Safari o nell'icona sulla Home non apre più niente. */
+  const GIORNI_INVITO = 14, invitoFile = c => "inv-" + c + ".fmi", INVITO_FILE = /^inv-[a-z]\.fmi$/;
+  const USATO = "questo link è già stato usato, è stato sostituito da uno nuovo o è scaduto: chiedi a Marco un link nuovo";
+  const scadenzaInvito = s => { const m = /^FMI\.(\d{10,16})\./.exec(String(s || "")); return m ? +m[1] : 0; };
+  async function creaInvito(c) {
+    const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia"); if (k.me !== "r") throw new Error("solo Regia crea i link");
+    const ik = b64u(rnd(32)), scade = Date.now() + GIORNI_INVITO * 864e5;
+    const testo = "FMI." + scade + "." + await cifra({ codice: codiceCollegamento(c), scade }, ik);
+    await gh("/gists/" + k.gist, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(c)]: { content: testo } } }) }, k.token);
+    return "FM2:" + b64u(new TextEncoder().encode(JSON.stringify({ g: k.gist, i: ik, c })));
+  }
+  /* dall'invito al codice di collegamento: lo spazio si legge senza chiave GitHub (gist segreto, si trova solo conoscendone l'indirizzo) */
+  async function apriInvito(s) {
+    const m = /FM2:([A-Za-z0-9_-]+)/.exec(String(s || "")); if (!m) throw new Error("codice non riconosciuto");
+    let o = null; try { o = JSON.parse(new TextDecoder().decode(unb64u(m[1]))); } catch (e) {}
+    if (!o || typeof o.g !== "string" || !/^[A-Za-z0-9]{1,64}$/.test(o.g) || typeof o.i !== "string" || !CODICI.includes(o.c) || o.c === "r") throw new Error("codice incompleto");
+    let r; try { r = await fetch(API + "/gists/" + o.g, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }); } catch (e) { throw new Error("serve internet per collegarsi: riprova tra poco"); }
+    if (r.status === 404) throw new Error(USATO);
+    if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub chiede di aspettare un po': riprova tra qualche minuto" : "errore " + r.status);
+    const f = ((await r.json()).files || {})[invitoFile(o.c)]; if (!f) throw new Error(USATO);
+    let txt = f.content; if (f.truncated && f.raw_url) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text();
+    const scade = scadenzaInvito(txt); if (!scade || scade < Date.now()) throw new Error(USATO);
+    if (/^FMI\.\d+\.FM1\.z\./.test(txt) && typeof DecompressionStream === "undefined") throw new Error("Family serve iOS 16.4 o più recente: aggiorna l'iPhone e riapri il link");
+    let d = null; try { d = await decifra(txt.slice(txt.indexOf(".", 4) + 1), o.i); } catch (e) {} // chiave diversa: l'invito è stato sostituito
+    if (!d || typeof d.codice !== "string") throw new Error(USATO);
+    const v = leggiCodice(d.codice); if (v.c !== o.c || v.g !== o.g) throw new Error("codice incompleto");
+    return d.codice;
+  }
+  /* Regia: per un membro un invito nuovo (async); per Regia stessa resta il codice di riserva completo (non è un link da mandare) */
+  const linkInstallazione = async c => new URL("../family/" + c + "/#" + (c === "r" ? codiceCollegamento(c) : await creaInvito(c)), location.href).href;
   function leggiCodice(s) {
     const m = /FM1:([A-Za-z0-9_-]+)/.exec(String(s || "")); if (!m) throw new Error("codice non riconosciuto");
     const o = JSON.parse(new TextDecoder().decode(unb64u(m[1])));
     if (!o.t || !o.g || !o.k || !CODICI.includes(o.c)) throw new Error("codice incompleto");
     return o;
   }
-  function collega(s, atteso) {
+  async function collega(s, atteso) {
     if (DEMO) throw new Error("nella dimostrazione non ci si collega");
-    const o = leggiCodice(s);
+    const inv = /FM2:/.test(String(s || "")) && !/FM1:/.test(String(s || "")) ? await apriInvito(s) : null;
+    const o = leggiCodice(inv || s);
     if (atteso && o.c !== atteso) throw new Error("questo codice è per un altro ingresso di Family");
     const prima = cfg();
     if (prima && prima.me && prima.me !== o.c && !confirm("Su questo telefono Family è già collegata come «" + nome(prima.me) + "». Sostituire il collegamento con «" + nome(o.c) + "»?")) throw new Error("collegamento lasciato com'era");
     const stesso = prima && prima.me === o.c && prima.gist === o.g; /* stesso ingresso nello stesso spazio: la firma e le chiavi note restano */
     setCfg(Object.assign({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() }, stesso && prima.firma ? { firma: prima.firma } : {}, stesso && prima.pins ? { pins: prima.pins } : {}, o.c !== "r" && o.p ? { rpub: o.p } : {}, o.c === "r" && o.s && o.s.priv ? { firma: o.s } : {}));
     if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }); salvaMio(); }
-    return sync();
+    await sync();
+    if (inv && STATO.fase === "ok") { try { await gh("/gists/" + o.g, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(o.c)]: null } }) }, o.t); } catch (e) {} } // invito usato: non vale più
   }
   async function creaSpazio(token) { // solo Regia
     token = String(token || "").trim(); if (!token) throw new Error("inserisci la chiave GitHub");
@@ -1249,6 +1285,7 @@
   async function uiCopie(box) { const tutte = await copieElenco(), quando = t => { const d = new Date(t); return giornoLabel(iso(d)) + ", " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
     box.innerHTML = tutte.length ? tutte.map(x => `<div class="row"><div class="t">${esc(quando(x.t))}<small>${x.n} ${x.n === 1 ? "ingresso" : "ingressi"} · ${Math.max(1, Math.round(JSON.stringify(x.files).length / 1024))} kB${String(x.k).startsWith("prima-") ? " · prima di un ripristino" : ""}</small></div><button class="mini alt" data-cexp="${esc(x.k)}">⬆︎ Esporta</button><button class="mini alt" data-crip="${esc(x.k)}">↩︎ Ripristina</button></div>`).join("")
       : `<p class="mut">Ancora nessuna copia su questo telefono: la prima si salva alla prossima sincronizzazione.</p>`; }
+  const LINK_FATTI = {}; // l'ultimo link creato per ogni lettera: «Copia» e «Invia…» danno lo stesso invito mostrato nel QR
   function uiCollegamenti(el, qrcode) {
     stile(); el.classList.add("fm");
     const c = cfg();
@@ -1284,15 +1321,17 @@
     el.oninput = e => { const n = e.target.closest("[data-nome]"); if (n) { mio.nomi[n.dataset.nome] = n.value.trim(); salvaMio(); presto(); } };
     el.onclick = async e => {
       const q = e.target.closest("[data-qr]");
-      if (q) { const k = q.dataset.qr, out = el.querySelector(`[data-out="${k}"]`), cod = codiceCollegamento(k), link = linkInstallazione(k);
+      if (q) { const k = q.dataset.qr, out = el.querySelector(`[data-out="${k}"]`); out.innerHTML = `<p class="mut">Preparo il link…</p>`;
+        let link = ""; try { link = await linkInstallazione(k); } catch (x) { out.innerHTML = `<p class="mut">Non riuscito: ${esc(x.message || x)}. Serve internet: riprova.</p>`; return; }
+        LINK_FATTI[k] = link; const cod = link.slice(link.indexOf("#") + 1);
         let svg = ""; try { const g = qrcode(0, "L"); g.addData(link); g.make(); svg = g.createSvgTag(3, 2); } catch (x) {}
         out.innerHTML = `<p class="mut"><b>Link personale di ${esc(nome(k))}</b>: inquadralo con la Fotocamera dell'iPhone (oppure apri il link in Safari), poi Condividi → «Aggiungi alla schermata Home». L'app si installa e si collega da sola.</p><div class="qr">${svg}</div>
           <div style="display:flex;gap:6px;margin-top:8px"><button class="mini" data-copia="${k}">Copia il link</button>${navigator.share ? `<button class="mini alt" data-invia="${k}">Invia…</button>` : ""}</div>
-          <p class="mut">Il link contiene la chiave di famiglia: mostralo di persona o mandalo solo a lui o lei. Non inviare screenshot del QR in giro.</p>
+          <p class="mut">Vale una volta sola e per ${GIORNI_INVITO} giorni: appena l'app si collega non apre più niente, e se tocchi di nuovo «Mostra il link» quello di prima smette di funzionare. Finché non viene usato apre la famiglia: mostralo di persona o mandalo solo a lui o lei.</p>
           <details><summary class="mut">Codice da incollare a mano</summary><p class="code">${esc(cod)}</p></details>`; return; }
       const ac = e.target.closest("[data-accchiave]"); if (ac) { const k = ac.dataset.accchiave; mio.chiavi[k] = STATO.nuoveChiavi[k]; tocca("chiavi", k); delete STATO.nuoveChiavi[k]; salvaMio(); await sync(); uiCollegamenti(el, qrcode); return; }
-      const cp = e.target.closest("[data-copia]"); if (cp) { try { await navigator.clipboard.writeText(linkInstallazione(cp.dataset.copia)); cp.textContent = "Copiato ✓"; } catch (x) { cp.textContent = "Copia non riuscita"; } return; }
-      const iv = e.target.closest("[data-invia]"); if (iv) { try { await navigator.share({ title: "Family", text: "La tua Family: apri in Safari e aggiungi alla schermata Home 🎁", url: linkInstallazione(iv.dataset.invia) }); } catch (x) {} return; }
+      const cp = e.target.closest("[data-copia]"); if (cp) { try { await navigator.clipboard.writeText(LINK_FATTI[cp.dataset.copia] || await linkInstallazione(cp.dataset.copia)); cp.textContent = "Copiato ✓"; } catch (x) { cp.textContent = "Copia non riuscita"; } return; }
+      const iv = e.target.closest("[data-invia]"); if (iv) { try { await navigator.share({ title: "Family", text: "La tua Family: apri in Safari e aggiungi alla schermata Home 🎁", url: LINK_FATTI[iv.dataset.invia] || await linkInstallazione(iv.dataset.invia) }); } catch (x) {} return; }
       if (e.target.closest('[data-a="copiaOra"]')) { esitoCopie("Salvo…"); try { const x = await faiCopia("a-mano-" + Date.now()); if (!(await copiaSalva(x))) throw new Error("questo telefono non riesce a conservarla"); await uiCopie(el.querySelector("#fmCopie")); esitoCopie("Copia salvata. Con «⬆︎ Esporta» la metti anche in File o in iCloud."); } catch (q) { esitoCopie("Non riuscito: " + (q.message || q)); } return; }
       const cx = e.target.closest("[data-cexp],[data-crip]"); if (cx) { const k = cx.dataset.cexp || cx.dataset.crip, x = (await copieElenco()).find(y => y.k === k); if (!x) return; if (cx.dataset.cexp) { try { await esportaCopia(x); } catch (q) { esitoCopie("Esportazione non riuscita."); } } else await ripristina(x); return; }
       const ris = e.target.closest('[data-a="riserva"]'); if (ris) { const o = el.querySelector("#fmRis"); o.innerHTML = `<p class="mut">Conservalo nelle Note protette o nel Portachiavi: se l'iPhone perde i dati di Muoviti, lo incolli in Collegamenti e Regia torna com'era, senza ricollegare nessuno. Non mandarlo a nessuno.</p><p class="code">${esc(codiceCollegamento("r"))}</p>`; return; }

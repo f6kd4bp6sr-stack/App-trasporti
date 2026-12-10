@@ -198,12 +198,14 @@ const Lock = (function () {
 FM.ui.stile();
 const ESC = FM.esc;
 
-/* ---------- link personale di installazione: …/family/<lettera>/#FM1:… ----------
-   In Safari si toglie il manifest, così «Aggiungi alla schermata Home» salva l'indirizzo con il codice
-   e l'app sulla Home si collega da sola alla prima apertura. Il codice dopo # non arriva mai al server. */
+/* ---------- link personale di installazione: …/family/<lettera>/#FM2:… ----------
+   In Safari si toglie il manifest, così «Aggiungi alla schermata Home» salva l'indirizzo con l'invito
+   e l'app sulla Home si collega da sola alla prima apertura. Il link porta solo un invito monouso (niente chiavi):
+   usato una volta, sostituito o scaduto non apre più niente, anche se resta nella cronologia o nell'icona.
+   I link «FM1:» delle versioni precedenti funzionano ancora. Quello che segue # non arriva mai al server. */
 (function () {
   let h = location.hash || ""; try { h = decodeURIComponent(h); } catch (e) {} // un link rovinato non deve bloccare l'avvio
-  const m = /FM1:[A-Za-z0-9_-]+/.exec(h); if (!m) return;
+  const m = /FM[12]:[A-Za-z0-9_-]+/.exec(h); if (!m) return;
   if (!FM.cfg()) L.set("codice", m[0]);
   if (standalone) history.replaceState(null, "", location.pathname);
   else { const mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.remove(); }
@@ -428,7 +430,7 @@ function wizard(el) {
   } else if (passo === "collega" && DEMO) { avanti(); /* nella dimostrazione non c'è niente da collegare */
   } else if (passo === "collega") {
     el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra Marco dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
-      <textarea id="cod" placeholder="FM1:…" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p>${FM.cfg() ? `<button class="w alt" data-a="annulla">Annulla, resto collegato</button>` : ""}</div>`;
+      <textarea id="cod" placeholder="FM2:… (o il link intero)" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p>${FM.cfg() ? `<button class="w alt" data-a="annulla">Annulla, resto collegato</button>` : ""}</div>`;
     const usa = async s => { const er = el.querySelector("#err"); er.textContent = "Mi collego…"; try { await FM.collega(s, P.code); if (FM.stato.fase !== "ok") throw new Error(FM.stato.err || "collegamento non riuscito"); L.set("codice", null); avanti(); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
     el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "annulla") { L.set("passo", PASSI.length); render(); return; } if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
     if (L.get("codice", null) && standalone) { el.querySelector("#cod").value = L.get("codice"); usa(L.get("codice")); } // solo nell'app sulla Home: Safari non deve diventare un secondo telefono
@@ -492,7 +494,7 @@ function scan(box, usa) {
     box.querySelector("#stopCam").onclick = stop;
     const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true });
     const tick = () => { if (fine) return; if (v.videoWidth) { const w = Math.min(900, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth); c.width = w; c.height = h; x.drawImage(v, 0, 0, w, h);
-      const r = jsQR(x.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "attemptBoth" }); if (r && /FM1:/.test(r.data)) { stop(); usa(r.data); return; } } requestAnimationFrame(tick); };
+      const r = jsQR(x.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "attemptBoth" }); if (r && /FM[12]:/.test(r.data)) { stop(); usa(r.data); return; } } requestAnimationFrame(tick); };
     tick();
   };
   if (window.jsQR) return go();
