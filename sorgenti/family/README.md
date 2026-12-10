@@ -583,3 +583,25 @@ passaggi, quindi per un cambio lontano nel tempo l'orario del secondo mezzo può
 - **Suoni dei mezzi**: `tram`, `bus`, `metro` in `FM.suoni`. Aprendo i mezzi e cambiando scheda suona il mezzo di quella linea
   (`mezzoPagina(i)`); in «Percorso» suona il primo mezzo del percorso scelto (`suonoDi`). Il vecchio `trasporti` resta per le
   pagine senza un mezzo preciso.
+
+## Cercare per vie e corsi (10/12/2026)
+
+In «Percorso» e in «Fermate vicine» si può scrivere una via o un corso, anche con il numero: «corso Francia», «via Nizza 230».
+
+- **Da dove vengono le vie**: dalle descrizioni delle fermate nel GTFS di GTT («C. POTENZA N.102 / A», «V. NAPOLI PRIMA DI V. MILANO
+  GRUGLIASCO»). `sorgenti/vicino/fermate.py` (`leggi_via`, `vie`) ne ricava la via, il numero civico, la via che incrocia e il comune,
+  e li scrive in `muoviti/fermate.json`: `vie` è l'elenco `[nome, comune]` ("" = Torino) e ogni fermata ha in coda
+  `[via, numero, incrocio]` (solo i campi che servono; chi legge i primi cinque campi non si accorge di niente). Chi non ha la via
+  nella descrizione la prende dalla fermata gemella di fronte o, lungo una linea, dalle due accanto. Le scritture abbreviate della
+  stessa via («VITTORIO E.», «VITTORIO EMAN. II») diventano una voce sola. Si aggiorna ogni lunedì con le fermate.
+- **Quanto copre**: circa l'86% delle fermate ha la via, un terzo anche il numero. Alcune vie del centro (via Po, piazza Castello)
+  GTT non le scrive: lì si trova la fermata che porta quel nome («via po» → fermata Po).
+- **La ricerca** (`FM.vie` in `motore.js`, la stessa per Family e Muoviti): `leggi(q)` separa tipo, parole e numero («c.so», «p.za»,
+  «20 settembre» = «XX Settembre»); `cerca(d, q)` dà le vie (tutte le parole devono esserci; se GTT scrive il nome più corto, come
+  «corso d'Azeglio», basta la parola in fondo); `lungo(d, via)` le fermate in ordine lungo la via; `versoIlCivico` le due fermate col
+  numero noto tra cui sta quello chiesto; `indirizzo(d, f)` l'indirizzo in parole.
+- **In «Percorso»**: più vie con lo stesso nome (Torino, Collegno, Rivoli) si scelgono; una sola si apre subito. Di una via si vedono
+  le fermate in ordine, ognuna con il numero o l'incrocio; con il numero, in cima e con ⭐ quelle tra cui sta. Se dei numeri non si
+  sa abbastanza lo dice, senza segnare fermate a caso. La posizione del numero è una stima: i numeri sono quelli scritti da GTT.
+- **In «Fermate vicine»**: la lente accetta numero, nome, via o corso; ogni fermata mostra il suo indirizzo sotto il nome.
+- **Prova**: `vie_t.py` (lettura delle descrizioni, dati, ricerca nelle due pagine, schermo stretto).

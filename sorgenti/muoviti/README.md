@@ -134,3 +134,9 @@ Il menu laterale è diviso in gruppi: le pagine, «Le sezioni», «🔎 Da verif
 stanno Barzellette e i moduli personali degli altri (Turni, Calcio, Carte: `daVerificare()`), aperti con `provaModulo(el, id)`
 dentro una pagina di prova: servono solo a controllare l'impaginazione, i dati sono quelli di questo telefono. Per Calcio la
 CSP ammette `site.api.espn.com` e `a.espncdn.com`.
+
+## Cercare per vie e corsi (10/12/2026)
+
+La lente di «Fermate vicine» accetta anche una via o un corso («corso Francia», «via Nizza 230») e ogni fermata mostra il suo
+indirizzo. I dati vengono dalle descrizioni GTT (`fermate.json`: `vie` e i campi in coda a ogni fermata, preparati da
+`sorgenti/vicino/fermate.py`); la ricerca è `FM.vie` del motore. Dettagli in `sorgenti/family/README.md`.

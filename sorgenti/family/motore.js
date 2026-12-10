@@ -1400,7 +1400,54 @@
       /* per le prove: esegue ogni ricetta e dice quali non riescono */
       collauda: () => { if (!ctx()) return ["niente audio"]; return Object.keys(R).map(n => { try { R[n]({ forza: .7, pan: .3 }); R[n]({ moneta: true, venti: true }); return ""; } catch (e) { return n + ": " + (e && e.message); } }).filter(Boolean); } }; })();
 
-  window.FM = { demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
+  /* ---------- le vie (10/12/2026): cercare le fermate per via o corso. I dati vengono dalle descrizioni di GTT (fermate.json: «vie» è l'elenco
+     [nome, comune], "" = Torino; ogni fermata ha in coda [via, numero civico, via che incrocia]). Serve a «Percorso» e a «Fermate vicine». ---------- */
+  const VIE = (() => {
+    const TIPI = { via: "via", v: "via", viale: "viale", vle: "viale", corso: "corso", cso: "corso", c: "corso", strada: "strada", str: "strada", piazza: "piazza", pza: "piazza", piazzale: "piazzale", ple: "piazzale",
+      piazzetta: "piazzetta", largo: "largo", lgo: "largo", lungo: "lungo", lungodora: "lungo", lungopo: "lungo", lungostura: "lungo", rondo: "rondo", galleria: "galleria", ponte: "ponte", vicolo: "vicolo" };
+    const PICCOLE = new Set("di del della delle dei degli da e in al alla alle ai a la il le lo per d dell".split(" "));
+    const ROMANI = { 1: "i", 2: "ii", 3: "iii", 4: "iv", 5: "v", 6: "vi", 8: "viii", 9: "ix", 10: "x", 11: "xi", 18: "xviii", 20: "xx", 23: "xxiii", 24: "xxiv", 25: "xxv", 27: "xxvii", 30: "xxx" };
+    const piano = x => String(x == null ? "" : x).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    function prepara(d) { if (!d || !Array.isArray(d.vie) || !Array.isArray(d.fermate)) return []; if (d._vie) return d._vie;
+      const V = d.vie.map((v, i) => { const p = piano(v[0]).split(" "); return { i, n: String(v[0] || ""), com: String(v[1] || ""), tipo: p[0] || "", par: p.slice(1).filter(w => !PICCOLE.has(w)), f: [], x: [] }; });
+      d.fermate.forEach(f => { if (f[5] != null && V[f[5]]) V[f[5]].f.push(f); if (f[7] != null && f[7] >= 0 && V[f[7]]) V[f[7]].x.push(f); });
+      Object.defineProperty(d, "_vie", { value: V, enumerable: false }); return V; }
+    /* «corso francia 120» → il tipo (corso), le parole (francia), il numero civico (120) */
+    function leggi(q) { let t = piano(String(q == null ? "" : q).toLowerCase().replace(/\bc\.?\s?so\b/g, "corso ").replace(/\bp\.?\s?z?za\b/g, "piazza ").replace(/\bv\.?\s?le\b/g, "viale ").replace(/\bl\.?\s?go\b/g, "largo ").replace(/\bp\.?\s?le\b/g, "piazzale ").replace(/\bstr\./g, "strada ")).split(" ").filter(Boolean), tipo = "", civ = 0;
+      if (t.length > 1 && TIPI[t[0]]) tipo = TIPI[t.shift()];
+      if (t.length > 1 && /^\d{1,4}[a-z]?$/.test(t[t.length - 1])) civ = parseInt(t.pop(), 10);
+      else if (t.length > 2 && /^[a-z]$/.test(t[t.length - 1]) && /^\d{1,4}$/.test(t[t.length - 2])) { t.pop(); civ = parseInt(t.pop(), 10); }
+      return { tipo, civ, par: t.filter(w => !PICCOLE.has(w)).map(w => ROMANI[w] && /^\d+$/.test(w) ? ROMANI[w] : w) }; }
+    /* le vie che corrispondono: tutte le parole scritte devono esserci (l'ultima anche solo cominciata); se non ce n'è nessuna, quelle con la parola più lunga */
+    function cerca(d, q, quante) { const V = prepara(d), Q = leggi(q); if (!V.length || !Q.par.length || Q.par.join("").length < 2) return [];
+      const voto = v => { if (Q.tipo && v.tipo !== Q.tipo && !(Q.tipo === "via" && v.tipo === "viale") && !(Q.tipo === "piazza" && /^piazz/.test(v.tipo))) return 99; let pieno = true;
+        for (let k = 0; k < Q.par.length; k++) { const w = Q.par[k], ult = k === Q.par.length - 1; if (v.par.includes(w)) continue; if (ult && w.length >= 3 && v.par.some(x => x.startsWith(w))) { pieno = false; continue; } return 99; }
+        return (pieno && v.par.length === Q.par.length ? 0 : pieno ? 1 : v.par.length === Q.par.length ? 2 : 3) + (Q.tipo && v.tipo !== Q.tipo ? .5 : 0); };
+      let R = V.map(v => ({ v, p: voto(v) })).filter(x => x.p < 99 && x.v.f.length + x.v.x.length > 0);
+      if (!R.length && Q.par.length > 1) { /* «corso massimo d'azeglio» per GTT è «corso d'Azeglio»: basta la parola più in fondo che si trova */
+        const lunghe = Q.par.map((w, k) => [w, k]).filter(x => x[0].length >= 4);
+        R = V.map(v => { let p = 99; lunghe.forEach(([w, k]) => { if (v.par.includes(w)) p = Math.min(p, 5 + (Q.par.length - 1 - k)); }); return { v, p: (!Q.tipo || v.tipo === Q.tipo) && v.f.length + v.x.length > 0 ? p : 99 }; }).filter(x => x.p < 99); }
+      return R.sort((a, b) => a.p - b.p || (a.v.com ? 1 : 0) - (b.v.com ? 1 : 0) || b.v.f.length - a.v.f.length || a.v.n.localeCompare(b.v.n)).slice(0, quante || 6).map(x => ({ via: x.v, civ: Q.civ })); }
+    /* le fermate di una via, in ordine lungo la via (dalla parte dei numeri bassi, se si sanno): { f, civ, inc: nome della via che incrocia, su: true se la fermata sta sulla via che incrocia } */
+    function lungo(d, v) { if (!v) return []; if (v._l) return v._l; const V = prepara(d);
+      const tutte = v.f.map(f => ({ f, civ: f[6] || 0, inc: f[7] != null && f[7] >= 0 && V[f[7]] ? V[f[7]].n : "", su: false })).concat(v.x.map(f => ({ f, civ: 0, inc: V[f[5]] ? V[f[5]].n : "", su: true })));
+      if (tutte.length > 1) { const k = Math.cos(45.07 * Math.PI / 180), P = tutte.map(x => [x.f[3] * k, x.f[2]]), mx = P.reduce((s, p) => s + p[0], 0) / P.length, my = P.reduce((s, p) => s + p[1], 0) / P.length;
+        let sxx = 0, syy = 0, sxy = 0; P.forEach(p => { sxx += (p[0] - mx) ** 2; syy += (p[1] - my) ** 2; sxy += (p[0] - mx) * (p[1] - my); });
+        const ang = .5 * Math.atan2(2 * sxy, sxx - syy), cx = Math.cos(ang), cy = Math.sin(ang); tutte.forEach((x, i) => { x.t = (P[i][0] - mx) * cx + (P[i][1] - my) * cy; });
+        const num = tutte.filter(x => x.civ > 0); let verso = 1;
+        if (num.length > 1) { const mt = num.reduce((s, x) => s + x.t, 0) / num.length, mc = num.reduce((s, x) => s + x.civ, 0) / num.length; if (num.reduce((s, x) => s + (x.t - mt) * (x.civ - mc), 0) < 0) verso = -1; }
+        tutte.forEach(x => { x.t *= verso; }); tutte.sort((a, b) => a.t - b.t); }
+      Object.defineProperty(v, "_l", { value: tutte, enumerable: false }); return tutte; }
+    /* le due fermate col numero noto più vicino a quello chiesto: una prima e una dopo (o una sola, se il numero è oltre l'ultimo che si conosce) */
+    function versoIlCivico(d, v, n) { const L = lungo(d, v).filter(x => x.civ > 0 && !x.su); if (!n || !L.length) return [];
+      const giu = L.filter(x => x.civ <= n).sort((a, b) => b.civ - a.civ)[0], su = L.filter(x => x.civ > n).sort((a, b) => a.civ - b.civ)[0]; return [giu, su].filter(Boolean); }
+    /* l'indirizzo di una fermata, in parole: «corso Potenza 102», «corso Francia, incrocio via Pianezza (Collegno)» */
+    function indirizzo(d, f) { const V = prepara(d), v = f && f[5] != null ? V[f[5]] : null; if (!v) return "";
+      return v.n + (f[6] ? " " + f[6] : "") + (f[7] != null && f[7] >= 0 && V[f[7]] ? ", incrocio " + V[f[7]].n : "") + (v.com ? " (" + v.com + ")" : ""); }
+    return { prepara, leggi, cerca, lungo, versoIlCivico, indirizzo, piano, TIPI };
+  })();
+
+  window.FM = { vie: VIE, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
