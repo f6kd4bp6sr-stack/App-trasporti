@@ -38,11 +38,17 @@ async def main():
         for x in el: cat[x['c']]=cat.get(x['c'],0)+1
         print('barzellette',len(el),'| per categoria',cat)
         capi=await E.evaluate(M+".capitoli"); CAPI=[c['id'] for c in capi]
-        atteso(len(el)>=600, f'almeno 600 barzellette ({len(el)})')
-        atteso({'battute','domande'}<=set(CAPI) and cat.get('colmi',0)>=70 and cat.get('domande',0)>=40 and cat.get('battute',0)>=30, f"ci sono i capitoli nuovi (battute spiritose, domande buffe) e i colmi sono almeno 70 ({cat.get('colmi',0)})")
+        atteso(200<=len(el)<=300, f'un libro più corto, di sole classiche: tra 200 e 300 testi ({len(el)})')
+        atteso(CAPI==['colmi','freddure','pierino','storielle','indovinelli','scioglilingua'] and cat.get('colmi',0)>=60, f"sei capitoli chiari, nell'ordine dell'indice: {CAPI}")
+        # le prime 50 lette (10/12/2026) sono state tolte tutte, e i testi inventati o riscritti non ci sono più: ne controllo alcuni
+        tutto=' | '.join(x['d']+' '+(x.get('r') or '') for x in el)
+        for via in ['Tuffarsi nello studio','Bella cintura','Più è nera','prendiamo un cane','Caro conte','poco pepe','piovono domande','Toc toc','chiedere scusa a tutti','al biliardo','Sette slitte','Chi sono?\n']:
+            atteso(via not in tutto, f'tolta: «{via}»')
+        for resta in ['Non capire un tubo.','Splash!','«Chi? Io?»','«Avanti il prossimo!»','Il pettine.','Trentatré trentini','Sopra la panca la capra campa','Perdere il treno per un pelo.','di Napoleone']:
+            atteso(resta in tutto, f'c\'è la classica: «{resta}»')
+        fonti=await E.evaluate(M+".fonti"); atteso(len(fonti)==3 and all(f['u'].startswith('https://') and f['n'] and f['d'] for f in fonti) and {f['u'].split('/')[2] for f in fonti}=={'www.focusjunior.it','it.wikiquote.org'}, 'i rimandi ai siti ufficiali sono tre: '+str([f['u'] for f in fonti]))
         atteso(len(CAPI)==len(set(CAPI)) and set(cat)==set(CAPI), 'ogni testo sta in un capitolo dell\'indice e nessun capitolo è vuoto: %s' % sorted(set(cat)^set(CAPI)))
         for c in CAPI: atteso(cat.get(c,0)>=15, f'capitolo {c}: almeno 15 testi ({cat.get(c,0)})')
-        atteso({'colmi','indovinelli','animali','scuola','freddure','toctoc'}<=set(CAPI) and len(CAPI)>6, 'ci sono i sei capitoli di partenza e altri nuovi')
         atteso(all(c['nome'].strip() and c['icona'].strip() for c in capi) and len({c['nome'] for c in capi})==len(capi), 'ogni capitolo ha nome (diverso dagli altri) e icona')
         norm=lambda t: re.sub(r'\W+',' ',t.lower()).strip()
         piano=lambda x: norm(x['d']+' '+x.get('r',''))
@@ -82,6 +88,9 @@ async def main():
         atteso(await E.locator('.bz-indice').count()==1 and await E.locator('.bz-foglio').count()==0, 'il tasto «Indice» apre l\'indice al posto del foglio')
         voci=await E.evaluate("[...document.querySelectorAll('.bz-indice [data-cat]')].map(b=>[b.dataset.cat,b.querySelector('span').firstChild.textContent.replace(/\u00ad/g,'').trim(),b.querySelector('small').textContent,b.querySelector('i').textContent.trim(),b.getAttribute('aria-pressed')])")
         atteso([v[0] for v in voci]==['tutte','pref']+CAPI, 'nell\'indice ci sono Tutte, Preferite e tutti i capitoli: %s' % [v[0] for v in voci])
+        ll=await E.evaluate("[...document.querySelectorAll('.bz-indice .bz-altre a')].map(a=>[a.href,a.target,a.rel])")
+        atteso('tradizione popolare' in await E.locator('.bz-indice .bz-da').inner_text() and len(ll)==3 and all(x[1]=='_blank' and 'noopener' in x[2] for x in ll) and await E.evaluate("document.querySelector('.bz-altre').open")==False, 'in fondo all\'indice: da dove vengono i testi e, chiusi, i rimandi ai siti ufficiali (si aprono fuori dall\'app)')
+        await E.evaluate("document.querySelector('.bz-altre').open=true"); atteso('non li copiamo' in await E.locator('.bz-altre').inner_text() and not await E.evaluate(CHK), 'aperti i rimandi la pagina resta a posto: '+str(await E.evaluate(CHK))); await E.evaluate("document.querySelector('.bz-altre').open=false")
         attesi={'tutte':len(el),'pref':0,**cat}
         atteso(all(v[2]==str(attesi[v[0]]) for v in voci), 'ogni voce dell\'indice dice quante barzellette ha: %s' % [(v[0],v[2]) for v in voci if v[2]!=str(attesi[v[0]])])
         atteso(all(v[1].strip() and v[3] for v in voci) and [v[1] for v in voci][2:]==[c['nome'] for c in capi], 'ogni voce ha nome e icona')
@@ -128,9 +137,9 @@ async def main():
         prima=await num(E); await E.click('[data-bz=caso]'); await E.wait_for_timeout(350)
         atteso(await num(E)!=prima, '«A caso» apre un\'altra pagina')
 
-        # ---- toc toc: domanda su più righe, risposta coperta ----
-        await capitolo(E,'toctoc')
-        atteso((await testo(E)).startswith('Toc toc!') and await E.locator('.bz-r').count()==0, 'toc toc con la risposta coperta')
+        # ---- Pierino: domanda su più righe, risposta coperta ----
+        await capitolo(E,'pierino')
+        atteso('Pierino' in await E.locator('.bz-capitolo').inner_text() and await E.locator('.bz-r').count()==0 and await E.locator('.bz-scopri').count()==1, 'Pierino e la scuola: la risposta è coperta')
 
         # ---- scioglilingua: niente risposta da scoprire, ma l'invito a dirlo tre volte ----
         await capitolo(E,'scioglilingua')
@@ -141,14 +150,14 @@ async def main():
         atteso(await testo(E)==sci[0]['d'] and await num(E)==f'1 di {len(sci)}', 'un tocco sul foglio dello scioglilingua non cambia niente')
 
         # ---- preferite: la stella salva, e resta dopo la riapertura (con il segnalibro) ----
-        await capitolo(E,'animali')
+        await capitolo(E,'freddure')
         for _ in range(3): await E.click('[data-bz=av]')
         await E.wait_for_timeout(350)
-        animali=[el[i] for i in await E.evaluate(M+".ordine('animali')")]; scelta=animali[3]
-        atteso(await testo(E)==scelta['d'], 'quarta pagina degli animali')
+        animali=[el[i] for i in await E.evaluate(M+".ordine('freddure')")]; scelta=animali[3]
+        atteso(await testo(E)==scelta['d'], 'quarta pagina delle freddure')
         await capitolo(E,'pref')
         atteso('preferite' in (await E.locator('.bz-foglio').inner_text()).lower() and await E.locator('[data-bz=racc]').is_disabled(), 'preferite vuote: pagina di invito')
-        await capitolo(E,'animali')
+        await capitolo(E,'freddure')
         for _ in range(3): await E.click('[data-bz=av]')
         await E.wait_for_timeout(350)
         atteso(await E.get_attribute('.bz-stella','aria-pressed')=='false' and bool(await E.get_attribute('.bz-stella','aria-label')), 'stella spenta, con etichetta')

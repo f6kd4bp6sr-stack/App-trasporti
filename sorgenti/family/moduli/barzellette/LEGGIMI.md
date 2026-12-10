@@ -56,3 +56,23 @@ deve restare di 21 voci (sette righe): a 375×667 si vede tutto senza scorrere.
 Nell'app di Marco la voce «😂 Barzellette» sta anche nel menu laterale (gli ampliamenti «in evidenza» delle sezioni che vede) e apre
 direttamente il libro.
 
+
+## Il libro rifatto (10/12/2026): solo classiche, sei capitoli
+
+Dopo la lettura delle prime 50 pagine (ne erano valide una decina) il libro è stato rifatto. **Vale questo paragrafo, non quelli sopra
+dove dicono altro** (numeri, capitoli, testi riscritti).
+
+- **Che cosa c'è**: 241 testi in sei capitoli: 🤭 Colmi, 🧊 Freddure, 😜 Pierino e la scuola, 😂 Storielle (dottore, cameriere e simili),
+  🔍 Indovinelli e tranelli, 🗣️ Scioglilingua.
+- **Che cosa è stato tolto**: tutte le prime 50 pagine di «Tutte»; i testi inventati o riscritti (i capitoli In rima, Toc toc,
+  Battute spiritose, Domande buffe per intero; quasi tutto di Inverno, Spazio, A tavola, Sport, Numeri); i capitoli per argomento,
+  i cui testi buoni sono passati nei sei capitoli per genere.
+- **La regola dei testi**: solo classiche della tradizione orale italiana, **scritte come si raccontano** («Non capire un tubo»,
+  «Perdere il treno per un pelo», «Un signore entra in un caffè. Splash!»). Niente riscritture: se si cambiano le parole la battuta
+  non viene. Niente testi inventati per fare numero. Niente copiato da libri o siti: le raccolte sono protette anche citando la fonte
+  (alcune lo scrivono espressamente). Niente filastrocche o scioglilingua d'autore (per esempio quelli di poeti del Novecento).
+- **I rimandi** (`FONTI`, in fondo all'indice, chiusi): Focus Junior (barzellette corte, freddure) e Wikiquote (scioglilingua toscani).
+  Sono solo collegamenti: si aprono fuori dall'app e i testi restano dei loro editori.
+- **Preferite e segnalibro**: le chiavi dei testi tolti o spostati non valgono più (le preferite vecchie spariscono da sole, il
+  segnalibro riparte da «Tutte»). L'app non era ancora stata consegnata.
+- **Per aggiungerne**: una riga in `TESTI`, nel capitolo giusto, solo se è una classica che si conosce a memoria nella sua forma.
