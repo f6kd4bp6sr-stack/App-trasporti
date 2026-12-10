@@ -144,3 +144,12 @@ In sottofondo ogni creatura ha il suo passo (`--mv`, `--mt` per elemento): il gr
 sia la filigrana (`.cg-em`) sia la creatura nel medaglione (`.cg-cr`), sfasate tra una scheda e l'altra (`--k`). A un colpo la
 creatura sussulta (`cr-meno`, `cgSussulto`), a una cura si gonfia (`cr-piu`, `cgGonfia`), poi torna al suo passo; chi è fuori gioco
 si accascia. Solo `translate`, `rotate`, `scale` (niente ridisegni); ferme con «Riduci movimento».
+
+**Tavolo a tutto schermo (10/12/2026).** Le schede arrivano ai bordi del telefono, anche sotto l'ora e la barretta di iPhone: è il
+contenuto (nome, medaglione, segnalini) a tenersi nella parte libera, con lo stesso margine sopra e sotto (`--so`, dal più grande tra
+`--st` e `--sb`: gli spazi sicuri, che nelle prove si forzano sul `.cg`), così chi gioca di fronte vede la stessa scheda. Gli angoli
+verso il bordo seguono la curva dello schermo (`ang-s`, `ang-d`, `--rg`). La misura del medaglione è una sola (`--md`): nelle schede
+strette (tre e quattro giocatori) prende quasi tutta la larghezza e − e + scendono ai suoi piedi (`.cg-pm`; le due metà della scheda
+restano i tasti veri); il numero è una frazione di `--md`, quindi ci sta sempre, anche a tre cifre. Telefono in orizzontale: il
+medaglione prende l'altezza, nome e segnalini vanno negli angoli. Finché il tavolo è aperto la pagina sotto è scura (`html.cg-su`
+e `theme-color`), perché iPhone colora la fascia dell'ora col colore della pagina; alla chiusura torna com'era.

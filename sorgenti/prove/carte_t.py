@@ -107,6 +107,27 @@ async def main():
         atteso(g['h']>=g['ih']-1 and len(g['p'])==4 and [x['su'] for x in g['p']]==[True,True,False,False] and all(x['v']=='40' for x in g['p']) and all(x['w']>150 and x['h']>300 for x in g['p']), 'tavolo a tutto schermo: quattro riquadri da 40, i due sopra girati')
         atteso(not await E.evaluate("!!document.querySelector('.cg .cg-n b')") and '<b>Zed</b>' in await E.evaluate("document.querySelector('.cg [data-p=\"1\"] .cg-n').textContent"), 'un nome scritto con i simboli resta testo')
         atteso(await E.evaluate("[...document.querySelectorAll('.cg-meno,.cg-piu,.cg-c,.cg-b button')].every(b=>{const r=b.getBoundingClientRect();return r.width>=36&&r.height>=36})"), 'sul tavolo ogni tasto è grande abbastanza')
+        # tutto lo schermo (10/12/2026): le schede arrivano ai bordi anche su iPhone con l'ora in alto e la barretta in basso (qui gli spazi sono forzati:
+        # 62 e 34 punti, come su iPhone 16 Pro); nome, medaglione e segnalini restano nella parte libera; il medaglione prende quasi tutta la larghezza
+        await E.evaluate("(()=>{const t=document.querySelector('.cg');t.style.setProperty('--st','62px');t.style.setProperty('--sb','34px')})()"); await E.wait_for_timeout(300)
+        MIS="""(()=>{const R=e=>e.getBoundingClientRect();return [...document.querySelectorAll('.cg-p')].map(p=>{const r=R(p),m=R(p.querySelector('.cg-med')),v=R(p.querySelector('.cg-v')),
+          parti=[...p.querySelectorAll('.cg-n,.cg-mz,.cg-med,.cg-c,.cg-pm')].map(R).filter(x=>x.width>0),su=p.classList.contains('su');
+          return {su,top:Math.round(r.top),bot:Math.round(innerHeight-r.bottom),w:Math.round(r.width),med:Math.round(m.width),tondo:Math.abs(m.width-m.height)<1,
+            dentro:Math.round(su?Math.min(...parti.map(x=>x.top)):innerHeight-Math.max(...parti.map(x=>x.bottom))),interno:Math.round(su?r.bottom-Math.max(...parti.map(x=>x.bottom)):Math.min(...parti.map(x=>x.top))-r.top),
+            lati:parti.every(x=>x.left>=r.left-1&&x.right<=r.right+1),num:v.width<=m.width*.84&&v.height<=m.height*.84,dischi:[...p.querySelectorAll('.cg-pm')].filter(x=>getComputedStyle(x).display!=='none').length,
+            ang:[getComputedStyle(p).borderBottomLeftRadius,getComputedStyle(p).borderBottomRightRadius].join(' ')}})})()"""
+        ms=await E.evaluate(MIS); print('schede a tutto schermo:', [(x['top'],x['bot'],x['med'],x['dentro'],x['interno']) for x in ms])
+        atteso(all((x['top']<=3) if x['su'] else (x['bot']<=3) for x in ms), 'le schede arrivano al bordo dello schermo, sopra e sotto')
+        atteso(all(x['dentro']>=54 and x['interno']>=0 and x['lati'] for x in ms), 'nome, medaglione e segnalini restano nella parte libera (fuori dall\'ora e dalla barretta) e dentro la scheda')
+        atteso(all(x['tondo'] and x['med']>=x['w']*.84 and x['num'] and x['dischi']==2 for x in ms), 'a quattro il medaglione prende quasi tutta la larghezza, il numero ci sta dentro, − e + sono ai suoi piedi: '+str([(x['w'],x['med']) for x in ms]))
+        atteso(sorted(x['ang'] for x in ms)==['14px 54px','14px 54px','54px 14px','54px 14px'], 'gli angoli verso il bordo seguono la curva dello schermo: '+str([x['ang'] for x in ms]))
+        await E.evaluate("document.querySelectorAll('.cg-v').forEach(v=>{v.textContent='128';v.classList.add('tre')})"); await E.wait_for_timeout(200); ms=await E.evaluate(MIS); atteso(all(x['num'] for x in ms), 'anche un numero a tre cifre sta nel medaglione')
+        await E.evaluate("document.querySelectorAll('.cg-v').forEach(v=>{v.textContent='40';v.classList.remove('tre')})")
+        atteso(await E.evaluate("document.documentElement.classList.contains('cg-su') && getComputedStyle(document.documentElement).backgroundColor==='rgb(6, 7, 10)' && document.querySelector('meta[name=theme-color]').content==='#06070a'"), 'col tavolo aperto la pagina sotto è scura (la fascia dell\'ora prende il colore del tavolo)')
+        for W,H in [(375,667),(320,568),(844,390)]:
+            await E.set_viewport_size({'width':W,'height':H}); await E.wait_for_timeout(350); ms=await E.evaluate(MIS)
+            atteso(all(x['tondo'] and x['num'] and x['lati'] and x['interno']>=0 and x['dentro']>=0 for x in ms), f'tavolo a {W}×{H}: tutto dentro le schede: '+str([(x['med'],x['dentro'],x['interno']) for x in ms]))
+        await E.set_viewport_size({'width':390,'height':844}); await E.wait_for_timeout(300); await E.screenshot(path=os.path.join(TMP,'carte_tavolo_pieno.png'))
         # la grafica delle schede: effetti dell'elemento che restano fermi al loro posto quando si tocca (la scheda non si ricostruisce), anello della vita
         fx0=await E.evaluate("(()=>{const p=document.querySelector('.cg [data-p=\"0\"]');p._segno=1;return [p.querySelectorAll('.cg-fx .pt').length,!!p.querySelector('.cg-an .a'),!!p.querySelector('.cg-n svg')]})()")
         atteso(fx0==[8,True,True], 'ogni scheda ha gli effetti del suo elemento, l\'anello della vita e il suo simbolo accanto al nome: '+str(fx0))

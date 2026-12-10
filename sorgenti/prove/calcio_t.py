@@ -1,7 +1,7 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 import asyncio, datetime
-"""Ampliamento Calcio: domanda «per quale squadra tifi?», pagine delle squadre e della Serie A, aggiornamento a richiesta,
+"""Ampliamento Calcio: scelta della squadra del cuore (per tutti, tra le venti), un'altra da seguire, il campo dietro la pagina, pagine delle squadre e della Serie A, aggiornamento a richiesta,
 trascinando verso il basso e da solo all'apertura dell'app. Il servizio dei risultati è finto (dati inventati)."""
 NOMI=[('103','AC Milan','MIL'),('110','Internazionale','INT'),('111','Juventus','JUV'),('114','Napoli','NAP'),('104','AS Roma','ROM'),('112','Lazio','LAZ'),('105','Atalanta','ATA'),('109','Fiorentina','FIO'),('107','Bologna','BOL'),('239','Torino','TOR'),
       ('118','Udinese','UDI'),('3263','Genoa','GEN'),('2925','Cagliari','CAG'),('119','Hellas Verona','VER'),('3997','Sassuolo','SAS'),('115','Parma','PAR'),('113','Lecce','LEC'),('2572','Como','COM'),('17530','Venezia','VEN'),('3998','Pisa','PIS')]
@@ -53,9 +53,20 @@ async def main():
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         E,eE=await entra(b,R,'d'); await E._c.route(re.compile(r'https://(site\.api\.espn\.com|a\.espncdn\.com)/.*'), espn); await E.set_viewport_size({'width':393,'height':852})
         await apri_calcio(E)
-        t=await E.inner_text('#main'); atteso('Per quale squadra tifi?' in t and await E.locator('[data-tifo]').count()==2, 'd: la prima volta chiede per quale delle due squadre tifa')
+        TABS="[...document.querySelectorAll('.ca-tabs button')].map(b=>b.innerText.trim()).join('|')"
+        await E.wait_for_timeout(1500); t=await E.inner_text('#main'); atteso('La tua squadra del cuore' in t and await E.locator('.ca-venti [data-tifo]').count()==20 and 'Per quale squadra' not in t, 'd: la prima volta sceglie la squadra del cuore tra le venti')
+        atteso(await E.evaluate("!!document.querySelector('#caCampo svg') && document.documentElement.classList.contains('ca-campo') && getComputedStyle(document.getElementById('caCampo')).position==='fixed'"), 'dietro la pagina c\'è il campo visto dall\'alto')
+        pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione della scelta: {pr}')
         await E.click('[data-tifo="110"]'); await E.wait_for_timeout(2200)
-        tabs=await E.evaluate("[...document.querySelectorAll('.ca-tabs button')].map(b=>b.innerText.trim()).join('|')"); print('linguette:', tabs)
+        tabs=await E.evaluate(TABS); atteso(tabs=='Inter|🏆 Serie A', 'scelta l\'Inter: la sua pagina e la Serie A: '+tabs)
+        nota=await E.inner_text('.ca-nota'); atteso('Tifi Inter' in nota and 'Cambia squadra' in nota and 'Segui un\'altra' in nota, 'in fondo: per chi tifi, cambia squadra, segui un\'altra')
+        # se ne può seguire un'altra: resta accanto alla squadra del cuore
+        await E.click('[data-a=altra]'); await E.wait_for_timeout(500); atteso(await E.locator('.ca-venti [data-tifo]').count()==19 and await E.locator('.ca-venti [data-tifo="110"]').count()==0, 'segui un\'altra: le altre diciannove')
+        await E.click('[data-a=annulla]'); await E.wait_for_timeout(400); atteso(await E.evaluate(TABS)=='Inter|🏆 Serie A', '«Lascia com\'è» non cambia niente')
+        await E.click('[data-a=altra]'); await E.wait_for_timeout(500); await E.click('[data-tifo="103"]'); await E.wait_for_timeout(2200)
+        atteso('Milan' in await E.inner_text('.ca-tabs .on'), 'la squadra appena aggiunta si apre subito')
+        await E.click('.ca-tabs [data-pag="0"]'); await E.wait_for_timeout(700)
+        tabs=await E.evaluate(TABS); print('linguette:', tabs)
         atteso(tabs=='Inter|Milan|🏆 Serie A', 'd: la squadra del cuore per prima, l\'altra accanto, poi la Serie A: '+tabs)
         p0=await E.evaluate("document.querySelectorAll('.ca-pag .calpg')[0].innerText"); p0=p0.replace('IN CORSO','In corso').replace('NON DISPONIBILI','Non disponibili').replace('MARCATORI','Marcatori'); print('pagina Inter:', p0[:260].replace('\n',' | '))
         atteso('2ª in classifica' in p0 and '38 punti' in p0 and 'In corso' in p0 and "62'" in p0 and '1–1' in p0 and 'Punta Due' in p0 and '(rig.)' in p0, 'pagina della squadra: posizione, punti, partita in corso con marcatori')
@@ -115,9 +126,20 @@ async def main():
         atteso(not await E.evaluate(CHK), 'impaginazione con cinque tasti nella barra')
         await E.click('#menuBtn'); await E.wait_for_timeout(300); mn=(await E.inner_text('#menuV')).replace('\n',' '); await E.click('#menu .velo',position={'x':20,'y':300})
         atteso('⚽ Calcio' in mn and 'Moduli' not in mn and 'Condivisi' not in mn, 'menu: c\'è Calcio, non ci sono Moduli e Condivisi: '+mn)
-        # e: una squadra sola, nessuna domanda
-        F,eF=await entra(b,R,'e'); await F._c.route(re.compile(r'https://(site\.api\.espn\.com|a\.espncdn\.com)/.*'), espn); await F.set_viewport_size({'width':393,'height':852}); await apri_calcio(F); await F.wait_for_timeout(1500)
-        tabs=await F.evaluate("[...document.querySelectorAll('.ca-tabs button')].map(b=>b.innerText.trim()).join('|')"); atteso(tabs=='Juventus|🏆 Serie A' and 'Per quale squadra' not in await F.inner_text('#main'), 'e: solo la sua squadra e la Serie A, senza domanda: '+tabs)
+        # fuori dal Calcio il campo sparisce
+        await E.evaluate("apri('casa')"); await E.wait_for_timeout(600); atteso(not await E.evaluate("!!document.getElementById('caCampo') || document.documentElement.classList.contains('ca-campo')"), 'uscendo dal Calcio il campo dietro la pagina sparisce')
+        # e: come tutti, comincia scegliendo; poi può cambiare squadra del cuore e smettere di seguirne una
+        F,eF=await entra(b,R,'e'); await F._c.route(re.compile(r'https://(site\.api\.espn\.com|a\.espncdn\.com)/.*'), espn); await F.set_viewport_size({'width':393,'height':852}); await apri_calcio(F); await F.wait_for_timeout(1800)
+        atteso('La tua squadra del cuore' in await F.inner_text('#main') and await F.locator('.ca-venti [data-tifo]').count()==20, 'e: anche qui si parte dalla scelta della squadra del cuore')
+        for W in (393,320):
+            await F.set_viewport_size({'width':W,'height':852 if W==393 else 568}); await F.wait_for_timeout(400); pr=await F.evaluate(CHK); atteso(not pr, f'e: impaginazione della scelta a {W} px: {pr}')
+        await F.set_viewport_size({'width':393,'height':852}); await F.screenshot(path=os.path.join(TMP,'calcio_scelta.png'))
+        await F.click('[data-tifo="111"]'); await F.wait_for_timeout(2200); tabs=await F.evaluate(TABS); atteso(tabs=='Juventus|🏆 Serie A', 'e: scelta la Juventus: '+tabs)
+        await F.click('[data-a=altra]'); await F.wait_for_timeout(400); await F.click('[data-tifo="239"]'); await F.wait_for_timeout(1800); atteso(await F.evaluate(TABS)=='Juventus|Torino|🏆 Serie A', 'e: segue anche il Torino')
+        await F.click('[data-a=cuore]'); await F.wait_for_timeout(400); atteso('Adesso tifi Juventus' in await F.inner_text('.ca-sc') and await F.locator('.ca-venti [data-tifo]').count()==20, '«Cambia squadra»: dice per chi tifi e mostra le venti')
+        await F.click('[data-tifo="114"]'); await F.wait_for_timeout(1800); tabs=await F.evaluate(TABS); atteso(tabs=='Napoli|Torino|🏆 Serie A' and 'Tifi Napoli' in await F.inner_text('.ca-nota'), 'cambiata la squadra del cuore, l\'altra seguita resta: '+tabs)
+        await F.click('[data-togli="239"]'); await F.wait_for_timeout(900); atteso(await F.evaluate(TABS)=='Napoli|🏆 Serie A', 'tolta la squadra seguita')
+        await F.reload(); await F.wait_for_timeout(2500); await apri_calcio(F); await F.wait_for_timeout(1200); atteso(await F.evaluate(TABS)=='Napoli|🏆 Serie A', 'riaprendo l\'app la scelta è rimasta')
         atteso(not await F.evaluate(CHK), 'e: impaginazione'); await F.screenshot(path=os.path.join(TMP,'calcio_e.png'))
         print('errori',eR,eE,eF); await b.close()
 asyncio.run(main())

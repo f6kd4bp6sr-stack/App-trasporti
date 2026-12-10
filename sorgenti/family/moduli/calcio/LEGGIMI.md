@@ -1,10 +1,15 @@
 # ⚽ Calcio
 
-Sezione 🗓️ **Per me** degli ingressi D ed E (`"solo": ["d","e"]`): la Serie A di chi tifa.
+Sezione 🗓️ **Per me** degli ingressi D, E ed F (`"solo": ["d","e","f"]`): la Serie A di chi tifa.
 
-- **D**: due squadre pronte (le due di Milano). La prima volta chiede «Per quale squadra tifi?»: quella scelta va per prima, l'altra
-  è la pagina accanto (si scorre a destra e a sinistra, o si toccano le linguette). «cambia» in fondo rifà la domanda.
-- **E**: una squadra sola (Juventus), nessuna domanda.
+- **Si parte dalla scelta** (dal 10/12/2026, uguale per tutti; prima D ed E avevano squadre già pronte): «La tua squadra del cuore»,
+  le venti della Serie A con lo stemma. Niente squadre pronte per lettera (`PRONTE = {}`).
+- In fondo alla pagina: «⚽ Cambia squadra» (la nuova prende il posto della vecchia, le altre seguite restano), «➕ Segui un'altra»
+  (fino a quattro in tutto: la pagina accanto, scorrendo di lato) e «✕ nome» per smettere di seguirne una. «Lascia com'è» annulla.
+- **Il campo visto dall'alto** dietro tutta la pagina: un velo fisso (`#caCampo`, sotto il contenuto come lo sfondo delle
+  Impostazioni) con erba a fasce e righe bianche; aree e cerchio sono disegni annidati che seguono la larghezza, così i cerchi
+  restano cerchi. La classe `ca-campo` sulla radice rende trasparente il fondo della pagina; tutto sparisce uscendo dal Calcio
+  (un osservatore si accorge che la pagina non c'è più). Testata della squadra, linguette e note stanno direttamente sull'erba.
 - Per tutti un'ultima pagina **🏆 Serie A**: classifica completa (le squadre seguite evidenziate) e le partite da 4 giorni fa a 8 avanti.
 
 Pagina della squadra: posizione e punti, le ultime cinque (V N P), partita **in corso** (minuto, marcatori) o prossima, ultima partita,
