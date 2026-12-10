@@ -111,17 +111,20 @@
   /* ---------- il campo visto dall'alto, dietro tutta la pagina (10/12/2026) ----------
      Un velo fisso a tutto schermo, sotto il contenuto (come lo sfondo scelto dalle Impostazioni): erba a fasce e righe bianche.
      Le aree e il cerchio sono disegni annidati che si adattano alla larghezza, così i cerchi restano cerchi su ogni telefono.
-     C'è solo mentre la pagina del Calcio è aperta; fuori dall'app personale (dove non c'è lo sfondo fisso) non si mette. */
+     C'è solo mentre la pagina del Calcio è aperta. Nell'app personale il velo sta sotto tutta la pagina (classe «ca-campo» sulla radice);
+     nell'app di Marco, dove Family è un pannello che scorre, sta dentro il pannello e resta fermo in alto mentre il contenuto scorre. */
   const AREA = `<g fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"><rect x="13.84" y="0" width="40.32" height="16.5" vector-effect="non-scaling-stroke"/><rect x="24.84" y="0" width="18.32" height="5.5" vector-effect="non-scaling-stroke"/><path d="M26.69 16.5A9.15 9.15 0 0 0 41.31 16.5" vector-effect="non-scaling-stroke"/><path d="M0 1.6A1.6 1.6 0 0 0 1.6 0M66.4 0A1.6 1.6 0 0 0 68 1.6" vector-effect="non-scaling-stroke"/></g><circle cx="34" cy="11" r=".55" fill="#fff"/>`;
   const CAMPO = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true"><rect x="3%" y="0" width="94%" height="100%" fill="none" stroke="#fff" stroke-width="2"/><line x1="3%" y1="50%" x2="97%" y2="50%" stroke="#fff" stroke-width="2"/>
     <svg x="3%" y="0" width="94%" height="100%" viewBox="0 0 68 24" preserveAspectRatio="xMidYMin meet" overflow="visible">${AREA}</svg>
     <svg x="3%" y="0" width="94%" height="100%" viewBox="0 0 68 24" preserveAspectRatio="xMidYMax meet" overflow="visible"><g transform="translate(0 24) scale(1 -1)">${AREA}</g></svg>
     <svg x="3%" y="0" width="94%" height="100%" viewBox="0 0 68 20" preserveAspectRatio="xMidYMid meet" overflow="visible"><circle cx="34" cy="10" r="9.15" fill="none" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="34" cy="10" r=".7" fill="#fff"/></svg></svg>`;
   let ossCampo = null;
-  function togliCampo() { try { if (ossCampo) ossCampo.disconnect(); } catch (e) {} ossCampo = null; document.documentElement.classList.remove("ca-campo"); const c = document.getElementById("caCampo"); if (c) c.remove(); }
-  function campo(el) { if (!document.getElementById("sfondo") || typeof MutationObserver === "undefined") return;
-    if (!document.getElementById("caCampo")) { const c = document.createElement("div"); c.id = "caCampo"; c.setAttribute("aria-hidden", "true"); c.innerHTML = `<div>${CAMPO}</div>`; document.body.appendChild(c); }
-    document.documentElement.classList.add("ca-campo");
+  const pannello = () => document.getElementById("sfondo") ? null : document.getElementById("fmRegia");
+  function togliCampo() { try { if (ossCampo) ossCampo.disconnect(); } catch (e) {} ossCampo = null; document.documentElement.classList.remove("ca-campo"); const R = document.getElementById("fmRegia"); if (R) R.classList.remove("ca-campo"); const c = document.getElementById("caCampo"); if (c) c.remove(); }
+  function campo(el) { const R = pannello(); if ((!document.getElementById("sfondo") && !R) || typeof MutationObserver === "undefined") return;
+    if (!document.getElementById("caCampo")) { const c = document.createElement("div"); c.id = "caCampo"; c.setAttribute("aria-hidden", "true"); c.innerHTML = `<div class="erba"><div class="righe">${CAMPO}</div></div>`;
+      if (R) { c.className = "dentro"; R.insertBefore(c, R.firstChild); } else document.body.appendChild(c); }
+    (R || document.documentElement).classList.add("ca-campo");
     try { if (ossCampo) ossCampo.disconnect(); } catch (e) {}
     ossCampo = new MutationObserver(() => { if (!el.isConnected) togliCampo(); }); ossCampo.observe(document.body, { childList: true, subtree: true }); }
   function stile() { if (document.getElementById("caStile")) return; const st = document.createElement("style"); st.id = "caStile"; st.textContent = `
@@ -151,27 +154,29 @@
 .fm .ca .ca-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;font-size:13px;text-align:left}.fm .ca .ca-form b{display:block;margin-bottom:3px}.fm .ca .ca-form span{display:block;line-height:1.45}.fm .ca .ca-form .pan{color:var(--fm-mut)}
 .fm .ca .ca-scelta{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fm .ca .ca-scelta button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;background:var(--fm-line);color:var(--fm-ink);font-size:17px}.fm .ca .ca-scelta img{width:64px;height:64px;object-fit:contain}
 /* il campo dietro la pagina */
-#caCampo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:repeating-linear-gradient(180deg,#2f8f49 0 8.3334%,#297f40 8.3334% 16.6667%)}
-#caCampo>div{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 64px);bottom:calc(env(safe-area-inset-bottom,0px) + 72px);opacity:.82}#caCampo svg{display:block}
-#caCampo::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 78% at 50% 48%,transparent 52%,rgba(0,24,8,.42))}
+#caCampo{position:fixed;inset:0;z-index:-1;pointer-events:none}#caCampo.dentro{position:sticky;inset:auto;top:0;height:0}
+#caCampo .erba{position:absolute;inset:0;overflow:hidden;background:repeating-linear-gradient(180deg,#2f8f49 0 8.3334%,#297f40 8.3334% 16.6667%)}#caCampo.dentro .erba{inset:0 0 auto;height:100vh}
+#caCampo .righe{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 64px);bottom:calc(env(safe-area-inset-bottom,0px) + 72px);opacity:.82}#caCampo.dentro .righe{top:calc(env(safe-area-inset-top,0px) + 104px);bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}#caCampo svg{display:block}
+#caCampo .erba::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 78% at 50% 48%,transparent 52%,rgba(0,24,8,.42))}
 html.ca-campo{background:#256f39!important}html.ca-campo body{background:transparent!important}
+#fmRegia.ca-campo #fmCorpo>p.mut{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.7)}
 html.ca-campo header{background:color-mix(in srgb,var(--fm-bg) 66%,transparent)}
-html.ca-campo .fm .ca .card{background:color-mix(in srgb,var(--fm-card) 96%,transparent);box-shadow:0 10px 24px -14px rgba(0,30,10,.55)}
-html.ca-campo .fm .back{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.6)}
+:is(html,#fmRegia).ca-campo .fm .ca .card{background:color-mix(in srgb,var(--fm-card) 96%,transparent);box-shadow:0 10px 24px -14px rgba(0,30,10,.55)}
+:is(html,#fmRegia).ca-campo .fm .back{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.6)}
 /* i tasti disegnati in cima: su una lavagna chiara, così le scritte non si confondono con le righe del campo */
-html.ca-campo #fmDis{background:color-mix(in srgb,var(--fm-bg) 90%,transparent);border-radius:18px;box-shadow:0 10px 24px -14px rgba(0,30,10,.55)}
+:is(html,#fmRegia).ca-campo #fmDis{background:color-mix(in srgb,var(--fm-bg) 90%,transparent);border-radius:18px;box-shadow:0 10px 24px -14px rgba(0,30,10,.55)}
 /* quello che sta direttamente sull'erba: scritte bianche */
-html.ca-campo .fm .ca .ca-su .mut,html.ca-campo .fm .ca .ca-nota,html.ca-campo .fm .ca .ca-nota .mut{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.6)}
-html.ca-campo .fm .ca .ca-tabs button{background:rgba(255,255,255,.9);color:#143d20}html.ca-campo .fm .ca .ca-tabs button.on{background:var(--a);color:#fff;box-shadow:0 0 0 2px #fff}
-html.ca-campo .fm .ca .card.ca-eroe{background:none;box-shadow:none;color:#fff;padding:14px 4px 16px;text-shadow:0 1px 3px rgba(0,40,14,.65)}html.ca-campo .fm .ca .ca-eroe small{color:rgba(255,255,255,.92)}
-html.ca-campo .fm .ca .ca-eroe img{width:72px;height:72px;filter:drop-shadow(0 4px 8px rgba(0,30,10,.5))}html.ca-campo .fm .ca .ca-eroe b{font-size:26px}html.ca-campo .fm .ca .ca-eroe .ca-forma i{box-shadow:0 0 0 1.5px rgba(255,255,255,.85);text-shadow:none}
+:is(html,#fmRegia).ca-campo .fm .ca .ca-su .mut,:is(html,#fmRegia).ca-campo .fm .ca .ca-nota,:is(html,#fmRegia).ca-campo .fm .ca .ca-nota .mut{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.6)}
+:is(html,#fmRegia).ca-campo .fm .ca .ca-tabs button{background:rgba(255,255,255,.9);color:#143d20}:is(html,#fmRegia).ca-campo .fm .ca .ca-tabs button.on{background:var(--a);color:#fff;box-shadow:0 0 0 2px #fff}
+:is(html,#fmRegia).ca-campo .fm .ca .card.ca-eroe{background:none;box-shadow:none;color:#fff;padding:14px 4px 16px;text-shadow:0 1px 3px rgba(0,40,14,.65)}:is(html,#fmRegia).ca-campo .fm .ca .ca-eroe small{color:rgba(255,255,255,.92)}
+:is(html,#fmRegia).ca-campo .fm .ca .ca-eroe img{width:72px;height:72px;filter:drop-shadow(0 4px 8px rgba(0,30,10,.5))}:is(html,#fmRegia).ca-campo .fm .ca .ca-eroe b{font-size:26px}:is(html,#fmRegia).ca-campo .fm .ca .ca-eroe .ca-forma i{box-shadow:0 0 0 1.5px rgba(255,255,255,.85);text-shadow:none}
 /* la scelta della squadra: venti maglie sull'erba */
 .fm .ca .ca-venti{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.fm .ca .ca-venti button{display:flex;align-items:center;gap:9px;min-height:50px;padding:7px 10px;border-radius:14px;background:var(--fm-line);color:var(--fm-ink);font-size:15.5px;font-weight:700;text-align:left;line-height:1.15}
 .fm .ca .ca-venti img{width:30px;height:30px;object-fit:contain;flex:none}.fm .ca .ca-venti span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-html.ca-campo .fm .ca .card.ca-sc{background:none;box-shadow:none;padding:8px 0 0;color:#fff;text-shadow:0 1px 3px rgba(0,40,14,.65)}html.ca-campo .fm .ca .ca-sc h3{font-size:23px;text-align:center}html.ca-campo .fm .ca .ca-sc>p{text-align:center;color:rgba(255,255,255,.94)}
-html.ca-campo .fm .ca .ca-venti button{background:rgba(255,255,255,.93);color:#143d20;text-shadow:none;box-shadow:0 6px 14px -8px rgba(0,30,10,.6)}
-.fm .ca .ca-nota{margin:12px 0 0;text-align:center;font-size:12.5px;line-height:1.5}html.ca-campo .fm .ca .ca-nota{padding:12px 10px;border-radius:16px;background:rgba(8,52,24,.62)}html.ca-campo .fm .ca .ca-sc .ca-nota{background:none;padding:0}.fm .ca .ca-nota .riga{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:6px}
-.fm .ca .ca-nota button{min-height:36px;padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:700;background:var(--fm-line);color:var(--fm-ink)}html.ca-campo .fm .ca .ca-nota button{background:rgba(255,255,255,.93);color:#143d20;text-shadow:none}`; document.head.appendChild(st); }
+:is(html,#fmRegia).ca-campo .fm .ca .card.ca-sc{background:none;box-shadow:none;padding:8px 0 0;color:#fff;text-shadow:0 1px 3px rgba(0,40,14,.65)}:is(html,#fmRegia).ca-campo .fm .ca .ca-sc h3{font-size:23px;text-align:center}:is(html,#fmRegia).ca-campo .fm .ca .ca-sc>p{text-align:center;color:rgba(255,255,255,.94)}
+:is(html,#fmRegia).ca-campo .fm .ca .ca-venti button{background:rgba(255,255,255,.93);color:#143d20;text-shadow:none;box-shadow:0 6px 14px -8px rgba(0,30,10,.6)}
+.fm .ca .ca-nota{margin:12px 0 0;text-align:center;font-size:12.5px;line-height:1.5}:is(html,#fmRegia).ca-campo .fm .ca .ca-nota{padding:12px 10px;border-radius:16px;background:rgba(8,52,24,.62)}:is(html,#fmRegia).ca-campo .fm .ca .ca-sc .ca-nota{background:none;padding:0}.fm .ca .ca-nota .riga{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:6px}
+.fm .ca .ca-nota button{min-height:36px;padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:700;background:var(--fm-line);color:var(--fm-ink)}:is(html,#fmRegia).ca-campo .fm .ca .ca-nota button{background:rgba(255,255,255,.93);color:#143d20;text-shadow:none}`; document.head.appendChild(st); }
 
   /* uno stemma che non si carica (senza rete, o il sito degli stemmi non risponde) sparisce, invece di lasciare il riquadro dell'immagine rotta */
   try { document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG" && /espncdn\.com/.test(t.src || "")) t.style.visibility = "hidden"; }, true); } catch (e) {}

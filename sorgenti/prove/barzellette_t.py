@@ -262,5 +262,11 @@ async def main():
         await R.evaluate("(()=>{const f=document.querySelector('.cg-f [data-cg=\"chiudifoglio\"]'); if(f) f.click(); document.querySelector('.cg [data-cg=\"menu\"]').click(); document.querySelector('.cg [data-cg=\"butta\"]').click()})()"); await R.wait_for_timeout(600)
         await R.evaluate("document.getElementById('fmMenuBtn').click()"); await R.wait_for_timeout(300); await R.evaluate("document.querySelector('#fmMenuV [data-k=\"prova-calcio\"]').click()"); await R.wait_for_timeout(2500)
         atteso(await R.locator('#fmProva .ca').count()>=1, 'toccando «Calcio» si apre la pagina del calcio'); pr=await R.evaluate(CHK); atteso(not pr, f'impaginazione del Calcio nell\'app di Marco: {pr}')
+        # anche qui il campo visto dall'alto: dentro il pannello di Family, fermo in alto mentre la pagina scorre; sparisce cambiando pagina
+        cp=await R.evaluate("(()=>{const c=document.getElementById('caCampo'),F=document.getElementById('fmRegia');if(!c)return null;F.scrollTo(0,300);return [c.className,c.parentNode.id,getComputedStyle(c).position,F.classList.contains('ca-campo'),document.documentElement.classList.contains('ca-campo'),Math.round(c.querySelector('.erba').getBoundingClientRect().top),c.querySelector('.erba').getBoundingClientRect().height>=innerHeight-1,!!c.querySelector('svg circle')]})()")
+        atteso(cp==['dentro','fmRegia','sticky',True,False,0,True,True], 'nell\'app di Marco il Calcio ha il campo dietro la pagina, dentro il pannello: '+str(cp))
+        atteso('La tua squadra del cuore' in await R.inner_text('#fmProva'), 'e parte dalla scelta della squadra del cuore')
+        await R.evaluate("document.getElementById('fmMenuBtn').click()"); await R.wait_for_timeout(300); await R.evaluate("document.querySelector('#fmMenuV [data-k=\"imp\"]').click()"); await R.wait_for_timeout(900)
+        atteso(not await R.evaluate("!!document.getElementById('caCampo') || document.getElementById('fmRegia').classList.contains('ca-campo')"), 'cambiando pagina il campo sparisce')
         print('errori',eR,eE); await b.close()
 asyncio.run(main())

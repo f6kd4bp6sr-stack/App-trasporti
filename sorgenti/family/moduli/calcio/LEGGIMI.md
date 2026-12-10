@@ -10,6 +10,8 @@ Sezione 🗓️ **Per me** degli ingressi D, E ed F (`"solo": ["d","e","f"]`): l
   Impostazioni) con erba a fasce e righe bianche; aree e cerchio sono disegni annidati che seguono la larghezza, così i cerchi
   restano cerchi. La classe `ca-campo` sulla radice rende trasparente il fondo della pagina; tutto sparisce uscendo dal Calcio
   (un osservatore si accorge che la pagina non c'è più). Testata della squadra, linguette e note stanno direttamente sull'erba.
+  Nell'app di Marco («Da verificare») Family è un pannello che scorre: lì il velo sta dentro il pannello (`#caCampo.dentro`,
+  `position:sticky`, alto zero con l'erba in assoluto) e la classe `ca-campo` va sul pannello, non sulla radice.
 - Per tutti un'ultima pagina **🏆 Serie A**: classifica completa (le squadre seguite evidenziate) e le partite da 4 giorni fa a 8 avanti.
 
 Pagina della squadra: posizione e punti, le ultime cinque (V N P), partita **in corso** (minuto, marcatori) o prossima, ultima partita,
