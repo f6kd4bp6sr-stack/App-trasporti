@@ -84,3 +84,18 @@ divisi per genere (Colmi, Freddure e battute, Pierino, Indovinelli, Scioglilingu
 tocco apre il sito fuori dall'app. Dall'indice ci si arriva con «Vai ai siti». Gli indirizzi stanno in `FONTI` (`g` genere, `n` nome,
 `u` indirizzo): sono pagine trovate e controllate il 10/12/2026; per aggiungerne basta una riga. Restano solo collegamenti: nessun
 testo copiato. Questo sostituisce i tre rimandi «chiusi» in fondo all'indice descritti sopra.
+
+## Due capitoli dai libri antichi, di pubblico dominio (10/12/2026)
+
+- **🖌️ Leonardo** (18, gli enigmi): le «Profezie» di Leonardo da Vinci, indovinelli scritti come profezie. Il testo tra virgolette è
+  il suo, con la grafia di allora; la risposta (la soluzione, spiegata) è nostra.
+- **👑 Bertoldo e il Re** (16): domande del Re e risposte di Bertoldo, da Giulio Cesare Croce, «Le sottilissime astuzie di Bertoldo»
+  (1606), «Ragionamento fra il Re e Bertoldo».
+- **Uno scioglilingua toscano** («Pietro Paolo pittore…») raccolto da Idelfonso Nieri, «Vita infantile e puerile lucchese» (1900), letto su
+  Wikiquote.
+- Sono testi di autori morti da più di settant'anni: pubblico dominio. Trascritti il 10/12/2026 dalle edizioni Liber Liber («diritti d'autore:
+  no»), scegliendo solo quelli adatti a una bambina (lasciati fuori quelli che parlano di morte, debiti, vino finito, bestemmie).
+  Da ricontrollare sull'originale se una parola sembra strana: la trascrizione è passata da uno strumento di lettura automatica.
+- Il capitolo può avere una `nota` (in `CAPITOLI`): compare sotto ogni testo (`.bz-fonte`). Nell'elenco dei siti c'è il gruppo «Dai libri
+  antichi (pubblico dominio)» con Wikisource e i due libri.
+- In tutto: 276 testi in otto capitoli.

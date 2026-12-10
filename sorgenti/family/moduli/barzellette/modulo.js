@@ -238,10 +238,52 @@
       ["Quale parola si scrive sempre sbagliato?", "«Sbagliato»!"],
       ["Quale lettera dell'alfabeto si può bere?", "La T: il tè!"]
     ],
+    /* testi di pubblico dominio, trascritti dalle edizioni Liber Liber: Leonardo da Vinci, «Profezie» (in «Aforismi, novelle e profezie»);
+       Giulio Cesare Croce, «Le sottilissime astuzie di Bertoldo» (1606), «Ragionamento fra il Re e Bertoldo». Le parole sono le loro, con la grafia di allora:
+       nostra è solo la spiegazione nella risposta degli indovinelli di Leonardo. */
+    leonardo: [
+      ["Leonardo da Vinci scrive:\n«E si vedrà in gran parte del paese camminare sopra le pelli delli grand'animali.»\nDi che cosa parla?", "Delle scarpe: la suola era di cuoio di bue."],
+      ["Leonardo da Vinci scrive:\n«Andranno li omini e non si moveranno, parleranno con chi non si trova, sentiranno chi non parla.»\nDi che cosa parla?", "Del sognare."],
+      ["Leonardo da Vinci scrive:\n«Vedrassi molte volte l'uno omo diventare tre, e tutti lo seguano; e spesso l'uno, più certo, l'abbandona.»\nDi che cosa parla?", "Dell'ombra al sole e del riflesso nell'acqua: insieme a te fanno tre. E l'ombra, ogni tanto, se ne va."],
+      ["Leonardo da Vinci scrive:\n«Vederassi l'alte mura delle gran città sottosopra ne' loro fossi.»\nDi che cosa parla?", "Delle mura che si specchiano nell'acqua del fossato."],
+      ["Leonardo da Vinci scrive:\n«Molti popoli fien quelli che nasconderan sé e sua figlioli e vettovaglie dentro alle oscure caverne.»\nDi che cosa parla?", "Delle formiche."],
+      ["Leonardo da Vinci scrive:\n«Molti, per mandare fori il fiato con troppa prestezza, perderanno il vedere e in brieve tutti e sentimenti.»\nDi che cosa parla?", "Di chi soffia sulla candela prima di dormire: resta al buio, e poi si addormenta."],
+      ["Leonardo da Vinci scrive:\n«Tutte le cose, che nel verno fien nascoste e sotto la neve, rimarranno scoperte e palese nella state.»\nDi che cosa parla?", "Della bugia, dice Leonardo: non può restare nascosta."],
+      ["Leonardo da Vinci scrive:\n«Le penne leveranno li omini, siccome li uccelli, inverso il cielo.»\nDi che cosa parla?", "Delle penne per scrivere: con quello che scrivono portano in alto le persone."],
+      ["Leonardo da Vinci scrive:\n«Li animali volatili sosterran l'omini colle loro propie penne.»\nDi che cosa parla?", "Delle piume dei letti."],
+      ["Leonardo da Vinci scrive:\n«Con pietra e con ferro si renderà visibile le cose che prima non si vedeano.»\nDi che cosa parla?", "Dell'acciarino: pietra e ferro fanno la scintilla che accende il lume."],
+      ["Leonardo da Vinci scrive:\n«I boi colle lor corna difenderanno il foco della sua morte.»\nDi che cosa parla?", "Della lanterna: una volta aveva le pareti di corno di bue, che riparavano la fiamma dal vento."],
+      ["Leonardo da Vinci scrive:\n«Discenderà con furia di verso il cielo chi ci darà notrimento e luce.»\nDi che cosa parla?", "Delle olive che cadono dagli ulivi: danno l'olio, per mangiare e per le lampade."],
+      ["Leonardo da Vinci scrive:\n«Troverassi dentro a de' noci e de li alberi e altre piante tesori grandissimi, i quali lì stanno occulti.»\nDi che cosa parla?", "Delle casse di legno (di noce, per esempio) in cui si chiudevano i tesori."],
+      ["Leonardo da Vinci scrive:\n«L'acqua del mare si leverà sopra l'alte cime de' monti verso il cielo e ricaderà sopra alle abitazione delli omini.»\nDi che cosa parla?", "Delle nuvole e della pioggia."],
+      ["Leonardo da Vinci scrive:\n«Il vento passato per le pelli delli animali farà saltare li omini.»\nDi che cosa parla?", "Della piva, la zampogna: l'aria passa nella sacca di pelle e la musica fa ballare."],
+      ["Leonardo da Vinci scrive:\n«Per causa delle stelle si vedrà li omini esser velocissimi al pari di qualunche animal veloce.»\nDi che cosa parla?", "Degli sproni: la rotella a forma di stella fa correre il cavallo."],
+      ["Leonardo da Vinci scrive:\n«Li omini dormiranno e mangeranno e abiteranno infra li alberi, nati nelle selve e campagne.»\nDi che cosa parla?", "Dei letti, delle tavole e delle case fatti di legno."],
+      ["Leonardo da Vinci scrive:\n«Li omini batteranno aspramente chi fia causa della lor vita.»\nDi che cosa parla?", "Del grano, che si batte per fare il pane."]
+    ],
+    bertoldo: [
+      ["Il Re: «Qual è la più veloce cosa che sia?»", "Bertoldo: «Il pensiero.»"],
+      ["Il Re: «Qual è il miglior vino che sia?»", "Bertoldo: «Quello che si beve a casa d'altri.»"],
+      ["Il Re: «Qual è quel mare che non s'empie mai?»", "Bertoldo: «L'ingordigia dell'uomo avaro.»"],
+      ["Il Re: «Qual è la più brutta cosa che sia in un giovane?»", "Bertoldo: «La disubbidienza.»"],
+      ["Il Re: «Qual è la più brutta cosa che sia in un mercante?»", "Bertoldo: «La bugia.»"],
+      ["Il Re: «Qual è il più gran pazzo che sia?»", "Bertoldo: «Colui che si tiene il più savio.»"],
+      ["Il Re: «Qual è quel figlio ch'abbrugia la lingua a sua madre?»", "Bertoldo: «Lo stuppino della lucerna.»"],
+      ["Il Re: «Come faresti a pigliar un lepre senza cane?»", "Bertoldo: «Aspettarei che fosse cotto e poi lo pigliarei.»"],
+      ["Il Re: «Qual è il più lungo giorno che sia?»", "Bertoldo: «Quello che si sta senza mangiare.»"],
+      ["Il Re: «Per che causa vien più presto canuta la testa che la barba?»", "Bertoldo: «Perché i capelli son nati prima della barba.»"],
+      ["Il Re: «Qual è quel figlio che pela la barba a sua madre?»", "Bertoldo: «Il fuso.»"],
+      ["Il Re: «Qual è quell'erba che fin i ciechi la conoscono?»", "Bertoldo: «L'ortica.»"],
+      ["Il Re: «Qual è quella femina che balla sempre nell'acqua e mai non si lava i piedi?»", "Bertoldo: «La barca.»"],
+      ["Il Re: «Qual è colei che nessun non la vuole in casa?»", "Bertoldo: «La colpa.»"],
+      ["Il Re: «Qual è quel storto che taglia le gambe a tutti i dritti?»", "Bertoldo: «Il ferro, overo falce da mietere il grano.»"],
+      ["Il Re: «Qual è la più bianca cosa che sia?»", "Bertoldo: «Il giorno.»"]
+    ],
     scioglilingua: [
       ["Trentatré trentini entrarono a Trento, tutti e trentatré trotterellando."],
       ["Apelle, figlio di Apollo, fece una palla di pelle di pollo; tutti i pesci vennero a galla per vedere la palla di pelle di pollo fatta da Apelle, figlio di Apollo."],
       ["Tre tigri contro tre tigri."],
+      ["Pietro Paolo pittore finse e pitturò palle e pallini per poco prezzo."],
       ["Sopra la panca la capra campa, sotto la panca la capra crepa."],
       ["Sul tagliere l'aglio taglia: non tagliare la tovaglia! La tovaglia non è aglio: se la tagli fai uno sbaglio."],
       ["Li vuoi quei kiwi? E se non vuoi quei kiwi, che kiwi vuoi?"],
@@ -274,6 +316,8 @@
     { id: "pierino", nome: "Pierino e la scuola", icona: "😜" },
     { id: "storielle", nome: "Storielle", icona: "😂" },
     { id: "indovinelli", nome: "Indovinelli e tranelli", icona: "🔍" },
+    { id: "leonardo", nome: "Leonardo", icona: "🖌️", nota: "Leonardo da Vinci, «Profezie» (intorno al 1500): parole sue, di pubblico dominio." },
+    { id: "bertoldo", nome: "Bertoldo e il Re", icona: "👑", nota: "Giulio Cesare Croce, «Le sottilissime astuzie di Bertoldo» (1606): pubblico dominio." },
     { id: "scioglilingua", nome: "Scioglilingua", riga: "Sciogli­lingua", icona: "🗣️", sfida: "🗣️ Prova a dirlo 3 volte di fila, veloce!" }
   ];
   /* dove trovarne altre: solo rimandi (i testi restano sui siti dei loro editori) */
@@ -288,7 +332,10 @@
     { g: "Indovinelli", n: "Focus Junior · Indovinelli nuovi e divertenti", u: "https://www.focusjunior.it/giochi/indovinelli/indovinelli-per-bambini-nuovi-e-divertenti-pronti-alla-sfida/" },
     { g: "Indovinelli", n: "Nostrofiglio · 100 indovinelli facili", u: "https://www.nostrofiglio.it/giochi/indovinelli-facili-per-bambini" },
     { g: "Scioglilingua", n: "Nostrofiglio · Scioglilingua per bambini", u: "https://www.nostrofiglio.it/giochi/scioglilingua-per-bambini" },
-    { g: "Scioglilingua", n: "Wikiquote · Scioglilingua toscani", u: "https://it.wikiquote.org/wiki/Scioglilingua_toscani" }
+    { g: "Scioglilingua", n: "Wikiquote · Scioglilingua toscani", u: "https://it.wikiquote.org/wiki/Scioglilingua_toscani" },
+    { g: "Dai libri antichi (pubblico dominio)", n: "Wikisource · Leonardo da Vinci, le opere", u: "https://it.wikisource.org/wiki/Autore:Leonardo_da_Vinci" },
+    { g: "Dai libri antichi (pubblico dominio)", n: "Liber Liber · Leonardo, Aforismi, novelle e profezie (PDF)", u: "https://linux.studenti.polito.it/static_resources/liberliber/biblioteca/l/leonardo/aforismi_novelle_e_profezie/pdf/aforis_p.pdf" },
+    { g: "Dai libri antichi (pubblico dominio)", n: "Liber Liber · Croce, Bertoldo e Bertoldino (PDF)", u: "https://linux.studenti.polito.it/static_resources/liberliber/biblioteca/c/croce/bertoldo_e_bertoldino_etc/pdf/bertol_p.pdf" }
   ];
   /* l'elenco dei siti, per genere: ogni voce è un collegamento diretto (si apre fuori dall'app) */
   const sitiHtml = () => [...new Set(FONTI.map(f => f.g))].map(g => `<p class="bz-sg">${FM.esc(g)}</p>` + FONTI.filter(f => f.g === g).map(f => `<a href="${f.u}" target="_blank" rel="noopener noreferrer">${FM.esc(f.n)}<small>${FM.esc(f.u.split("/")[2].replace(/^www\./, ""))} ↗</small></a>`).join("")).join("");
@@ -388,6 +435,7 @@
 .fm .bz-cap i{flex:none;width:24px;text-align:center;font-style:normal;font-size:20px;line-height:1.1}
 .fm .bz-cap span{min-width:0;max-width:100%}
 .fm .bz-cap small{margin-left:2px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--bz-mut)}
+.fm .bz-fonte{margin:14px 0 0;font:500 12.5px/1.35 -apple-system,system-ui,sans-serif;color:var(--bz-ink);opacity:.65}
 .fm .bz-da{margin:12px 8px 0 0;font:500 13px/1.4 -apple-system,system-ui,sans-serif;color:var(--bz-ink);opacity:.75}
 .fm .bz-indice button.bz-vaisiti{min-height:36px;margin-left:4px;padding:4px 10px;border:1px solid var(--bz-riga);border-radius:10px;background:none;color:var(--bz-ink);font:700 13.5px -apple-system,system-ui,sans-serif}
 .fm .bz-siti{margin-top:14px}.fm .bz-siti h3{margin:0 0 4px}.fm .bz-siti p.mut{margin:0 0 6px;font-size:13px}.fm .bz-siti .bz-sg{margin:12px 0 5px;font-size:12.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--fm-mut)}
@@ -425,7 +473,7 @@
     const quante = c => c === "tutte" ? B.length : c === "pref" ? dati().pref.length : DEL_CAPITOLO[c].length;
     return `<div class="bz-indice"><div class="bz-itesta"><h3>📖 Indice</h3><button type="button" class="bz-chiudi" data-bz="chiudi">Torna alla pagina ›</button></div>
       <div class="bz-griglia" role="group" aria-label="Scegli il capitolo">${SCELTE.map(c => `<button type="button" class="bz-cap" data-cat="${c.id}" aria-pressed="${c.id === cat}" aria-label="${FM.esc(c.nome)}, ${quante(c.id)} barzellette"><i aria-hidden="true">${c.icona}</i><span>${FM.esc(c.riga || c.nome)} <small>${quante(c.id)}</small></span></button>`).join("")}</div>
-      <p class="bz-da">Sono classiche della tradizione popolare italiana, scritte come si raccontano a voce.</p>
+      <p class="bz-da">Sono classiche della tradizione popolare italiana, scritte come si raccontano a voce. Gli indovinelli di Leonardo e le risposte di Bertoldo vengono da libri antichi, di pubblico dominio: le parole sono quelle di allora.</p>
       <p class="bz-da">Ne vuoi altre? In fondo alla pagina c'è l'elenco dei siti. <button type="button" class="bz-vaisiti" data-bz="siti">🔗 Vai ai siti</button></p></div>`;
   }
   /* come: "av" / "ind" = il foglio gira, "ecco" = compare la risposta, "" = fermo (ridisegno del motore) */
@@ -438,7 +486,7 @@
     } else {
       const pref = dati().pref.includes(CHIAVI[i]), coperta = !!b.r && !scoperta, sf = sfidaDi(b);
       foglio.innerHTML = `<div class="bz-testa"><span>${FM.esc(titolo(b.c))}</span><button type="button" class="bz-stella" data-bz="stella" aria-pressed="${pref}" aria-label="${pref ? "Togli dalle preferite" : "Metti tra le preferite"}">${pref ? "⭐" : "☆"}</button></div>
-        <div class="bz-corpo${come === "av" ? " bz-av" : come === "ind" ? " bz-ind" : ""}" aria-live="polite"><p class="bz-d">${FM.esc(b.d)}</p>${b.r ? (coperta ? `<button type="button" class="bz-scopri" data-bz="scopri">👆 Tocca per la risposta</button>` : `<p class="bz-r${come === "ecco" ? " bz-ecco" : ""}">${FM.esc(b.r)}</p>`) : sf ? `<p class="bz-sfida">${FM.esc(sf)}</p>` : ""}</div>
+        <div class="bz-corpo${come === "av" ? " bz-av" : come === "ind" ? " bz-ind" : ""}" aria-live="polite"><p class="bz-d">${FM.esc(b.d)}</p>${b.r ? (coperta ? `<button type="button" class="bz-scopri" data-bz="scopri">👆 Tocca per la risposta</button>` : `<p class="bz-r${come === "ecco" ? " bz-ecco" : ""}">${FM.esc(b.r)}</p>`) : sf ? `<p class="bz-sfida">${FM.esc(sf)}</p>` : ""}${CAP[b.c] && CAP[b.c].nota ? `<p class="bz-fonte">📜 ${FM.esc(CAP[b.c].nota)}</p>` : ""}</div>
         <div class="bz-num">${pos + 1} di ${lista.length}</div>`;
     }
     if (ind) ind.disabled = !b || pos <= 0;
