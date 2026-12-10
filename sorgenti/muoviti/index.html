@@ -28,7 +28,19 @@ h1{margin:0;color:var(--or);font:700 30px/1 var(--cn)}
 .sw button{min-height:44px;border:0;border-radius:11px;background:none;color:#d1d1d6;font:600 16px var(--ui);cursor:pointer}
 .sw button[aria-pressed=true]{background:var(--or);color:#000}
 .pgt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
-body.nodir .top .sw{display:none}
+body.nodir .top .sw,.sw[hidden]{display:none}
+/* le due paline del tram 10 (10/12/2026), al posto della barra «Andata / Ritorno»: i prossimi passaggi di tutte e due; toccandone una, piano e percorso seguono quella */
+.due10{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:0 0 6px}
+.p10{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;min-height:132px;padding:10px 11px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:500 14px/1.25 var(--ui);text-align:left;cursor:pointer}
+.p10[aria-pressed=true]{border-color:var(--or);box-shadow:0 0 0 1px var(--or) inset}
+.p10 .k{font:700 12px/1.2 var(--ui);letter-spacing:.4px;text-transform:uppercase;color:var(--or)}.p10 .nm{font:700 16px/1.2 var(--ui);overflow-wrap:anywhere}.p10 .nm small{display:block;font:500 12.5px/1.2 var(--ui);color:var(--mut)}
+.p10 .tra{margin-top:2px;font:800 24px/1.1 var(--ui);font-variant-numeric:tabular-nums}.p10 .tra small{font:600 13px var(--ui);color:var(--mut)}
+.p10 .poi{font:600 14px/1.35 var(--ui);font-variant-numeric:tabular-nums;color:var(--mut)}.p10 .rtd{margin-left:3px;color:var(--ok);font-style:normal}.p10 .prg{margin-left:3px;font:600 11px var(--ui);font-style:normal;color:var(--mut)}
+.p10 .fr{margin-top:auto;font:600 12px/1.2 var(--ui);color:var(--mut)}.p10 .fr.ok{color:var(--ok)}
+.due10n{margin:0 4px 8px;font:500 12.5px/1.7 var(--ui);color:var(--mut)}.due10n a{color:var(--or);font-weight:700;text-decoration:none;white-space:nowrap}
+.due10n .agg{margin:0 4px;padding:6px 12px;border:0;border-radius:14px;background:color-mix(in srgb,var(--or) 18%,transparent);color:var(--or);font:700 14px var(--ui);cursor:pointer;vertical-align:middle}.due10n .agg[disabled]{opacity:.6}
+.duo.solo{grid-template-columns:minmax(0,1fr)}.colL[hidden]{display:none}
+html.mv-chiaro .p10{background:#f5f5f7;border-color:transparent}html.mv-chiaro .p10[aria-pressed=true]{background:#fff3ea;border-color:var(--or)}
 .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:42px;padding:3px 2px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--mut);font:600 11.5px/1.1 var(--ui);cursor:pointer;text-align:center;overflow:hidden}
 .pgt button span{font-size:16px;line-height:1}
 .pgt button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -301,7 +313,7 @@ html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html
 </script>
 <header class="top"><div class="in">
  <div class="hd"><h1>Muoviti</h1><div class="hdr"><div class="clock" id="clk">--:--</div><button type="button" id="mvMenuBtn" aria-label="Menu" aria-expanded="false" hidden>☰</button></div></div>
- <div class="sw" role="group" aria-label="Direzione"><button id="bA" aria-pressed="true">Andata · mattina</button><button id="bR" aria-pressed="false">Ritorno · pomeriggio</button></div>
+ <div class="sw" role="group" aria-label="Direzione" hidden><button id="bA" aria-pressed="true">Andata · mattina</button><button id="bR" aria-pressed="false">Ritorno · pomeriggio</button></div>
  <div class="pgt" role="tablist" aria-label="Pagine"><button role="tab" data-p="0" aria-selected="true"><span aria-hidden="true">🚋</span>Tram 10</button><button role="tab" data-p="1" aria-selected="false"><span aria-hidden="true">🚌</span>60 + 10</button><button role="tab" data-p="2" aria-selected="false"><span aria-hidden="true">🚋</span>Tram 3</button><button role="tab" data-p="3" aria-selected="false"><span aria-hidden="true">Ⓜ️</span>Metro</button><button role="tab" data-p="4" aria-selected="false"><span aria-hidden="true">📍</span>Fermate vicine</button><button role="tab" data-p="5" aria-selected="false"><span aria-hidden="true">🚌</span>Linee</button><button role="tab" data-p="6" aria-selected="false"><span aria-hidden="true">🏢</span>Agenzie</button><button role="tab" data-p="7" aria-selected="false"><span aria-hidden="true">⚙️</span>Gestione</button><button role="tab" data-p="8" aria-selected="false"><span aria-hidden="true">🧭</span>Percorso: da dove a dove</button></div>
 </div></header>
 <div class="pager" id="pager"><div class="pg" id="pg1"><main>
@@ -309,8 +321,10 @@ html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html
 <button class="stato" id="stato" type="button" aria-live="polite"></button>
 <p class="rtst" id="rtSt"></p>
 <section>
- <div class="duo">
-  <div class="colL">
+ <div class="due10" id="due10" role="group" aria-label="Le due paline del tram 10"></div>
+ <p class="due10n" id="due10n"></p>
+ <div class="duo solo">
+  <div class="colL" hidden>
    <div class="pal">
     <svg class="ring" id="ring" viewBox="0 0 112 112" role="img" aria-label="Minuti al prossimo tram"></svg>
     <div class="k">Prossimo tram · GTT</div><div class="nm" id="stopNm">Statuto Cap</div>
@@ -605,12 +619,24 @@ function statUI(){const c=corse(),el=$("stat");if(!el)return;
 function scarto(P){if(P.end==null||P.dep==null||qualeT(K10(dir),P.dep)==="stima")return"";const k=isoDi(dataTra(Math.floor(P.start/1440)))+"-"+dir+"-"+P.start%1440;
  let o=jget("arr-"+dir,null,v=>v&&typeof v.k==="string"&&Number.isFinite(v.e));if(!o||o.k!==k){o={k,e:P.end};ls.set("arr-"+dir,JSON.stringify(o))}
  const x=Math.round(P.end-o.e);return x>=2?`arrivo +${x}′ (prima ${m2s(o.e)})`:x<=-2?`arrivo ${x}′ (prima ${m2s(o.e)})`:""}
+/* le due paline del 10: per ognuna i prossimi tre passaggi (● reale, «progr.» programmato, «stima») e da quando sono aggiornati */
+function palina10(d){const k=K10(d),fn=Math.floor(nowF()),pal=d==="A"?"951":"387",up=prossime(d,fn).slice(0,3),p=up[0],r=RTS[k],ok=rtOk(k);
+ const tra=p==null?"—":p>=1440?`${nomeGiorno(Math.floor(p/1440))} <small>${m2s(p)}</small>`:p-fn<=0?"ora":p-fn<60?`${p-fn} <small>min · ${m2s(p)}</small>`:`${m2s(p)}`;
+ const voce=d==="A"?`Andata: Statuto Cap, palina 951`:`Ritorno: Caprera, palina 387`;
+ return `<button type="button" class="p10" data-dir10="${d}" aria-pressed="${d===dir}" aria-label="${voce}. Prossimo tram ${p==null?"non noto":p>=1440?nomeGiorno(Math.floor(p/1440))+" alle "+m2s(p):"alle "+m2s(p)}">
+  <span class="k">${d==="A"?"Andata":"Ritorno"}</span><span class="nm">${d==="A"?"Statuto Cap":"Caprera"}<small>palina ${pal}${d==="R"?" · verso Statuto":""}</small></span>
+  <span class="tra">${tra}${p!=null?tagRT(k,p):""}</span>
+  <span class="poi">${up.slice(1).map(m=>m2s(m)+tagRT(k,m)).join("<br>")||"&nbsp;"}</span>
+  <span class="fr${ok?" ok":""}">${ok?`● reali, aggiornati alle ${new Date(r.ts).toTimeString().slice(0,5)}`:r&&r.ts?"tempo reale non disponibile":"orari stimati"}</span></button>`}
+function duePaline(){const el=$("due10");if(!el)return;el.innerHTML=palina10("A")+palina10("R");
+ $("due10n").innerHTML=`Tocca una palina: il piano e il percorso qui sotto seguono quella. Su GTT: <a href="${live("951")}">951 ↗</a> · <a href="${live("387")}">387 ↗</a>`}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-dir10]");if(!b)return;dir=b.dataset.dir10==="R"?"R":"A";dirScelta=true;sel={};render()});
 function render(){
  const trip0=attiva();if(trip0&&!dirScelta)dir=trip0.d;
  const n=nowF(),fn=Math.floor(n),st=stops(),oggi=new Date(),fest=festivo(oggi);
  const pv=palV();let P=plan(dir),kk=0;const S=sel[1];const passato=fn>P.end;if(passato){kk=prossimoLavoro(1);P=plan(dir,startDef(dir)+1440*kk)}else if(!giorni().includes(oggi.getDay())||fest||inVac()){kk=prossimoLavoro(0);if(kk)P=plan(dir,startDef(dir)+1440*kk)}
  if(S!=null)P=plan(dir,S-(dir==="A"?H():W()));
- $("bA").setAttribute("aria-pressed",dir==="A");$("bR").setAttribute("aria-pressed",dir==="R");
+ $("bA").setAttribute("aria-pressed",dir==="A");$("bR").setAttribute("aria-pressed",dir==="R");try{duePaline()}catch(e){}
  $("clk").textContent=m2s(fn);
  $("stopNm").textContent=dir==="A"?"Statuto Cap · 951":"Caprera · 387 → Statuto";
  const pp=PAL.find(x=>x.p===(dir==="A"?"951":"387"));$("chips").innerHTML=pp.l.map(([l,t])=>`<span class="chip ${t==="bus"?"bus":""}">${l}</span>`).join("");
@@ -773,6 +799,10 @@ async function orariPalina(pal){const u=[[`https://www.gtt.to.it/cms/index.php?o
  for(const [url,fn] of u){try{const j=await conLimite(fetch(url,{cache:"no-store"}).then(x=>{if(!x.ok)throw new Error("HTTP "+x.status);return x.json()}),5000);return fn(j).filter(e=>e.m>=nowF()-1).sort((a,b)=>a.m-b.m).slice(0,60)}catch(e){}}throw new Error("GTT non risponde")}
 function avvPercorsoMv(lin){if(!window.FM_AVVISI)return"";const vuole=(lin||[]).map(x=>String(x).toUpperCase()),L=FM_AVVISI.attivi().filter(a=>a.linee.includes("*")||a.linee.some(x=>vuole.includes(String(x).toUpperCase())));
  return L.filter(a=>vuole.length||a.linee.includes("*")).map(a=>`<a class="avv" href="${esc(a.url||FM_AVVISI.FONTE)}">⚠️ <b>${esc(a.titolo)}</b>${a.quando?` <span>${esc(a.quando)}</span>`:""} ↗</a>`).join("")}
+// i suoni delle pagine dei mezzi anche qui: aprendo Muoviti e cambiando pagina suona il mezzo di quella pagina (tram, bus, metro)
+const mezzoMv=i=>i===0||i===2?"tram":i===1?"bus":i===3?"metro":"";
+function suonoMv(i,apertura){try{const n=mezzoMv(i)||(apertura?"trasporti":"");if(n&&window.FM&&FM.suoni)FM.suoni.suona(n)}catch(e){}}
+window.mvSuono=apertura=>suonoMv(pagina(),apertura);// per la parte di Family (un altro blocco di codice): il suono quando si apre «Muoviti»
 function percorsoMv(i){if(i!==8||!window.PERCORSO||!window.FM)return;const el=$("pcBox");if(!el)return;try{FM.ui.stile()}catch(e){}el.classList.add("fm");PERCORSO.pagina(el,{dati:"fermate.json",chiave:"mv-",adesso:nowF,viaggio:FM.viaggioHtml,cambiato:()=>{},orari:orariPalina,
  suono:t=>{try{FM.suoni.suona(t)}catch(e){}},orariMetro:(pal,verso)=>FM.metroPassaggi(pal,verso),festivo:FM.festivo,orarioMetro:FM.orarioMetro,avvisi:avvPercorsoMv,rinfresca:()=>window.FM_AVVISI?FM_AVVISI.aggiorna(true):null})}
 window.mvPercorso=()=>percorsoMv(pagina());// chiamata quando percorso.js è caricato
@@ -781,7 +811,7 @@ window.mvAvvisi=()=>avvisi.linee.filter(a=>!scad(a));// avvisi GTT validi, anche
 (function(){const pg=$("pager"),tabs=[...document.querySelectorAll(".pgt button")];
  const pages=[$("pg1"),$("pg2"),$("pg3"),$("pg4"),$("pg5"),$("pg6"),$("pg7"),$("pg8"),$("pg9")];let cur=0;
  const fit=()=>{pg.style.height=pages[cur].offsetHeight+"px"};
- const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.classList.toggle("nodir",i>=3);disegniPag(i);ls.set("pagina",String(i));fit();vicine(i);percorsoMv(i);if(cambio)render()};
+ const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.classList.toggle("nodir",i>=3);disegniPag(i);ls.set("pagina",String(i));fit();vicine(i);percorsoMv(i);if(cambio){render();if(window.mvTabMuoviti&&mvTabMuoviti())suonoMv(i,false)}};
  try{const ro=new ResizeObserver(fit);pages.forEach(x=>ro.observe(x))}catch(e){}
  tabs.forEach((t,i)=>t.onclick=()=>{pg.scrollTo({left:i*pg.clientWidth,behavior:"smooth"});set(i);window.scrollTo({top:0,behavior:"smooth"})});
  let tm;pg.addEventListener("scroll",()=>{clearTimeout(tm);tm=setTimeout(()=>set(Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth))),80)},{passive:true});
@@ -827,7 +857,7 @@ $("bA").onclick=()=>{dir="A";dirScelta=true;sel={};render();caricaRT().finally(r
 // tocca un orario: percorso e piano si ricalcolano con quell'orario; ritoccalo per tornare al prossimo
 [["tt10",1],["tt60",2],["co2",2],["tt3",3]].forEach(([id,k])=>$(id).addEventListener("click",e=>{const t=e.target.closest("[data-m]");if(!t||t.dataset.m==="")return;const m=+t.dataset.m;sel[k]=sel[k]===m?null:m;render();const f=$(k===1?"map":k===2?"map2":"map3");if(f)f.scrollIntoView({behavior:"smooth",block:"start"})}));
 render();setInterval(()=>{if($("go").hidden)render()},20000);
-const chiavi=()=>{const p=pagina();return p===0?[K10(dir)]:p===1?[K10(dir),(dir==="A"?"2719":"3463")+"|60"]:p===2?["193|3"]:[]};// metro: solo a richiesta
+const chiavi=()=>{const p=pagina();return p===0?[K10("A"),K10("R")]:p===1?[K10(dir),(dir==="A"?"2719":"3463")+"|60"]:p===2?["193|3"]:[]};// metro: solo a richiesta
 const caricaRT=(l=chiavi())=>Promise.allSettled(l.map(loadRT));
 let autoFino=0;
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-aggora]");if(!b||b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent="… chiedo a GTT";
@@ -992,11 +1022,13 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
     <div style="display:flex;gap:8px;margin-top:10px"><label class="btn mini file">🖼️ ${sf?"Cambia la foto di sfondo":"Foto di sfondo"}<input type="file" accept="image/*" id="impSf"></label>${sf?`<button class="mini alt" data-a="sfvia">Togli</button>`:""}</div></div>
    <div class="card"><h3>Apertura con Face ID</h3><p>${lk&&lk.on?"Attiva: Muoviti si apre con Face ID e si riblocca dopo 5 minuti fuori dall'app.":"Protegge l'apertura dell'app, Family compresa. Serve anche un codice di riserva."}</p>${lk&&lk.on?`<button class="w alt" data-a="lkoff">Disattiva</button>`:`<input id="impPin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="lkon">Attiva Face ID</button>`}<p class="mut" id="impErr"></p></div>
    ${FM.puoPallino()?`<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk()?"Attivo: sull'icona di Muoviti compare il numero delle novità di Family (messaggi da leggere e richieste nuove).":"Mostra sull'icona di Muoviti il numero delle novità di Family. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk()?"":`<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>`:""}
+   ${FM.suoni.scheda()}
    <p class="mut" style="text-align:center;font-size:13px;margin:14px 0">Versione ${E(String(window.FM_VER||"").slice(0,6))}</p>`;
   el.onchange=async e=>{if(e.target.id==="impFoto"&&e.target.files[0]){try{FM.profilo({foto:await FM.quadrata(e.target.files[0])})}catch(x){}impostazioni(el)}
    if(e.target.id==="impSf"&&e.target.files[0]){try{localStorage.setItem("fm-r-sfondo",await sfondoDa(e.target.files[0]))}catch(x){alert("Foto troppo grande o non leggibile")}aspetto();impostazioni(el)}};
   el.onclick=async e=>{const b=e.target.closest("[data-col]");if(b){localStorage.setItem("fm-r-colore",b.dataset.col);aspetto();impostazioni(el);return}
    const a=e.target.closest("[data-a]");if(!a)return;const er=el.querySelector("#impErr");
+   if(FM.suoni.azione(a.dataset.a)){impostazioni(el);return}
    if(a.dataset.a==="nome"){FM.impostaNome("r",el.querySelector("#impNome").value);a.textContent="Salvato ✓"}
    if(a.dataset.a==="sfvia"){localStorage.removeItem("fm-r-sfondo");aspetto();impostazioni(el)}
    if(a.dataset.a==="lkon"){if(!L||!(await L.available())){er.textContent="Face ID non disponibile qui: apri Muoviti dall'icona sulla Home dell'iPhone.";return}try{await L.enable(el.querySelector("#impPin").value.trim());impostazioni(el)}catch(x){er.textContent=x&&x.name==="NotAllowedError"?"Attivazione annullata.":(x&&x.message)||"Attivazione non riuscita."}}
@@ -1087,7 +1119,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   if(typeof v==="string"&&v.startsWith("az:")){const[,id,az]=v.split(":"),m=FM.moduli[id];if(m&&typeof m.azione==="function"&&FM.sezioneAperta()===id){m.azione(az);setTimeout(disFam,600)}return}
   if(v==="fermate"){vaiTab("muoviti");setTimeout(()=>{const b=document.querySelector('.pgt [data-p="4"]');if(b)b.click()},60);return}
   if(v==="spesa"){FM.setVista("marco");sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();if(FM.idsSezione("noi").includes("lista"))FM.apriModulo("lista");disegna();R.scrollTop=0}}
- function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione()}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
+ window.mvTabMuoviti=()=>tab==="muoviti";
+ function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione();if(t==="muoviti"&&window.mvSuono)mvSuono(true)}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
   if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
  T.onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.k){if(b.dataset.t!==tab)vaiTab(b.dataset.t);if(sub!==b.dataset.k)vaiSub(b.dataset.k);return}if(b){if(b.dataset.t===tab&&tab!=="muoviti"&&sub!==Object.keys(pagine())[0]){vaiSub(Object.keys(pagine())[0]);return}vaiTab(b.dataset.t)}};

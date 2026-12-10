@@ -133,6 +133,8 @@
 .fm .ca .ca-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;font-size:13px;text-align:left}.fm .ca .ca-form b{display:block;margin-bottom:3px}.fm .ca .ca-form span{display:block;line-height:1.45}.fm .ca .ca-form .pan{color:var(--fm-mut)}
 .fm .ca .ca-scelta{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fm .ca .ca-scelta button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;background:var(--fm-line);color:var(--fm-ink);font-size:17px}.fm .ca .ca-scelta img{width:64px;height:64px;object-fit:contain}`; document.head.appendChild(st); }
 
+  /* uno stemma che non si carica (senza rete, o il sito degli stemmi non risponde) sparisce, invece di lasciare il riquadro dell'immagine rotta */
+  try { document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG" && /espncdn\.com/.test(t.src || "")) t.style.visibility = "hidden"; }, true); } catch (e) {}
   const img = (u, cls) => u ? `<img${cls ? ` class="${cls}"` : ""} src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
   const esito = (p, id) => { if (p.stato !== "post" || p.casa.gol == null || p.fuori.gol == null) return ""; const io = p.casa.id === id ? p.casa.gol : p.fuori.gol, lui = p.casa.id === id ? p.fuori.gol : p.casa.gol; return io > lui ? "V" : io < lui ? "P" : "N"; };
   const risultato = p => p.stato === "pre" ? (/POSTPONED/.test(p.nomeStato) ? "rinv." : oraHM(p.q)) : (p.casa.gol == null ? "–" : p.casa.gol) + "–" + (p.fuori.gol == null ? "–" : p.fuori.gol);

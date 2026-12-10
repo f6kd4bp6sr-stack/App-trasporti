@@ -158,12 +158,12 @@
 .fm .tu .tu-riga input.n{width:52px;text-align:center}.fm .tu .tu-riga input.n2{width:76px;text-align:center}.fm .tu .tu-riga input.n3{width:110px;text-align:center}.fm .tu .tu-riga .mut{font-size:13px}
 .fm .tu input.err{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.25)}.fm .tu .tu-err{margin:4px 2px 0;font-size:12px;font-weight:700;color:#dc2626}
 .fm .tu .tu-nota{margin:6px 2px 0;font-size:12px;color:var(--fm-mut,#6e6e73)}.fm .tu .tu-nota-in{margin-top:6px;min-height:36px;padding:6px 10px}
-.fm .tu .tu-chi{display:flex;gap:6px;flex-wrap:wrap}.fm .tu .opz{gap:4px}.fm .tu .opz button{min-height:32px;padding:4px 9px;font-size:14px;border-radius:10px}
+.fm .tu .tu-chi{display:flex;gap:6px;flex-wrap:wrap}.fm .tu .opz{gap:4px}.fm .tu .opz button{min-width:36px;min-height:36px;min-height:32px;padding:4px 9px;font-size:14px;border-radius:10px}
 .fm .tu .tu-gh{margin:0 0 6px;font-weight:800;font-size:15px;color:inherit}.fm .tu .tu-sez{margin:10px 0 2px;font-weight:800;font-size:14px;color:inherit}
 .fm .tu .tu-str{color:#c2410c;font-weight:700;font-size:13px}.fm .tu .tu-ok{color:var(--fm-mut,#6e6e73);font-size:13px}.fm .tu .tu-paga{margin-left:auto;font-weight:800;color:var(--a);font-size:14px}
 .fm .tu .tu-paga small{font-weight:600;font-size:11px}.fm .tu .w{min-height:40px;padding:8px 12px;font-size:15px}.fm .tu .row{padding:5px 0}
 .fm .tu .tu-mese{display:flex;align-items:center;gap:6px;margin-bottom:4px}.fm .tu .tu-mese b{flex:1;text-align:center;font-size:16px}.fm .tu .tu-mese button{min-width:34px;min-height:30px;padding:0}
-.fm .tu .tu-tabs{grid-template-columns:repeat(3,1fr);margin:0 0 8px}.fm .tu .tu-tabs button{font-size:14px;padding:6px 2px}
+.fm .tu .tu-tabs{grid-template-columns:repeat(3,1fr);margin:0 0 8px}.fm .tu .tu-tabs button{min-height:38px;font-size:14px;padding:6px 2px}
 .fm .tu .tu-leg{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 2px 0;font-size:11.5px;color:var(--fm-mut,#6e6e73)}.fm .tu .tu-leg b{color:#c2410c}
 .fm .tu .tu-voci{margin:4px 0 0}.fm .tu .tu-voci div{display:flex;gap:8px;padding:4px 0;font-size:14px;border-bottom:1px solid var(--fm-line,#e3e3e8)}.fm .tu .tu-voci div:last-child{border:0}
 .fm .tu .tu-voci span{flex:1;min-width:0}.fm .tu .tu-voci b{white-space:nowrap}.fm .tu .tu-legv span{flex:none}.fm .tu .tu-legv b{flex:1;min-width:0;white-space:normal;text-align:right;font-weight:600}.fm .tu .tu-voci .tot{font-weight:800;color:var(--a)}

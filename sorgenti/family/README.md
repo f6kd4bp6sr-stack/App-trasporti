@@ -605,3 +605,17 @@ In «Percorso» e in «Fermate vicine» si può scrivere una via o un corso, anc
   sa abbastanza lo dice, senza segnare fermate a caso. La posizione del numero è una stima: i numeri sono quelli scritti da GTT.
 - **In «Fermate vicine»**: la lente accetta numero, nome, via o corso; ogni fermata mostra il suo indirizzo sotto il nome.
 - **Prova**: `vie_t.py` (lettura delle descrizioni, dati, ricerca nelle due pagine, schermo stretto).
+
+## Analisi delle app personali e scheda «Suoni» (10/12/2026)
+
+- **`sorgenti/prove/analisi.py`**: uno strumento (non una prova) che entra nelle cinque app, apre ogni pagina, ogni scheda dei mezzi e
+  ogni ampliamento a 320, 375, 393 e 430 punti, con il tema scuro, e raccoglie: errori in pagina e in console, richieste fallite,
+  violazioni della CSP, problemi di impaginazione, tasti sotto i 30 punti, immagini rotte, id doppi, file che mancano nella cache.
+  Esito del 10/12/2026: nessun errore di codice, di impaginazione o di file. Trovati e sistemati i tasti piccoli (☰ del menu,
+  risposte rapide dei messaggi, ‹ › del calendario, schede dei Turni, «Verifica su GTT») e gli stemmi del Calcio, che senza rete
+  lasciavano il riquadro dell'immagine rotta. Un controllo statico (ESLint, `no-undef` e simili, su tutto il codice di una pagina
+  messo in fila) non ha trovato nomi non definiti; ha trovato una chiave scritta due volte nel motore, tolta.
+- **Scheda «🔊 Suoni»** (`FM.suoni.scheda()` e `FM.suoni.azione()`, la stessa in Family e in Muoviti): acceso/spento, «Prova» con
+  l'esito scritto sotto, e, dove l'iPhone lo permette (`navigator.audioSession`, iOS 16.4 e seguenti), «Anche col silenzioso»:
+  di solito il tasto laterale del silenzioso fa tacere questi suoni; accendendolo la sessione audio diventa «playback» e si
+  sentono lo stesso. Spento di partenza (`fm-suoni-forte`).

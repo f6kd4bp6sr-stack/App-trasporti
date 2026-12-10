@@ -425,9 +425,9 @@
 .fm .t{flex:1;min-width:0}.fm .t small{display:block;color:var(--fm-mut,#6e6e73);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm .bdg{min-width:22px;height:22px;border-radius:11px;background:var(--a);color:#fff;font:700 13px/22px -apple-system,system-ui,sans-serif;text-align:center;padding:0 6px}
 .fm .tag{font:600 12px -apple-system,system-ui,sans-serif;padding:3px 8px;border-radius:99px;background:var(--fm-line,#e3e0da);color:var(--fm-mut,#6e6e73);white-space:nowrap}
-.fm .tag.ok{background:rgba(52,199,89,.2);color:#2fb350}.fm .tag.ko{background:rgba(255,59,48,.18);color:#ff453a}.fm .tag.acc{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--a)}
+.fm .tag.ok{background:rgba(52,199,89,.2);color:#2fb350}.fm .tag.ko{background:rgba(255,59,48,.18);color:#ff453a}.fm .tag.acc{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--a)}.fm a.tag{display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;text-decoration:none}
 .fm button,.fm .btn{font:600 16px -apple-system,system-ui,sans-serif;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--a);color:#fff;text-decoration:none;display:inline-block;text-align:center}
-.fm button.alt{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e)}.fm button.w{width:100%;margin-top:8px}.fm button.mini{padding:7px 10px;font-size:14px;border-radius:9px}
+.fm button.alt{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e)}.fm button.w{width:100%;margin-top:8px}.fm button.mini{min-width:36px;min-height:36px;padding:7px 10px;font-size:14px;border-radius:9px}
 .fm input,.fm textarea,.fm select{width:100%;font:16px -apple-system,system-ui,sans-serif;padding:11px 12px;border-radius:12px;border:1px solid var(--fm-line,#e3e0da);background:var(--fm-bg,#f6f4f0);color:var(--fm-ink,#1c1c1e);box-sizing:border-box}
 .fm textarea{min-height:84px;resize:vertical}
 .fm .thread{display:flex;flex-direction:column;gap:4px;padding:2px 0 6px}
@@ -468,7 +468,7 @@
 .fm .lt-grande p{margin:0;font-weight:700;font-size:18px}.fm .lt-grande .mut{font-weight:400;font-size:14px;color:#666}.fm .lt-grande [data-qrbox]{display:block;width:min(86vw,60vh,420px);aspect-ratio:1}
 .fm .rapidi button.pr{background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--a);font-weight:800}
 .fm .prform{margin:6px 0 0;padding:10px 12px}.fm .prform input{margin-top:8px}.fm .prform .ev-s{margin-top:8px}.fm .pr-b{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}
-.fm .rapidi button{flex:none;border:0;border-radius:14px;padding:6px 10px;background:var(--fm-line);color:var(--fm-ink);font:600 14px -apple-system,system-ui,sans-serif;white-space:nowrap}
+.fm .rapidi button{flex:none;min-height:38px;border:0;border-radius:14px;padding:8px 12px;background:var(--fm-line);color:var(--fm-ink);font:600 14px -apple-system,system-ui,sans-serif;white-space:nowrap}
 .fm .trova{animation:fmTrova 1.8s}@keyframes fmTrova{0%,60%{box-shadow:0 0 0 3px #ffd166}100%{box-shadow:0 0 0 0 transparent}}
 .fm .ck{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fm .ck button{padding:16px 8px;font-size:17px}
 .fm .qr{background:#fff;padding:10px;border-radius:12px;display:inline-block}.fm .qr svg{display:block;width:220px;height:220px}
@@ -1340,6 +1340,12 @@
     const ctx = () => { if (ac) return ac; const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
       try { ac = new C(); usc = ac.createGain(); usc.gain.value = .85; const co = ac.createDynamicsCompressor(); usc.connect(co); co.connect(ac.destination);
         bianco = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = bianco.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) { ac = null; } return ac; };
+    /* il tasto laterale del silenzioso fa tacere anche questi suoni (sono «suoni d'ambiente» per l'iPhone). Chi vuole sentirli lo stesso lo sceglie in
+       Impostazioni: dove l'iPhone lo permette (navigator.audioSession, iOS 16.4 e seguenti) la sessione diventa «playback». Spento di partenza. */
+    const forte = () => { try { return localStorage.getItem("fm-suoni-forte") === "1"; } catch (e) { return false; } };
+    const puoForte = () => { try { return !!(navigator.audioSession && "type" in navigator.audioSession); } catch (e) { return false; } };
+    const sessione = () => { try { if (puoForte()) navigator.audioSession.type = acceso() && forte() ? "playback" : "auto"; } catch (e) {} };
+    sessione();
     const sveglia = () => { if (!acceso()) return; const a = ctx(); if (a && a.state !== "running") { try { a.resume().catch(() => {}); } catch (e) {} } };
     try { ["pointerdown", "touchend", "click", "keydown"].forEach(ev => window.addEventListener(ev, sveglia, { capture: true, passive: true })); } catch (e) {}
     const esci = (n, pan) => { if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); n.connect(p); p.connect(usc); } else n.connect(usc); };
@@ -1396,7 +1402,19 @@
       const ora = Date.now(); if (!o.sempre && ultimo[nome] && ora - ultimo[nome] < 1200) return false; ultimo[nome] = ora;
       const via = () => { try { R[nome](o); } catch (e) {} };
       if (a.state === "running") via(); else { try { a.resume().then(() => { if (Date.now() - ora < 450) via(); }).catch(() => {}); } catch (e) {} } return true; }
-    return { suona, acceso, imposta: v => { try { localStorage.setItem("fm-suoni", v ? "1" : "0"); } catch (e) {} if (v) sveglia(); }, registro: () => reg.slice(), stato: () => ac ? ac.state : "", nomi: () => Object.keys(R),
+    /* la scheda «Suoni» delle Impostazioni (la stessa in Family e in Muoviti) e i suoi tasti: acceso/spento, prova con esito, «anche col silenzioso» */
+    let esito = "";
+    function scheda() { const on = acceso(), f = forte();
+      return `<div class="card" id="impSuoni"><h3>🔊 Suoni</h3><p>${on ? "Accesi: un suono quando apri Muoviti, le Barzellette, il Calcio o le Carte, i dadi che rimbalzano, il fischio al gol." : "Spenti."}</p>
+        <div style="display:flex;gap:8px"><button class="w alt" data-a="suoni" aria-pressed="${on}">${on ? "Spegni i suoni" : "Accendi i suoni"}</button>${on ? `<button class="w alt" data-a="suonoprova">Prova</button>` : ""}</div>
+        ${on ? `<p class="mut" id="impSuoniEsito" role="status" style="margin-top:8px">${esc(esito || (f && puoForte() ? "Si sentono anche con il silenzioso." : "Se non senti niente: guarda il tasto laterale del silenzioso e il volume. Col silenzioso l'iPhone fa tacere questi suoni."))}</p>` : ""}
+        ${on && puoForte() ? `<button class="w alt" data-a="suonoforte" aria-pressed="${f}" style="margin-top:8px">${f ? "🔔 Anche col silenzioso: sì" : "🔕 Anche col silenzioso: no"}</button><p class="mut" style="font-size:13px;margin-top:6px">Se lo accendi i suoni si sentono anche col tasto del silenzioso (e la musica di altre app si ferma quando suonano).</p>` : ""}</div>`; }
+    function azione(a) { if (a === "suoni") { const v = !acceso(); try { localStorage.setItem("fm-suoni", v ? "1" : "0"); } catch (e) {} esito = ""; sessione(); if (v) { sveglia(); suona("prova", { sempre: true }); } return true; }
+      if (a === "suonoforte") { try { localStorage.setItem("fm-suoni-forte", forte() ? "0" : "1"); } catch (e) {} esito = ""; sessione(); sveglia(); suona("prova", { sempre: true }); return true; }
+      if (a === "suonoprova") { const ok = suona("prova", { sempre: true }); esito = !ok ? "Questo telefono non riesce a far partire l'audio." : "Suono mandato…";
+        setTimeout(() => { esito = ac && ac.state === "running" ? "Il suono è partito. Se non l'hai sentito: tasto del silenzioso o volume." : "L'audio non è ancora partito: tocca di nuovo «Prova»."; const p = document.getElementById("impSuoniEsito"); if (p) p.textContent = esito; }, 450); return true; }
+      return false; }
+    return { suona, acceso, scheda, azione, forte, puoForte, imposta: v => { try { localStorage.setItem("fm-suoni", v ? "1" : "0"); } catch (e) {} sessione(); if (v) sveglia(); }, registro: () => reg.slice(), stato: () => ac ? ac.state : "", nomi: () => Object.keys(R),
       /* per le prove: esegue ogni ricetta e dice quali non riescono */
       collauda: () => { if (!ctx()) return ["niente audio"]; return Object.keys(R).map(n => { try { R[n]({ forza: .7, pan: .3 }); R[n]({ moneta: true, venti: true }); return ""; } catch (e) { return n + ": " + (e && e.message); } }).filter(Boolean); } }; })();
 
@@ -1452,7 +1470,7 @@
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, promemoriaHtml, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
-    ui: { stile, statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
+    ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
     lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare,
     chiudiChat: () => { chatAperta = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();

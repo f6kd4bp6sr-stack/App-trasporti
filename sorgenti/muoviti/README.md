@@ -147,3 +147,13 @@ Nona pagina dei mezzi (`data-p="8"`, `#pg9`, `#pcBox`): lo stesso `percorso.js` 
 largo e sta in cima alle pagine (`order:-1`), ma nello scorrimento col dito la pagina è l'ultima. `percorsoMv(i)` la disegna quando
 si apre; `orariPalina(pal)` chiede a GTT i passaggi di tutte le linee di una palina (solo con «Orari veri adesso»); gli avvisi sono
 quelli di `avvisi.js`. Le scelte restano sul telefono (`mv-pc-…`).
+
+## Le due paline del 10 al posto della barra, e i suoni (10/12/2026)
+
+- La barra arancione «Andata · mattina / Ritorno · pomeriggio» non si vede più (resta nel documento, nascosta, perché il codice la
+  aggiorna). Nella pagina del tram 10 ci sono le due paline (`#due10`, `palina10(d)`): Statuto Cap 951 e Caprera 387, ognuna con i
+  prossimi tre passaggi (● reale, «progr.», «stima») e l'ora dell'aggiornamento. «Aggiorna orario» chiede a GTT tutte e due
+  (`chiavi()`). Toccando una palina il piano e il percorso seguono quella; senza tocchi vale l'ora del giorno, come prima. Le pagine
+  «60 + 10» e «Tram 3» seguono la stessa direzione.
+- Suoni: aprendo «Muoviti» e cambiando pagina suona il mezzo di quella pagina (tram, bus, metro: `suonoMv`, `window.mvSuono`); nelle
+  Impostazioni c'è la scheda «🔊 Suoni» con «Prova» e «Anche col silenzioso».
