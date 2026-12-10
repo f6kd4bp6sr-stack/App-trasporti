@@ -76,3 +76,11 @@ dove dicono altro** (numeri, capitoli, testi riscritti).
 - **Preferite e segnalibro**: le chiavi dei testi tolti o spostati non valgono più (le preferite vecchie spariscono da sole, il
   segnalibro riparte da «Tutte»). L'app non era ancora stata consegnata.
 - **Per aggiungerne**: una riga in `TESTI`, nel capitolo giusto, solo se è una classica che si conosce a memoria nella sua forma.
+
+## L'elenco dei siti, con i collegamenti diretti (10/12/2026)
+
+Sotto il libro c'è sempre in vista la scheda «🔗 Altre barzellette: i siti» (`#bzSiti`, `sitiHtml()`): undici collegamenti diretti,
+divisi per genere (Colmi, Freddure e battute, Pierino, Indovinelli, Scioglilingua), a Focus Junior, Nostrofiglio e Wikiquote. Un
+tocco apre il sito fuori dall'app. Dall'indice ci si arriva con «Vai ai siti». Gli indirizzi stanno in `FONTI` (`g` genere, `n` nome,
+`u` indirizzo): sono pagine trovate e controllate il 10/12/2026; per aggiungerne basta una riga. Restano solo collegamenti: nessun
+testo copiato. Questo sostituisce i tre rimandi «chiusi» in fondo all'indice descritti sopra.

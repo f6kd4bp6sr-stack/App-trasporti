@@ -278,10 +278,20 @@
   ];
   /* dove trovarne altre: solo rimandi (i testi restano sui siti dei loro editori) */
   const FONTI = [
-    { n: "Focus Junior · Barzellette corte", d: "focusjunior.it · rivista per ragazzi (Mondadori)", u: "https://www.focusjunior.it/category/barzellette/barzellette-corte/" },
-    { n: "Focus Junior · Freddure", d: "focusjunior.it", u: "https://www.focusjunior.it/tag/freddure/" },
-    { n: "Wikiquote · Scioglilingua toscani", d: "it.wikiquote.org · raccolta libera, con le fonti", u: "https://it.wikiquote.org/wiki/Scioglilingua_toscani" }
+    { g: "Colmi", n: "Focus Junior · Colmi", u: "https://www.focusjunior.it/tag/colmi/" },
+    { g: "Colmi", n: "Nostrofiglio · I colmi più belli", u: "https://www.nostrofiglio.it/bambino/tempo-libero/colmi" },
+    { g: "Freddure e battute", n: "Focus Junior · Barzellette corte", u: "https://www.focusjunior.it/category/barzellette/barzellette-corte/" },
+    { g: "Freddure e battute", n: "Focus Junior · Freddure", u: "https://www.focusjunior.it/tag/freddure/" },
+    { g: "Freddure e battute", n: "Nostrofiglio · Freddure per bambini", u: "https://www.nostrofiglio.it/bambino/tempo-libero/freddure-per-bambini" },
+    { g: "Freddure e battute", n: "Nostrofiglio · Battute divertenti", u: "https://www.nostrofiglio.it/giochi/battute-divertenti" },
+    { g: "Pierino", n: "Focus Junior · Barzellette di Pierino", u: "https://www.focusjunior.it/category/barzellette/barzellette-di-pierino/" },
+    { g: "Indovinelli", n: "Focus Junior · Indovinelli nuovi e divertenti", u: "https://www.focusjunior.it/giochi/indovinelli/indovinelli-per-bambini-nuovi-e-divertenti-pronti-alla-sfida/" },
+    { g: "Indovinelli", n: "Nostrofiglio · 100 indovinelli facili", u: "https://www.nostrofiglio.it/giochi/indovinelli-facili-per-bambini" },
+    { g: "Scioglilingua", n: "Nostrofiglio · Scioglilingua per bambini", u: "https://www.nostrofiglio.it/giochi/scioglilingua-per-bambini" },
+    { g: "Scioglilingua", n: "Wikiquote · Scioglilingua toscani", u: "https://it.wikiquote.org/wiki/Scioglilingua_toscani" }
   ];
+  /* l'elenco dei siti, per genere: ogni voce è un collegamento diretto (si apre fuori dall'app) */
+  const sitiHtml = () => [...new Set(FONTI.map(f => f.g))].map(g => `<p class="bz-sg">${FM.esc(g)}</p>` + FONTI.filter(f => f.g === g).map(f => `<a href="${f.u}" target="_blank" rel="noopener noreferrer">${FM.esc(f.n)}<small>${FM.esc(f.u.split("/")[2].replace(/^www\./, ""))} ↗</small></a>`).join("")).join("");
   const SCELTE = [{ id: "tutte", nome: "Tutte", icona: "📚" }, { id: "pref", nome: "Preferite", icona: "⭐" }].concat(CAPITOLI);
   const CAP = Object.create(null); SCELTE.forEach(c => { CAP[c.id] = c; });
   const titolo = c => CAP[c] ? CAP[c].icona + " " + CAP[c].nome : "";
@@ -379,8 +389,10 @@
 .fm .bz-cap span{min-width:0;max-width:100%}
 .fm .bz-cap small{margin-left:2px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--bz-mut)}
 .fm .bz-da{margin:12px 8px 0 0;font:500 13px/1.4 -apple-system,system-ui,sans-serif;color:var(--bz-ink);opacity:.75}
-.fm .bz-altre{margin:8px 8px 0 0;font:500 14px/1.4 -apple-system,system-ui,sans-serif;color:var(--bz-ink)}.fm .bz-altre summary{min-height:40px;display:flex;align-items:center;font-weight:700;cursor:pointer}.fm .bz-altre p{margin:2px 0 8px;font-size:13px;opacity:.8}
-.fm .bz-altre a{display:block;margin:0 0 6px;padding:9px 12px;border:1px solid var(--bz-riga);border-radius:12px;color:var(--bz-ink);font-weight:700;text-decoration:none;overflow-wrap:anywhere}.fm .bz-altre a small{display:block;font-weight:500;font-size:12.5px;opacity:.75}
+.fm .bz-indice button.bz-vaisiti{min-height:36px;margin-left:4px;padding:4px 10px;border:1px solid var(--bz-riga);border-radius:10px;background:none;color:var(--bz-ink);font:700 13.5px -apple-system,system-ui,sans-serif}
+.fm .bz-siti{margin-top:14px}.fm .bz-siti h3{margin:0 0 4px}.fm .bz-siti p.mut{margin:0 0 6px;font-size:13px}.fm .bz-siti .bz-sg{margin:12px 0 5px;font-size:12.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--fm-mut)}
+.fm .bz-siti a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;margin:0 0 6px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--a) 9%,transparent);color:var(--fm-ink);font-weight:700;font-size:15px;line-height:1.25;text-decoration:none}
+.fm .bz-siti a small{flex:none;font-weight:600;font-size:12px;color:var(--fm-mut)}.fm .bz-siti a:active{filter:brightness(.95)}
 .fm .bz-indice button.bz-cap[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}
 .fm .bz-cap[aria-pressed=true] small{color:#fff}
 @media (min-width:360px){.fm .bz-griglia{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -414,7 +426,7 @@
     return `<div class="bz-indice"><div class="bz-itesta"><h3>📖 Indice</h3><button type="button" class="bz-chiudi" data-bz="chiudi">Torna alla pagina ›</button></div>
       <div class="bz-griglia" role="group" aria-label="Scegli il capitolo">${SCELTE.map(c => `<button type="button" class="bz-cap" data-cat="${c.id}" aria-pressed="${c.id === cat}" aria-label="${FM.esc(c.nome)}, ${quante(c.id)} barzellette"><i aria-hidden="true">${c.icona}</i><span>${FM.esc(c.riga || c.nome)} <small>${quante(c.id)}</small></span></button>`).join("")}</div>
       <p class="bz-da">Sono classiche della tradizione popolare italiana, scritte come si raccontano a voce.</p>
-      <details class="bz-altre"><summary>🔗 Ne vuoi altre? I siti ufficiali</summary><p>Si aprono fuori dall'app. I testi che trovi lì sono dei loro editori: qui non li copiamo.</p>${FONTI.map(f => `<a href="${f.u}" target="_blank" rel="noopener noreferrer">${FM.esc(f.n)}<small>${FM.esc(f.d)}</small></a>`).join("")}</details></div>`;
+      <p class="bz-da">Ne vuoi altre? In fondo alla pagina c'è l'elenco dei siti. <button type="button" class="bz-vaisiti" data-bz="siti">🔗 Vai ai siti</button></p></div>`;
   }
   /* come: "av" / "ind" = il foglio gira, "ecco" = compare la risposta, "" = fermo (ridisegno del motore) */
   function disegnaLibro(come) {
@@ -441,7 +453,8 @@
       <button type="button" class="alt bz-capitolo" data-bz="indice"></button>
       <div class="bz-foglio" data-bz="foglio"></div>
       <div class="bz-nav"><button type="button" data-bz="ind">‹ Indietro</button><button type="button" data-bz="av">Avanti ›</button></div>
-      <div class="bz-az"><button type="button" class="alt" data-bz="caso">🎲 A caso</button><button type="button" class="alt" data-bz="racc">📣 Raccontala alla famiglia</button></div></div>`;
+      <div class="bz-az"><button type="button" class="alt" data-bz="caso">🎲 A caso</button><button type="button" class="alt" data-bz="racc">📣 Raccontala alla famiglia</button></div>
+      <div class="card bz-siti" id="bzSiti"><h3>🔗 Altre barzellette: i siti</h3><p class="mut">Un tocco apre il sito, fuori dall'app. I testi sono dei loro editori: qui non li copiamo.</p>${sitiHtml()}</div></div>`;
     disegnaOggi(); disegnaCapitolo(); disegnaLibro("");
   }
   /* l'indice si porta subito sotto la testata dell'app (sopra ci sono i tasti animati e «‹ indietro»), così si vede tutto */
@@ -493,6 +506,7 @@
         const t = e.target.closest("[data-bz]"); if (!t) return; const a = t.dataset.bz;
         if (a === "indice") { vista = "indice"; disegna(); inCima(); return; }
         if (a === "chiudi") { vista = "libro"; disegna(); alFoglio(); return; }
+        if (a === "siti") { vista = "libro"; disegna(); const c = el.querySelector("#bzSiti"); if (c) { try { c.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e2) { c.scrollIntoView(); } } return; }
         if (a === "oggi") { if (!oggiScoperta) { oggiScoperta = true; disegnaOggi(); } return; }
         if (a === "ind") return vai(-1);
         if (a === "av") return vai(1);
