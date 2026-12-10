@@ -121,11 +121,13 @@
   "sezione": "mio",
   "per": [
    "d",
-   "e"
+   "e",
+   "f"
   ],
   "solo": [
    "d",
-   "e"
+   "e",
+   "f"
   ],
   "evidenza": true,
   "barra": true
@@ -139,10 +141,12 @@
   "stato": "nuovo",
   "sezione": "mio",
   "per": [
-   "c"
+   "c",
+   "f"
   ],
   "solo": [
-   "c"
+   "c",
+   "f"
   ],
   "evidenza": true,
   "barra": true

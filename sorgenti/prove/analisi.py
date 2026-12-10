@@ -1,4 +1,4 @@
-# Uso: python3 sorgenti/prove/analisi.py [lettere, es. abcde]   (con il server delle prove acceso: python3 -m http.server 8766 dalla radice)
+# Uso: python3 sorgenti/prove/analisi.py [lettere, es. abcdef]   (con il server delle prove acceso: python3 -m http.server 8766 dalla radice)
 # Non è una prova (non finisce in _t.py): è uno strumento per cercare difetti.
 # Analisi delle cinque app personali (a…e): errori in pagina e in console, richieste fallite, CSP, impaginazione a quattro larghezze,
 # tema scuro, tasti piccoli, immagini rotte, id doppi, file mancanti. Non cambia niente: stampa quello che trova.
@@ -6,7 +6,7 @@ import os, sys, asyncio, json, re, pathlib, collections
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 RAD=pathlib.Path(__file__).resolve().parents[2]
 VIA="document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())"
-NOMI={'a':'Anna','b':'Bice','c':'Carlo','d':'Dario','e':'Elena'}
+NOMI={'a':'Anna','b':'Bice','c':'Carlo','d':'Dario','e':'Elena','f':'Franco'}
 PICCOLI="""(()=>{const out=[];document.querySelectorAll('main button,main a,main input:not([type=hidden]),main select,nav button,header button').forEach(e=>{const r=e.getBoundingClientRect();if(r.width<=0||r.height<=0||e.closest('[hidden]'))return;const s=getComputedStyle(e);if(s.visibility==='hidden'||s.display==='none')return;
  if(e.closest('p,li,small,label,.mut')&&e.tagName==='A')return; if(r.height<30||r.width<30)out.push(e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+'.'+String(e.className||'').split(' ')[0]+' '+Math.round(r.width)+'x'+Math.round(r.height)+' «'+(e.innerText||e.getAttribute('aria-label')||e.value||'').trim().slice(0,22)+'»')});return [...new Set(out)].slice(0,12)})()"""
 SENZA_NOME="""(()=>[...document.querySelectorAll('main button,nav button,header button,main a')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&!(e.innerText||'').trim()&&!e.getAttribute('aria-label')&&!e.getAttribute('title')&&!e.querySelector('img[alt]:not([alt=""])')}).map(e=>e.outerHTML.slice(0,90)).slice(0,8))()"""
@@ -34,7 +34,7 @@ async def main():
         await R.wait_for_timeout(1200); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1500)
         global ctx
         ctx=ctx3
-        for k in (sys.argv[1] if len(sys.argv)>1 else 'abcde'):
+        for k in (sys.argv[1] if len(sys.argv)>1 else 'abcdef'):
             X,e=await entra(b,R,k)
             cons=[]; X.on('console', lambda m, cons=cons: cons.append((m.type, m.text[:220])) if m.type in ('error','warning') else None)
             X.on('requestfailed', lambda r, k=k: nota(k,'rete','richiesta fallita', r.url.split('?')[0][-70:]) if 'localhost' in r.url else None)
@@ -81,7 +81,7 @@ async def main():
             await X.close()
         await b.close()
     # ---- controlli sui file pubblicati ----
-    for k in 'abcde':
+    for k in 'abcdef':
         d=RAD/'family'/k
         sw=(d/'sw.js').read_text(encoding='utf-8'); m=re.search(r"const FILES = \[(.*?)\];", sw, re.S)
         for f in re.findall(r"'([^']+)'", m.group(1)) if m else []:

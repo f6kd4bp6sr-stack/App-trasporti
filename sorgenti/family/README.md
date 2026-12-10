@@ -5,7 +5,7 @@ Web app per iPhone (GitHub Pages) che mette in comunicazione la famiglia. **Regi
 | App | Indirizzo | Note |
 |---|---|---|
 | 🧭 Regia / 🙂 Marco (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/#family | tre pagine affiancate da scorrere da destra verso sinistra, **🚋 Muoviti | 🙂 Marco | 🧭 Regia** (da Muoviti si entra con 👪 o scorrendo oltre il Tram 3), ciascuna con il suo colore: **Regia** (oro) vede tutto (Bacheca, Messaggi di tutti, Richieste, Moduli, Collegamenti); **Marco** (azzurro) vede solo ciò che lo riguarda (Messaggi a tutti e a lui, Foto, Cena, 💞 Noi due, check-in). Muoviti resta com'è |
-| Ingressi A–E | https://f6kd4bp6sr-stack.github.io/mie-app/family/a/ … `/e/` | icona e colore propri, tutti uguali |
+| Ingressi A–F | https://f6kd4bp6sr-stack.github.io/mie-app/family/a/ … `/f/` | icona e colore propri, tutti uguali |
 
 Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si apre dall'icona (le app sulla Home hanno memoria separata da Safari).
 
@@ -129,7 +129,7 @@ Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta c
 ## File
 - `motore.js` — motore comune (cifratura, gist, sincronizzazione, messaggi, check-in, richieste, collegamento, interfacce comuni). Pubblicato in ogni ingresso e in `muoviti/family-motore.js`.
 - `app.html` — ingresso dei membri (primo avvio, trasporti, Face ID, pagine).
-- `pubblica.py` — scrive `family/a/` … `family/e/` e il rimando `family/`.
+- `pubblica.py` — scrive `family/a/` … `family/f/` e il rimando `family/`.
 - Memoria sul telefono: `fm-cfg` (anche in IndexedDB `family`), `fm-mio`, `fm-tutti`, `fm-letti`, `fm-hash`, `fm-<lettera>-…`, `fm-lock-<lettera>`, `fm-regia-pg`.
 
 ## Aggiornare

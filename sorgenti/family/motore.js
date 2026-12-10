@@ -15,8 +15,8 @@
   const DEMO = window.FM_DEMO === true && !!NS && NS !== "r";
   const K = k => (DEMO ? "fmd-" : "fm-") + (NS ? NS + "-" : "") + k, DB = DEMO ? "family-demo-" + NS : NS ? "family-" + NS : "family";
   const API = "https://api.github.com", CFG = K("cfg"), MIO = K("mio"), TUTTI = K("tutti"), LETTI = K("letti");
-  const CODICI = ["r", "a", "b", "c", "d", "e"];
-  const COLORI = { r: "#ff7a33", a: "#d9534f", b: "#2e86de", c: "#1e9e5a", d: "#8e44ad", e: "#ff5fa2" };
+  const CODICI = ["r", "a", "b", "c", "d", "e", "f"];
+  const COLORI = { r: "#ff7a33", a: "#d9534f", b: "#2e86de", c: "#1e9e5a", d: "#8e44ad", e: "#ff5fa2", f: "#0e9aa7" };
   const MAXMSG = 300, MAXCK = 60, MAXRQ = 100;
 
   /* ---------- memoria ---------- */
@@ -54,7 +54,7 @@
   const tocca = (campo, chiave) => { mio.tk = mio.tk || {}; (mio.tk[campo] = mio.tk[campo] || {})[chiave] = Date.now(); };
   /* la famiglia finta della dimostrazione: nomi inventati, qualche messaggio, una cena proposta, un sondaggio, una lettera di prova */
   function famigliaDemo() { const ora = Date.now(), g = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-    const nomi = { a: "Anna", b: "Bice", c: "Carlo", d: "Dario", e: "Elena" }, T = {}; CODICI.forEach(c => { if (c !== NS) T[c] = Object.assign(vuoto(c), { at: ora }); });
+    const nomi = { a: "Anna", b: "Bice", c: "Carlo", d: "Dario", e: "Elena", f: "Franco" }, T = {}; CODICI.forEach(c => { if (c !== NS) T[c] = Object.assign(vuoto(c), { at: ora }); });
     const altri = CODICI.filter(c => c !== "r" && c !== NS), u = T[altri[0]], v = T[altri[1]], si = { s: "si", p: "", t: ora }, natale = new Date().getFullYear() + "-12-24T19:00";
     T.r.nomi = nomi; T.r.cene = [{ id: "demonatale", t: ora - 9e8, q: natale, k: "cena", n: "Cena di Natale", d: "a casa", x: "", per: "tutti" }]; T.r.rsvp = { demosab: si };
     T.r.msgs = [{ id: "dm2", t: ora - 69e5, a: "tutti", x: "Buongiorno a tutti! Chi c'è stasera?" }, { id: "dm4", t: ora - 18e5, a: "tutti", x: "📊 Cosa mangiamo? (Pizza / Sushi / Grigliata)", sd: { q: "Cosa mangiamo?", o: ["Pizza", "Sushi", "Grigliata"] } }];
@@ -1159,7 +1159,7 @@
   /* 🎆 La festa di Natale del biglietto: una pagina a sé (../festa/), senza niente di Family. Nome, firma e lettera viaggiano dentro
      l'indirizzo, dopo «#» (quella parte non arriva a nessun server: la legge solo la pagina, sul telefono di chi inquadra il QR).
      N1 = JSON compresso (deflate), N0 = non compresso. La firma («papà» o il nome di Regia) si sceglie per ognuno, su questo telefono. */
-  const FIRME = K("lettF"), FIRMA_NOME = ["a", "e"];
+  const FIRME = K("lettF"), FIRMA_NOME = ["a", "e", "f"];
   const firmaDi = k => { const f = jget(FIRME, {})[k]; return f === "nome" || (f !== "papa" && FIRMA_NOME.includes(k)) ? (nome("r") || "papà") : "papà"; };
   const impostaFirma = (k, v) => { const f = jget(FIRME, {}); f[k] = v === "nome" ? "nome" : "papa"; jset(FIRME, f); };
   /* la canzone che parte con la lettera, per ognuno (0 Tu scendi dalle stelle, 1 Astro del ciel, 2 Jingle Bells: l'ordine della pagina della festa) */
@@ -1224,7 +1224,7 @@
     const stampeAggiorna = () => { linkStampa(ks).then(u => { const a = el.querySelector('[data-stampa="tutti"]'); if (a) a.href = u; }).catch(() => {}); if (bigApri) linkStampa([bigApri]).then(u => { const a = el.querySelector(`[data-stampa="${bigApri}"]`); if (a) a.href = u; }).catch(() => {}); };
     stampeAggiorna();
     const salvaAperta = () => el.querySelectorAll("[data-lett]").forEach(t => salvaLettera(t.dataset.lett, t.value));
-    const distribuisci = testo => { const parti = String(testo || "").split(/^[ \t]*\[([A-Ea-e])\][ \t]*$/m); let n = 0, saltate = 0;
+    const distribuisci = testo => { const parti = String(testo || "").split(/^[ \t]*\[([A-Fa-f])\][ \t]*$/m); let n = 0, saltate = 0;
       for (let i = 1; i < parti.length; i += 2) { const k = parti[i].toLowerCase(), x = (parti[i + 1] || "").trim(); if (!ks.includes(k) || !x) continue; if (letteraConsegnata(k)) { saltate++; continue; } salvaLettera(k, x); n++; }
       const es = el.querySelector("#fmBozzeEsito"); if (es) es.textContent = n ? `Fatto: ${n} ${n === 1 ? "lettera" : "lettere"} al loro posto.${saltate ? " " + saltate + " già consegnate non toccate." : ""}` : "Non trovo [A] … [E] su righe da sole.";
       if (n) { const b = el.querySelector("#fmBozze"); if (b) b.value = ""; setTimeout(() => uiBiglietti(el, qrcode), 900); } return n; };

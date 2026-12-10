@@ -1,12 +1,13 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 import asyncio
-NOMI={'a':'Anna','b':'Bice','c':'Carlo','d':'Dario','e':'Elena'}
+NOMI={'a':'Anna','b':'Bice','c':'Carlo','d':'Dario','e':'Elena','f':'Franco'}
 ATTESI={'a':{'tile':['Lista della spesa','Noi due'],'no':['Il mio angolo','Per me'],'linee':[],'percorso':True},
         'b':{'tile':['Il mio angolo'],'no':['Lista della spesa','Noi due','Per me'],'linee':['4']},
         'c':{'tile':[],'no':['Lista della spesa','Noi due','angolo','Per me'],'linee':[],'posto':''},
         'd':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':[],'percorso':True},
-        'e':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':['10','60']}}
+        'e':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':['10','60']},
+        'f':{'tile':['Calcio','Carte'],'no':['Lista della spesa','Noi due','Per me','Il mio angolo','Calendario e turni'],'linee':[],'percorso':True}}  # sesto ingresso: trasporti, carte, calendario e calcio, tutto standard
 async def main():
     async with async_playwright() as pw:
         b=await pw.chromium.launch()
@@ -16,7 +17,7 @@ async def main():
         for k,n in NOMI.items(): await R.fill(f'[data-nome={k}]',n)
         await R.wait_for_timeout(1200); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1500)
         app={}; err={}
-        for k in 'abcde':
+        for k in 'abcdef':
             app[k],err[k]=await entra(b,R,k)
         for _ in range(2):
             for X in list(app.values())+[R]: await X.evaluate("FM.sync()"); await X.wait_for_timeout(500)
@@ -36,20 +37,21 @@ async def main():
             if 'Cena di Natale' not in t: problemi.append((k,'Natale non in Oggi',t[:200]))
             await X.click('#menuBtn'); await X.wait_for_timeout(300); menu=(await X.inner_text('#menuV')).replace('\n',' '); await X.click('#menu .velo',position={'x':20,'y':300})
             if 'Condivisi' in menu or 'Condivisi' in t: problemi.append((k,'la sezione Condivisi non deve esserci',menu))
-            if ('Calcio' in nav)!=(k in 'de') or ('Barzellette' in nav)!=(k=='b'): problemi.append((k,'barra in basso: Calcio per d ed e, Barzellette per b',nav))
+            if ('Calcio' in nav)!=(k in 'def') or ('Barzellette' in nav)!=(k=='b'): problemi.append((k,'barra in basso: Calcio per d, e ed f, Barzellette per b',nav))
             if ('💼 Turni' in menu or '🗓️ Turni' in menu or ' Turni' in menu)!=(k in 'de') or 'Per me' in menu: problemi.append((k,'menu: Turni per d ed e, senza la voce «Per me»',menu))
             if 'Moduli' in menu: problemi.append((k,'la pagina Moduli non deve esserci nelle app personali',menu))
             await X.evaluate("apri('moduli')"); await X.wait_for_timeout(400)
             if await X.evaluate("pagina")!='casa' or await X.locator('[data-on]').count(): problemi.append((k,'la pagina Moduli si apre ancora',''))
             mods=await X.evaluate("FM.moduliAttivi(FM.io()).join(',')")
             if ('turni' in mods)!=(k in 'de'): problemi.append((k,'turni tra gli ampliamenti',mods))
-            if ('calcio' in mods)!=(k in 'de') or (('⚽ Calcio' in menu)!=(k in 'de')) or (('⚽ Calcio' in t)!=(k in 'de')): problemi.append((k,'calcio in evidenza solo per d ed e',mods+' | '+menu))
+            if ('calcio' in mods)!=(k in 'def') or (('⚽ Calcio' in menu)!=(k in 'def')) or (('⚽ Calcio' in t)!=(k in 'def')): problemi.append((k,'calcio in evidenza solo per d, e ed f',mods+' | '+menu))
+            if ('carte' in mods)!=(k in 'cf') or (('Carte' in menu)!=(k in 'cf')): problemi.append((k,'carte solo per c ed f',mods+' | '+menu))
             await X.evaluate("apri('trasporti')"); await X.wait_for_timeout(1500); tr=await X.inner_text('#main')
             for l in ATTESI[k]['linee']:
                 if 'Linea '+l not in tr: problemi.append((k,'manca linea',l))
             # a e d non hanno più una linea fissa (niente 3 e niente 13): scelgono partenza e arrivo nella pagina «Percorso»
             schede=await X.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())")
-            if (any('Percorso' in x for x in schede))!=bool(ATTESI[k].get('percorso')) or (ATTESI[k].get('percorso') and (any(x.endswith('Linea 3') or x.endswith('Linea 13') for x in schede) or 'Da dove a dove' not in tr)): problemi.append((k,'pagina Percorso solo per a e d, senza le linee 3 e 13',schede))
+            if (any('Percorso' in x for x in schede))!=bool(ATTESI[k].get('percorso')) or (ATTESI[k].get('percorso') and (any(x.endswith('Linea 3') or x.endswith('Linea 13') for x in schede) or 'Da dove a dove' not in tr)): problemi.append((k,'pagina Percorso solo per a, d ed f, senza le linee 3 e 13',schede))
             if 'I miei posti' in tr or 'maps.apple' in await X.content(): problemi.append((k,'Mappe ancora presente'))
             await X.evaluate("apri('calendario')"); await X.wait_for_timeout(500)
             if 'Cena di Natale' not in await X.inner_text('#main'): problemi.append((k,'Natale non in calendario'))

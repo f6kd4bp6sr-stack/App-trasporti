@@ -2,7 +2,7 @@
 """Family — pubblicazione degli ingressi (nessuna dipendenza; rsvg-convert facoltativo per rifare le icone).
 Uso: python3 sorgenti/family/pubblica.py   (poi python3 sorgenti/muoviti/pubblica.py: Regia vive dentro Muoviti)
 Scrive, con la stessa versione per tutti:
-  family/a/ … family/e/   un ingresso per ogni membro: index.html, motore.js, jsqr.js, sw.js, version.json, manifest, icone
+  family/a/ … family/f/   un ingresso per ogni membro: index.html, motore.js, jsqr.js, sw.js, version.json, manifest, icone
 Nessun nome nel codice pubblico: l'abbinamento lettera ↔ persona esiste solo nel file cifrato di Regia."""
 import hashlib, json, pathlib, re, shutil, subprocess, sys, tempfile
 
@@ -16,6 +16,7 @@ MEMBRI = [  # lettera dell'ingresso, linee GTT già pronte, colore, versione sem
     {"code": "c", "linee": [{"lin": "4", "pal": []}], "discese": {}, "colore": "#1e9e5a"},
     {"code": "d", "linee": [], "tolte": ["13"], "percorso": True, "colore": "#8e44ad"},
     {"code": "e", "linee": [{"lin": "10", "pal": []}, {"lin": "60", "pal": []}], "colore": "#ff5fa2"},
+    {"code": "f", "linee": [], "percorso": True, "colore": "#0e9aa7"},  # sesto ingresso (10/12/2026): tutto come lo standard, senza linee fisse (sceglie partenza e arrivo)
 ]
 
 def icona_svg(colore):
