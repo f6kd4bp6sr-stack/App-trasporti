@@ -115,5 +115,17 @@ async def main():
         tabs=await A.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso('Percorso' in tabs[0] and not any(x.endswith('Linea 3') for x in tabs), 'a: niente più linea 3; c\'è «Percorso»: '+str(tabs))
         B,eB=await entra(b,R,'b'); await B.evaluate("apri('trasporti')"); await B.wait_for_timeout(1500)
         tabs=await B.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso(not any('Percorso' in x for x in tabs) and 'Linea 4' in tabs[0], 'b: resta com\'era, con la sua linea e senza «Percorso»: '+str(tabs))
+        # ---- anche in Muoviti (10/12/2026): la pagina «Percorso: da dove a dove», in cima alle pagine dei mezzi ----
+        await R._c.route(re.compile(r'https://(www\.gtt|gpa\.madbob).*'), gtt_percorso); VERI[0]=True
+        await R.evaluate("document.querySelector('#fmTab [data-t=muoviti]').click()"); await R.wait_for_timeout(800)
+        tb=await R.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>[b.dataset.p,b.innerText.replace(/\\s+/g,' ').trim(),Math.round(b.getBoundingClientRect().top),Math.round(b.getBoundingClientRect().width)])")
+        atteso(len(tb)==9 and tb[8][0]=='8' and 'da dove a dove' in tb[8][1] and tb[8][2]<min(x[2] for x in tb[:8]) and tb[8][3]>3*tb[0][3], 'Muoviti: nove pagine; «Percorso: da dove a dove» è il tasto largo in cima: '+str(tb[8]))
+        await R.click('.pgt [data-p="8"]'); await R.wait_for_timeout(2500)
+        atteso('Da dove a dove' in await R.inner_text('#pcBox') and await R.evaluate("document.querySelector('#pcBox').classList.contains('fm')") and await R.evaluate("localStorage.getItem('mv-pagina')")=='8', 'Muoviti: toccandolo si apre «Da dove a dove»')
+        await R.evaluate("document.querySelector('#pcBox [data-k=\"da\"]').click()"); await R.wait_for_timeout(300); await R.fill('#pcCerca','campan'); await R.wait_for_timeout(400); await R.evaluate("document.querySelector('#pcRis [data-pc=\"luogo\"]').click()"); await R.wait_for_timeout(500)
+        await R.fill('#pcCerca','corso vittorio emanuele 40'); await R.wait_for_timeout(400); atteso(await R.locator('#pcRis .pc-via').count()==1, 'Muoviti: anche qui si cerca per vie e corsi'); await R.evaluate("document.querySelector('#pcRis button.vicino').click()"); await R.wait_for_timeout(1800)
+        sR=await R.evaluate("PERCORSO.stato()"); atteso(sR['da'].startswith('Campanella') and sR['a'] and sR.get('min') and await R.locator('#pcOpz [data-pc="opz"]').count()>=1 and not await R.evaluate(CHK), 'Muoviti: da Campanella a corso Vittorio il percorso si calcola, pagina a posto: '+str(sR)[:150]+' '+str(await R.evaluate(CHK)))
+        await R.evaluate("PERCORSO.orariVeri()"); await R.wait_for_timeout(1500); sR=await R.evaluate("PERCORSO.stato()"); atteso(sR['orari'] and sR['orari'].get('veri') in (True,False) and not sR['chiedo'], 'Muoviti: «Orari veri adesso» chiede a GTT (qui finta) e risponde: '+str(sR['orari']))
+        await R.set_viewport_size({'width':375,'height':667}); await R.wait_for_timeout(300); atteso(not await R.evaluate(CHK), 'Muoviti a 375: la pagina del percorso sta nello schermo: '+str(await R.evaluate(CHK)))
         print('errori',eR,eE,eA,eB); await b.close()
 asyncio.run(main())

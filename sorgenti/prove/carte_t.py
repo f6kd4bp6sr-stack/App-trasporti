@@ -110,7 +110,16 @@ async def main():
         # la grafica delle schede: effetti dell'elemento che restano fermi al loro posto quando si tocca (la scheda non si ricostruisce), anello della vita
         fx0=await E.evaluate("(()=>{const p=document.querySelector('.cg [data-p=\"0\"]');p._segno=1;return [p.querySelectorAll('.cg-fx .pt').length,!!p.querySelector('.cg-an .a'),!!p.querySelector('.cg-n svg')]})()")
         atteso(fx0==[8,True,True], 'ogni scheda ha gli effetti del suo elemento, l\'anello della vita e il suo simbolo accanto al nome: '+str(fx0))
+        # le creature si muovono, ognuna col suo passo; a un colpo sussultano, a una cura si gonfiano, poi tornano al loro passo
+        PASSO={'sole':'cgVolo','onda':'cgOnda','ombra':'cgBatte','fiamma':'cgFiato','foglia':'cgVento'}
+        mv=await E.evaluate("[...document.querySelectorAll('.cg-p')].map(p=>[p.dataset.el,getComputedStyle(p.querySelector(':scope>.cg-em')).animationName,getComputedStyle(p.querySelector('.cg-cr')).animationName,getComputedStyle(p.querySelector('.cg-cr')).animationIterationCount])")
+        atteso(len(mv)==4 and all(x[1]==PASSO[x[0]] and x[2]==PASSO[x[0]] and x[3]=='infinite' for x in mv) and len({x[1] for x in mv})==4, 'le creature si muovono in sottofondo, ognuna col suo passo: '+str(mv))
         await tocca(E,'.cg-piu[data-i="0"]',3); await tocca(E,'.cg-meno[data-i="1"]',5)
+        rz=await E.evaluate("[0,1].map(i=>{const p=document.querySelector('.cg [data-p=\"'+i+'\"]');return [p.classList.contains('cr-piu'),p.classList.contains('cr-meno'),getComputedStyle(p.querySelector('.cg-cr')).animationName,getComputedStyle(p.querySelector(':scope>.cg-em')).animationName]})")
+        atteso(rz==[[True,False,'cgGonfia','cgGonfia'],[False,True,'cgSussulto','cgSussulto']], 'a una cura la creatura si gonfia, a un colpo sussulta: '+str(rz))
+        await E.wait_for_timeout(800); rz=await E.evaluate("[0,1].map(i=>{const p=document.querySelector('.cg [data-p=\"'+i+'\"]');return [p.classList.contains('cr-piu')||p.classList.contains('cr-meno'),getComputedStyle(p.querySelector('.cg-cr')).animationName]})")
+        atteso(all(not x[0] and x[1] in PASSO.values() for x in rz), 'poi ognuna torna al suo passo: '+str(rz))
+        await E.emulate_media(reduced_motion='reduce'); atteso(await E.evaluate("[...document.querySelectorAll('.cg-em,.cg-cr')].every(x=>getComputedStyle(x).animationName==='none')"), 'con «Riduci movimento» le creature stanno ferme'); await E.emulate_media(reduced_motion='no-preference')
         atteso(await E.evaluate("document.querySelector('.cg [data-p=\"0\"]')._segno===1") and float(await E.evaluate("document.querySelector('.cg [data-p=\"1\"] .cg-an .a').getAttribute('stroke-dashoffset')"))>0, 'a ogni tocco la scheda resta la stessa (gli effetti non ripartono) e l\'anello segue la vita')
         v=await E.evaluate(M+".partita().g.map(x=>x.v).join()"); atteso(v=='43,35,40,40' and '+3' in await E.inner_text('.cg [data-p="0"] .cg-d') and '-5' in await E.inner_text('.cg [data-p="1"] .cg-d'), 'tocchi a destra e a sinistra: +3 e −5, con il cambio in vista: '+v)
         await tocca(E,'[data-cg="annulla"]'); atteso(await E.evaluate(M+".partita().g[1].v")==36, '«annulla» toglie l\'ultimo tocco')
@@ -185,6 +194,7 @@ async def main():
         atteso(await E.locator('.cg-c span').count()==2, 'in Classica niente danno da comandante'); await E.screenshot(path=os.path.join(TMP,'carte_2.png'))
         # partita patta: l'ultimo tocco fa cadere tutti quelli rimasti (qui: si porta a 1 e 1, poi un −5 a testa con «continua» in mezzo non serve: basta azzerare l'ultimo)
         await E.evaluate(M+".partita().g.forEach(g=>{g.v=1})"); await tocca(E,'.cg-meno[data-i="0"]'); await E.wait_for_timeout(150)
+        atteso(await E.evaluate("(()=>{const p=document.querySelector('.cg-p.ko');return !!p&&getComputedStyle(p.querySelector('.cg-cr')).animationName==='none'&&getComputedStyle(p.querySelector('.cg-cr')).rotate!=='none'})()"), 'la creatura di chi è fuori gioco si accascia e resta ferma')
         atteso('Vince' in await E.inner_text('.cg-f'), 'a due, chi resta vince'); await tocca(E,'.cg-f [data-cg="continua"]'); await tocca(E,'.cg-meno[data-i="1"]'); await E.wait_for_timeout(150)
         atteso('patta' in (await E.inner_text('.cg-f')).lower(), 'se cadono tutti, la partita è patta'); await tocca(E,'.cg-f [data-cg="annulla"]'); await E.wait_for_timeout(150)
         await tocca(E,'[data-cg="menu"]'); await tocca(E,'[data-cg="butta"]'); await E.wait_for_timeout(400)

@@ -165,10 +165,11 @@ html.mv-chiaro .chip.bus{background:#636366}
 /* linguette: niente pastiglia nera; la pagina aperta prende il suo colore tenue */
 html.mv-chiaro .pgt button{background:#fff;border-color:#e3e3e8;color:#5f5f66}
 .pgt button[data-p="0"],.pgt button[data-p="1"],.pgt button[data-p="2"]{--tb:#ffe0c7;--td:#ff9a5c;--tf:#c2410c}.pgt button[data-p="3"]{--tb:#d6e4fd;--td:#7ea4f3;--tf:#1d4ed8}
-.pgt button[data-p="4"],.pgt button[data-p="5"]{--tb:#cfeedd;--td:#6cc493;--tf:#15803d}.pgt button[data-p="6"],.pgt button[data-p="7"]{--tb:#e3d8fa;--td:#a993ec;--tf:#6d28d9}
+.pgt button[data-p="4"],.pgt button[data-p="5"]{--tb:#cfeedd;--td:#6cc493;--tf:#15803d}.pgt button[data-p="6"],.pgt button[data-p="7"]{--tb:#e3d8fa;--td:#a993ec;--tf:#6d28d9}.pgt button[data-p="8"]{--tb:#ffe9b8;--td:#f0b93a;--tf:#8a5a00}
+.pgt button[data-p="8"]{order:-1;grid-column:1/-1;flex-direction:row;gap:8px;min-height:46px}/* «Percorso» sta in cima, largo: è la pagina in più, in fondo allo scorrimento */
 html.mv-chiaro .pgt button[aria-selected=true]{background:var(--tb);border-color:var(--td);color:var(--tf);font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 html.mv-chiaro #fmTab{background:rgba(255,255,255,.94);border-top-color:#e3e3e8}html.mv-chiaro #fmTab button{color:#6e6e73}html.mv-chiaro #fmTab button.on{color:var(--or)}
-html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,html.mv-chiaro #vic-agenzie,html.mv-chiaro #vic-gestione{--fm-bg:transparent;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;color:#1c1c1e;background:transparent}
+html.mv-chiaro #pcBox,html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,html.mv-chiaro #vic-agenzie,html.mv-chiaro #vic-gestione{--fm-bg:transparent;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;color:#1c1c1e;background:transparent}
 .sfp{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.sfp button{width:58px;height:58px;min-height:58px;padding:0 0 5px;border-radius:14px;border:2px solid var(--line);background-size:cover!important;display:flex;align-items:flex-end;justify-content:center;font:600 12px var(--ui);color:#5f5f66}
 .sfp button.on{border-color:var(--or);box-shadow:0 0 0 2px var(--or)}.sfbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px var(--ui);cursor:pointer}
 #fmTab button.on{color:var(--or)}#fmTab button.on.regia{color:#f5b700}
@@ -195,7 +196,7 @@ html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,h
 #fmRegia .tile>*{display:block}#fmRegia .tile h3{margin:0;font:600 15px var(--ui);color:var(--ink)}#fmRegia .tile b{font:700 16px/1.25 var(--ui)}#fmRegia .tile .gr{font:700 40px/1 var(--cn);color:var(--or)}#fmRegia .tile small{color:var(--mut);font-size:13px;line-height:1.3}
 #fmRegia .tile.regia{border-color:rgba(245,183,0,.55)}#fmRegia .tile.nuovo{border-color:var(--or)}
 
-#metroBox,#vic-fermate,#vic-linee,#vic-agenzie,#vic-gestione{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33;color:#f5f5f7}
+#pcBox,#metroBox,#vic-fermate,#vic-linee,#vic-agenzie,#vic-gestione{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33;color:#f5f5f7}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-80px);z-index:11;background:var(--ink);color:var(--bg);font:600 14px var(--ui);padding:8px 16px;border-radius:20px;transition:transform .15s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}#ptr.on{transform:translate(-50%,0)}
 /* Family di Marco: stessa veste delle app di famiglia (sfondo bianco, ☰ da destra), con le pagine in più di Regia */
 #fmRegia{background:#fff;color:#1c1c1e;color-scheme:light;--fm-bg:#fff;--fm-card:#f4f4f6;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;--fm-acc:#ff7a33;--card:#f4f4f6;--ink:#1c1c1e;--mut:#6e6e73;--line:#e3e3e8}
@@ -301,7 +302,7 @@ html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html
 <header class="top"><div class="in">
  <div class="hd"><h1>Muoviti</h1><div class="hdr"><div class="clock" id="clk">--:--</div><button type="button" id="mvMenuBtn" aria-label="Menu" aria-expanded="false" hidden>☰</button></div></div>
  <div class="sw" role="group" aria-label="Direzione"><button id="bA" aria-pressed="true">Andata · mattina</button><button id="bR" aria-pressed="false">Ritorno · pomeriggio</button></div>
- <div class="pgt" role="tablist" aria-label="Pagine"><button role="tab" data-p="0" aria-selected="true"><span aria-hidden="true">🚋</span>Tram 10</button><button role="tab" data-p="1" aria-selected="false"><span aria-hidden="true">🚌</span>60 + 10</button><button role="tab" data-p="2" aria-selected="false"><span aria-hidden="true">🚋</span>Tram 3</button><button role="tab" data-p="3" aria-selected="false"><span aria-hidden="true">Ⓜ️</span>Metro</button><button role="tab" data-p="4" aria-selected="false"><span aria-hidden="true">📍</span>Fermate vicine</button><button role="tab" data-p="5" aria-selected="false"><span aria-hidden="true">🚌</span>Linee</button><button role="tab" data-p="6" aria-selected="false"><span aria-hidden="true">🏢</span>Agenzie</button><button role="tab" data-p="7" aria-selected="false"><span aria-hidden="true">⚙️</span>Gestione</button></div>
+ <div class="pgt" role="tablist" aria-label="Pagine"><button role="tab" data-p="0" aria-selected="true"><span aria-hidden="true">🚋</span>Tram 10</button><button role="tab" data-p="1" aria-selected="false"><span aria-hidden="true">🚌</span>60 + 10</button><button role="tab" data-p="2" aria-selected="false"><span aria-hidden="true">🚋</span>Tram 3</button><button role="tab" data-p="3" aria-selected="false"><span aria-hidden="true">Ⓜ️</span>Metro</button><button role="tab" data-p="4" aria-selected="false"><span aria-hidden="true">📍</span>Fermate vicine</button><button role="tab" data-p="5" aria-selected="false"><span aria-hidden="true">🚌</span>Linee</button><button role="tab" data-p="6" aria-selected="false"><span aria-hidden="true">🏢</span>Agenzie</button><button role="tab" data-p="7" aria-selected="false"><span aria-hidden="true">⚙️</span>Gestione</button><button role="tab" data-p="8" aria-selected="false"><span aria-hidden="true">🧭</span>Percorso: da dove a dove</button></div>
 </div></header>
 <div class="pager" id="pager"><div class="pg" id="pg1"><main>
 <div class="dis" data-dis="muoviti"></div>
@@ -423,7 +424,8 @@ html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html
 <div class="pg" id="pg5"><main style="padding-top:12px"><div class="dis" data-dis="vicine"></div><div id="vic-fermate"><p class="note">Le fermate si caricano con Family…</p></div><p class="note">Trascina in basso per aggiornare posizione e orari. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></main></div>
 <div class="pg" id="pg6"><main style="padding-top:12px"><div class="dis" data-dis="linee"></div><div id="vic-linee"></div></main></div>
 <div class="pg" id="pg7"><main style="padding-top:12px"><div id="vic-agenzie"></div></main></div>
-<div class="pg" id="pg8"><main style="padding-top:12px"><div id="vic-gestione"></div><div class="card" id="mvSfCard" style="margin-top:14px"></div></main></div></div>
+<div class="pg" id="pg8"><main style="padding-top:12px"><div id="vic-gestione"></div><div class="card" id="mvSfCard" style="margin-top:14px"></div></main></div>
+<div class="pg" id="pg9"><main style="padding-top:12px"><div id="pcBox"><p class="note">Il percorso si carica con Family…</p></div><p class="note">Dati: <a href="https://www.gtt.to.it">GTT S.p.A. – Gruppo Torinese Trasporti</a>. La posizione, se la usi, resta su questo telefono.</p></main></div></div>
 <div id="ptr" aria-hidden="true">↓ Trascina per aggiornare</div>
 <div class="go" id="go" role="dialog" aria-modal="true" aria-label="Conto alla rovescia" hidden><div class="goin">
  <div class="gk" id="goK">Esci tra</div><div class="gt" id="goT">--:--</div>
@@ -448,7 +450,7 @@ const ls={get(k,d){try{const v=localStorage.getItem("mv-"+k);return v??d}catch(e
 const jget=(k,d,ok)=>{try{const v=JSON.parse(ls.get(k,"null"));return ok(v)?v:d}catch(e){return d}};
 let dir=(h=>h<12||h>=17?"A":"R")(new Date().getHours()),sel={},dirScelta=false;// sera: già la mattina dopo
 const m2s=m=>{if(m==null||!Number.isFinite(m))return"—";m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")};
-const pagina=()=>Math.min(7,Math.max(0,parseInt(ls.get("pagina","0"),10)||0));
+const pagina=()=>Math.min(8,Math.max(0,parseInt(ls.get("pagina","0"),10)||0));
 const s2m=(s,def)=>{const t=/^(\d{1,2}):(\d{2})/.exec(s||"");return t?(+t[1])*60+(+t[2]):def};
 const dur=x=>x>=60?Math.floor(x/60)+" h "+String(x%60).padStart(2,"0"):x+" min";
 const num=(id,def,max)=>{const v=parseInt($(id).value,10);return Number.isFinite(v)&&v>=0?Math.min(v,max):def};
@@ -763,12 +765,23 @@ window.mvDisegni=()=>disegniPag(pagina());
 // pagine 4–7: Fermate vicine, Linee, Agenzie, Gestione (vicino.js, lo stesso delle app di Family); si disegnano quando le apri
 function vicine(i){if(!window.VICINO||i<4||i>7)return;const s=VICINO.SEZ[i-4][0],el=$("vic-"+s);if(el)VICINO.pagina(s,el,{dati:"fermate.json",strade:"strade.json",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),vai:x=>{const k=VICINO.SEZ.findIndex(z=>z[0]===x);const b=document.querySelector('.pgt [data-p="'+(4+k)+'"]');if(b)b.click()}})}
 window.mvVicine=()=>vicine(pagina());// chiamata quando vicino.js è caricato
+// pagina 8: «Percorso», da dove a dove con i cambi (percorso.js, lo stesso delle app di Family). Si disegna quando la apri; gli orari veri si chiedono a GTT solo col suo tasto.
+// Qui servono i passaggi di tutte le linee di una palina (le pagine delle linee fisse ne chiedono una sola): una lettura a parte, con la linea in ogni passaggio.
+async function orariPalina(pal){const u=[[`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`,j=>{if(!Array.isArray(j))throw new Error("formato");const o=[];j.forEach(x=>{if(!x)return;const rt=new Set((Array.isArray(x.PassaggiRT)?x.PassaggiRT:[]).map(String)),l=String(x.Linea);
+   String(x.Passaggi||"").split(";").map(t=>t.trim()).filter(Boolean).forEach(t=>{const m=hm(t);if(m!=null)o.push({m:inGiornata(m),rt:rt.has(t),l})});rt.forEach(t=>{const m=hm(t);if(m!=null&&!o.some(e=>e.m===inGiornata(m)&&e.l===l))o.push({m:inGiornata(m),rt:true,l})})});return o}],
+  [`https://gpa.madbob.org/query.php?stop=${encodeURIComponent(pal)}`,j=>{if(!Array.isArray(j))throw new Error("formato");return j.filter(x=>x).map(x=>({m:inGiornata(hm(x.hour)),rt:!!x.realtime,l:String(x.line)})).filter(x=>Number.isFinite(x.m))}]];
+ for(const [url,fn] of u){try{const j=await conLimite(fetch(url,{cache:"no-store"}).then(x=>{if(!x.ok)throw new Error("HTTP "+x.status);return x.json()}),5000);return fn(j).filter(e=>e.m>=nowF()-1).sort((a,b)=>a.m-b.m).slice(0,60)}catch(e){}}throw new Error("GTT non risponde")}
+function avvPercorsoMv(lin){if(!window.FM_AVVISI)return"";const vuole=(lin||[]).map(x=>String(x).toUpperCase()),L=FM_AVVISI.attivi().filter(a=>a.linee.includes("*")||a.linee.some(x=>vuole.includes(String(x).toUpperCase())));
+ return L.filter(a=>vuole.length||a.linee.includes("*")).map(a=>`<a class="avv" href="${esc(a.url||FM_AVVISI.FONTE)}">⚠️ <b>${esc(a.titolo)}</b>${a.quando?` <span>${esc(a.quando)}</span>`:""} ↗</a>`).join("")}
+function percorsoMv(i){if(i!==8||!window.PERCORSO||!window.FM)return;const el=$("pcBox");if(!el)return;try{FM.ui.stile()}catch(e){}el.classList.add("fm");PERCORSO.pagina(el,{dati:"fermate.json",chiave:"mv-",adesso:nowF,viaggio:FM.viaggioHtml,cambiato:()=>{},orari:orariPalina,
+ suono:t=>{try{FM.suoni.suona(t)}catch(e){}},orariMetro:(pal,verso)=>FM.metroPassaggi(pal,verso),festivo:FM.festivo,orarioMetro:FM.orarioMetro,avvisi:avvPercorsoMv,rinfresca:()=>window.FM_AVVISI?FM_AVVISI.aggiorna(true):null})}
+window.mvPercorso=()=>percorsoMv(pagina());// chiamata quando percorso.js è caricato
 window.mvAvvisi=()=>avvisi.linee.filter(a=>!scad(a));// avvisi GTT validi, anche per il riquadro di Oggi
 // pagine: scorri da destra a sinistra o tocca le linguette
 (function(){const pg=$("pager"),tabs=[...document.querySelectorAll(".pgt button")];
- const pages=[$("pg1"),$("pg2"),$("pg3"),$("pg4"),$("pg5"),$("pg6"),$("pg7"),$("pg8")];let cur=0;
+ const pages=[$("pg1"),$("pg2"),$("pg3"),$("pg4"),$("pg5"),$("pg6"),$("pg7"),$("pg8"),$("pg9")];let cur=0;
  const fit=()=>{pg.style.height=pages[cur].offsetHeight+"px"};
- const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.classList.toggle("nodir",i>=3);disegniPag(i);ls.set("pagina",String(i));fit();vicine(i);if(cambio)render()};
+ const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.classList.toggle("nodir",i>=3);disegniPag(i);ls.set("pagina",String(i));fit();vicine(i);percorsoMv(i);if(cambio)render()};
  try{const ro=new ResizeObserver(fit);pages.forEach(x=>ro.observe(x))}catch(e){}
  tabs.forEach((t,i)=>t.onclick=()=>{pg.scrollTo({left:i*pg.clientWidth,behavior:"smooth"});set(i);window.scrollTo({top:0,behavior:"smooth"})});
  let tm;pg.addEventListener("scroll",()=>{clearTimeout(tm);tm=setTimeout(()=>set(Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth))),80)},{passive:true});
@@ -941,6 +954,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
 <script>window.FM_NS="r"</script>
 <script src="family-motore.js?v=__VER__"></script>
 <script src="vicino.js?v=__VER__"></script>
+<script src="percorso.js?v=__VER__"></script>
+<script>if(window.mvPercorso)mvPercorso()</script>
 <script src="disegni.js?v=__VER__"></script>
 <script src="festa.js?v=__VER__"></script>
 <script>if(window.mvDisegni)mvDisegni()</script>

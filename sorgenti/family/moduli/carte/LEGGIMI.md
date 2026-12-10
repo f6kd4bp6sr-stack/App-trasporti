@@ -136,3 +136,11 @@ sul tavolo (lo dice la prima riga di «Nuova partita»).
 - **Dadi di vetro**: prima di aprirsi il dado dondola tre volte; a ogni urto riceve una spinta di rotazione su un asse a caso e
   fa una scintilla; i suoni `dado-lancio`, `dado-urto`, `dado-fermo` sono vetro su legno (un ticchettio acuto, parziali alte, un
   colpo sordo sotto), più forti e doppi negli urti forti.
+
+## Le creature si muovono (10/12/2026)
+
+In sottofondo ogni creatura ha il suo passo (`--mv`, `--mt` per elemento): il grifone resta in volo (`cgVolo`), il serpente ondeggia
+(`cgOnda`), il pipistrello batte le ali (`cgBatte`), il drago respira (`cgFiato`), il cervo si piega al vento (`cgVento`). Si muovono
+sia la filigrana (`.cg-em`) sia la creatura nel medaglione (`.cg-cr`), sfasate tra una scheda e l'altra (`--k`). A un colpo la
+creatura sussulta (`cr-meno`, `cgSussulto`), a una cura si gonfia (`cr-piu`, `cgGonfia`), poi torna al suo passo; chi è fuori gioco
+si accascia. Solo `translate`, `rotate`, `scale` (niente ridisegni); ferme con «Riduci movimento».

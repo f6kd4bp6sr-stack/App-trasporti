@@ -140,3 +140,10 @@ CSP ammette `site.api.espn.com` e `a.espncdn.com`.
 La lente di «Fermate vicine» accetta anche una via o un corso («corso Francia», «via Nizza 230») e ogni fermata mostra il suo
 indirizzo. I dati vengono dalle descrizioni GTT (`fermate.json`: `vie` e i campi in coda a ogni fermata, preparati da
 `sorgenti/vicino/fermate.py`); la ricerca è `FM.vie` del motore. Dettagli in `sorgenti/family/README.md`.
+
+## «Percorso: da dove a dove» anche qui (10/12/2026)
+
+Nona pagina dei mezzi (`data-p="8"`, `#pg9`, `#pcBox`): lo stesso `percorso.js` di Family, copiato da `pubblica.py`. Il suo tasto è
+largo e sta in cima alle pagine (`order:-1`), ma nello scorrimento col dito la pagina è l'ultima. `percorsoMv(i)` la disegna quando
+si apre; `orariPalina(pal)` chiede a GTT i passaggi di tutte le linee di una palina (solo con «Orari veri adesso»); gli avvisi sono
+quelli di `avvisi.js`. Le scelte restano sul telefono (`mv-pc-…`).
