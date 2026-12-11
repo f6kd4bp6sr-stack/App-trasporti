@@ -137,9 +137,9 @@
 .fm .ca .ca-forma{display:flex;gap:4px;margin-top:6px}.fm .ca .ca-forma i{width:20px;height:20px;border-radius:6px;font:800 11px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;color:#fff}
 .fm .ca .V{background:#2fa84f}.fm .ca .N{background:#8e8e93}.fm .ca .P{background:#d9453d}
 .fm .ca .ca-gol{margin:0 0 10px;padding:12px 10px;border-radius:14px;text-align:center;font:800 17px/1.25 -apple-system,system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#1e9e58,#0f6b3a);animation:caGol 1s ease-in-out 4}@keyframes caGol{50%{transform:scale(1.03);filter:brightness(1.25)}}@media (prefers-reduced-motion:reduce){.fm .ca .ca-gol{animation:none}}
-.fm .ca .ca-big{text-align:center}.fm .ca .ca-big .eti{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--fm-mut)}.fm .ca .ca-big .eti.viva{color:#d9453d}
+.fm .ca .ca-big{text-align:center}.fm .ca .ca-big .eti{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--fm-mut)}.fm .ca .ca-big .eti.viva{display:inline-block;background:#c62828;color:#fff;padding:2px 9px;border-radius:999px;letter-spacing:.04em}
 .fm .ca .ca-vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.fm .ca .ca-vs .sq{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;font-weight:700;font-size:14.5px;text-align:center;line-height:1.15}
-.fm .ca .ca-vs .sq img{width:46px;height:46px;object-fit:contain}.fm .ca .ca-vs .ris{font:800 34px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;white-space:nowrap}.fm .ca .ca-vs .ris.ora{font-size:24px;color:var(--a)}
+.fm .ca .ca-vs .sq img{width:46px;height:46px;object-fit:contain}.fm .ca .ca-vs .ris{font:800 34px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;white-space:nowrap}.fm .ca .ca-vs .ris.ora{font-size:24px;color:var(--at,var(--a))}
 .fm .ca .ca-big .sotto{margin:8px 0 0;font-size:13px;color:var(--fm-mut)}.fm .ca .ca-gol{margin:8px 0 0;font-size:13.5px;line-height:1.5;text-align:left}
 .fm .ca .ca-p{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:6px;width:100%;padding:8px 2px;border-bottom:1px solid var(--fm-line);background:none;color:var(--fm-ink);border-radius:0;font-size:14.5px;font-weight:600;text-align:left}
 .fm .ca .ca-p:last-child{border-bottom:0}.fm .ca .ca-p .q{grid-column:1/-1;font-size:11.5px;font-weight:600;color:var(--fm-mut);margin:0}.fm .ca .ca-p .a{text-align:right}.fm .ca .ca-p .r{min-width:44px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
@@ -155,15 +155,16 @@
 .fm .ca .ca-scelta{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fm .ca .ca-scelta button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;background:var(--fm-line);color:var(--fm-ink);font-size:17px}.fm .ca .ca-scelta img{width:64px;height:64px;object-fit:contain}
 /* il campo dietro la pagina */
 #caCampo{position:fixed;inset:0;z-index:-1;pointer-events:none}#caCampo.dentro{position:sticky;inset:auto;top:0;height:0}
-#caCampo .erba{position:absolute;inset:0;overflow:hidden;background:repeating-linear-gradient(180deg,#2f8f49 0 8.3334%,#297f40 8.3334% 16.6667%)}#caCampo.dentro .erba{inset:0 0 auto;height:100vh}
+#caCampo .erba{position:absolute;inset:0;overflow:hidden;background:repeating-linear-gradient(180deg,#267c3f 0 8.3334%,#216f37 8.3334% 16.6667%)}#caCampo.dentro .erba{inset:0 0 auto;height:100vh}
 #caCampo .righe{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 64px);bottom:calc(env(safe-area-inset-bottom,0px) + 72px);opacity:.7}#caCampo.dentro .righe{top:calc(env(safe-area-inset-top,0px) + 104px);bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}#caCampo svg{display:block}
 #caCampo .erba::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 78% at 50% 48%,transparent 52%,rgba(0,24,8,.42))}
-html.ca-campo{background:#256f39!important}html.ca-campo body{background:transparent!important}
+html.ca-campo{background:#216f37!important}html.ca-campo body{background:transparent!important}
 #fmRegia.ca-campo #fmCorpo>p.mut{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.7)}
 html.ca-campo header{background:color-mix(in srgb,var(--fm-bg) 66%,transparent)}
 /* le schede sono mezze trasparenti (10/12/2026): sotto si vede il campo; scritte grigie e righe un po' più scure, per leggersi sull'erba */
-:is(html,#fmRegia).ca-campo .fm .ca .card{background:color-mix(in srgb,var(--fm-card) 50%,transparent);background-image:none;box-shadow:0 10px 24px -14px rgba(0,30,10,.55);--fm-mut:color-mix(in srgb,var(--fm-ink) 78%,transparent);--fm-line:color-mix(in srgb,var(--fm-ink) 15%,transparent)}
-:is(html,#fmRegia).ca-campo .fm .back{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.6)}
+html.ca-campo,#fmRegia.ca-campo{--ca-v:60%}html[data-tema=scuro].ca-campo{--ca-v:76%}@media (prefers-color-scheme:dark){html:not([data-tema=chiaro]).ca-campo{--ca-v:76%}}
+:is(html,#fmRegia).ca-campo .fm .ca .card{background:color-mix(in srgb,var(--fm-card) var(--ca-v),transparent);background-image:none;-webkit-backdrop-filter:blur(9px) saturate(1.2);backdrop-filter:blur(9px) saturate(1.2);border-color:color-mix(in srgb,#fff 30%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 26%,transparent),0 12px 26px -16px rgba(0,30,10,.6);--fm-mut:color-mix(in srgb,var(--fm-ink) 80%,transparent);--fm-line:color-mix(in srgb,var(--fm-ink) 15%,transparent)}
+:is(html,#fmRegia).ca-campo .fm .back{background:color-mix(in srgb,var(--fm-card) 88%,transparent);padding:7px 14px 7px 11px;border-radius:999px;box-shadow:0 6px 14px -8px rgba(0,30,10,.6)}
 /* i tasti disegnati in cima: su una lavagna chiara, così le scritte non si confondono con le righe del campo */
 :is(html,#fmRegia).ca-campo #fmDis{background:color-mix(in srgb,var(--fm-bg) 60%,transparent);border-radius:18px;box-shadow:0 10px 24px -14px rgba(0,30,10,.55)}
 /* quello che sta direttamente sull'erba: scritte bianche */
@@ -174,7 +175,7 @@ html.ca-campo header{background:color-mix(in srgb,var(--fm-bg) 66%,transparent)}
 /* la scelta della squadra: venti maglie sull'erba */
 .fm .ca .ca-venti{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.fm .ca .ca-venti button{display:flex;align-items:center;gap:9px;min-height:50px;padding:7px 10px;border-radius:14px;background:var(--fm-line);color:var(--fm-ink);font-size:15.5px;font-weight:700;text-align:left;line-height:1.15}
 .fm .ca .ca-venti img{width:30px;height:30px;object-fit:contain;flex:none}.fm .ca .ca-venti span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-:is(html,#fmRegia).ca-campo .fm .ca .card.ca-sc{background:none;box-shadow:none;padding:8px 0 0;color:#fff;text-shadow:0 1px 3px rgba(0,40,14,.65)}:is(html,#fmRegia).ca-campo .fm .ca .ca-sc h3{font-size:23px;text-align:center}:is(html,#fmRegia).ca-campo .fm .ca .ca-sc>p{text-align:center;color:rgba(255,255,255,.94)}
+:is(html,#fmRegia).ca-campo .fm .ca .card.ca-sc{background:none;box-shadow:none;padding:8px 0 0;color:#fff;text-shadow:0 1px 3px rgba(0,40,14,.65)}:is(html,#fmRegia).ca-campo .fm .ca .ca-sc h3{font-size:23px;text-align:center}:is(html,#fmRegia).ca-campo .fm .ca .ca-sc>p{text-align:center;color:#fff}
 :is(html,#fmRegia).ca-campo .fm .ca .ca-venti button{background:rgba(255,255,255,.93);color:#143d20;text-shadow:none;box-shadow:0 6px 14px -8px rgba(0,30,10,.6)}
 .fm .ca .ca-nota{margin:12px 0 0;text-align:center;font-size:12.5px;line-height:1.5}:is(html,#fmRegia).ca-campo .fm .ca .ca-nota{padding:12px 10px;border-radius:16px;background:rgba(8,52,24,.62)}:is(html,#fmRegia).ca-campo .fm .ca .ca-sc .ca-nota{background:none;padding:0}.fm .ca .ca-nota .riga{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:6px}
 .fm .ca .ca-nota button{min-height:36px;padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:700;background:var(--fm-line);color:var(--fm-ink)}:is(html,#fmRegia).ca-campo .fm .ca .ca-nota button{background:rgba(255,255,255,.93);color:#143d20;text-shadow:none}`; document.head.appendChild(st); }
@@ -243,7 +244,7 @@ html.ca-campo header{background:color-mix(in srgb,var(--fm-bg) 66%,transparent)}
       if (a === "partita") { mostra(".ca-big"); return; }
       if (a === "giocatori") { rosaTutta[s.squadre[pag] || s.squadre[0]] = true; if (el._disegna) el._disegna(); mostra("[data-rosa]"); } },
     pagina(el) {
-      stile(); elAperto = el; clearInterval(timer); scelgo = ""; campo(el);
+      stile(); elAperto = el; clearInterval(timer); scelgo = ""; { const sf = FM.sfondi ? FM.sfondi.di("calcio") : "campo"; /* dalle Impostazioni: il campo, solo le righe, niente */ if (sf === "campo") campo(el); else { togliCampo(); if (FM.sfondi) FM.sfondi.perPagina(sf, el); } }
       const disegna = () => { const s = scelte(), mie = s.squadre;
         if (!s.chiesto && mie.length > 1) { /* la prima domanda: per quale squadra tifi? */
           el.innerHTML = `<div class="ca"><div class="card"><h3>⚽ Per quale squadra tifi?</h3><p>La tua va per prima; l'altra resta a un dito di distanza, scorrendo di lato.</p><div class="ca-scelta">${mie.map(id => `<button type="button" data-tifo="${esc(id)}">${img(logoSq(id))}${esc(nomeSq(id))}</button>`).join("")}</div></div></div>`; return; }

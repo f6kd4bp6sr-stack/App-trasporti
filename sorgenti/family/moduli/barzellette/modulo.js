@@ -400,7 +400,7 @@
       "box-shadow:0 1px 0 var(--bz-riga),0 4px 0 -1px var(--bz-carta),0 5px 0 -1px var(--bz-riga),0 8px 0 -2px var(--bz-carta),0 9px 0 -2px var(--bz-riga),0 14px 22px -10px var(--bz-ombra);" +
       "font-family:\"Iowan Old Style\",\"Palatino Linotype\",Palatino,Georgia,serif";
     s.textContent = `
-.fm .bz{--bz-carta:#fffaf0;--bz-ink:#2b2620;--bz-riga:#e9dec6;--bz-ombra:rgba(70,45,10,.2);--bz-acc:color-mix(in srgb,var(--a) 72%,var(--bz-ink));--bz-mut:color-mix(in srgb,var(--bz-ink) 62%,var(--bz-carta))}
+.fm .bz{--bz-carta:#fffaf0;--bz-ink:#2b2620;--bz-riga:#e9dec6;--bz-ombra:rgba(70,45,10,.2);--bz-acc:color-mix(in srgb,var(--a) 72%,var(--bz-ink));--bz-mut:color-mix(in srgb,var(--bz-ink) 70%,var(--bz-carta))}
 @media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm .bz{${scuro}}}
 :root[data-tema=scuro] .fm .bz{${scuro}}
 .fm .bz-oggi{border-left:4px solid var(--a);cursor:pointer}

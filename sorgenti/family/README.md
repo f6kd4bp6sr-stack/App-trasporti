@@ -649,3 +649,22 @@ fiume, giardini, una linea di tram con le fermate) e **la carta da lettere** sot
   e due carte coperte negli angoli; disegno nostro, nessun simbolo ufficiale. La chiede l'ampliamento con
   `FM.sfondi.perPagina("pergamena", el)`: resta finché la sua pagina è sullo schermo, poi va via da sola (anche nell'app di Marco).
 - Prove: `sorgenti/prove/sfondi_t.py` e, per la pergamena nell'app personale, `carte_t.py`.
+
+### Scelta dalle Impostazioni, schede a vetro e verifica della lettura (11/12/2026, pomeriggio)
+
+- **Scelta.** In Impostazioni la scheda «Sfondi delle pagine» (`FM.sfondi.scheda()`, la stessa in Family e nell'app di Marco, dove
+  mostra tutte e quattro le pagine): per ogni pagina due disegni oppure «Nessuno». Muoviti: città / binari; Messaggi: carta da
+  lettere / fumetti; Carte: pergamena / tappeto verde; Calcio: campo / solo le righe. La scelta resta sul telefono
+  (`localStorage`, chiave `fm-sfondi`); `FM.sfondi.di(pagina)` dice quale vale (il primo, se non si è toccato niente).
+- **Schede a vetro.** Sopra uno sfondo le schede sono un po' trasparenti con lo sfondo sfocato sotto (`backdrop-filter`), un filo
+  di bordo e un'ombra morbida: si vede il colore dello sfondo, le scritte restano nitide. Vale anche per i tasti disegnati in
+  cima, per la riga di scrittura dei messaggi e per il tasto «‹ indietro» (una pastiglia). Senza sfondo le schede hanno comunque
+  il filo di bordo.
+- **Colori leggibili.** Dal colore di ogni persona `FM.leggibili()` ricava tre colori col contrasto misurato: il pieno dei tasti
+  con la scritta bianca (`--fm-acc-p`, almeno 4,5), le scritte colorate al chiaro (`--fm-acc-t`) e al buio (`--fm-acc-ts`). Nel
+  motore `--a` è il pieno e `--at` la scritta. Testata e barra in basso tengono il colore scelto. Il grigio delle scritte
+  secondarie è un po' più scuro (`--fm-mut:#5a5a60`).
+- **Verifica.** `sorgenti/prove/leggibile.py` misura il contrasto di ogni scritta visibile col fondo che ha davvero sotto (lo
+  sfondo fotografato da solo, più i fondi dei contenitori; la sfocatura non è contata: è il caso peggiore). Soglie WCAG: 4,5 per
+  le scritte normali, 3 per le grandi. `sfondi_t.py` la fa girare su tutte le pagine dell'ingresso F con i primi sfondi, i
+  secondi e nessuno, al chiaro e al buio: non deve restare nessuna scritta sotto la soglia.

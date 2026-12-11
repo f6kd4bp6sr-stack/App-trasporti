@@ -55,7 +55,7 @@
         const { liste } = stato(), at = liste.filter(x => !x.arch), ar = liste.filter(x => x.arch), m = mie(), nasc = !!m.nascondi;
         if (!sel || !at.some(x => x.id === sel)) sel = at.length ? at[0].id : null;
         const cur = !nuova && at.find(x => x.id === sel), auto = emo || emoDi(nome);
-        let h = `<style>.ls-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ls-ch button{border:1px solid transparent;background:var(--fm-card);color:var(--fm-ink);border-radius:18px;padding:7px 12px;font:600 14px -apple-system,system-ui,sans-serif;min-height:38px}.ls-ch button.on{background:var(--fm-acc,var(--a));border-color:var(--fm-acc,var(--a));color:#fff}.ls-ch b{font-weight:800;margin-left:2px}
+        let h = `<style>.ls-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ls-ch button{border:1px solid transparent;background:var(--fm-card);color:var(--fm-ink);border-radius:18px;padding:7px 12px;font:600 14px -apple-system,system-ui,sans-serif;min-height:38px}.ls-ch button.on{background:var(--a);border-color:var(--a);color:#fff}.ls-ch b{font-weight:800;margin-left:2px}
           .ls-emo{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0 12px}.ls-emo button{font-size:22px;min-height:44px;border-radius:12px;border:1px solid var(--fm-line);background:none;padding:0}.ls-emo button.on{border:2px solid var(--fm-acc,var(--a));background:color-mix(in srgb,var(--fm-acc,#ff7a33) 14%,transparent)}
           .ls-fine{border:2px solid #16a34a}.ls-ar .row{align-items:center;gap:6px}</style>`;
         h += `<div class="card"><h3>🛒 Le liste</h3><p>Spesa, regali, cose da fare: in Family le vede solo chi ha la lista. Ogni lista ha il suo nome e la sua emoji.</p>

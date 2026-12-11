@@ -183,7 +183,7 @@ html.mv-chiaro .pgt button{background:#fff;border-color:#e3e3e8;color:#5f5f66}
 .pgt button[data-p="8"]{order:-1;grid-column:1/-1;flex-direction:row;gap:8px;min-height:46px}/* «Percorso» sta in cima, largo: è la pagina in più, in fondo allo scorrimento */
 html.mv-chiaro .pgt button[aria-selected=true]{background:var(--tb);border-color:var(--td);color:var(--tf);font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.06)}
 html.mv-chiaro #fmTab{background:rgba(255,255,255,.94);border-top-color:#e3e3e8}html.mv-chiaro #fmTab button{color:#6e6e73}html.mv-chiaro #fmTab button.on{color:var(--or)}
-html.mv-chiaro #pcBox,html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,html.mv-chiaro #vic-agenzie,html.mv-chiaro #vic-gestione{--fm-bg:transparent;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;color:#1c1c1e;background:transparent}
+html.mv-chiaro #pcBox,html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.mv-chiaro #vic-linee,html.mv-chiaro #vic-agenzie,html.mv-chiaro #vic-gestione{--fm-bg:transparent;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#5a5a60;--fm-line:#e3e3e8;color:#1c1c1e;background:transparent}
 .sfp{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.sfp button{width:58px;height:58px;min-height:58px;padding:0 0 5px;border-radius:14px;border:2px solid var(--line);background-size:cover!important;display:flex;align-items:flex-end;justify-content:center;font:600 12px var(--ui);color:#5f5f66}
 .sfp button.on{border-color:var(--or);box-shadow:0 0 0 2px var(--or)}.sfbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px var(--ui);cursor:pointer}
 #fmTab button.on{color:var(--or)}#fmTab button.on.regia{color:#f5b700}
@@ -213,8 +213,8 @@ html.mv-chiaro #pcBox,html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.
 #pcBox,#metroBox,#vic-fermate,#vic-linee,#vic-agenzie,#vic-gestione{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33;color:#f5f5f7}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-80px);z-index:11;background:var(--ink);color:var(--bg);font:600 14px var(--ui);padding:8px 16px;border-radius:20px;transition:transform .15s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}#ptr.on{transform:translate(-50%,0)}
 /* Family di Marco: stessa veste delle app di famiglia (sfondo bianco, ☰ da destra), con le pagine in più di Regia */
-#fmRegia{background:#fff;color:#1c1c1e;color-scheme:light;--fm-bg:#fff;--fm-card:#f4f4f6;--fm-ink:#1c1c1e;--fm-mut:#6e6e73;--fm-line:#e3e3e8;--fm-acc:#ff7a33;--card:#f4f4f6;--ink:#1c1c1e;--mut:#6e6e73;--line:#e3e3e8}
-#fmRegia:not(.regia){--fm-acc:var(--fm-acc-m,#ff7a33)}#fmRegia.regia{--fm-acc:#d99a00}
+#fmRegia{background:#fff;color:#1c1c1e;color-scheme:light;--fm-bg:#fff;--fm-card:#f4f4f6;--fm-ink:#1c1c1e;--fm-mut:#5a5a60;--fm-line:#e3e3e8;--fm-acc:#ff7a33;--card:#f4f4f6;--ink:#1c1c1e;--mut:#6e6e73;--line:#e3e3e8}
+#fmRegia:not(.regia){--fm-acc:var(--fm-acc-m,#ff7a33)}#fmRegia.regia{--fm-acc:#d99a00;--fm-acc-t:#7d5a00}
 #fmRegia.con-sfondo{background-size:cover;background-position:center;background-attachment:fixed}#fmRegia.con-sfondo .fh{background:rgba(255,255,255,.8)}
 #fmRegia .fh{background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid #e3e3e8}
 #fmRegia .fh .in{justify-content:flex-start}#fmRegia .fh h1,#fmRegia.regia .fh h1{flex:1;color:#1c1c1e;font:700 24px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
@@ -773,7 +773,7 @@ function sfondoMv(){let el=document.getElementById("mvSf");if(!el){el=document.c
  el.style.background=foto?`linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.9)),url(${f}) center/cover no-repeat`:p[2];
  document.documentElement.classList.add("mv-chiaro");
  /* la città vista dall'alto sotto le pagine dei trasporti (11/12/2026), sopra il colore scelto; con una foto sua resta la foto. Il motore di Family arriva dopo: richiama window.mvSfondo */
- document.documentElement.classList.toggle("mv-citta",!foto);if(window.FM&&FM.sfondi)FM.sfondi.citta(el,!foto);
+ {const sf=!foto&&window.FM&&FM.sfondi?FM.sfondi.di("trasporti"):null;document.documentElement.classList.toggle("mv-citta",!!sf);if(window.FM&&FM.sfondi)FM.sfondi.dentro(el,sf)}
  const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#ffffff")}
 window.mvSfondo=()=>sfondoMv();
 function sfCard(){const c=document.getElementById("mvSfCard");if(!c)return;const k=sfScelto(),f=sfFoto();
@@ -1016,7 +1016,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  const riass=ids=>ids.map(id=>{const m=FM.moduli[id];try{return m&&typeof m.riassunto==="function"?E(m.riassunto()):""}catch(e){return""}}).filter(Boolean);
  /* ⚙️ Impostazioni di Marco: nome e foto, aspetto, Face ID, pallino, collegamento */
  const COL8=["#ff7a33","#d9534f","#f5b700","#1e9e5a","#2e86de","#8e44ad","#ff5fa2","#555555"];
- const aspetto=()=>{let c=localStorage.getItem("fm-r-colore")||"#ff7a33";if(!COL8.includes(c))c="#ff7a33";document.documentElement.style.setProperty("--fm-acc-m",c);
+ const aspetto=()=>{let c=localStorage.getItem("fm-r-colore")||"#ff7a33";if(!COL8.includes(c))c="#ff7a33";document.documentElement.style.setProperty("--fm-acc-m",c);FM.accento(document.documentElement,c,"t");/* le scritte colorate di Family nella versione che si legge; i tasti restano del colore scelto */
   let f="";try{f=localStorage.getItem("fm-r-sfondo")||""}catch(e){}const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f);
   R.style.backgroundImage=ok?`linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.82)),url(${f})`:"";R.classList.toggle("con-sfondo",ok)};
  function sfondoDa(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL("image/jpeg",.6))};img.onerror=no;img.src=u})}
@@ -1027,6 +1027,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
     <div style="display:flex;gap:8px;margin-top:10px"><label class="btn mini file">🖼️ ${sf?"Cambia la foto di sfondo":"Foto di sfondo"}<input type="file" accept="image/*" id="impSf"></label>${sf?`<button class="mini alt" data-a="sfvia">Togli</button>`:""}</div></div>
    <div class="card"><h3>Apertura con Face ID</h3><p>${lk&&lk.on?"Attiva: Muoviti si apre con Face ID e si riblocca dopo 5 minuti fuori dall'app.":"Protegge l'apertura dell'app, Family compresa. Serve anche un codice di riserva."}</p>${lk&&lk.on?`<button class="w alt" data-a="lkoff">Disattiva</button>`:`<input id="impPin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="lkon">Attiva Face ID</button>`}<p class="mut" id="impErr"></p></div>
    ${FM.puoPallino()?`<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk()?"Attivo: sull'icona di Muoviti compare il numero delle novità di Family (messaggi da leggere e richieste nuove).":"Mostra sull'icona di Muoviti il numero delle novità di Family. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk()?"":`<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>`:""}
+   ${FM.sfondi.scheda(true)}
    ${FM.suoni.scheda()}
    <p class="mut" style="text-align:center;font-size:13px;margin:14px 0">Versione ${E(String(window.FM_VER||"").slice(0,6))}</p>`;
   el.onchange=async e=>{if(e.target.id==="impFoto"&&e.target.files[0]){try{FM.profilo({foto:await FM.quadrata(e.target.files[0])})}catch(x){}impostazioni(el)}
@@ -1034,6 +1035,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   el.onclick=async e=>{const b=e.target.closest("[data-col]");if(b){localStorage.setItem("fm-r-colore",b.dataset.col);aspetto();impostazioni(el);return}
    const a=e.target.closest("[data-a]");if(!a)return;const er=el.querySelector("#impErr");
    if(FM.suoni.azione(a.dataset.a)){impostazioni(el);return}
+   if(FM.sfondi.azione(a)){const F=document.getElementById("fmRegia"),y=F?F.scrollTop:0;impostazioni(el);if(F)F.scrollTop=y;return}
    if(a.dataset.a==="nome"){FM.impostaNome("r",el.querySelector("#impNome").value);a.textContent="Salvato ✓"}
    if(a.dataset.a==="sfvia"){localStorage.removeItem("fm-r-sfondo");aspetto();impostazioni(el)}
    if(a.dataset.a==="lkon"){if(!L||!(await L.available())){er.textContent="Face ID non disponibile qui: apri Muoviti dall'icona sulla Home dell'iPhone.";return}try{await L.enable(el.querySelector("#impPin").value.trim());impostazioni(el)}catch(x){er.textContent=x&&x.name==="NotAllowedError"?"Attivazione annullata.":(x&&x.message)||"Attivazione non riuscita."}}
@@ -1099,7 +1101,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   const P=pagine();if(!P[sub])sub=Object.keys(P)[0];
   const solo=tab==="regia"&&sub==="turni",ks=Object.keys(P);$f("fmChips").innerHTML=tab==="regia"&&!solo?ks.map(k=>`<button type="button" role="tab" data-k="${k}" class="${k===sub?"on":""}" aria-selected="${k===sub}">${E(P[k][0])}${tab==="regia"&&k==="richieste"&&!$f("fmNr").hidden?`<em>${E($f("fmNr").textContent)}</em>`:""}</button>`).join(""):"";
   $f("fmTit").textContent=solo?"Turni":tab==="regia"?"Regia · "+P[sub][0].replace(/^\S+\s/,""):sub===Object.keys(P)[0]?TIT[tab]:P[sub][0].replace(/^\S+\s/,"");$f("fmRegia").querySelector(".dot").textContent=tab==="regia"?"R":"M";
-  const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});disFam();const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;FM.sfondi.metti(tab==="messaggi"&&sub==="messaggi"?"carta":null,R);P[sub][1](c);badge()}
+  const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});disFam();const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;FM.sfondi.metti(tab==="messaggi"&&sub==="messaggi"?FM.sfondi.di("messaggi"):null,R);P[sub][1](c);badge()}
  /* disegno della pagina di Family (sopra il contenuto); si riscrive solo se cambia pagina, così l'animazione non riparte a ogni aggiornamento */
  const DIS={oggi:{oggi:"oggi",noi:"noi",angolo:"angolo"},messaggi:{messaggi:"messaggi"},calendario:{calendario:"calendario"},regia:{bacheca:"regia",calendario:"calendario",turni:"turni"}};
  /* calendario: la settimana di oggi e il prossimo appuntamento (disegni.js, lo stesso calcolo delle app di tutti) */
