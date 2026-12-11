@@ -1470,6 +1470,15 @@
 <path class="sf-f1" d="M430 -20C360 120 470 260 380 420S300 700 420 900" fill="none" stroke-width="46" stroke-linecap="round"/><path class="sf-f2" d="M430 -20C360 120 470 260 380 420S300 700 420 900" fill="none" stroke-width="30" stroke-linecap="round"/>
 <g transform="rotate(-24 200 430)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="sf-l" d="M-80 144H108V424H316V704H520" stroke-width="5"/>
 <g class="sf-p" stroke-width="2.5"><circle cx="4" cy="144" r="5"/><circle cx="108" cy="144" r="5"/><circle cx="108" cy="284" r="5"/><circle cx="108" cy="424" r="5"/><circle cx="212" cy="424" r="5"/><circle cx="316" cy="424" r="5"/><circle cx="316" cy="564" r="5"/><circle cx="316" cy="704" r="5"/></g></g></svg>`;
+    /* la pergamena (11/12/2026), per le Carte: un grande cerchio con le tacche (come il medaglione del tavolo), stelline e due carte coperte negli angoli. Disegno nostro, nessun simbolo ufficiale */
+    const PERG = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true"><svg width="100%" height="100%" viewBox="-200 -430 400 860" preserveAspectRatio="xMidYMid slice" overflow="visible" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g class="sf-g"><circle r="158" stroke-width="1.4"/><circle r="146" stroke-width="7" stroke-dasharray="1.6 13.69"/><circle r="126" stroke-width="1"/><circle r="64" stroke-width="1" stroke-dasharray="3 7"/>
+<path d="M0-126V-64M0 64V126M-126 0H-64M64 0H126M-89-89L-45-45M45 45L89 89M89-89L45-45M-45 45L-89 89" stroke-width="1"/>
+<path d="M0-40L9-9 40 0 9 9 0 40-9 9-40 0-9-9Z" stroke-width="1.4"/></g>
+<g class="sf-g" stroke-width="1.4"><g transform="translate(-128 -318) rotate(-16)"><rect x="-38" y="-53" width="76" height="106" rx="9"/><rect x="-30" y="-45" width="60" height="90" rx="5" stroke-width=".9"/><path d="M0-16L5-5 16 0 5 5 0 16-5 5-16 0-5-5Z" stroke-width="1"/></g>
+<g transform="translate(132 322) rotate(14)"><rect x="-38" y="-53" width="76" height="106" rx="9"/><rect x="-30" y="-45" width="60" height="90" rx="5" stroke-width=".9"/><path d="M0-16L5-5 16 0 5 5 0 16-5 5-16 0-5-5Z" stroke-width="1"/></g></g>
+<g class="sf-s"><path d="M120-300l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM-150-150l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM160 120l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM-120 300l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM40-380l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM-30 380l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+<circle cx="-170" cy="40" r="1.8"/><circle cx="175" cy="-60" r="1.8"/><circle cx="60" cy="250" r="1.8"/><circle cx="-70" cy="-250" r="1.8"/><circle cx="150" cy="-200" r="1.4"/><circle cx="-160" cy="200" r="1.4"/></g></svg></svg>`;
     function stile() { if (document.getElementById("fmSfStile")) return; const st = document.createElement("style"); st.id = "fmSfStile"; st.textContent = `
 #fmSf{position:fixed;inset:0;z-index:-1;pointer-events:none}#fmSf.dentro{position:sticky;inset:auto;top:0;height:0}
 .sf-c{position:absolute;inset:0;overflow:hidden;--sf-t:var(--fm-bg,var(--bg,#fff));--sf-n:var(--fm-ink,var(--ink,#1c1c1e));--sf-a:var(--c,var(--a,var(--or,#ff7a33)));background:var(--sf-t)}
@@ -1479,19 +1488,26 @@
 .sf-c .sf-f1{stroke:color-mix(in srgb,#3b8fd6 27%,var(--sf-t))}.sf-c .sf-f2{stroke:color-mix(in srgb,#3b8fd6 18%,var(--sf-t))}.sf-c .sf-l{stroke:var(--sf-a);stroke-opacity:.34}.sf-c .sf-p{fill:var(--sf-t);stroke:var(--sf-a);stroke-opacity:.55}
 .sf-c.carta::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 30px,rgba(214,82,82,.26) 30px,rgba(214,82,82,.26) 31.5px,transparent 31.5px),repeating-linear-gradient(180deg,transparent 0 33px,color-mix(in srgb,#4a78c0 24%,transparent) 33px 34px),color-mix(in srgb,#f1d7a0 20%,transparent)}
 html.sf-su body{background:transparent!important}html.sf-su header{background:color-mix(in srgb,var(--fm-bg) 72%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-html.sf-citta #main .card,html.sf-citta #main .tile{background:color-mix(in srgb,var(--fm-card) 76%,transparent);background-image:none}`; document.head.appendChild(st); }
-    const CL = ["sf-su", "sf-citta", "sf-carta"];
+html.sf-citta #main .card,html.sf-citta #main .tile{background:color-mix(in srgb,var(--fm-card) 76%,transparent);background-image:none}
+.sf-c.pergamena::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 46%,transparent 46%,color-mix(in srgb,#8a5a2b 16%,transparent)),color-mix(in srgb,#e6cd97 30%,transparent)}
+.sf-c .sf-g{stroke:color-mix(in srgb,#8a5a2b 44%,transparent)}.sf-c .sf-s{fill:color-mix(in srgb,#b8862f 40%,transparent)}
+:is(html,#fmRegia).sf-pergamena .fm .card{background:color-mix(in srgb,var(--fm-card) 78%,transparent);background-image:none}`; document.head.appendChild(st); }
+    const CL = ["sf-su", "sf-citta", "sf-carta", "sf-pergamena"], DIS = { citta: CITTA, pergamena: PERG };
     function togli(R) { const c = document.getElementById("fmSf"); if (c) c.remove(); [document.documentElement, R, document.getElementById("fmRegia")].forEach(h => { if (h) h.classList.remove(...CL); }); }
     /* tipo: "citta" | "carta" | null (niente); R: il pannello che scorre (app di Marco) oppure niente (app personale: sotto tutta la pagina) */
     function metti(tipo, R) { const H = R || document.documentElement, foto = !R && (document.documentElement.classList.contains("con-sfondo") || !document.getElementById("sfondo"));
       if (!tipo || foto) return togli(R);
       stile(); let c = document.getElementById("fmSf"); if (c && (c.dataset.t !== tipo || c.parentNode !== (R || document.body))) { c.remove(); c = null; }
-      if (!c) { c = document.createElement("div"); c.id = "fmSf"; c.dataset.t = tipo; c.setAttribute("aria-hidden", "true"); c.innerHTML = `<div class="sf-c ${tipo}">${tipo === "citta" ? CITTA : ""}</div>`;
+      if (!c) { c = document.createElement("div"); c.id = "fmSf"; c.dataset.t = tipo; c.setAttribute("aria-hidden", "true"); c.innerHTML = `<div class="sf-c ${tipo}">${DIS[tipo] || ""}</div>`;
         if (R) { c.className = "dentro"; R.insertBefore(c, R.firstChild); } else document.body.appendChild(c); }
       H.classList.remove(...CL); H.classList.add("sf-su", "sf-" + tipo); }
     /* la città dentro uno sfondo che c'è già (Muoviti nell'app di Marco): si, no */
     function citta(el, si) { if (!el) return; stile(); const c = el.querySelector(".sf-c"); if (!si) { if (c) c.remove(); return; } if (!c) el.insertAdjacentHTML("beforeend", `<div class="sf-c citta">${CITTA}</div>`); }
-    return { metti, togli, citta };
+    /* per un ampliamento: lo sfondo resta finché la sua pagina (el) è sullo schermo, poi va via da solo. Nell'app di Marco va nel pannello di Family */
+    function perPagina(tipo, el) { if (typeof MutationObserver === "undefined" || !el) return; const R = document.getElementById("sfondo") ? null : document.getElementById("fmRegia");
+      if (!R && !document.getElementById("sfondo")) return; metti(tipo, R); const c = document.getElementById("fmSf"); if (!c || c._per === el) return; c._per = el;
+      const o = new MutationObserver(() => { if (el.isConnected) return; o.disconnect(); const x = document.getElementById("fmSf"); if (x && x._per === el) togli(R); }); o.observe(document.body, { childList: true, subtree: true }); }
+    return { metti, togli, citta, perPagina };
   })();
 
   /* ---------- le vie (10/12/2026): cercare le fermate per via o corso. I dati vengono dalle descrizioni di GTT (fermate.json: «vie» è l'elenco

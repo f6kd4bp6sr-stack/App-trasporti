@@ -1,7 +1,7 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 import asyncio
-"""Sfondi di pagina (11/12/2026): la città vista dall'alto sotto i trasporti, la carta da lettere sotto i messaggi.
+"""Sfondi di pagina (11/12/2026): la città vista dall'alto sotto i trasporti, la carta da lettere sotto i messaggi, la pergamena sotto le Carte.
 Nell'app personale un velo fermo sotto tutta la pagina, solo in quelle due pagine; chi ha scelto una sua foto tiene la foto.
 Nell'app di Marco: la città dentro lo sfondo di Muoviti, la carta dentro il pannello di Family (ferma mentre la pagina scorre)."""
 VIA="document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())"
@@ -46,5 +46,11 @@ async def main():
         c=await R.evaluate("(()=>{const c=document.getElementById('fmSf'),F=document.getElementById('fmRegia');if(!c)return null;F.scrollTo(0,200);return [c.dataset.t,c.className,c.parentNode.id,getComputedStyle(c).position,F.classList.contains('sf-carta'),document.documentElement.classList.contains('sf-su'),Math.round(c.firstChild.getBoundingClientRect().top)]})()")
         atteso(c==['carta','dentro','fmRegia','sticky',True,False,0], 'Messaggi di Marco: la carta dentro il pannello, ferma in alto: '+str(c)); pr=await R.evaluate(CHK); atteso(not pr, f'Messaggi di Marco con la carta: {pr}')
         await R.click('#fmTab [data-t=oggi]'); await R.wait_for_timeout(700); atteso(not await R.evaluate("!!document.getElementById('fmSf') || /sf-/.test(document.getElementById('fmRegia').className)"), 'in «Oggi» di Marco niente carta')
+        # le Carte («Da verificare»): la pergamena dentro il pannello; poi i messaggi rimettono la carta, senza che la pergamena di prima la porti via
+        await R.evaluate("document.getElementById('fmMenuBtn').click()"); await R.wait_for_timeout(300); await R.evaluate("document.querySelector('#fmMenuV [data-k=\"prova-carte\"]').click()"); await R.wait_for_timeout(1200)
+        c=await R.evaluate("(()=>{const c=document.getElementById('fmSf'),F=document.getElementById('fmRegia');return c?[c.dataset.t,c.className,c.parentNode.id,F.classList.contains('sf-pergamena'),!!c.querySelector('svg circle')]:null})()")
+        atteso(c==['pergamena','dentro','fmRegia',True,True], 'Carte di Marco: la pergamena dentro il pannello: '+str(c)); pr=await R.evaluate(CHK); atteso(not pr, f'Carte di Marco con la pergamena: {pr}')
+        await R.click('#fmTab [data-t=messaggi]'); await R.wait_for_timeout(900); atteso(await R.evaluate("(document.getElementById('fmSf')||{dataset:{}}).dataset.t")=='carta' and await R.evaluate("document.getElementById('fmRegia').classList.contains('sf-carta') && !document.getElementById('fmRegia').classList.contains('sf-pergamena')"), 'dalle Carte ai Messaggi: resta la carta da lettere')
+        await R.click('#fmTab [data-t=oggi]'); await R.wait_for_timeout(700); atteso(not await R.evaluate("!!document.getElementById('fmSf')"), 'e in «Oggi» niente')
         print('errori',eR,eE); await b.close()
 asyncio.run(main())

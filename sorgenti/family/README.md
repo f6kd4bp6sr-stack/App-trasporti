@@ -645,4 +645,7 @@ fiume, giardini, una linea di tram con le fermate) e **la carta da lettere** sot
 - App di Marco: la carta sta dentro il pannello di Family (`metti("carta", pannello)`, `#fmSf.dentro`, ferma in alto mentre si
   scorre); la città sta dentro lo sfondo di Muoviti (`FM.sfondi.citta(#mvSf, sì/no)`, classe `mv-citta`), sopra il colore scelto;
   con una foto sua resta la foto.
-- Prova: `sorgenti/prove/sfondi_t.py`.
+- **La pergamena** sotto la sezione Carte: color crema con un grande cerchio a tacche (come il medaglione del tavolo), stelline
+  e due carte coperte negli angoli; disegno nostro, nessun simbolo ufficiale. La chiede l'ampliamento con
+  `FM.sfondi.perPagina("pergamena", el)`: resta finché la sua pagina è sullo schermo, poi va via da sola (anche nell'app di Marco).
+- Prove: `sorgenti/prove/sfondi_t.py` e, per la pergamena nell'app personale, `carte_t.py`.

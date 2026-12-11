@@ -503,7 +503,7 @@ html.cg-su,html.cg-su body{background:#06070a!important}
 
   /* ---------- la pagina dell'ampliamento: nuova partita, serata, regole ---------- */
   let scelta = null, cambio = -1;
-  function pagina(el) { stile(); radice = el; const d0 = dati();
+  function pagina(el) { stile(); radice = el; if (FM.sfondi) FM.sfondi.perPagina("pergamena", el); /* sfondo leggero della sezione: una pergamena con il cerchio delle tacche */ const d0 = dati();
     if (!scelta) scelta = { modo: "classica", n: Math.max(2, Math.min(4, d0.giocatori.length || 2)), g: [0, 1, 2, 3].map(i => d0.giocatori[i] || { n: i ? "Giocatore " + (i + 1) : mioNome(), c: ELK[[3, 1, 4, 2][i]], m: "" }), pers: d0.pers }; scelta.g.forEach(g => { if (typeof g.m !== "string") g.m = ""; });
     const leggi = () => { el.querySelectorAll("[data-gn]").forEach(x => { scelta.g[+x.dataset.gn].n = x.value.trim().slice(0, 14) || "Giocatore " + (+x.dataset.gn + 1); }); el.querySelectorAll("[data-gm]").forEach(x => { scelta.g[+x.dataset.gm].m = x.value.trim().slice(0, 18); }); ["vita", "veleno", "cmd"].forEach(k => { const x = el.querySelector(`[data-pe="${k}"]`); if (x) scelta.pers[k] = k === "vita" ? num(x.value, 1, 999, 30) : num(x.value, 0, 99, k === "veleno" ? 10 : 0); }); };
     const disegna = () => { const d = dati(), ser = serata(), at = document.activeElement, fuoco = at && el.contains(at) && at.dataset ? (at.dataset.gn != null ? `[data-gn="${at.dataset.gn}"]` : at.dataset.gm != null ? `[data-gm="${at.dataset.gm}"]` : at.dataset.pe ? `[data-pe="${at.dataset.pe}"]` : at.id === "crNuova" ? "#crNuova" : "") : "", cur = fuoco && at.selectionStart != null ? at.selectionStart : null;

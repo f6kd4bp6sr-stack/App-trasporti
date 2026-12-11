@@ -22,6 +22,10 @@ async def main():
         await E.evaluate("apri('casa')"); await E.wait_for_timeout(700); nav=(await E.inner_text('#nav')).replace('\n',' ')
         atteso('Carte' in nav and 'Carte' not in (await D.inner_text('#nav')), 'c ha il tasto Carte nella barra in basso, d no: '+nav)
         await apri(E); t=await E.inner_text('#main')
+        # sfondo leggero della sezione (11/12/2026): una pergamena, ferma sotto la pagina; va via cambiando pagina
+        pg=await E.evaluate("(()=>{const c=document.getElementById('fmSf');return c?[c.dataset.t,getComputedStyle(c).position,document.documentElement.classList.contains('sf-pergamena'),!!c.querySelector('svg circle'),/rgba|color\\(/.test(getComputedStyle(document.querySelector('#main .card')).backgroundColor)]:null})()")
+        atteso(pg==['pergamena','fixed',True,True,True], 'la pagina delle Carte ha la pergamena sotto e le schede un po\' trasparenti: '+str(pg))
+        await E.evaluate("apri('casa')"); await E.wait_for_timeout(500); atteso(not await E.evaluate("!!document.getElementById('fmSf') || document.documentElement.classList.contains('sf-pergamena')"), 'uscendo dalle Carte la pergamena sparisce'); await apri(E)
         atteso('Nuova partita' in t and 'La serata' in t and 'Regole di casa' in t and await E.locator('#fmDis [data-vai]').count()==4, 'pagina: nuova partita, serata, regole, regole di casa, e i quattro tasti in cima')
         for W in (390,320):
             await E.set_viewport_size({'width':W,'height':844 if W>380 else 568}); await E.wait_for_timeout(400); pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione della pagina a {W} punti: {pr}')
