@@ -524,8 +524,7 @@
   function stella() {
     const i = attuale(); if (i < 0) return; const k = CHIAVI[i], pref = dati().pref, c = pref.indexOf(k);
     if (c >= 0) pref.splice(c, 1); else pref.push(k);
-    salva(pref); if (cat === "pref") { lista = elencoDi("pref"); pos = Math.min(pos, Math.max(0, lista.length - 1)); scoperta = false; } /* tolta dalle Preferite mentre le guardi: esce subito */
-    disegnaLibro(""); /* dopo il salvataggio il motore può aver ridisegnato la pagina: si aggiorna quella in vista */
+    salva(pref); disegnaLibro(""); /* dopo il salvataggio il motore può aver ridisegnato la pagina: si aggiorna quella in vista */
   }
   function racconta() {
     const i = attuale(); if (i < 0 || inviata === CHIAVI[i] || typeof FM.invia !== "function") return; const b = B[i];

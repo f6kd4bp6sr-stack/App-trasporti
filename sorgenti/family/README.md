@@ -698,7 +698,7 @@ Revisione del motore, delle app personali e dei moduli, più un giro che tocca o
   primo filtro). Agenda: un impegno settimanale compare solo dalla sua data d'inizio. Carte: dopo «Non è finita: continua» il
   vincitore si dichiara ancora; «annulla» al limite dei punti torna esattamente dov'era; la serata finisce alle 6, non a
   mezzanotte. Turni: svuotare la paga di un contratto vecchio non toglie la paga di riserva. Lista: «Spesa» non si può eliminare.
-  Barzellette: tolta la ☆ dentro «Preferite» esce subito. Un elemento `null` nei dati non blocca più Agenda, Note, Regali, Zaino.
+  Un elemento `null` nei dati non blocca più Agenda, Note, Regali, Zaino.
 - **App personali.** La fotocamera del QR si spegne quando si cambia pagina o se ne apre un'altra. Una linea già pronta tolta a
   mano non torna da sola (anche se era l'unica). Dopo mezzanotte gli orari chiesti prima restano giusti; un orario GPA illeggibile
   non diventa «00:00». La ricerca di Fermate vicine e Linee non ricrea la casella a ogni lettera (la tastiera resta aperta).
