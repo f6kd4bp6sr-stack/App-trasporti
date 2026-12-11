@@ -38,7 +38,7 @@ body.nodir .top .sw,.sw[hidden]{display:none}
 .p10 .poi{font:600 14px/1.35 var(--ui);font-variant-numeric:tabular-nums;color:var(--mut)}.p10 .rtd{margin-left:3px;color:var(--ok);font-style:normal}.p10 .prg{margin-left:3px;font:600 11px var(--ui);font-style:normal;color:var(--mut)}
 .p10 .fr{margin-top:auto;font:600 12px/1.2 var(--ui);color:var(--mut)}.p10 .fr.ok{color:var(--ok)}
 .due10n{margin:0 4px 8px;font:500 12.5px/1.7 var(--ui);color:var(--mut)}.due10n a{color:var(--or);font-weight:700;text-decoration:none;white-space:nowrap}
-.due10n .agg{margin:0 4px;padding:6px 12px;border:0;border-radius:14px;background:color-mix(in srgb,var(--or) 18%,transparent);color:var(--or);font:700 14px var(--ui);cursor:pointer;vertical-align:middle}.due10n .agg[disabled]{opacity:.6}
+.due10n .agg{margin:0 4px;padding:9px 14px;min-height:36px;border:0;border-radius:14px;background:color-mix(in srgb,var(--or) 18%,transparent);color:var(--or);font:700 14px var(--ui);cursor:pointer;vertical-align:middle}.due10n .agg[disabled]{opacity:.6}
 .duo.solo{grid-template-columns:minmax(0,1fr)}.colL[hidden]{display:none}
 html.mv-chiaro .p10{background:#f5f5f7;border-color:transparent}html.mv-chiaro .p10[aria-pressed=true]{background:#fff3ea;border-color:var(--or)}
 .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:42px;padding:3px 2px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--mut);font:600 11.5px/1.1 var(--ui);cursor:pointer;text-align:center;overflow:hidden}
@@ -211,7 +211,7 @@ html.mv-chiaro #pcBox,html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.
 #fmRegia .tile.regia{border-color:rgba(245,183,0,.55)}#fmRegia .tile.nuovo{border-color:var(--or)}
 
 #pcBox,#metroBox,#vic-fermate,#vic-linee,#vic-agenzie,#vic-gestione{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33;color:#f5f5f7}
-#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-80px);z-index:11;background:var(--ink);color:var(--bg);font:600 14px var(--ui);padding:8px 16px;border-radius:20px;transition:transform .15s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}#ptr.on{transform:translate(-50%,0)}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-80px);z-index:40;background:var(--ink);color:var(--bg);font:600 14px var(--ui);padding:8px 16px;border-radius:20px;transition:transform .15s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}#ptr.on{transform:translate(-50%,0)}
 /* Family di Marco: stessa veste delle app di famiglia (sfondo bianco, ☰ da destra), con le pagine in più di Regia */
 #fmRegia{background:#fff;color:#1c1c1e;color-scheme:light;--fm-bg:#fff;--fm-card:#f4f4f6;--fm-ink:#1c1c1e;--fm-mut:#5a5a60;--fm-line:#e3e3e8;--fm-acc:#ff7a33;--card:#f4f4f6;--ink:#1c1c1e;--mut:#6e6e73;--line:#e3e3e8}
 #fmRegia:not(.regia){--fm-acc:var(--fm-acc-m,#ff7a33)}#fmRegia.regia{--fm-acc:#d99a00;--fm-acc-t:#7d5a00}
@@ -219,8 +219,8 @@ html.mv-chiaro #pcBox,html.mv-chiaro #metroBox,html.mv-chiaro #vic-fermate,html.
 #fmRegia .fh{background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid #e3e3e8}
 #fmRegia .fh .in{justify-content:flex-start}#fmRegia .fh h1,#fmRegia.regia .fh h1{flex:1;color:#1c1c1e;font:700 24px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 #fmRegia .dot{flex:none;width:32px;height:32px;border-radius:10px;background:var(--fm-acc);color:#fff;display:grid;place-items:center;font:700 16px -apple-system,system-ui,sans-serif}
-#mvMenuBtn{border:0;background:none;font-size:24px;line-height:1;padding:4px 2px 4px 10px;color:inherit;cursor:pointer}#mvMenuBtn[hidden]{display:none}
-#fmMenuBtn{position:relative;border:0;background:none;font-size:24px;padding:4px 6px;color:#1c1c1e;cursor:pointer}#fmMenuBtn em{position:absolute;top:-2px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
+#mvMenuBtn{border:0;background:none;font-size:24px;line-height:1;padding:4px 2px 4px 10px;min-width:44px;min-height:44px;color:inherit;cursor:pointer}#mvMenuBtn[hidden]{display:none}
+#fmMenuBtn{position:relative;border:0;background:none;font-size:24px;padding:4px 6px;min-width:44px;min-height:44px;color:#1c1c1e;cursor:pointer}#fmMenuBtn em{position:absolute;top:-2px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
 #fmChips button{color:#6e6e73;border-color:#e3e3e8}#fmChips button.on,#fmRegia.regia #fmChips button.on{background:var(--fm-acc);border-color:var(--fm-acc);color:#fff}
 #fmRegia .oggi-tram .l{color:#fff}#fmRegia .oggi-tram .num,#fmRegia .tile .gr{color:var(--fm-acc)}#fmRegia .oggi-tram .l{background:var(--fm-acc)}#fmRegia .tile.nuovo{border-color:var(--fm-acc)}#fmRegia .tile.regia{border-color:#e8c25a}
 html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}html.fm-aperta #fmTab button{color:#6e6e73}html.fm-aperta #fmTab button.on{color:var(--fm-acc-m,#ff7a33)}html.fm-aperta #fmTab button.on.regia{color:#d99a00}
@@ -234,7 +234,7 @@ html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}
 /* meno contorni (7/12/2026): riquadri e tasti si distinguono già dal grigio chiaro; restano i bordi che indicano uno stato (scelto, nuovo) */
 html.mv-chiaro .pal,html.mv-chiaro .sum,html.mv-chiaro .card,html.mv-chiaro details,html.mv-chiaro .live a,html.mv-chiaro .live button,html.mv-chiaro .sfbtn,html.mv-chiaro #fmRegia .tile:not(.regia),html.mv-chiaro #fmRegia .oggi-tram{border-color:transparent}
 html.mv-chiaro .sfbtn{background:#fff}
-.rtst .agg{margin-left:6px;padding:6px 12px;border:0;border-radius:14px;background:color-mix(in srgb,var(--or) 18%,transparent);color:var(--or);font:700 14px var(--ui);cursor:pointer;vertical-align:middle}.rtst .agg[disabled]{opacity:.6}
+.rtst .agg{margin-left:6px;padding:9px 14px;min-height:36px;border:0;border-radius:14px;background:color-mix(in srgb,var(--or) 18%,transparent);color:var(--or);font:700 14px var(--ui);cursor:pointer;vertical-align:middle}.rtst .agg[disabled]{opacity:.6}
 /* barra in basso più bassa (7/12/2026): icone più piccole e meno vuoto sotto; le etichette restano leggibili */
 html .pgt button{min-height:52px;gap:2px;font-size:15px}html .pgt button span{font-size:22px}
 /* iOS 26, app sulla schermata Home con barra di stato trasparente (WebKit 301108): la pagina parte più corta dello schermo
@@ -260,6 +260,8 @@ html #fmRegia .fb{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 html.mv-chiaro .pgt button:not([aria-selected=true]),html.mv-chiaro #fmChips button:not(.on):not([aria-pressed=true]){background:#f2f2f4;border-color:transparent}
 html.mv-chiaro .palv,html.mv-chiaro .gtt{border-color:transparent}
 html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html.mv-chiaro .dy:not(:has(input:checked)),html.mv-chiaro .lockset button,html.mv-chiaro .vacb button:not(:first-child){border-color:transparent}
+/* tocco comodo (11/12/2026): niente ritardo del doppio tocco; i collegamenti «… ↗» nel testo hanno un'area di tocco più grande senza spostare il testo */
+button,a,summary,label{touch-action:manipulation}a[href*="arrivi?palina"]:not([class]){display:inline-block;padding:10px 6px;margin:-10px -6px}
 </style></head><body>
 <div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">
  <h1>Muoviti</h1><p id="lkMsg">Sblocca con Face ID per continuare.</p>
@@ -824,18 +826,27 @@ window.mvAvvisi=()=>avvisi.linee.filter(a=>!scad(a));// avvisi GTT validi, anche
  addEventListener("resize",()=>{pg.scrollLeft=pgi()*pg.clientWidth})})();
 // trascina in basso dalla cima: aggiorna la pagina che stai guardando (come «Aggiorna orario», solo a richiesta).
 // Vale solo un gesto chiaramente verticale: se il dito va di lato è lo scorrimento delle pagine e non si aggiorna niente.
+// Dal 11/12/2026 anche nella parte Family (Oggi, Messaggi, Calendario, Regia, ampliamenti): lì scorre il riquadro #fmRegia, non la pagina.
 (function(){const P=$("ptr");let y0=null,x0=0,d=0,verso="",busy=false;
- const libero=()=>$("go").hidden&&!document.documentElement.classList.contains("fm-aperta");
+ const fam=()=>document.documentElement.classList.contains("fm-aperta"),FR=()=>document.getElementById("fmRegia");
+ const inCima=()=>fam()?(FR()?FR().scrollTop<=0:false):(window.scrollY||document.documentElement.scrollTop)<=0;
+ const libero=()=>$("go").hidden&&$("pop").hidden&&!document.querySelector(".cg,.fm-busta,.fm-festa,.fm-lettura,#fmMenu.aperto,#mvMenu.aperto");
  const via=()=>{y0=null;verso="";if(!busy)P.classList.remove("on")};
- addEventListener("touchstart",e=>{const ok=!busy&&libero()&&e.touches.length===1&&(window.scrollY||document.documentElement.scrollTop)<=0&&!e.target.closest("input,select,textarea,.vc-mappa")&&$("pager").scrollLeft%Math.max(1,$("pager").clientWidth)<2;
+ addEventListener("touchstart",e=>{const ok=!busy&&libero()&&e.touches.length===1&&inCima()&&!e.target.closest("input,select,textarea,.vc-mappa")&&(fam()||$("pager").scrollLeft%Math.max(1,$("pager").clientWidth)<2);
   y0=ok?e.touches[0].clientY:null;x0=ok?e.touches[0].clientX:0;d=0;verso=""},{passive:true});
  addEventListener("touchmove",e=>{if(y0==null)return;if(e.touches.length!==1)return via();const dy=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;
   if(!verso){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;verso=dy>0&&dy>Math.abs(dx)*2?"giu":"no"}
-  if(verso!=="giu"||Math.abs(dx)>40||(window.scrollY||0)>0)return via();
+  if(verso!=="giu"||Math.abs(dx)>40||!inCima())return via();
   d=dy;P.classList.toggle("on",d>30);P.textContent=d>90?"↻ Rilascia per aggiornare":"↓ Trascina per aggiornare"},{passive:true});
  addEventListener("touchend",async()=>{if(y0==null||verso!=="giu"){via();return}y0=null;verso="";if(d<=90){P.classList.remove("on");return}busy=true;P.textContent="Aggiorno…";
-  try{const p=pagina();if(p>=4){vicine(p);if(window.VICINO)await VICINO.aggiorna(VICINO.SEZ[p-4][0])}else if(p===3){const b=$("metroBox").querySelector('[data-a="aggiorna"]');if(b)b.click()}else{await aggiornaOra()}}catch(x){}
-  P.textContent="Aggiornato ✓";setTimeout(()=>{P.classList.remove("on");busy=false},800)},{passive:true});
+  /* controllo e aggiornamento insieme, in parallelo: versione dell'app, dati di famiglia (con l'ampliamento aperto) e, in Muoviti, gli orari della pagina */
+  let es={ok:true,err:""};
+  try{const orari=fam()?Promise.resolve():(async()=>{const p=pagina();if(p>=4){vicine(p);if(window.VICINO)await VICINO.aggiorna(VICINO.SEZ[p-4][0])}else if(p===3){const b=$("metroBox").querySelector('[data-a="aggiorna"]');if(b)b.click()}else{await aggiornaOra()}})();
+   const ver=location.protocol==="https:"||/^(localhost|127\.)/.test(location.hostname)?"version.json":"";
+   const [r]=await Promise.all([window.FM&&FM.aggiornaOra?FM.aggiornaOra({url:ver,ver:VER}):Promise.resolve({ok:true,err:""}),orari.catch(()=>{})]);es=r;
+   if(r.nuova){P.textContent="Versione nuova: la carico…";try{sessionStorage.removeItem("mv-rl-"+r.nuova)}catch(e){}aggiorna(r.nuova);return}
+   if(fam()&&window.mvFamRidisegna)mvFamRidisegna()}catch(x){es={ok:false,err:(x&&x.message)||"qualcosa non ha funzionato"}}
+  P.textContent=es.ok?"Aggiornato ✓":"Non aggiornato: "+String(es.err).slice(0,70);setTimeout(()=>{P.classList.remove("on");busy=false},es.ok?900:3200)},{passive:true});
  addEventListener("touchcancel",via,{passive:true})})();
 // ---------- Giorni di lavoro e vacanze ----------
 const giorni=()=>{const g=jget("giorni",[1,3,5],Array.isArray).map(Number).filter(x=>x>=0&&x<=6);return g};
@@ -1127,6 +1138,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   if(v==="fermate"){vaiTab("muoviti");setTimeout(()=>{const b=document.querySelector('.pgt [data-p="4"]');if(b)b.click()},60);return}
   if(v==="spesa"){FM.setVista("marco");sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();if(FM.idsSezione("noi").includes("lista"))FM.apriModulo("lista");disegna();R.scrollTop=0}}
  window.mvTabMuoviti=()=>tab==="muoviti";
+ window.mvFamRidisegna=()=>{if(tab!=="muoviti"&&!scrive())disegna()};/* «trascina per aggiornare» nella parte Family */
  function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione();if(t==="muoviti"&&window.mvSuono)mvSuono(true)}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
   if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}

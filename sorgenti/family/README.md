@@ -668,3 +668,19 @@ fiume, giardini, una linea di tram con le fermate) e **la carta da lettere** sot
   sfondo fotografato da solo, più i fondi dei contenitori; la sfocatura non è contata: è il caso peggiore). Soglie WCAG: 4,5 per
   le scritte normali, 3 per le grandi. `sfondi_t.py` la fa girare su tutte le pagine dell'ingresso F con i primi sfondi, i
   secondi e nessuno, al chiaro e al buio: non deve restare nessuna scritta sotto la soglia.
+
+## Trascina per aggiornare, tendine e tasti più comodi (11/12/2026)
+- **«Prima di cominciare» delle Carte a volte restava chiusa.** Causa: la chat scriveva il suo contatore (`data-n`) sul contenitore
+  della pagina; aperte poi le Carte, ogni tocco su una tendina risaliva fino a quel contenitore e veniva letto come «numero di
+  giocatori = 0»: la pagina si ridisegnava e la tendina si richiudeva (e «Inizia» rompeva il tavolo). Ora la chat usa nomi suoi
+  (`data-n-msg`, `data-firma-msg`), le Carte leggono solo i propri tasti, e lo stesso riparo vale per i Biglietti e il Percorso.
+- **Tendine ricordate.** Le tendine con `data-k` di un ampliamento restano aperte (o chiuse) quando la pagina si ridisegna
+  (sincronizzazione, nuovo catalogo, trascina in basso): `FM.riapriTendine`.
+- **Trascina in basso, ovunque.** In ogni pagina degli ingressi e nella parte Family della Regia (non solo nei Trasporti):
+  `FM.aggiornaOra()` fa **insieme** tre controlli — versione pubblicata (`version.json`), dati dello spazio (`sync`) e
+  l'ampliamento aperto (`aggiorna`) — ognuno con 10 s di tempo massimo. Versione nuova → la pagina si ricarica da sola;
+  altrimenti si ridisegna con i dati freschi e compare «Aggiornato ✓», oppure «Non aggiornato: …» con il motivo (senza rete, ecc.).
+  Non si ridisegna mentre stai scrivendo.
+- **Tocchi.** Tasti e tendine almeno 40–44 px (☰, «‹ indietro», tasti piccoli, «Spiegami», numero giocatori, elementi,
+  «Aggiorna», «📍 qui»); niente doppio tocco per ingrandire sui tasti (`touch-action: manipulation`).
+- Prova: `sorgenti/prove/aggiorna_t.py`.

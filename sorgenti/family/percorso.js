@@ -204,7 +204,7 @@
 
   function pagina(el, opz) { stile(); S.el = el; S.opz = opz || {};
     if (!el.dataset.pc) { el.dataset.pc = "1";
-      el.addEventListener("click", async e => { const b = e.target.closest("[data-pc]"); if (!b) return; const a = b.dataset.pc;
+      el.addEventListener("click", async e => { const b = e.target.closest("[data-pc]"); if (!b || b === el) return; const a = b.dataset.pc;
         if (a === "riprova") { S.err = ""; disegna(); avvia(); return; }
         if (a === "campo") { S.campo = S.campo === b.dataset.k ? "" : b.dataset.k; S.cerca = ""; S.posErr = ""; S.viaI = null; disegna(); if (S.campo) fuoco(); return; }
         if (a === "via" || a === "vie") { S.viaI = a === "via" ? +b.dataset.i : null; const r = el.querySelector("#pcRis"); if (r) r.innerHTML = risHtml(); fuoco(); return; }

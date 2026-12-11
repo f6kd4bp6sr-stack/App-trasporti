@@ -543,7 +543,11 @@
 .fm .opz{display:flex;flex-wrap:wrap;gap:6px}.fm .opz button{border:0;border-radius:12px;min-height:40px;padding:8px 12px;background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);font:600 15px -apple-system,system-ui,sans-serif}.fm .opz button[aria-pressed=true]{background:var(--a,var(--c));color:#fff}.fm .opz.tipi{display:flex;flex-wrap:wrap;gap:6px}.fm .opz.tipi button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px}.fm .opz.tipi button[aria-pressed=true]{background:var(--a);color:#fff}.fm .rsvp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .fm .scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fm .scelte button{padding:10px 4px;font-size:15px}
 .fm h2[data-pieg]{cursor:pointer;display:flex;align-items:center;gap:6px;-webkit-user-select:none;user-select:none}.fm h2[data-pieg]::after{content:"▾";font-size:14px;transition:transform .2s}.fm h2[data-pieg].chiuso::after{transform:rotate(-90deg)}
-.fm .file{position:relative;overflow:hidden}.fm .file input{position:absolute;inset:0;opacity:0;font-size:0}`;
+.fm .file{position:relative;overflow:hidden}.fm .file input{position:absolute;inset:0;opacity:0;font-size:0}
+/* tocco comodo (11/12/2026): niente ritardo del doppio tocco; tasti e tendine alti almeno 40-44 punti (Apple consiglia 44) */
+.fm button,.fm .btn,.fm summary,.fm a,.fm label,.fm [data-vai],.fm [data-k].row{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.fm .back{min-height:44px}.fm button.mini{min-width:40px;min-height:40px}.fm .rapidi button,.fm .persone button{min-height:40px}
+.fm details[data-k]>summary{min-height:44px;box-sizing:border-box;padding-top:11px;padding-bottom:11px;cursor:pointer}`;
   /* sezioni che si aprono e si chiudono toccando il titolo (h2); lo stato resta ricordato su questo telefono.
      I moduli per inserire (proponi, aggiungi, nuovo) e le parti di archivio partono chiusi. */
   const CHIUSE_DI_PARTENZA = /^(proponi|aggiungi|nuov|cene passate|passati|fatte di recente|le attività|tutte le liste|interessi e tratte|sicurezza|versioni|ultimi check-in|check-in)/i;
@@ -643,8 +647,8 @@
       return d ? `<b>Deciso:</b> ${esc(f.sd.o[d.i] || "")} · ${esc(corto(f.sd.q, 50))}` : x ? `<b>Deciso:</b> ${emo(x)} ${esc(titoloEv(x))} · ${quandoTxt(x.q)}${x.d ? " · " + esc(x.d) : ""}` : `<b>${esc(nome(f.da))}:</b> ${esc(corto(f.sd ? "📊 " + f.sd.q : f.x, 90))}`; };
     const fissoHtml = fis ? `<div class="fisso" data-vai="${esc(fis.id)}">📌<span>${fisTesto(fis)}</span><button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button></div>` : "";
     const firma = h32(JSON.stringify([corpo, fissoHtml, azioniDi, rispostaA, inModifica, stato, chi.map(nome), formApri]));
-    const uguale = el.dataset.firma === firma && !!el.querySelector(".thread"); // niente di nuovo: la pagina resta com'è (anche lo scorrimento)
-    const nuovi = !uguale && (!prima || el.dataset.n !== String(lista.length)); el.dataset.firma = firma; el.dataset.n = String(lista.length);
+    const uguale = el.dataset.firmaMsg === firma && !!el.querySelector(".thread"); // niente di nuovo: la pagina resta com'è (anche lo scorrimento)
+    const nuovi = !uguale && (!prima || el.dataset.nMsg !== String(lista.length)); el.dataset.firmaMsg = firma; el.dataset.nMsg = String(lista.length);
     /* al posto della casella, il modulo per proporre una cena o una festa, o per fare una domanda con le risposte già pronte */
     const formHtml = formApri === "prop" ? `<div class="card prform"><p class="q" style="margin:0">Proponi a tutta la famiglia</p><div class="ev-s" style="grid-template-columns:1fr 1fr">${["cena", "festa"].map(k => `<button type="button" class="${formV.k === k ? "on" : ""}" data-fk="${k}">${TIPI_CAL[k]}</button>`).join("")}</div>` +
         `<input type="datetime-local" id="fmPq" value="${esc(formV.q || sabato20())}" aria-label="Giorno e ora"><input id="fmPd" placeholder="Dove (facoltativo)" maxlength="80" value="${esc(formV.d)}"><div class="pr-b"><button type="button" data-a="proponi">Proponi</button><button type="button" class="alt" data-a="formChiudi">Annulla</button></div></div>`
@@ -1017,6 +1021,29 @@
   const moduloDaRidisegnare = () => !!(sezAperta && MODULI[sezAperta] && firmaModulo && firmaModulo !== firmaDelModulo(sezAperta));
   /* pagine con cose scritte e non ancora salvate che un ridisegno farebbe perdere: il modulo «＋ Nuovo» del calendario, le bozze incollate */
   const occupato = () => { try { const b = document.getElementById("fmBozze"); return (calPag === 1 && !!document.getElementById("fmEn")) || !!(b && b.value.trim()) || (!!formApri && !!document.querySelector(".prform")); } catch (e) { return false; } };
+  /* tendine (details con data-k) dei moduli: restano aperte anche quando l'app ridisegna la pagina (catalogo arrivato, dati nuovi
+     da un altro telefono, «trascina per aggiornare»). Prima un ridisegno le richiudeva: «Prima di cominciare» delle Carte sembrava
+     a volte non aprirsi. Si ricordano per modulo, solo finché l'app resta aperta. */
+  const TENDINE = {};
+  document.addEventListener("toggle", e => { const d = e.target; if (!d || d.tagName !== "DETAILS" || !d.dataset || !d.dataset.k || !sezAperta || !d.closest("#fmMod")) return;
+    const s = TENDINE[sezAperta] || (TENDINE[sezAperta] = new Set()); if (d.open) s.add(d.dataset.k); else s.delete(d.dataset.k); }, true);
+  function riapriTendine(box, mid) { const s = TENDINE[mid]; if (!box || !s || !s.size) return; box.querySelectorAll("details[data-k]").forEach(d => { if (s.has(d.dataset.k) && !d.open) d.open = true; }); }
+  /* «trascina per aggiornare» in qualunque pagina: controllo e aggiornamento insieme, in parallelo (al massimo 10 s ciascuno):
+     - la versione dell'app (version.json): se ce n'è una nuova la si dice a chi chiama, che ricarica la pagina;
+     - i dati di famiglia (sincronizzazione con lo spazio);
+     - l'ampliamento aperto, se sa aggiornarsi da solo (aggiorna(): Calcio).
+     Torna { nuova, err, ok }: err è il primo problema trovato, in italiano; ok vuol dire tutto riuscito. */
+  async function aggiornaOra(o) { o = o || {}; const entro = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("tempo scaduto: la rete è lenta")), ms || 10000))]);
+    const id = sezAperta, m = id && MODULI[id];
+    const [v, s, a] = await Promise.allSettled([
+      o.url ? entro(fetch(o.url + (o.url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null)) : Promise.resolve(null),
+      DEMO || !cfg() ? Promise.resolve() : entro(sync()),
+      m && typeof m.aggiorna === "function" ? entro(Promise.resolve(m.aggiorna(true))) : Promise.resolve()]);
+    const nv = v.status === "fulfilled" && v.value && typeof v.value.v === "string" && o.ver && v.value.v !== o.ver ? v.value.v : null;
+    let err = ""; if (s.status === "rejected") err = s.reason && s.reason.message || "sincronizzazione non riuscita"; else if (!DEMO && cfg() && STATO.fase === "errore") err = STATO.err;
+    if (!err && a.status === "rejected") err = (a.reason && a.reason.message) || "ampliamento non aggiornato";
+    if (!err && v.status === "rejected" && o.url) err = "non riesco a controllare la versione: " + ((v.reason && v.reason.message) || "senza rete");
+    return { nuova: nv, err, ok: !err }; }
   function uiSezione(el, sez, titolo) {
     stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
     const giro = el.dataset.giro;
@@ -1026,7 +1053,7 @@
         el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(nomeSezione(sez))}</button><div id="fmMod"></div>`;
         el.querySelector('[data-a="indietro"]').onclick = () => { sezAperta = null; uiSezione(el, sez, titolo); rinfrescaDisegno(); };
         firmaModulo = firmaDelModulo(sezAperta);
-        tit(MODULI[sezAperta].nome); try { MODULI[sezAperta].pagina(el.querySelector("#fmMod")); } catch (e) { el.querySelector("#fmMod").innerHTML = `<div class="card"><p class="mut">Questo modulo ha dati che non riesce a leggere.</p></div>`; } return;
+        tit(MODULI[sezAperta].nome); try { MODULI[sezAperta].pagina(el.querySelector("#fmMod")); riapriTendine(el.querySelector("#fmMod"), sezAperta); } catch (e) { el.querySelector("#fmMod").innerHTML = `<div class="card"><p class="mut">Questo modulo ha dati che non riesce a leggere.</p></div>`; } return;
       }
       sezAperta = null; tit(nomeSezione(sez));
       const prop = proprietario(sez), chiVede = sez === "angolo" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== "r") : [];
@@ -1237,7 +1264,7 @@
       if (a && a.dataset.a === "appunti") { let t = ""; try { t = await navigator.clipboard.readText(); } catch (x) {} if (!t.trim()) { el.querySelector("#fmBozzeEsito").textContent = "Negli appunti non c'è testo (o l'iPhone non ha dato il permesso): incolla qui sotto e tocca «Metti le lettere al loro posto»."; return; } distribuisci(t); return; }
       if (a && a.dataset.a === "distribuisci") { distribuisci(el.querySelector("#fmBozze").value); return; }
       const ap = e.target.closest("[data-apri]"); if (ap) { salvaAperta(); bigApri = bigApri === ap.dataset.apri ? null : ap.dataset.apri; uiBiglietti(el, qrcode); return; }
-      const fi = e.target.closest("[data-firma]"); if (fi) { salvaAperta(); impostaFirma(fi.dataset.per, fi.dataset.firma); uiBiglietti(el, qrcode); return; }
+      const fi = e.target.closest("[data-firma]"); if (fi && fi !== el && fi.dataset.per) { salvaAperta(); impostaFirma(fi.dataset.per, fi.dataset.firma); uiBiglietti(el, qrcode); return; }
       const cz = e.target.closest("[data-canz]"); if (cz) { salvaAperta(); impostaCanzone(cz.dataset.per, cz.dataset.canz); uiBiglietti(el, qrcode); return; }
       const qg = e.target.closest("[data-qrgr]"); if (qg) { salvaAperta(); bigQR = qg.dataset.qrgr; uiBiglietti(el, qrcode); return; }
       const co = e.target.closest("[data-consegna]"); if (co) { const k = co.dataset.consegna; salvaAperta(); const si = !letteraConsegnata(k);
@@ -1625,7 +1652,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, promemoriaHtml, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
-    lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare,
+    aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare,
     chiudiChat: () => { chatAperta = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();
 

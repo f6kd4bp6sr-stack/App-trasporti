@@ -67,7 +67,8 @@ ogni pagina si disegna con `VICINO.pagina(sezione, elemento, opzioni)`.
   «⚠️ Avvisi sulle linee della fermata» da `avvisi.js`. Toccando una riga si passa a Linee con quella linea e quella fermata.
 - **Linee**: elenco per metro, tram, bus; il percorso con salita, discesa, orari indicativi e il mezzo che si muove.
 - **Agenzie**: Servizio Urbano ed Extraurbano di GTT con i loro link, avvisi, numero verde (Ferroviario e Turistici tolti l'8/12/2026). **Gestione**: raggio, quante fermate, preferiti, posizione, data dei dati.
-- **Trascina in basso** dalla cima (gesto solo verticale) per aggiornare gli orari della pagina che stai guardando.
+- **Trascina in basso** dalla cima (gesto solo verticale) per aggiornare gli orari della pagina che stai guardando; nella parte Family
+  controlla insieme versione, dati e ampliamento aperto (`FM.aggiornaOra`) e ridisegna la pagina: «Aggiornato ✓» o il motivo dell'errore.
 - Su Metro e sulle quattro pagine qui sopra la scelta Andata/Ritorno non si vede.
 
 Dati: `muoviti/fermate.json` e `muoviti/strade.json` (vie di bus e tram dai tracciati, unite e semplificate), preparati da `sorgenti/vicino/fermate.py` dal GTFS ufficiale GTT
