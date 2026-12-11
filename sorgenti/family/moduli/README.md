@@ -14,8 +14,8 @@ sorgenti/family/moduli/
   barzellette/         Libro delle barzellette (angolo di B, al posto dello zaino)
   settimana/           La mia settimana (angolo di B)
   turni/               Calendario e turni (Per me, D ed E)
-  calcio/              Calcio: Serie A, squadre, classifica, giocatori (Per me, D ed E)
-  carte/               Carte: segnapunti da 2 a 4 giocatori, serata, regole e regole di casa (Per me, C)
+  calcio/              Calcio: Serie A, squadre, classifica, giocatori (Per me, D, E ed F)
+  carte/               Carte: segnapunti da 2 a 4 giocatori, serata, regole e regole di casa (Per me, C ed F)
   <nuovo>/modulo.js    un ampliamento nuovo
 ```
 

@@ -1,6 +1,6 @@
 # 👪 Family — sorgenti
 
-Web app per iPhone (GitHub Pages) che mette in comunicazione la famiglia. **Regia** vive dentro **Muoviti** (pulsante 👪 nell'intestazione, o `muoviti/#family`); cinque **ingressi** per i membri, tutti con lo stesso motore.
+Web app per iPhone (GitHub Pages) che mette in comunicazione la famiglia. **Regia** vive dentro **Muoviti** (pulsante 👪 nell'intestazione, o `muoviti/#family`); sei **ingressi** (a–f) per i membri, tutti con lo stesso motore.
 
 | App | Indirizzo | Note |
 |---|---|---|
@@ -129,7 +129,7 @@ Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta c
 ## File
 - `motore.js` — motore comune (cifratura, gist, sincronizzazione, messaggi, check-in, richieste, collegamento, interfacce comuni). Pubblicato in ogni ingresso e in `muoviti/family-motore.js`.
 - `app.html` — ingresso dei membri (primo avvio, trasporti, Face ID, pagine).
-- `pubblica.py` — scrive `family/a/` … `family/f/` e il rimando `family/`.
+- `pubblica.py` — scrive `family/a/` … `family/f/` e `family/moduli/`.
 - Memoria sul telefono: `fm-cfg` (anche in IndexedDB `family`), `fm-mio`, `fm-tutti`, `fm-letti`, `fm-hash`, `fm-<lettera>-…`, `fm-lock-<lettera>`, `fm-regia-pg`.
 
 ## Aggiornare
@@ -391,7 +391,7 @@ silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, n
 - **Zaino pronto** per ora non si usa: nel catalogo ha `"nascosto": true` e `setCatalogo` lo toglie a tutti (anche a Regia). I dati
   già scritti restano dove sono. Il disegno in alto delle sezioni si mostra solo se l'ampliamento di cui parla c'è ed è quello aperto.
 - **😂 Libro delle barzellette** (angolo di B, visto da A e da Regia) al suo posto: vedi `moduli/barzellette/LEGGIMI.md`.
-- **⚽ Calcio** (Per me, solo D ed E): Serie A letta dal telefono a richiesta, vedi `moduli/calcio/LEGGIMI.md`. `app.html`:
+- **⚽ Calcio** (Per me, D, E ed F): Serie A letta dal telefono a richiesta, vedi `moduli/calcio/LEGGIMI.md`. `app.html`:
   «trascina verso il basso» ora vale anche per l'ampliamento aperto che espone `aggiorna()`; `aperturaModuli()` chiama `apertura()`
   degli ampliamenti accesi all'avvio e al ritorno nell'app; la Content-Security-Policy ammette `site.api.espn.com` (dati) e
   `a.espncdn.com` (stemmi). Il servizio non è ufficiale: se smette, la pagina mostra l'ultima copia e «non riuscito».
@@ -684,3 +684,24 @@ fiume, giardini, una linea di tram con le fermate) e **la carta da lettere** sot
 - **Tocchi.** Tasti e tendine almeno 40–44 px (☰, «‹ indietro», tasti piccoli, «Spiegami», numero giocatori, elementi,
   «Aggiorna», «📍 qui»); niente doppio tocco per ingrandire sui tasti (`touch-action: manipulation`).
 - Prova: `sorgenti/prove/aggiorna_t.py`.
+
+## Controllo approfondito dell'11/12/2026: correzioni
+Revisione del motore, delle app personali e dei moduli, più un giro che tocca ogni tasto di ogni pagina (a 393 e 320 px).
+- **Firma del proprio file.** Se Regia conosce già la chiave di una lettera, il file di quella lettera trovato **senza** firma
+  si tratta come uno con la firma sbagliata: non si unisce e si riscrive firmato (prima, togliendo la firma, lo si faceva unire).
+- **Sincronizzazione.** Una richiesta arrivata mentre un'altra è in corso (es. un messaggio appena inviato) si rifà subito dopo,
+  invece di aspettare il giro successivo. Collegandosi a un altro ingresso si aspetta che finisca quella partita col collegamento
+  di prima, e un giro iniziato con lo spazio o la lettera di prima non si unisce. Un file grande scaricato a parte con una risposta
+  d'errore di GitHub non viene preso per il file. Linee e tratte del profilo malformate vengono ripulite (non bloccano Richieste).
+- **Nomi in Regia → Collegamenti** passano da `impostaNome` (segnati col tempo): con due dispositivi di Regia non si rimbalzano.
+- **Moduli.** Un salvataggio proprio non fa più ridisegnare da capo il modulo aperto (Lista restava sulla prima lista, Regali sul
+  primo filtro). Agenda: un impegno settimanale compare solo dalla sua data d'inizio. Carte: dopo «Non è finita: continua» il
+  vincitore si dichiara ancora; «annulla» al limite dei punti torna esattamente dov'era; la serata finisce alle 6, non a
+  mezzanotte. Turni: svuotare la paga di un contratto vecchio non toglie la paga di riserva. Lista: «Spesa» non si può eliminare.
+  Barzellette: tolta la ☆ dentro «Preferite» esce subito. Un elemento `null` nei dati non blocca più Agenda, Note, Regali, Zaino.
+- **App personali.** La fotocamera del QR si spegne quando si cambia pagina o se ne apre un'altra. Una linea già pronta tolta a
+  mano non torna da sola (anche se era l'unica). Dopo mezzanotte gli orari chiesti prima restano giusti; un orario GPA illeggibile
+  non diventa «00:00». La ricerca di Fermate vicine e Linee non ricrea la casella a ogni lettera (la tastiera resta aperta).
+  Trascina-per-aggiornare non parte sotto il blocco Face ID o con un foglio aperto. `jsqr.js` entra nella copia senza internet e
+  nella versione. Tasti più grandi: ✕ degli appuntamenti, «Ci sono / Forse / No», «Verifica su GTT ↗».
+- Prove: `revisione_t.py` (linee, firma, Carte) e un controllo in `vie_t.py` (la casella della ricerca resta la stessa).

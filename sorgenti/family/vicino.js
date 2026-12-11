@@ -262,10 +262,23 @@
     if (sez === "oggi") posizioneSePermessa();
     el.innerHTML = CORPO[sez]();
     const q = el.querySelector("#vcQ"), lq = el.querySelector("#vcLq");
-    [q, lq].forEach(i => { if (!i) return; i.oninput = () => { VIC.cerca = i.value; const pos = i.selectionStart; rendi(sez); const n = vivo(sez) && vivo(sez).querySelector("#" + i.id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch (e) {} } }; });
+    legaCerca(el, sez);
     if (VIC.cercaApri && q && !q.value) q.focus({ preventScroll: true });
     if (sez === "fermate" && VIC.mappa && VIC.pos && !VIC.strade && !VIC.stradeKo && !VIC.stradeIn && VIC.opz.strade) vStrade().then(() => rendi("fermate")).catch(() => { VIC.stradeKo = true; rendi("fermate"); });
   }
+  /* la ricerca: a ogni lettera si rifà la pagina intorno alla casella, ma la casella resta la stessa (su iPhone ricrearla chiude la tastiera) */
+  function trapianta(L, N, keep, id) { if (L === keep) return true;
+    const lc = [...L.childNodes].find(c => c.contains && c.contains(keep)), nc = [...N.childNodes].find(c => c.nodeType === 1 && (c.id === id || c.querySelector("#" + id)));
+    if (!lc || !nc) return false; const prima = [], dopo = []; let x = nc.previousSibling; while (x) { prima.unshift(x); x = x.previousSibling; } x = nc.nextSibling; while (x) { dopo.push(x); x = x.nextSibling; }
+    if (lc !== keep && (lc.tagName !== nc.tagName)) return false;
+    while (L.firstChild && L.firstChild !== lc) L.removeChild(L.firstChild); while (lc.nextSibling) L.removeChild(lc.nextSibling);
+    prima.forEach(n => L.insertBefore(n, lc)); dopo.forEach(n => L.appendChild(n));
+    if (lc === keep) return true; if (nc.className !== lc.className) lc.className = nc.className; return trapianta(lc, nc, keep, id); }
+  function legaCerca(el, sez) { ["#vcQ", "#vcLq"].forEach(s => { const i = el.querySelector(s); if (!i || i._vc) return; i._vc = 1;
+    i.oninput = () => { VIC.cerca = i.value; const e = vivo(sez); if (!e || !e.contains(i)) { rendi(sez); return; }
+      const t = document.createElement("div"); t.innerHTML = CORPO[sez](); const n = t.querySelector("#" + i.id); if (n) i.placeholder = n.placeholder;
+      if (!n || !trapianta(e, t, i, i.id)) { const pos = i.selectionStart; rendi(sez); const m = vivo(sez) && vivo(sez).querySelector("#" + i.id); if (m) { m.focus({ preventScroll: true }); try { m.setSelectionRange(pos, pos); } catch (x) {} } return; }
+      legaCerca(e, sez); }; }); }
   function rendiTutto() { Object.keys(VIC.els).forEach(rendi); }
   /* una sezione nel suo elemento; opz: { dati, strade, avvisi | avvisiUrl, vai(sez) per passare a un'altra pagina, apri("fermate" | "metro") dal riquadro di Oggi } */
   function pagina(sez, el, opz) {

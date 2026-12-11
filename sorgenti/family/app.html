@@ -128,6 +128,7 @@ header .dot{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}header .dot.gira
 #menu .velo{animation:appare .25s both}
 .fm details.fm-apre[open]>summary~*{animation:fmEntra .26s cubic-bezier(.2,.8,.2,1) both}
 @media (prefers-reduced-motion:reduce){.fm-entra,#menu.aperto .pann button,#menu.aperto .pann h2,#menu .velo,.fm details.fm-apre[open]>summary~*,.fm .pgt button[aria-selected=true] span{animation:none}.fm button,.pgt button,nav button span,#menu .pann button,header,header .dot{transition:none}.fm button:active,.pgt button:active,#menu .pann button:active,nav button:active span{transform:none}}
+a.tag.acc[href*="gtt.to.it"]{display:inline-block;padding:10px 14px;margin-top:4px;font-size:13px} /* «Verifica su GTT»: un tasto vero, non una scritta da centrare col dito */
 </style>
 </head>
 <body>
@@ -244,22 +245,24 @@ const conLimite = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeou
 const hm = x => { const m = /^(\d{1,2}):(\d{2})/.exec(String(x || "")); return m && +m[1] < 30 && +m[2] < 60 ? (+m[1]) * 60 + (+m[2]) : null; };
 const nowF = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
 const inGiornata = m => m < nowF() - 180 ? m + 1440 : m;
+/* i passaggi sono in minuti del giorno in cui sono stati chiesti: passata la mezzanotte, «adesso» per quei dati è 24 ore più avanti */
+const oraPer = r => nowF() + (r && r.g && r.g !== new Date().toDateString() ? 1440 : 0);
 const m2s = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 function daGTT(j, lin) { if (!Array.isArray(j)) throw 0; const o = [];
   j.filter(x => x && (!lin || String(x.Linea) === lin)).forEach(x => { const rt = new Set((Array.isArray(x.PassaggiRT) ? x.PassaggiRT : []).map(String));
     String(x.Passaggi || "").split(";").map(t => t.trim()).filter(Boolean).forEach(t => { const m = hm(t); if (m != null) o.push({ m: inGiornata(m), rt: rt.has(t), l: String(x.Linea) }); });
     rt.forEach(t => { const m = hm(t); if (m != null && !o.some(e => e.m === inGiornata(m) && e.l === String(x.Linea))) o.push({ m: inGiornata(m), rt: true, l: String(x.Linea) }); }); }); return o; }
-function daGPA(j, lin) { if (!Array.isArray(j)) throw 0; return j.filter(x => x && (!lin || String(x.line) === lin)).map(x => ({ m: inGiornata(hm(x.hour)), rt: !!x.realtime, l: String(x.line) })).filter(x => Number.isFinite(x.m)); }
+function daGPA(j, lin) { if (!Array.isArray(j)) throw 0; return j.filter(x => x && (!lin || String(x.line) === lin)).filter(x => hm(x.hour) != null).map(x => ({ m: inGiornata(hm(x.hour)), rt: !!x.realtime, l: String(x.line) })); }
 async function loadRT(pal, lin, forza) {
   const k = pal + "|" + (lin || ""), r = RTS[k] || (RTS[k] = { t: [], ts: 0 });
   if (!forza && r.next && Date.now() < r.next) return r;
   const prova = [["GTT", `https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`, daGTT], ["GPA", `https://gpa.madbob.org/query.php?stop=${encodeURIComponent(pal)}`, daGPA]];
   for (const [src, url, fn] of prova) { try { const j = await conLimite(fetch(url, { cache: "no-store" }).then(x => { if (!x.ok) throw 0; return x.json(); }));
-    r.t = fn(j, lin).filter(e => e.m >= nowF() - 1).sort((a, b) => a.m - b.m).slice(0, 60); r.ts = Date.now(); r.src = src; r.err = ""; r.next = Date.now() + 25000; return r; } catch (e) {} }
+    r.t = fn(j, lin).filter(e => e.m >= nowF() - 1).sort((a, b) => a.m - b.m).slice(0, 60); r.ts = Date.now(); r.g = new Date().toDateString(); r.src = src; r.err = ""; r.next = Date.now() + 25000; return r; } catch (e) {} }
   r.err = "GTT non risponde"; r.next = Date.now() + 120000; return r;
 }
 const lineeDefault = () => (P.linee || []).map(l => typeof l === "string" ? { lin: l, pal: ["", ""] } : { lin: l.lin, pal: (l.pal || []).concat(["", ""]).slice(0, 2) });
-const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) && p.linee.length ? p.linee : lineeDefault(); };
+const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) && (p.linee.length || L.get("linee-vuote", 0)) ? p.linee : lineeDefault(); }; /* tolte tutte a mano: resta vuoto */
 const salvaLinee = v => FM.profilo({ linee: v });
 function lineeNuove() { const p = FM.mio().prof || {}; if (!Array.isArray(p.linee) || !p.linee.length || !FM.cfg()) return;
   const manca = lineeDefault().filter(l => !p.linee.some(x => x && x.lin === l.lin) && !L.get("aggiunta-" + l.lin, 0)); if (!manca.length) return;
@@ -298,12 +301,12 @@ setInterval(async () => { if (document.hidden) return; const att = linee().filte
 function liveHtml(pal, lin, j) {
   const r = RTS[pal + "|" + lin], fermo = j == null ? "" : viaggioLinea(pal, lin, j, null);
   if (!r || !r.ts) return fermo + `<p class="mut">${r && r.err ? ESC(r.err) + ": riprova con «Aggiorna orario»." : r && r.next && !r.ts ? "Chiedo i passaggi a GTT…" : "Tocca «🔄 Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora."}</p>`;
-  const da = j == null ? nowF() : daMin(lin, j), lista = r.t.filter(e => e.m >= da - 1).slice(0, 5);
+  const da = j == null ? oraPer(r) : daMin(lin, j), lista = r.t.filter(e => e.m >= da - 1).slice(0, 5);
   if (!lista.length) return `<p class="mut">${j != null && oraScelta(lin, j) ? "GTT non ha ancora orari dalle " + ESC(oraScelta(lin, j)) + ": riprova più tardi o verifica su GTT." : "Nessun passaggio nelle prossime ore."}</p>`;
   const [p1, ...altri] = lista;
   const ch = lin + "|" + j, dep = j != null && lista.some(e => e.m === partenzaScelta[ch]) ? partenzaScelta[ch] : p1.m, d = j == null ? null : discesa(lin, j);
-  return `<div class="anello" ${j != null ? `data-dep="${ESC(ch)}|${p1.m}" style="cursor:pointer"` : ""}>${anello(p1.m - nowF())}<div class="t"><span class="prossimo">${m2s(p1.m)}</span>${p1.rt ? '<i class="rt">● reale</i>' : '<i class="mut" style="font-style:normal;font-size:12px"> programmato</i>'}<small>${tra(p1.m)}</small></div></div>` +
-    altri.map(e => `<div class="pass" ${j != null ? `data-dep="${ESC(ch)}|${e.m}" style="cursor:pointer${e.m === dep ? ";font-weight:700;color:var(--c)" : ""}"` : ""}><span>${tra(e.m)}</span><b>${m2s(e.m)}${e.rt ? '<i class="rt">●</i>' : ""}</b></div>`).join("") +
+  return `<div class="anello" ${j != null ? `data-dep="${ESC(ch)}|${p1.m}" style="cursor:pointer"` : ""}>${anello(p1.m - oraPer(r))}<div class="t"><span class="prossimo">${m2s(p1.m)}</span>${p1.rt ? '<i class="rt">● reale</i>' : '<i class="mut" style="font-style:normal;font-size:12px"> programmato</i>'}<small>${tra(p1.m - oraPer(r) + nowF())}</small></div></div>` +
+    altri.map(e => `<div class="pass" ${j != null ? `data-dep="${ESC(ch)}|${e.m}" style="cursor:pointer${e.m === dep ? ";font-weight:700;color:var(--c)" : ""}"` : ""}><span>${tra(e.m - oraPer(r) + nowF())}</span><b>${m2s(e.m)}${e.rt ? '<i class="rt">●</i>' : ""}</b></div>`).join("") +
     `<p class="mut" style="font-size:12px">aggiornato ${FM.ora(r.ts)} · ${ESC(r.src)}${autoFino[lin] > Date.now() ? " · si aggiorna da solo ogni minuto fino alle " + FM.ora(autoFino[lin]).replace(/^.* /, "") : ""}</p>` +
     (d ? (viaggioLinea(pal, lin, j, dep) ? viaggioLinea(pal, lin, j, dep) + (altri.length ? `<p class="mut" style="font-size:12px;margin:0">Tocca un altro passaggio per simulare quello.</p>` : "")
       : `<p class="mut" style="font-size:13px;margin-top:8px">Scegli sotto dove scendi${rotta(lin, pal) ? "" : " e quanti minuti dura il viaggio"}: vedrai partenza, arrivo e il ${TRAM.includes(String(lin)) ? "tram" : "bus"} lungo il percorso.</p>`) : "");
@@ -349,7 +352,7 @@ function uiTrasporti(el) {
       g.textContent = "✓ Aggiornato"; aggiornaLive(el); disTr(el); setTimeout(() => { g.textContent = "🔄 Aggiorna orario"; }, 2500); return; }
     const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) return; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); autoFino[L1[i].lin] = Date.now() + 10 * 60000; loadRT(v, L1[i].lin, true).then(() => aggiornaLive(el)); return; } // fermata nuova: una richiesta sola
     const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal[j] = ""; salvaLinee(L1); uiTrasporti(el); return; }
-    const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(); L1.splice(+tl.dataset.toglilinea, 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
+    const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(), via = L1.splice(+tl.dataset.toglilinea, 1)[0]; if (via && via.lin) L.set("aggiunta-" + via.lin, 1); /* tolta a mano: non torna da sola */ L.set("linee-vuote", L1.length ? 0 : 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
     const a = e.target.closest("[data-a]"); if (!a) return;
     if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, ""); if (!v) return; salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
   };
@@ -366,11 +369,11 @@ function uiTrasporti(el) {
 /* disegno della pagina dei trasporti aperta (solo quella: le altre restano vuote). Nelle linee il tasto «Aggiorna orario» del disegno funziona
    e la bolla mostra fra quanti minuti passa il mezzo; carica = indice della linea che sta chiedendo gli orari */
 function minLinea(i) { const l = linee()[i]; if (!l) return null; let best = null;
-  (l.pal || []).filter(Boolean).forEach(p => { const r = RTS[p + "|" + l.lin], e = r && r.ts ? r.t.find(x => x.m >= nowF()) : null; if (e && (best == null || e.m - nowF() < best)) best = Math.max(0, Math.round(e.m - nowF())); });
+  (l.pal || []).filter(Boolean).forEach(p => { const r = RTS[p + "|" + l.lin], n = oraPer(r), e = r && r.ts ? r.t.find(x => x.m >= n) : null; if (e && (best == null || e.m - n < best)) best = Math.max(0, Math.round(e.m - n)); });
   return best; }
 /* messaggi rapidi di Family legati ai propri mezzi: «Prendo il 4 delle 18:12, arrivo verso le 18:30» (dagli orari chiesti con «Aggiorna orario») */
 window.FM_RAPIDI = () => { const v = [];
-  try { linee().forEach(l => (l.pal || []).forEach((p, j) => { const r = p && RTS[p + "|" + l.lin]; if (!r || !r.ts || Date.now() - r.ts > 15 * 60000) return; const e = r.t.find(x => x.m >= nowF()); if (!e || e.m - nowF() > 90) return;
+  try { linee().forEach(l => (l.pal || []).forEach((p, j) => { const r = p && RTS[p + "|" + l.lin]; if (!r || !r.ts || Date.now() - r.ts > 15 * 60000) return; const n = oraPer(r), e = r.t.find(x => x.m >= n); if (!e || e.m - n > 90) return;
     const hm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }, viaggio = +(discesa(l.lin, j) || {}).min || 0;
     v.push({ m: e.m, t: `${TRAM.includes(String(l.lin)) ? "🚋" : "🚌"} Prendo il ${l.lin} delle ${hm(e.m)}${viaggio ? `, arrivo verso le ${hm(e.m + viaggio)}` : ""}` }); })); } catch (e) {}
   return v.sort((a, b) => a.m - b.m).slice(0, 2).map(x => x.t); };
@@ -487,15 +490,17 @@ function wizard(el) {
 async function fotoProfiloLocale(file) { FM.profilo({ foto: await FM.quadrata(file) }); }
 
 /* lettura del QR con la fotocamera (jsQR caricato solo quando serve) */
+let camAperta = null; /* una sola fotocamera alla volta: si spegne quando si apre la successiva o quando la pagina cambia */
 function scan(box, usa) {
+  if (camAperta) camAperta();
   const go = async () => {
     let stream; try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); } catch (e) { box.innerHTML = `<p class="mut">Fotocamera non disponibile: incolla il codice.</p>`; return; }
     box.innerHTML = `<video playsinline muted></video><button class="w alt" id="stopCam">Chiudi la fotocamera</button>`;
     const v = box.querySelector("video"); v.srcObject = stream; await v.play().catch(() => {});
-    let fine = false; const stop = () => { fine = true; stream.getTracks().forEach(t => t.stop()); box.innerHTML = ""; };
+    let fine = false; const stop = () => { if (fine) return; fine = true; stream.getTracks().forEach(t => t.stop()); if (camAperta === stop) camAperta = null; if (box.isConnected) box.innerHTML = ""; }; camAperta = stop;
     box.querySelector("#stopCam").onclick = stop;
     const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true });
-    const tick = () => { if (fine) return; if (v.videoWidth) { const w = Math.min(900, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth); c.width = w; c.height = h; x.drawImage(v, 0, 0, w, h);
+    const tick = () => { if (fine) return; if (!v.isConnected) return stop(); if (v.videoWidth) { const w = Math.min(900, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth); c.width = w; c.height = h; x.drawImage(v, 0, 0, w, h);
       const r = jsQR(x.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "attemptBoth" }); if (r && /FM[12]:/.test(r.data)) { stop(); usa(r.data); return; } } requestAnimationFrame(tick); };
     tick();
   };
@@ -731,7 +736,7 @@ setTimeout(aperturaModuli, 1500); document.addEventListener("visibilitychange", 
   addEventListener("touchstart", e => { const pg = document.getElementById("pager");
     const libero = !busy && e.touches.length === 1 && (window.scrollY || document.documentElement.scrollTop) <= 0 && !$("menu").classList.contains("aperto") && !e.target.closest("input,select,textarea,.vc-mappa");
     /* in ogni pagina (11/12/2026): nei Trasporti solo a pagina ferma; mai con il tavolo delle Carte, la busta, la festa o la configurazione aperti */
-    const ok = libero && L.get("passo", 0) >= PASSI.length && !document.querySelector(".cg,.fm-busta,.fm-festa,.benv,.vista") && (pagina !== "trasporti" || (pg && pg.scrollLeft % Math.max(1, pg.clientWidth) < 2));
+    const ok = libero && L.get("passo", 0) >= PASSI.length && !document.querySelector(".cg,.fm-busta,.fm-festa,.benv,.vista,.foglio") && !document.documentElement.classList.contains("locked") && (pagina !== "trasporti" || (pg && pg.scrollLeft % Math.max(1, pg.clientWidth) < 2));
     y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; d = 0; verso = ""; }, { passive: true });
   addEventListener("touchmove", e => { if (y0 == null) return; if (e.touches.length !== 1) return via(); const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
     if (!verso) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; verso = dy > 0 && dy > Math.abs(dx) * 2 ? "giu" : "no"; }

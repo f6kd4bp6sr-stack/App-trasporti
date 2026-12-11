@@ -10,14 +10,15 @@
     const amm = FM.partecipanti(ID), T = FM.datiModuloTutti(ID), v = [], chi = {};
     for (const [k, d] of Object.entries(T)) { if (!amm.includes(k)) continue;
       (Array.isArray(d.voci) ? d.voci : []).filter(z => z && typeof z === "object").forEach(x => v.push(Object.assign({}, x, { aut: k })));
-      Object.entries(d.chi || {}).forEach(([id, s]) => { if (!chi[id] || s.t > chi[id].t) chi[id] = s; }); }
+      Object.entries(d.chi || {}).forEach(([id, s]) => { if (!s || typeof s !== "object") return; if (!chi[id] || s.t > chi[id].t) chi[id] = s; }); }
     return { v, chi };
   }
   function occorrenze() { // impegni dei prossimi 30 giorni, settimanali compresi
     const { v, chi } = tutte(), out = [], da = new Date(); da.setHours(0, 0, 0, 0); const a = new Date(da); a.setDate(a.getDate() + 30);
     v.forEach(x => {
       const key = d => x.id + "@" + iso(d);
-      if (x.sett) { for (let d = new Date(da); d <= a; d.setDate(d.getDate() + 1)) if (d.getDay() === x.g) { const dd = new Date(d); out.push({ x, d: iso(dd), h: x.h, k: key(dd), chi: (chi[key(dd)] || chi[x.id] || {}).c || x.c }); } }
+      if (x.sett) { const dal = /^\d{4}-\d{2}-\d{2}$/.test(x.d || "") ? new Date(x.d + "T00:00") : null; /* un corso che comincia più avanti non compare prima */
+        for (let d = new Date(da); d <= a; d.setDate(d.getDate() + 1)) if (d.getDay() === x.g && (!dal || d >= dal)) { const dd = new Date(d); out.push({ x, d: iso(dd), h: x.h, k: key(dd), chi: (chi[key(dd)] || chi[x.id] || {}).c || x.c }); } }
       else { const d = new Date(x.d + "T00:00"); if (d >= da && d <= a) out.push({ x, d: x.d, h: x.h, k: x.id, chi: (chi[x.id] || {}).c || x.c }); }
     });
     return out.sort((p, q) => (p.d + p.h) < (q.d + q.h) ? -1 : 1);

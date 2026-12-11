@@ -134,9 +134,13 @@
   let inCorso = null, ultimoPush = jget(K("hash"), ""), timer = null;
   const DEV = jget(K("dev"), "") || (() => { const d = b64u(rnd(6)); jset(K("dev"), d); return d; })();
   const avvisa = () => { try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} };
+  let ancora = false;
+  /* un file grande si scarica a parte: una risposta d'errore di GitHub non va presa per il file */
+  const grezzo = u => fetch(u, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("GitHub non risponde (" + r.status + ")"); return r; });
   function sync() {
     if (DEMO) { if (!mio.c) mio.c = NS; STATO.fase = "ok"; STATO.ts = Date.now(); avvisa(); return Promise.resolve(); }
-    if (inCorso) return inCorso;
+    if (inCorso) { ancora = true; return inCorso; } /* chiesta mentre un'altra è in corso (es. un invio): si rifà subito dopo */
+    ancora = false;
     inCorso = (async () => {
       const c = cfg(); if (!c || !c.token || !c.gist || !c.key) { STATO.fase = "scollegato"; avvisa(); return; }
       if (!mio.c) mio.c = c.me;
@@ -144,9 +148,10 @@
         const g = await gh("/gists/" + c.gist, null, c.token), F = g.files || {}, nuovi = {}, testi = {}; let proprioIllegibile = false;
         for (const [fn, f] of Object.entries(F)) {
           const m = /^([a-z])\.fm$/.exec(fn); if (!m || !CODICI.includes(m[1])) continue;
-          let txt = f.content; if (f.truncated && f.raw_url) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text();
+          let txt = f.content; if (f.truncated && f.raw_url) txt = await (await grezzo(f.raw_url)).text();
           testi[m[1]] = txt;
         }
+        { const ora = cfg(); if (!ora || ora.gist !== c.gist || ora.me !== c.me) return; } /* nel frattempo il telefono si è collegato a un altro ingresso: questo giro non vale */
         const scaduti = Object.keys(F).filter(fn => INVITO_FILE.test(fn) && scadenzaInvito((F[fn] || {}).content) < Date.now());
         if (scaduti.length) { try { await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: Object.fromEntries(scaduti.map(fn => [fn, null])) }) }, c.token); } catch (e) {} } // inviti scaduti o rovinati: via
         const pin = L => c.me === "r" ? (mio.chiavi || {})[L] : L === "r" ? c.rpub : (((nuovi.r || tutti.r || {}).chiavi || {})[L] || (c.pins || {})[L]);
@@ -168,6 +173,7 @@
              Vale la mia firma di adesso oppure quella che Regia conosce per me (telefono di prima); al primo collegamento, senza
              chiavi note, si accetta */
           if (L === c.me && c.me !== "r") { const sig = (F[L + ".sig"] || {}).content, nota = (((tutti.r || {}).chiavi) || {})[L];
+            if (nota && !sig) { STATO.scartati[L] = Date.now(); proprioScartato = true; continue; } /* firma tolta: come una firma sbagliata */
             if (sig && nota) { let buono = await verifica(testi[L], sig, nota); if (!buono) { try { buono = await verifica(testi[L], sig, (await chiaviFirma()).pub); } catch (e) {} }
               if (!buono) { STATO.scartati[L] = Date.now(); proprioScartato = true; continue; } } }
           if (L !== c.me && !(await fidato(L))) { if (tutti[L]) nuovi[L] = tutti[L]; STATO.scartati[L] = Date.now(); continue; }
@@ -200,7 +206,7 @@
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
       } catch (e) { STATO.fase = "errore"; STATO.err = e.message || String(e); }
       avvisa();
-    })().finally(() => { inCorso = null; });
+    })().finally(() => { inCorso = null; if (ancora) { ancora = false; presto(); } });
     return inCorso;
   }
   /* file degli altri: solo i tipi attesi, voci senza id scartate, tempi nel futuro azzerati (non possono «vincere» per sempre) */
@@ -231,6 +237,9 @@
     const conti = v => { const m = OGG(v), u = {}; Object.keys(m).slice(0, 400).forEach(j => { if (j !== "__proto__") u[j] = Math.max(0, Math.round(+m[j] || 0)); }); return u; };
     o.uso = { g: conti(o.uso.g), s: conti(o.uso.s) }; /* solo numeri: finiscono nella pagina delle statistiche */
     if (o.prof.interessi !== undefined) o.prof = Object.assign({}, o.prof, { interessi: Array.isArray(o.prof.interessi) ? o.prof.interessi.filter(x => typeof x === "string").slice(0, 40) : [] });
+    /* linee e tratte del profilo: solo nella forma attesa (un elenco rovinato non deve bloccare le pagine che le mostrano) */
+    if (o.prof.linee !== undefined) o.prof = Object.assign({}, o.prof, { linee: Array.isArray(o.prof.linee) ? o.prof.linee.filter(l => typeof l === "string" || (l && typeof l === "object" && typeof l.lin === "string")).map(l => typeof l === "string" ? l : Object.assign({}, l, { pal: Array.isArray(l.pal) ? l.pal.map(x => typeof x === "string" ? x : "").slice(0, 4) : ["", ""] })).slice(0, 20) : [] });
+    if (o.prof.tratte !== undefined) o.prof = Object.assign({}, o.prof, { tratte: Array.isArray(o.prof.tratte) ? o.prof.tratte.filter(t => t && typeof t === "object" && !Array.isArray(t)).slice(0, 40) : [] });
     o.mod = frena(OGG(d.mod), lim, 0); Object.keys(o.mod).forEach(k => { o.mod[k] = OGG(o.mod[k]); });
     o.scelte = frena(OGG(d.scelte), lim, 0); o.modT = frena(OGG(d.modT), lim, 0); o.rsvp = frena(o.rsvp, lim, 0); o.ris = frena(o.ris, lim, 0);
     return o;
@@ -408,7 +417,7 @@
     if (r.status === 404) throw new Error(USATO);
     if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub chiede di aspettare un po': riprova tra qualche minuto" : "errore " + r.status);
     const f = ((await r.json()).files || {})[invitoFile(o.c)]; if (!f) throw new Error(USATO);
-    let txt = f.content; if (f.truncated && f.raw_url) txt = await (await fetch(f.raw_url, { cache: "no-store" })).text();
+    let txt = f.content; if (f.truncated && f.raw_url) txt = await (await grezzo(f.raw_url)).text();
     const scade = scadenzaInvito(txt); if (!scade || scade < Date.now()) throw new Error(USATO);
     if (/^FMI\.\d+\.FM1\.z\./.test(txt) && typeof DecompressionStream === "undefined") throw new Error("Family serve iOS 16.4 o più recente: aggiorna l'iPhone e riapri il link");
     let d = null; try { d = await decifra(txt.slice(txt.indexOf(".", 4) + 1), o.i); } catch (e) {} // chiave diversa: l'invito è stato sostituito
@@ -429,6 +438,7 @@
     const inv = /FM2:/.test(String(s || "")) && !/FM1:/.test(String(s || "")) ? await apriInvito(s) : null;
     const o = leggiCodice(inv || s);
     if (atteso && o.c !== atteso) throw new Error("questo codice è per un altro ingresso di Family");
+    if (inCorso) { try { await inCorso; } catch (e) {} } /* una sincronizzazione partita col collegamento di prima finisce prima di cambiare */
     const prima = cfg();
     if (prima && prima.me && prima.me !== o.c && !confirm("Su questo telefono Family è già collegata come «" + nome(prima.me) + "». Sostituire il collegamento con «" + nome(o.c) + "»?")) throw new Error("collegamento lasciato com'era");
     const stesso = prima && prima.me === o.c && prima.gist === o.g; /* stesso ingresso nello stesso spazio: la firma e le chiavi note restano */
@@ -483,7 +493,7 @@
 .fm .azz{display:flex;gap:0;align-self:flex-start;margin:2px 0 4px;padding:3px;border-radius:20px;background:var(--fm-bg,#fff);box-shadow:0 2px 12px rgba(0,0,0,.18);overflow-x:auto;max-width:100%}.fm .azz.me{align-self:flex-end}
 .fm .azz button{flex:none;width:38px;height:38px;padding:0;border:0;border-radius:19px;background:none;color:var(--fm-ink);font-size:21px;line-height:1}.fm .azz button:active{background:var(--fm-line)}
 .fm .fisso{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:6px 10px;border-radius:12px;background:color-mix(in srgb,var(--a) 13%,transparent);font-size:14px;cursor:pointer}
-.fm .fisso span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm .fisso button,.fm .cbar button{border:0;background:none;font-size:16px;padding:2px 4px;color:inherit}
+.fm .fisso span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm .fisso button,.fm .cbar button{border:0;background:none;font-size:16px;padding:2px 4px;color:inherit;min-width:40px;min-height:40px;margin:-8px -6px}
 .fm .mhint{margin:6px 0 0;font-size:12px;color:var(--fm-mut);text-align:center;line-height:1.35}
 .fm .compose2{position:sticky;bottom:var(--fm-sotto,0px);z-index:1;margin:4px 0 0;padding:2px 0 0;background:var(--fm-bg,#fff)}
 .fm .cbar{display:flex;align-items:center;gap:8px;margin-top:4px;padding:6px 10px;border-radius:12px;background:color-mix(in srgb,var(--a) 13%,transparent);font-size:14px}.fm .cbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -526,7 +536,7 @@
 .fm .cal-tab button{background:none;color:var(--fm-mut,#6e6e73);padding:8px 6px;border-radius:9px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fm .cal-tab button.on{background:var(--fm-card,#fff);color:var(--fm-ink,#1c1c1e);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .fm .calp{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;transition:height .2s}.fm .calp::-webkit-scrollbar{display:none}.fm .calpg{flex:0 0 100%;scroll-snap-align:start;min-width:0}
 .fm .ev{background:var(--fm-card,#fff);border:0;border-left:4px solid var(--a);border-radius:12px;padding:9px 11px;margin:0 0 8px}.fm .ev-impegno,.fm .ev-visita,.fm .ev-sport,.fm .ev-viaggio{border-left-color:var(--fm-mut,#888)}
-.fm .ev-t{display:flex;align-items:center;gap:8px}.fm .ev-t b{flex:1;font-size:16px}.fm .ev-x{background:none;color:var(--fm-mut,#888);padding:2px 6px;font-size:14px}
+.fm .ev-t{display:flex;align-items:center;gap:8px}.fm .ev-t b{flex:1;font-size:16px}.fm .ev-x{background:none;color:var(--fm-mut,#888);padding:2px 6px;font-size:14px;min-width:40px;min-height:40px;margin:-8px -6px -8px 0}
 .fm .ev-m{margin:2px 0 0;font-size:13px;color:var(--fm-mut,#6e6e73)}.fm .ev-n{margin:3px 0 0;font-size:14px}
 .fm .ev-r{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.fm .ev-p{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--fm-line,#e3e0da);color:var(--fm-mut,#6e6e73)}.fm .ev-p.ok{background:#d9f5df;color:#1e7d34}.fm .ev-p.ko{background:#fde2e0;color:#c0392b}.fm .ev-p.fs{background:#fff2cc;color:#9a6b00}
 .fm .ev-s{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}.fm .ev-s button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:7px 4px;font-size:14px;border-radius:9px}.fm .ev-s button.on{background:var(--a);color:#fff}
@@ -540,7 +550,7 @@
 .fm .vg-f i{flex:none;width:12px;height:12px;border-radius:50%;border:3px solid var(--a);background:var(--fm-card,#fff);margin-left:2px;z-index:1}.fm .vg-f.capo i{background:var(--a)}.fm .vg-f.capo{font-weight:700}.fm .vg-f.capo .vg-o{color:inherit}
 .fm .vg-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:14px}.fm .vg-mezzo{position:absolute;left:52px;top:0;transform:translate(0,-50%);font-size:22px;line-height:1;transition:top 1s linear;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
 .fm .persone{display:flex;flex-wrap:wrap;gap:6px}.fm .persone button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px;border-radius:18px}.fm .persone button[aria-pressed=true]{background:var(--a);color:#fff}
-.fm .opz{display:flex;flex-wrap:wrap;gap:6px}.fm .opz button{border:0;border-radius:12px;min-height:40px;padding:8px 12px;background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);font:600 15px -apple-system,system-ui,sans-serif}.fm .opz button[aria-pressed=true]{background:var(--a,var(--c));color:#fff}.fm .opz.tipi{display:flex;flex-wrap:wrap;gap:6px}.fm .opz.tipi button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px}.fm .opz.tipi button[aria-pressed=true]{background:var(--a);color:#fff}.fm .rsvp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fm .opz{display:flex;flex-wrap:wrap;gap:6px}.fm .opz button{border:0;border-radius:12px;min-height:40px;padding:8px 12px;background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);font:600 15px -apple-system,system-ui,sans-serif}.fm .opz button[aria-pressed=true]{background:var(--a,var(--c));color:#fff}.fm .opz.tipi{display:flex;flex-wrap:wrap;gap:6px}.fm .opz.tipi button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:8px 12px;font-size:15px}.fm .opz.tipi button[aria-pressed=true]{background:var(--a);color:#fff}.fm .rsvp{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.fm .rsvp button{min-height:40px}
 .fm .scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fm .scelte button{padding:10px 4px;font-size:15px}
 .fm h2[data-pieg]{cursor:pointer;display:flex;align-items:center;gap:6px;-webkit-user-select:none;user-select:none}.fm h2[data-pieg]::after{content:"▾";font-size:14px;transition:transform .2s}.fm h2[data-pieg].chiuso::after{transform:rotate(-90deg)}
 .fm .file{position:relative;overflow:hidden}.fm .file input{position:absolute;inset:0;opacity:0;font-size:0}
@@ -945,7 +955,7 @@
       <div id="mOut">${!aperta ? (dati === "vuoto" ? `<p class="mut" style="margin-top:8px">GTT non ha passaggi da ${esc(STAZ[i0][1])} in questa direzione.</p>` : "") : !ok ? `<p class="mut" style="margin-top:8px">Tocca «Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora.</p>` : pass.length ? `<div class="rsvp" style="margin-top:10px">${pass.slice(0, 6).map(m => `<button class="mini ${m === scelta ? "" : "alt"}" data-m="${m}">${hhmm(m)}${m - ora <= 30 ? ` · ${m - ora <= 0 ? "ora" : m - ora + "′"}` : ""}</button>`).join("")}</div><p class="mut" style="font-size:12px;margin-top:6px">orario programmato GTT · aggiornato alle ${hhmm(new Date(ok.ts).getHours() * 60 + new Date(ok.ts).getMinutes())}</p>` : `<p class="mut" style="margin-top:8px">Nessun passaggio nelle prossime ore: riprova più tardi.</p>`}</div>
       <p class="mut" id="mErr"></p></div>
       <h2>Percorso</h2><div class="card">${viaggioHtml({ ico: "🚇", nomi: tratta.map(x => x[1]), off: tratta.map((_, k) => k * TRA_STAZ), dep: scelta != null ? scelta : null, verso: "verso " + (verso === "BENGASI" ? "Bengasi" : "Fermi") })}${scelta == null ? `<p class="mut" style="font-size:12px;margin:0">Con «Aggiorna orario» compaiono gli orari e il treno che si muove.</p>` : ""}
-        <p class="mut" style="font-size:12px;margin-top:6px">Circa un minuto tra le stazioni. <a href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${STAZ[i0][0]}" style="color:var(--at,var(--a))">Verifica su GTT ↗</a></p></div>`;
+        <p class="mut" style="font-size:12px;margin-top:6px">Circa un minuto tra le stazioni. <a href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${STAZ[i0][0]}" style="color:var(--at,var(--a));display:inline-block;padding:10px 0;margin:-10px 0">Verifica su GTT ↗</a></p></div>`;
     const salva = o => jset(K("metro"), Object.assign({}, st, o));
     const aggiorna = async () => { const b = el.querySelector('[data-a="aggiorna"]'), er = el.querySelector("#mErr"); if (b) { b.disabled = true; b.textContent = "Chiedo a GTT…"; }
       try { const t = await chiediMetro(STAZ[i0][0], verso); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() });
@@ -987,7 +997,9 @@
     return CATALOGO.filter(x => { if (Array.isArray(x.solo) && c !== "r" && !x.solo.includes(c)) return false; const b = baseAttivo(c, x.id, x); return b.def ? b.v : b.v || (c !== "r" && invitato(c, x.id, x)); }).map(x => x.id); };
   const insieme = (x, y, mid) => { const cx = conDi(x, mid), cy = conDi(y, mid); return (!cx || cx.includes(y)) && (!cy || cy.includes(x)); };
   function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
-  function salvaModulo(mid, v) { mio.mod[mid] = v; mio.modT[mid] = Date.now(); salvaMio(); avvisa(); presto(); }
+  function salvaModulo(mid, v) { mio.mod[mid] = v; mio.modT[mid] = Date.now(); salvaMio();
+    if (mid === sezAperta && firmaModulo) firmaModulo = firmaDelModulo(mid); /* il modulo si è già ridisegnato da sé: rifarlo da capo gli farebbe perdere la lista o il filtro scelti */
+    avvisa(); presto(); }
   function datiModuloTutti(mid) { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.mod && d.mod[mid]) o[k] = d.mod[mid]; return o; }
   /* sezioni degli ampliamenti: «noi» (💞 Noi due, solo tra Marco e chi ha il modulo acceso) e «altro» */
   const SEZIONI = { mio: { i: "🗓️", n: "Per me" }, angolo: { i: "⭐", n: "Il mio angolo" }, noi: { i: "💞", n: "Noi due" }, altro: { i: "🧩", n: "Altro" } };
@@ -1290,7 +1302,7 @@
     const tutte = await copieElenco(); for (const x of tutte.slice(MAX_COPIE)) await dbCopie("readwrite", st => st.delete(x.k)); return true; }
   const copiaDa = (files, gist, k) => ({ v: 1, k: k || iso(new Date()), t: Date.now(), gist, n: Object.keys(files).filter(f => f.endsWith(".fm")).length, files });
   async function faiCopia(k) { const c = cfg(); if (!c || c.me !== "r") throw new Error("solo Regia"); const g = await gh("/gists/" + c.gist, null, c.token), files = {};
-    for (const [fn, f] of Object.entries(g.files || {})) { if (!FILE_COPIA.test(fn)) continue; files[fn] = f.truncated && f.raw_url ? await (await fetch(f.raw_url, { cache: "no-store" })).text() : f.content; }
+    for (const [fn, f] of Object.entries(g.files || {})) { if (!FILE_COPIA.test(fn)) continue; files[fn] = f.truncated && f.raw_url ? await (await grezzo(f.raw_url)).text() : f.content; }
     if (!files["r.fm"]) throw new Error("nello spazio manca il file di Regia"); return copiaDa(files, c.gist, k); }
   /* dalla sincronizzazione di Regia, una volta al giorno: i file sono già stati scaricati */
   function copiaDelGiorno(F, testi, gist) { try { const oggi = iso(new Date()); if (jget(K("copiaG"), "") === oggi) return; const files = {};
@@ -1346,7 +1358,7 @@
       if (e.target.id === "fmCopiaFile" && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ""; let x = null; try { if (f.size > 3e7) throw 0; x = JSON.parse(await f.text()); } catch (q) {} if (!copiaValida(x)) { esitoCopie("Questo file non è una copia di Family."); return; } await ripristina(x); return; }
       if (e.target.id === "fmPf" && e.target.files[0]) { await impostaFotoProfilo(e.target.files[0]); uiCollegamenti(el, qrcode); }
       const f = e.target.closest("[data-foto]"); if (f && f.files[0]) { mio.fotoIniz[f.dataset.foto] = await quadrata(f.files[0]); tocca("fotoIniz", f.dataset.foto); salvaMio(); avvisa(); presto(); uiCollegamenti(el, qrcode); } };
-    el.oninput = e => { const n = e.target.closest("[data-nome]"); if (n) { mio.nomi[n.dataset.nome] = n.value.trim(); salvaMio(); presto(); } };
+    el.oninput = e => { const n = e.target.closest("[data-nome]"); if (n) impostaNome(n.dataset.nome, n.value); }; /* segna anche quando è cambiato: con due dispositivi di Regia vince l'ultimo, non si rimbalzano */
     el.onclick = async e => {
       const q = e.target.closest("[data-qr]");
       if (q) { const k = q.dataset.qr, out = el.querySelector(`[data-out="${k}"]`); out.innerHTML = `<p class="mut">Preparo il link…</p>`;

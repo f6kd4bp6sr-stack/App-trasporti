@@ -16,7 +16,7 @@
     BASE.forEach(b => { L[b.id] = Object.assign({ t: 0 }, b); });
     for (const [chi, d] of Object.entries(T)) { if (!amm.includes(chi)) continue;
       Object.values(d.liste || {}).forEach(l => { if (l && l.id && Array.isArray(l.g) && Array.isArray(l.voci) && (!L[l.id] || l.t > L[l.id].t)) L[l.id] = l; });
-      Object.entries(d.sp || {}).forEach(([k, s]) => { if (!S[k] || s.t > S[k].t) S[k] = s; }); }
+      Object.entries(d.sp || {}).forEach(([k, s]) => { if (!s || typeof s !== "object") return; if (!S[k] || s.t > S[k].t) S[k] = s; }); }
     return { liste: Object.values(L).filter(l => !l.via), sp: S };
   }
   const salvaLista = l => { const m = mie(); m.liste[l.id] = Object.assign({}, l, { t: Date.now() }); FM.salvaModulo(ID, m); };

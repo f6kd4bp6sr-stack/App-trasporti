@@ -80,7 +80,9 @@ async def main():
         box="[...document.querySelectorAll('[data-vic=\"fermate\"]')].find(x=>x.getBoundingClientRect().width>0)"
         await E.evaluate(box+".querySelector('[data-a=\"cerca\"]').click()"); await E.wait_for_timeout(300)
         atteso('via o corso' in (await E.get_attribute('#vcQ','placeholder')), 'in «Fermate vicine» il campo dice: numero, nome, via o corso')
-        await E.fill('#vcQ','via nizza'); await E.wait_for_timeout(450); nota=await E.evaluate(box+".querySelector('.vc-via')?.innerText||''"); carte=await E.evaluate("("+box+").querySelectorAll('.vc-card').length"); ind=await E.evaluate("[...("+box+").querySelectorAll('.vc-card .vc-t small')].map(x=>x.innerText)")
+        await E.fill('#vcQ','v'); await E.wait_for_timeout(300); await E.evaluate("window.__q=document.activeElement")
+        await E.fill('#vcQ','via nizza'); await E.wait_for_timeout(450)
+        atteso(await E.evaluate("document.activeElement===window.__q&&window.__q.id==='vcQ'"), 'scrivendo nella ricerca la casella resta la stessa (su iPhone la tastiera non si chiude)'); nota=await E.evaluate(box+".querySelector('.vc-via')?.innerText||''"); carte=await E.evaluate("("+box+").querySelectorAll('.vc-card').length"); ind=await E.evaluate("[...("+box+").querySelectorAll('.vc-card .vc-t small')].map(x=>x.innerText)")
         atteso('via Nizza' in nota and 'in ordine' in nota and carte>=12 and sum(1 for x in ind if 'via Nizza' in x)>=10 and await E.evaluate("document.activeElement.id")=='vcQ', f'«via nizza»: le fermate lungo la via ({carte}), ognuna col suo indirizzo, e il cursore resta nel campo: '+str(ind[:2]))
         await E.fill('#vcQ','corso giulio cesare 200'); await E.wait_for_timeout(450); c2=await E.evaluate("[...("+box+").querySelectorAll('.vc-card .vc-t')].slice(0,2).map(x=>x.innerText.replace(/\\s+/g,' '))")
         atteso(len(c2)==2 and '183' in c2[0] and '203' in c2[1], 'con il numero, davanti le due fermate col numero più vicino (183 e 203): '+str(c2))

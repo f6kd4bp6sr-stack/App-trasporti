@@ -74,7 +74,7 @@
             ${cur.voci.length && !tutto ? `<button class="w alt" data-a="parte">📦 Metti da parte questa lista</button>` : ""}`;
         }
         if (ar.length) h += `<div class="card ls-ar"><h3>📦 Messe da parte</h3><p class="mut">Pronte per un'altra spesa: «Riprendi» la rimette fra le liste con tutto da prendere.</p>
-          ${ar.map(x => `<div class="row"><span class="t" style="flex:1">${x.e} ${esc(x.n)}<small>${cose(x.voci.length)} · messa da parte ${FM.ora(x.t)}</small></span><button class="mini" data-ripr="${esc(x.id)}">↺ Riprendi</button><button class="mini alt" data-togli="${esc(x.id)}" aria-label="Togli la lista">🗑️</button></div>`).join("")}</div>`;
+          ${ar.map(x => `<div class="row"><span class="t" style="flex:1">${x.e} ${esc(x.n)}<small>${cose(x.voci.length)} · messa da parte ${FM.ora(x.t)}</small></span><button class="mini" data-ripr="${esc(x.id)}">↺ Riprendi</button>${x.id !== BASE ? `<button class="mini alt" data-togli="${esc(x.id)}" aria-label="Togli la lista">🗑️</button>` : ""}</div>`).join("")}</div>`;
         el.innerHTML = h;
         if (fuoco) { const i = el.querySelector("#" + fuoco); if (i) { i.focus({ preventScroll: true }); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
       };
@@ -83,7 +83,7 @@
         if ((n = b("[data-lista]"))) { sel = n.dataset.lista; nuova = false; disegna(); return; }
         if ((n = b("[data-emo]"))) { const i = el.querySelector("#lsN"); if (i) nome = i.value; emo = n.dataset.emo; disegna(); return; }
         if ((n = b("[data-ripr]"))) { const m = mie(), id = n.dataset.ripr, L = stato().liste.find(x => x.id === id); cambia(m, id, { arch: false }); (L ? L.voci : []).forEach(v => { m.spunte[v.id] = { s: false, t: Date.now() }; }); salva(m); sel = id; nuova = false; disegna(); return; }
-        if ((n = b("[data-togli]"))) { if (!confirm("Togliere questa lista? Non si potrà riprendere.")) return; const m = mie(), id = n.dataset.togli; cambia(m, id, { via: true }); m.voci = m.voci.filter(v => (v.l || BASE) !== id); salva(m); disegna(); return; }
+        if ((n = b("[data-togli]"))) { if (!confirm("Togliere questa lista? Non si potrà riprendere.")) return; const m = mie(), id = n.dataset.togli; if (id === BASE) return; cambia(m, id, { via: true }); m.voci = m.voci.filter(v => (v.l || BASE) !== id); salva(m); disegna(); return; }
         if ((n = b("[data-del]"))) { const m = mie(); m.voci = m.voci.filter(v => v.id !== n.dataset.del); salva(m); disegna(); return; }
         if (!(n = b("[data-a]"))) return;
         const a = n.dataset.a, m = mie();

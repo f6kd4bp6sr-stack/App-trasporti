@@ -63,7 +63,7 @@
   const leggiPartita = () => { try { const p = JSON.parse(localStorage.getItem(MEM) || "null"); return p && Array.isArray(p.g) && p.g.length >= 2 && p.g.length <= 4 ? p : null; } catch (e) { return null; } };
   const scriviPartita = p => { try { if (p) localStorage.setItem(MEM, JSON.stringify(p)); else localStorage.removeItem(MEM); } catch (e) {} };
   const oggiK = t => { const d = new Date(t); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
-  const serata = () => { const k = oggiK(Date.now()), v = {}; dati().storico.filter(x => oggiK(x.t) === k).forEach(x => { x.g.forEach(n => { v[n] = v[n] || 0; }); v[x.v] = (v[x.v] || 0) + 1; }); return Object.entries(v).sort((a, b) => b[1] - a[1]); };
+  const serata = () => { const S = 6 * 3600e3, k = oggiK(Date.now() - S), v = {}; dati().storico.filter(x => oggiK(x.t - S) === k) /* la serata finisce alle 6 del mattino, non a mezzanotte */.forEach(x => { x.g.forEach(n => { v[n] = v[n] || 0; }); v[x.v] = (v[x.v] || 0) + 1; }); return Object.entries(v).sort((a, b) => b[1] - a[1]); };
   const mioNome = () => { try { return String(FM.nome(FM.io()) || "Io").slice(0, 14); } catch (e) { return "Io"; } };
 
   /* ---------- le regole che cambiano: la data del testo ufficiale, l'ultimo controllo, i prossimi aggiornamenti attesi e le novità.
@@ -152,9 +152,9 @@
     P.primo = P.di; scriviPartita(P); }
   function giudica(i) { const g = P.g[i]; g.ko = g.v <= 0 ? "vita" : P.veleno && g.ve >= P.veleno ? "veleno" : P.cmd && g.cd.some(x => x >= P.cmd) ? "comandante" : ""; }
   function applica(i, k, d, j, daLog) { const g = P.g[i]; if (!g) return;
-    if (k === "v") g.v = Math.max(-99, Math.min(999, g.v + d)); else if (k === "ve") { const n = Math.max(0, Math.min(99, g.ve + d)); d = n - g.ve; g.ve = n; }
+    if (k === "v") { const n = Math.max(-99, Math.min(999, g.v + d)); d = n - g.v; g.v = n; } else if (k === "ve") { const n = Math.max(0, Math.min(99, g.ve + d)); d = n - g.ve; g.ve = n; }
     else if (k === "cd") { const n = Math.max(0, Math.min(99, g.cd[j] + d)); d = n - g.cd[j]; g.cd[j] = n; g.v = Math.max(-99, g.v - d); } /* il danno da comandante è anche danno: toglie vita */
-    if (!d) return; giudica(i); if (!daLog) { P.log.push([i, k, d, j == null ? -1 : j]); if (P.log.length > 200) P.log.shift();
+    if (!d) return; giudica(i); if (vivi().length > 1) { P.vinta = false; P.patta = false; } /* di nuovo in gara in più di uno: a fine partita torna l'avviso del vincitore */ if (!daLog) { P.log.push([i, k, d, j == null ? -1 : j]); if (P.log.length > 200) P.log.shift();
       (P.ev = Array.isArray(P.ev) ? P.ev : []).push([Date.now() - P.t0, P.turno, i, k, d, j == null ? -1 : j]); if (P.ev.length > 1500) P.ev.shift(); } /* P.ev: tutti i tocchi, per la statistica di fine partita */
     if (k !== "ve") { const dv = k === "cd" ? -d : d; delta[i] = (delta[i] || 0) + dv; clearTimeout(tDelta[i]); tDelta[i] = setTimeout(() => { delete delta[i]; disTavolo(); }, 1600); }
     scriviPartita(P); }
