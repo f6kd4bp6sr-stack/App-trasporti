@@ -11,7 +11,7 @@ def evento(eid, dm, c, f, gc=None, gf=None, stato='pre', minuto='', scoreboard=T
     ty={'pre':{'name':'STATUS_SCHEDULED','state':'pre','completed':False,'shortDetail':'Scheduled'},'in':{'name':'STATUS_SECOND_HALF','state':'in','completed':False,'shortDetail':minuto},'post':{'name':'STATUS_FULL_TIME','state':'post','completed':True,'shortDetail':'FT'}}[stato]
     sc=lambda v: (str(v) if scoreboard else {'value':float(v),'displayValue':str(v)}) if v is not None else None
     st={'displayClock':minuto,'type':ty}
-    comp={'date':iso(dm),'venue':{'fullName':'Stadio di prova'},'status':st,'details':det or [],'competitors':[{'homeAway':'home','team':squadra(c),'score':sc(gc)},{'homeAway':'away','team':squadra(f),'score':sc(gf)}]}
+    comp={'date':iso(dm),'venue':{'fullName':'Stadio di prova','address':{'city':'Turin, Italy'}},'status':st,'details':det or [],'competitors':[{'homeAway':'home','team':squadra(c),'score':sc(gc)},{'homeAway':'away','team':squadra(f),'score':sc(gf)}]}
     return {'id':eid,'date':iso(dm),'name':'x','status':st,'competitions':[comp]}
 CLASS={'children':[{'abbreviation':'2026-2027','standings':{'entries':[{'team':squadra(i),'stats':[{'name':'gamesPlayed','value':13.0},{'name':'wins','value':float(max(0,11-i//2))},{'name':'ties','value':2.0},{'name':'losses','value':float(i//2)},{'name':'pointsFor','value':float(30-i)},{'name':'pointsAgainst','value':float(10+i)},{'name':'points','value':float(40-2*i)},{'name':'rank','value':float(i+1)}]} for i in range(20)]}}]}
 GOL=[{'type':{'text':'Goal'},'clock':{'displayValue':"23'"},'team':{'id':'103'},'scoringPlay':True,'athletesInvolved':[{'displayName':'Attaccante Uno'}]},{'type':{'text':'Goal'},'clock':{'displayValue':"51'"},'team':{'id':'110'},'scoringPlay':True,'penaltyKick':True,'athletesInvolved':[{'displayName':'Punta Due'}]}]
@@ -126,6 +126,21 @@ async def main():
         atteso(not await E.evaluate(CHK), 'impaginazione con cinque tasti nella barra')
         await E.click('#menuBtn'); await E.wait_for_timeout(300); mn=(await E.inner_text('#menuV')).replace('\n',' '); await E.click('#menu .velo',position={'x':20,'y':300})
         atteso('⚽ Calcio' in mn and 'Moduli' not in mn and 'Condivisi' not in mn, 'menu: c\'è Calcio, non ci sono Moduli e Condivisi: '+mn)
+        # dove si gioca e dove vederla (11/12/2026): stadio con la città, DAZN sempre, Sky e NOW nelle tre fasce (ora italiana), «In chiaro?» con la spiegazione e i siti ufficiali
+        TV="(q)=>{const t=FM.moduli.calcio.prova.tv(q);return t?t.sky:null}"
+        fasce=[await E.evaluate(TV,q) for q in ['2026-12-12T19:45Z','2026-12-13T17:00Z','2026-12-14T19:45Z','2026-09-20T16:00Z','2026-12-13T14:00Z','2026-12-13T19:45Z','2026-12-14T17:30Z','2029-08-25T18:45Z','boh']]
+        atteso(fasce==[True,True,True,True,False,False,False,None,None], 'Sky e NOW: sabato 20:45, domenica 18, lunedì 20:45 in ora italiana (anche con l\'ora legale); le altre solo DAZN; dopo giugno 2029 niente: '+str(fasce))
+        atteso(await E.evaluate("FM.moduli.calcio.prova.cittaIt('Turin, Italy')+'|'+FM.moduli.calcio.prova.cittaIt('Bergamo')+'|'+FM.moduli.calcio.prova.cittaIt(null)")=='Torino|Bergamo|', 'la città dello stadio in italiano')
+        await apri_calcio(E); await E.wait_for_timeout(1200)
+        gr=await E.evaluate("[...document.querySelectorAll('.calpg')[0].querySelectorAll('.ca-big')].map(c=>c.innerText.replace(/\\s+/g,' ')).join(' ## ')"); print('schede grandi:', gr[:260])
+        atteso('🏟️ Stadio di prova, Torino' in gr and '📺 DAZN' in gr and 'In chiaro?' in gr, 'nella scheda della partita: stadio con la città e dove vederla')
+        atteso(await E.evaluate("[...document.querySelectorAll('.calpg')[0].querySelectorAll('.ca-big')].filter(c=>/Ultima partita/.test(c.innerText)).every(c=>!c.querySelector('.ca-tv')&&/Stadio di prova/.test(c.innerText))"), 'la partita già giocata dice lo stadio ma non dove vederla')
+        await E.evaluate("document.querySelector('.calpg .ca-chiaro summary').click()"); await E.wait_for_timeout(300); ch=(await E.evaluate("document.querySelector('.calpg .ca-chiaro').textContent")).replace('\n',' '); lk=await E.evaluate("[...document.querySelector('.calpg .ca-chiaro').querySelectorAll('a')].map(a=>a.href+a.target+a.rel).join()"); print('in chiaro:', await E.evaluate("document.querySelector('.calpg .ca-chiaro').open"), ch[:120], '|', lk)
+        atteso(all(x in ch for x in ['Tutte le partite sono su DAZN','Sky e NOW ne trasmettono tre a giornata','fino a cinque a stagione','Rai e Mediaset','Lega Serie A','DAZN ↗']) and lk=='https://www.legaseriea.it/_blanknoopener,https://www.dazn.com/_blanknoopener', '«In chiaro?»: la regola, le cinque gratis di DAZN, le sintesi e i due siti ufficiali')
+        atteso('📺 DAZN' in await E.evaluate("[...document.querySelectorAll('.calpg')[0].querySelectorAll('.ca-p .q')].map(x=>x.innerText).join(' | ')"), 'anche nelle prossime partite c\'è dove vederle')
+        for W,H in [(393,852),(320,568)]:
+            await E.set_viewport_size({'width':W,'height':H}); await E.wait_for_timeout(350); pr=await E.evaluate(CHK); atteso(not pr, f'con stadio e tv a {W} px: {pr}')
+        await E.set_viewport_size({'width':393,'height':852}); await E.screenshot(path=os.path.join(TMP,'calcio_tv.png'))
         # fuori dal Calcio il campo sparisce
         await E.evaluate("apri('casa')"); await E.wait_for_timeout(600); atteso(not await E.evaluate("!!document.getElementById('caCampo') || document.documentElement.classList.contains('ca-campo')"), 'uscendo dal Calcio il campo dietro la pagina sparisce')
         # e: come tutti, comincia scegliendo; poi può cambiare squadra del cuore e smettere di seguirne una

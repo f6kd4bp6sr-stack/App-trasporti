@@ -50,3 +50,14 @@ quando la partita comincia, `fine` (tre fischi) quando finisce. Se segna l'altra
 all'indietro, niente. A telefono bloccato o app chiusa non si può: l'app non riceve niente quando non è aperta (servirebbe un
 servizio che manda notifiche, che qui non c'è). Il ritardo dipende dalla fonte: di solito entro un minuto o due dal gol vero.
 
+## Dove si gioca e dove vederla (11/12/2026)
+
+- **Stadio.** Nella scheda della partita e nelle righe: `🏟️ stadio, città` (la città arriva in inglese dai dati: `cittaIt`).
+- **Dove vederla.** I risultati non dicono chi trasmette in Italia, quindi `tv(data)` applica la regola dei diritti 2024–2029
+  (verificata l'11/12/2026 per la stagione 2026/27): tutte le partite su DAZN; tre a giornata anche su Sky e NOW, di norma
+  sabato 20:45, domenica 18:00 e lunedì 20:45 (ora italiana, calcolata con `Europe/Rome`). È una regola «di norma»: nelle
+  giornate particolari le fasce di Sky possono cambiare, e l'app lo dice. Dopo giugno 2029 non mostra più niente.
+- **In chiaro.** DAZN può trasmetterne gratis fino a cinque a stagione e le annuncia di volta in volta: dai dati non si può
+  sapere, quindi «In chiaro?» lo spiega e rimanda ai siti ufficiali (Lega Serie A e DAZN). Per le partite già giocate
+  resta solo lo stadio.
+
