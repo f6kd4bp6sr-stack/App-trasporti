@@ -1457,6 +1457,43 @@
       /* per le prove: esegue ogni ricetta e dice quali non riescono */
       collauda: () => { if (!ctx()) return ["niente audio"]; return Object.keys(R).map(n => { try { R[n]({ forza: .7, pan: .3 }); R[n]({ moneta: true, venti: true }); return ""; } catch (e) { return n + ": " + (e && e.message); } }).filter(Boolean); } }; })();
 
+  /* ---------- sfondi di pagina (11/12/2026): la città vista dall'alto per i trasporti, la carta da lettere per i messaggi ----------
+     Poco invadenti, come il campo del Calcio: un velo fermo sotto il contenuto. Nell'app personale sta sotto tutta la pagina (classi sulla radice);
+     nell'app di Marco, dove Family è un pannello che scorre, sta dentro il pannello (metti(tipo, pannello)); la città di Muoviti la disegna «citta()»
+     dentro lo sfondo che c'è già. Chi ha scelto una sua foto come sfondo tiene la foto. I colori vengono da quelli della pagina: vale anche al buio. */
+  const SFONDI = (() => {
+    const CITTA = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true"><defs>
+<pattern id="sfIso" width="52" height="70" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><rect class="sf-i" x="4" y="4" width="44" height="62" rx="3"/></pattern>
+<pattern id="sfCorsi" width="208" height="280" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><rect class="sf-t" x="0" y="0" width="8" height="280"/><rect class="sf-t" x="0" y="0" width="208" height="8"/><path class="sf-m" d="M4 0V280" fill="none" stroke-width="1.2" stroke-dasharray="7 7"/></pattern></defs>
+<rect width="100%" height="100%" fill="url(#sfIso)"/><rect width="100%" height="100%" fill="url(#sfCorsi)"/>
+<g transform="rotate(-24 200 430)"><rect class="sf-v" x="60" y="238" width="96" height="132" rx="10"/><rect class="sf-v" x="268" y="588" width="148" height="62" rx="10"/><circle class="sf-t" cx="212" cy="444" r="30"/><circle class="sf-v" cx="212" cy="444" r="13"/></g>
+<path class="sf-f1" d="M430 -20C360 120 470 260 380 420S300 700 420 900" fill="none" stroke-width="46" stroke-linecap="round"/><path class="sf-f2" d="M430 -20C360 120 470 260 380 420S300 700 420 900" fill="none" stroke-width="30" stroke-linecap="round"/>
+<g transform="rotate(-24 200 430)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="sf-l" d="M-80 144H108V424H316V704H520" stroke-width="5"/>
+<g class="sf-p" stroke-width="2.5"><circle cx="4" cy="144" r="5"/><circle cx="108" cy="144" r="5"/><circle cx="108" cy="284" r="5"/><circle cx="108" cy="424" r="5"/><circle cx="212" cy="424" r="5"/><circle cx="316" cy="424" r="5"/><circle cx="316" cy="564" r="5"/><circle cx="316" cy="704" r="5"/></g></g></svg>`;
+    function stile() { if (document.getElementById("fmSfStile")) return; const st = document.createElement("style"); st.id = "fmSfStile"; st.textContent = `
+#fmSf{position:fixed;inset:0;z-index:-1;pointer-events:none}#fmSf.dentro{position:sticky;inset:auto;top:0;height:0}
+.sf-c{position:absolute;inset:0;overflow:hidden;--sf-t:var(--fm-bg,var(--bg,#fff));--sf-n:var(--fm-ink,var(--ink,#1c1c1e));--sf-a:var(--c,var(--a,var(--or,#ff7a33)));background:var(--sf-t)}
+#fmSf.dentro .sf-c{inset:0 0 auto;height:100vh}html.con-tinta #fmSf:not(.dentro) .sf-c,#mvSf .sf-c{background:none}
+.sf-c svg{position:absolute;inset:0;display:block}
+.sf-c .sf-i{fill:color-mix(in srgb,#5b7a99 20%,var(--sf-t))}.sf-c .sf-t{fill:var(--sf-t)}.sf-c .sf-m{stroke:color-mix(in srgb,#c9a85a 42%,var(--sf-t))}.sf-c .sf-v{fill:color-mix(in srgb,#3aa655 22%,var(--sf-t))}
+.sf-c .sf-f1{stroke:color-mix(in srgb,#3b8fd6 27%,var(--sf-t))}.sf-c .sf-f2{stroke:color-mix(in srgb,#3b8fd6 18%,var(--sf-t))}.sf-c .sf-l{stroke:var(--sf-a);stroke-opacity:.34}.sf-c .sf-p{fill:var(--sf-t);stroke:var(--sf-a);stroke-opacity:.55}
+.sf-c.carta::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 30px,rgba(214,82,82,.26) 30px,rgba(214,82,82,.26) 31.5px,transparent 31.5px),repeating-linear-gradient(180deg,transparent 0 33px,color-mix(in srgb,#4a78c0 24%,transparent) 33px 34px),color-mix(in srgb,#f1d7a0 20%,transparent)}
+html.sf-su body{background:transparent!important}html.sf-su header{background:color-mix(in srgb,var(--fm-bg) 72%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.sf-citta #main .card,html.sf-citta #main .tile{background:color-mix(in srgb,var(--fm-card) 76%,transparent);background-image:none}`; document.head.appendChild(st); }
+    const CL = ["sf-su", "sf-citta", "sf-carta"];
+    function togli(R) { const c = document.getElementById("fmSf"); if (c) c.remove(); [document.documentElement, R, document.getElementById("fmRegia")].forEach(h => { if (h) h.classList.remove(...CL); }); }
+    /* tipo: "citta" | "carta" | null (niente); R: il pannello che scorre (app di Marco) oppure niente (app personale: sotto tutta la pagina) */
+    function metti(tipo, R) { const H = R || document.documentElement, foto = !R && (document.documentElement.classList.contains("con-sfondo") || !document.getElementById("sfondo"));
+      if (!tipo || foto) return togli(R);
+      stile(); let c = document.getElementById("fmSf"); if (c && (c.dataset.t !== tipo || c.parentNode !== (R || document.body))) { c.remove(); c = null; }
+      if (!c) { c = document.createElement("div"); c.id = "fmSf"; c.dataset.t = tipo; c.setAttribute("aria-hidden", "true"); c.innerHTML = `<div class="sf-c ${tipo}">${tipo === "citta" ? CITTA : ""}</div>`;
+        if (R) { c.className = "dentro"; R.insertBefore(c, R.firstChild); } else document.body.appendChild(c); }
+      H.classList.remove(...CL); H.classList.add("sf-su", "sf-" + tipo); }
+    /* la città dentro uno sfondo che c'è già (Muoviti nell'app di Marco): si, no */
+    function citta(el, si) { if (!el) return; stile(); const c = el.querySelector(".sf-c"); if (!si) { if (c) c.remove(); return; } if (!c) el.insertAdjacentHTML("beforeend", `<div class="sf-c citta">${CITTA}</div>`); }
+    return { metti, togli, citta };
+  })();
+
   /* ---------- le vie (10/12/2026): cercare le fermate per via o corso. I dati vengono dalle descrizioni di GTT (fermate.json: «vie» è l'elenco
      [nome, comune], "" = Torino; ogni fermata ha in coda [via, numero civico, via che incrocia]). Serve a «Percorso» e a «Fermate vicine». ---------- */
   const VIE = (() => {
@@ -1504,7 +1541,7 @@
     return { prepara, leggi, cerca, lungo, versoIlCivico, indirizzo, piano, TIPI };
   })();
 
-  window.FM = { vie: VIE, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
+  window.FM = { vie: VIE, sfondi: SFONDI, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,

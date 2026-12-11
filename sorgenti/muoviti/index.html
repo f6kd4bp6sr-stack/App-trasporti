@@ -171,6 +171,8 @@ html.con-tab main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 /* Muoviti chiara (sfondi chiari): stessi colori, rovesciati */
 html.mv-chiaro{color-scheme:light;--bg:#fff;--ink:#1c1c1e;--mut:#5f5f66;--line:#e1e1e6;--card:#f5f5f7;--zone:#ededf1;--ok:#16884a}
 html.mv-chiaro body{background:#fff}html.mv-chiaro #mvSf{background:#fff}
+/* la città vista dall'alto sotto i trasporti (11/12/2026): i disegni con le scritte piccole stanno su un velo chiaro, così si leggono */
+html.mv-citta .pg .dis{background:rgba(255,255,255,.74);border-radius:16px}
 html.mv-chiaro .top{background:linear-gradient(rgba(60,60,67,.55),rgba(60,60,67,0) calc(env(safe-area-inset-top) + 6px)),rgba(255,255,255,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 html.mv-chiaro .verk{background:#fff}html.mv-chiaro .stato{background:#e2f5e9;color:#16884a}html.mv-chiaro .meteo{background:#e4eef9}
 html.mv-chiaro .chip.bus{background:#636366}
@@ -770,7 +772,10 @@ function sfondoMv(){let el=document.getElementById("mvSf");if(!el){el=document.c
  const k=sfScelto(),f=sfFoto(),foto=k==="foto"&&f,p=SF.find(x=>x[0]===(foto?"":k))||SF[0];
  el.style.background=foto?`linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.9)),url(${f}) center/cover no-repeat`:p[2];
  document.documentElement.classList.add("mv-chiaro");
+ /* la città vista dall'alto sotto le pagine dei trasporti (11/12/2026), sopra il colore scelto; con una foto sua resta la foto. Il motore di Family arriva dopo: richiama window.mvSfondo */
+ document.documentElement.classList.toggle("mv-citta",!foto);if(window.FM&&FM.sfondi)FM.sfondi.citta(el,!foto);
  const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#ffffff")}
+window.mvSfondo=()=>sfondoMv();
 function sfCard(){const c=document.getElementById("mvSfCard");if(!c)return;const k=sfScelto(),f=sfFoto();
  c.innerHTML=`<h3 style="margin:0 0 4px;font-size:17px">🎨 Sfondo di Muoviti</h3><p class="note" style="margin:0">Bianco o un colore tenue, oppure una tua foto (molto schiarita, così si legge bene). Resta solo su questo telefono.</p><div class="sfp">${SF.map(([id,n,bg])=>`<button type="button" data-sf="${id}" class="${k===id?"on":""}" style="background:${bg}" aria-label="${n}" aria-pressed="${k===id}">${n}</button>`).join("")}${f?`<button type="button" data-sf="foto" class="${k==="foto"?"on":""}" style="background:url(${f}) center/cover" aria-label="La mia foto" aria-pressed="${k==="foto"}"><b style="background:rgba(255,255,255,.85);border-radius:6px;padding:0 4px;font-weight:600">foto</b></button>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="sfbtn">🖼️ ${f?"Cambia la foto":"Una mia foto"}<input type="file" accept="image/*" id="mvSfF" hidden></label>${f?`<button type="button" data-sf="via">Togli la foto</button>`:""}</div>`}
 function sfDaFile(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL("image/jpeg",.62))};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error("foto"))};img.src=u})}
@@ -985,7 +990,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
 <script src="family-motore.js?v=__VER__"></script>
 <script src="vicino.js?v=__VER__"></script>
 <script src="percorso.js?v=__VER__"></script>
-<script>if(window.mvPercorso)mvPercorso()</script>
+<script>if(window.mvPercorso)mvPercorso();if(window.mvSfondo)mvSfondo()</script>
 <script src="disegni.js?v=__VER__"></script>
 <script src="festa.js?v=__VER__"></script>
 <script>if(window.mvDisegni)mvDisegni()</script>
@@ -1094,7 +1099,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   const P=pagine();if(!P[sub])sub=Object.keys(P)[0];
   const solo=tab==="regia"&&sub==="turni",ks=Object.keys(P);$f("fmChips").innerHTML=tab==="regia"&&!solo?ks.map(k=>`<button type="button" role="tab" data-k="${k}" class="${k===sub?"on":""}" aria-selected="${k===sub}">${E(P[k][0])}${tab==="regia"&&k==="richieste"&&!$f("fmNr").hidden?`<em>${E($f("fmNr").textContent)}</em>`:""}</button>`).join(""):"";
   $f("fmTit").textContent=solo?"Turni":tab==="regia"?"Regia · "+P[sub][0].replace(/^\S+\s/,""):sub===Object.keys(P)[0]?TIT[tab]:P[sub][0].replace(/^\S+\s/,"");$f("fmRegia").querySelector(".dot").textContent=tab==="regia"?"R":"M";
-  const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});disFam();const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;P[sub][1](c);badge()}
+  const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});disFam();const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;FM.sfondi.metti(tab==="messaggi"&&sub==="messaggi"?"carta":null,R);P[sub][1](c);badge()}
  /* disegno della pagina di Family (sopra il contenuto); si riscrive solo se cambia pagina, così l'animazione non riparte a ogni aggiornamento */
  const DIS={oggi:{oggi:"oggi",noi:"noi",angolo:"angolo"},messaggi:{messaggi:"messaggi"},calendario:{calendario:"calendario"},regia:{bacheca:"regia",calendario:"calendario",turni:"turni"}};
  /* calendario: la settimana di oggi e il prossimo appuntamento (disegni.js, lo stesso calcolo delle app di tutti) */

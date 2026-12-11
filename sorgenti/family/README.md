@@ -632,3 +632,17 @@ Partenza e arrivo restano in memoria sul telefono anche chiudendo l'app (`pc-da`
 campi (ora c'è scritto «cambia») ne cambia uno solo; il tasto «🔄 Nuovo percorso» (`data-pc="nuovo"`) li svuota tutti e due, anche in
 memoria, e apre subito la ricerca della partenza. L'ora di partenza, quando non è scelta, mostra l'ora di adesso (vuota, su iPhone
 restava un riquadro bianco).
+
+## Sfondi di pagina (11/12/2026)
+
+Due sfondi poco invadenti, come il campo del Calcio: **la città vista dall'alto** sotto i trasporti (isolati a scacchiera, corsi,
+fiume, giardini, una linea di tram con le fermate) e **la carta da lettere** sotto i messaggi (righe e margine rosso). Li disegna
+`FM.sfondi` nel motore, con i colori della pagina (valgono anche al buio).
+
+- App personale: `render()` chiama `FM.sfondi.metti("citta" | "carta" | null)`. Il velo (`#fmSf`) è fermo sotto tutta la pagina,
+  le classi `sf-su`, `sf-citta`, `sf-carta` stanno sulla radice; nei trasporti le schede diventano un po' trasparenti.
+  Chi ha scelto una sua foto come sfondo (Impostazioni) tiene la foto; il colore tenue scelto resta visibile nelle strade.
+- App di Marco: la carta sta dentro il pannello di Family (`metti("carta", pannello)`, `#fmSf.dentro`, ferma in alto mentre si
+  scorre); la città sta dentro lo sfondo di Muoviti (`FM.sfondi.citta(#mvSf, sì/no)`, classe `mv-citta`), sopra il colore scelto;
+  con una foto sua resta la foto.
+- Prova: `sorgenti/prove/sfondi_t.py`.

@@ -683,12 +683,13 @@ function render() {
     el.onclick = e => { if (e.target.closest('[data-a="b"]')) { L.set("browserOk", true); render(); } }; return;
   }
   el.onchange = null; el.onclick = null; el.dataset.giro = String(+(el.dataset.giro || 0) + 1);
-  if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; disPagina(false); return wizard(el); }
+  if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; disPagina(false); FM.sfondi.metti(null); return wizard(el); }
   $("nav").hidden = false;
   const VOCI = Object.assign({}, PAGINE, vociSezioni());
   if (FM.SEZIONI[pagina] && !VOCI[pagina]) pagina = "casa";
   const pg = VOCI[pagina] || NASCOSTE[pagina] || PAGINE.casa;
   $("titolo").textContent = pg.n;
+  FM.sfondi.metti(pagina === "trasporti" ? "citta" : pagina === "messaggi" ? "carta" : null); /* sfondi di pagina: la città per i trasporti, la carta da lettere per i messaggi */
   disNav();
   disPagina(true);
   pg.f(el);
