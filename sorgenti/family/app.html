@@ -215,7 +215,7 @@ const ESC = FM.esc;
 })();
 
 /* ---------- preferenze di aspetto (dal questionario del primo avvio) ---------- */
-const COLORI8 = [P.colore, "#d9534f", "#ff7a33", "#f5b700", "#1e9e5a", "#2e86de", "#8e44ad", "#ff5fa2", "#555555"];
+const COLORI8 = [P.colore, "#d9534f", "#ff7a33", "#f5b700", "#1e9e5a", "#2e86de", "#8e44ad", "#ff5fa2", "#555555"].filter((c, i, a) => a.findIndex(x => String(x).toLowerCase() === String(c).toLowerCase()) === i); /* il colore di partenza non compare due volte */
 const pref = () => Object.assign({ tema: "chiaro", testo: "normale", colore: P.colore, inizio: "casa", evidenza: ["mezzi", "messaggi", "cena", "checkin", "idee"].filter(k => !(SENZA_CK && k === "checkin")) }, (FM.mio().prof || {}).pref || {}, L.get("pref-prova", null) || {});
 /* sfondo: bianco, un colore tenue (come Muoviti) o una foto; resta solo su questo telefono. Col tema scuro i colori tenui non si usano. */
 const TINTE = [["bianco", "Bianco", "#fff"], ["sabbia", "Sabbia", "linear-gradient(180deg,#fbf2e4,#fff 72%)"], ["pesca", "Pesca", "linear-gradient(180deg,#ffece0,#fff 72%)"], ["rosa", "Rosa", "linear-gradient(180deg,#fdebf1,#fff 72%)"],
