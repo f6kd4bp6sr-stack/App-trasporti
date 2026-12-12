@@ -820,3 +820,36 @@ di Marco `vicino.js` e la metro restano com'erano (quattro pagine, tasti «Aggio
 - Lasciati com'erano: «Orari veri adesso» di Percorso (è una scelta, non un aggiornamento), i disegni di `disegni.js` (li
   usa ancora Muoviti), le quattro pagine di Muoviti. Superano le parti di questo file su «Aggiorna orario», sulle linguette
   in griglia da 4 e sui tasti in cima a Oggi/Messaggi/Calendario/mezzi.
+
+## Muoviti di Marco più semplice (12/12/2026)
+Lo stesso linguaggio delle app personali («Trasporti e Oggi più semplici») portato in `sorgenti/muoviti/index.html`. Supera le parti
+di questo file sulle nove linguette in griglia, sui tasti «Aggiorna», sui disegni delle pagine dei mezzi e su «Percorso» in cima.
+Prova: la parte finale di `semplice_t.py`.
+- **Linguette su una riga** (`.pgt` flex, scorre di lato sotto i 393 punti; la linguetta aperta resta in vista): «10», «60+10», «3»
+  (gettoni col solo numero, voce completa per VoiceOver), «🔍 Cerca», «Percorso», «Metro», «⋯ Altro». Sette pagine, nello stesso
+  ordine nello scorrimento col dito: `PG = { cerca: 3, percorso: 4, metro: 5, altro: 6 }`; la pagina ricordata con l'ordine di
+  prima (`mv-pagina`) si traduce una volta (`mv-pagina-ordine`).
+- **🔍 Cerca** riunisce Fermate vicine e Linee: `VICINO.pagina("cerca", …)` con le opzioni delle app personali (`OPZ_VIC`: `unica`,
+  `daSoli`, `attiva`), quindi una sola casella `#vcQ`, gli orari chiesti da soli e la riga di stato per fermata. Le stesse opzioni
+  valgono per «Fermate vicine» di Oggi (`window.mvOpzVic`). La metro usa `FM.ui.metro(el, { stato: true })` e all'apertura chiede
+  gli orari da sola (`metroDaSola`).
+- **⋯ Altro**: Gestione, «🕖 I miei orari» (partenza da casa, uscita dall'ufficio, minuti a piedi), giorni di lavoro e vacanze,
+  Face ID, «🚏 Le mie paline», sfondo, Agenzie, popup automatico e fonti. In «Tram 10» restano l'orario e la statistica.
+- **Un solo aggiornamento**: in cima a ognuna delle tre pagine dei mezzi una riga di stato (`#rtSt`, `#rtSt2`, `#rtSt3`, il tasto ha
+  `data-aggora`; `statoOrari`, `righeStato`): «● reali, aggiornati alle 07:20» (verde), «aggiorno…», rossa «stime: GTT non
+  risponde · tocca per riprovare» / «manca la rete: orari delle 07:20 · …». Un tocco (o il trascina in basso) richiede a GTT le
+  paline di tutte e tre le pagine (`TUTTE_RT`) e gli avvisi. Gli orari si chiedono da soli aprendo Muoviti (`window.mvOrari`: prima
+  la chiamata dalla parte Family non arrivava a `caricaRT`) e cambiando pagina (niente richiesta se la lettura ha meno di 50 s), poi
+  ogni minuto. `adottaRT` prende senza rete una lettura più nuova della stessa palina fatta da Cerca, Percorso o Oggi (`FM.orari.nota`).
+- **Via i disegni** in cima alle pagine di Muoviti (`#pager .dis`, `disegniPag`, `disAggiorna`): mostravano numeri finti e a 320×568
+  spingevano gli orari sotto la piega. Restano i disegni della parte Family (`#fmDis`).
+- **Il piano segue l'ora vera** (`pianoOra`, vale per il piano del 10, quello col 60 e il popup): in un giorno di lavoro, se l'ora
+  di uscita è passata da meno di 3 ore (`TARDI`), il piano parte da adesso («Il tuo piano · adesso», «Esci · adesso, da casa») con
+  il prossimo tram utile, reale quando GTT risponde; senza corse oggi, o più tardi, vale il prossimo giorno di lavoro. Nel popup di
+  partenza il passaggio evidenziato (`.pl a.mio`, «il tuo tram») è quello del piano; se non è tra i prossimi tre si mostrano quello e
+  i due dopo. «Esci adesso» nel popup si leggeva bianco su bianco.
+- Piccoli: «＋ Nuovo percorso» (non più l'icona dell'aggiornamento, `percorso.js`: vale anche per le app personali); «Le mie
+  paline» non finisce più sopra il titolo e contro il bordo (le righe hanno una classe: prendevano la regola dei collegamenti «… ↗»
+  nel testo); nel menu ☰ «💼 Turni» c'è una volta sola, dopo Calendario come nella barra in basso (non più in «Le mie app» e in
+  Regia); il menu riaperto riparte dall'alto; l'avviso «Avvisi GTT non aggiornati» è arancione anche col fondo chiaro (lo stile
+  della riga degli avvisi ora è di `#stato`, non della classe `.stato`, che è delle righe di stato di Family).

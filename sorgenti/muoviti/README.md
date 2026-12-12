@@ -3,9 +3,16 @@
 Web app per iPhone (GitHub Pages): https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/ — Safari → Condividi → «Aggiungi alla schermata Home».
 
 ## Pagine (scorri o tocca le linguette)
-1. **Tram 10** — casa (Corso Umbria 14) → Statuto Cap 951 → Caprera 386 → ufficio (Corso IV Novembre 40); ritorno da Caprera 387 a Statuto Nord. Piano, schema, «Salgo sul tram» (registra le corse e la statistica), orario toccabile, «Esci adesso».
-2. **60 + 10** — andata: bus 60 da Don Bosco 2719, cambio a Vittorio Emanuele II palina 31 sul 10; ritorno: 10 fino a Statuto Nord, poi 60 dalla palina 3463 verso Umbria. Coincidenze con almeno 2′ di margine e al massimo 30′ (10) / 40′ (60) di attesa, mai sul giorno dopo.
-3. **Tram 3** — Industria 193 → Piazza Hermada 221, fascia 15:45–16:45.
+Dal 12/12/2026 sette pagine con le linguette su una riga sola, nello stesso ordine nello scorrimento col dito (vedi in fondo
+«Muoviti più semplice»): le sezioni più vecchie di questo file che parlano di nove linguette in griglia, dei tasti «Aggiorna», dei
+disegni in cima alle pagine dei mezzi e di «Percorso» in cima sono superate da quella.
+1. **10** — casa (Corso Umbria 14) → Statuto Cap 951 → Caprera 386 → ufficio (Corso IV Novembre 40); ritorno da Caprera 387 a Statuto Nord. Riga di stato degli orari, le due paline, piano, schema, «Salgo sul tram» (registra le corse e la statistica), orario toccabile, «Esci adesso».
+2. **60+10** — andata: bus 60 da Don Bosco 2719, cambio a Vittorio Emanuele II palina 31 sul 10; ritorno: 10 fino a Statuto Nord, poi 60 dalla palina 3463 verso Umbria. Coincidenze con almeno 2′ di margine e al massimo 30′ (10) / 40′ (60) di attesa, mai sul giorno dopo.
+3. **3** — Industria 193 → Piazza Hermada 221, fascia 15:45–16:45.
+4. **🔍 Cerca** — fermate vicine, preferite, vie e linee in una casella sola (`vicino.js`).
+5. **Percorso** — da dove a dove, con i cambi (`percorso.js`).
+6. **Metro** — linea 1.
+7. **⋯ Altro** — Gestione, i miei orari, giorni di lavoro e vacanze, Face ID, le mie paline, sfondo, Agenzie.
 
 ## Orari
 - **Tempo reale GTT** per palina e linea (endpoint JSON del sito GTT; ripiego GPA di MadBob, stessi dati). Etichette: ● reale, «progr.» programmato GTT, «stima» quando il dato reale manca. Il dato vale se ha meno di 5 minuti e contiene passaggi della linea. Aggiornamento ogni 30 s sulla pagina visibile; se GTT e GPA falliscono si riprova dopo 2 minuti; nessuna richiesta dalle 2 alle 5.
@@ -158,3 +165,36 @@ quelli di `avvisi.js`. Le scelte restano sul telefono (`mv-pc-…`).
   «60 + 10» e «Tram 3» seguono la stessa direzione.
 - Suoni: aprendo «Muoviti» e cambiando pagina suona il mezzo di quella pagina (tram, bus, metro: `suonoMv`, `window.mvSuono`); nelle
   Impostazioni c'è la scheda «🔊 Suoni» con «Prova» e «Anche col silenzioso».
+
+## Muoviti più semplice (12/12/2026)
+Lo stesso linguaggio delle app personali (`sorgenti/family/README.md`, «Trasporti e Oggi più semplici»). Supera le parti
+di questo file sulle nove linguette in griglia, sui tasti «Aggiorna», sui disegni delle pagine dei mezzi e su «Percorso» in cima.
+Prova: la parte finale di `semplice_t.py`.
+- **Linguette su una riga** (`.pgt` flex, scorre di lato sotto i 393 punti; la linguetta aperta resta in vista): «10», «60+10», «3»
+  (gettoni col solo numero, voce completa per VoiceOver), «🔍 Cerca», «Percorso», «Metro», «⋯ Altro». Sette pagine, nello stesso
+  ordine nello scorrimento col dito: `PG = { cerca: 3, percorso: 4, metro: 5, altro: 6 }`; la pagina ricordata con l'ordine di
+  prima (`mv-pagina`) si traduce una volta (`mv-pagina-ordine`).
+- **🔍 Cerca** riunisce Fermate vicine e Linee: `VICINO.pagina("cerca", …)` con le opzioni delle app personali (`OPZ_VIC`: `unica`,
+  `daSoli`, `attiva`), quindi una sola casella `#vcQ`, gli orari chiesti da soli e la riga di stato per fermata. Le stesse opzioni
+  valgono per «Fermate vicine» di Oggi (`window.mvOpzVic`). La metro usa `FM.ui.metro(el, { stato: true })` e all'apertura chiede
+  gli orari da sola (`metroDaSola`).
+- **⋯ Altro**: Gestione, «🕖 I miei orari» (partenza da casa, uscita dall'ufficio, minuti a piedi), giorni di lavoro e vacanze,
+  Face ID, «🚏 Le mie paline», sfondo, Agenzie, popup automatico e fonti. In «Tram 10» restano l'orario e la statistica.
+- **Un solo aggiornamento**: in cima a ognuna delle tre pagine dei mezzi una riga di stato (`#rtSt`, `#rtSt2`, `#rtSt3`, il tasto ha
+  `data-aggora`; `statoOrari`, `righeStato`): «● reali, aggiornati alle 07:20» (verde), «aggiorno…», rossa «stime: GTT non
+  risponde · tocca per riprovare» / «manca la rete: orari delle 07:20 · …». Un tocco (o il trascina in basso) richiede a GTT le
+  paline di tutte e tre le pagine (`TUTTE_RT`) e gli avvisi. Gli orari si chiedono da soli aprendo Muoviti (`window.mvOrari`: prima
+  la chiamata dalla parte Family non arrivava a `caricaRT`) e cambiando pagina (niente richiesta se la lettura ha meno di 50 s), poi
+  ogni minuto. `adottaRT` prende senza rete una lettura più nuova della stessa palina fatta da Cerca, Percorso o Oggi (`FM.orari.nota`).
+- **Via i disegni** in cima alle pagine di Muoviti (`#pager .dis`, `disegniPag`, `disAggiorna`): mostravano numeri finti e a 320×568
+  spingevano gli orari sotto la piega. Restano i disegni della parte Family (`#fmDis`).
+- **Il piano segue l'ora vera** (`pianoOra`, vale per il piano del 10, quello col 60 e il popup): in un giorno di lavoro, se l'ora
+  di uscita è passata da meno di 3 ore (`TARDI`), il piano parte da adesso («Il tuo piano · adesso», «Esci · adesso, da casa») con
+  il prossimo tram utile, reale quando GTT risponde; senza corse oggi, o più tardi, vale il prossimo giorno di lavoro. Nel popup di
+  partenza il passaggio evidenziato (`.pl a.mio`, «il tuo tram») è quello del piano; se non è tra i prossimi tre si mostrano quello e
+  i due dopo. «Esci adesso» nel popup si leggeva bianco su bianco.
+- Piccoli: «＋ Nuovo percorso» (non più l'icona dell'aggiornamento, `percorso.js`: vale anche per le app personali); «Le mie
+  paline» non finisce più sopra il titolo e contro il bordo (le righe hanno una classe: prendevano la regola dei collegamenti «… ↗»
+  nel testo); nel menu ☰ «💼 Turni» c'è una volta sola, dopo Calendario come nella barra in basso (non più in «Le mie app» e in
+  Regia); il menu riaperto riparte dall'alto; l'avviso «Avvisi GTT non aggiornati» è arancione anche col fondo chiaro (lo stile
+  della riga degli avvisi ora è di `#stato`, non della classe `.stato`, che è delle righe di stato di Family).

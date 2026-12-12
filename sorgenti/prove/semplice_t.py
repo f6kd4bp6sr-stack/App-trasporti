@@ -3,7 +3,9 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), e
 """Trasporti e Oggi più semplici (12/12/2026): in Oggi «I miei mezzi» con i minuti letti da soli e ogni cosa una volta sola; niente striscia di
 tasti disegnati su Oggi, Calendario e Messaggi; in Muoviti una sola riga di linguette (le linee col solo numero, Cerca, Metro, ⋯), una sola
 casella di ricerca sempre in vista (fermata per nome o numero, via, linea; anche con un refuso), una riga di stato al posto di «Aggiorna orario»
-(rossa senza rete o se GTT non risponde) e la fermata di andata e ritorno scelta per nome da un elenco."""
+(rossa senza rete o se GTT non risponde) e la fermata di andata e ritorno scelta per nome da un elenco.
+In fondo, lo stesso per Muoviti di Marco: una riga di linguette a 320, il primo orario del 10 nella prima schermata, la riga di stato rossa senza
+rete e di nuovo verde riprovando, la casella «Cerca» che trova una fermata e una linea, il popup con il tram del piano, «Turni» una volta nel menu."""
 VIA = "document.querySelectorAll('.benv,.fm-festa,.fm-busta,.foglio').forEach(x=>x.remove())"
 GIU = [False]; RETE = []
 async def gtt_e(route):
@@ -134,6 +136,49 @@ async def main():
         atteso(v is True, 'a 320×568 il primo dato della linea («tra quanto passa») è nella prima schermata')
         await E.evaluate("apri('casa')"); await E.wait_for_timeout(1200); pr = await E.evaluate(CHK)
         atteso(not pr and await E.locator('#fmMezzi .mz-r').count() == 2 and await E.evaluate("document.querySelector('#fmMezzi').getBoundingClientRect().bottom") < 568, 'a 320 «I miei mezzi» sta tutto nella prima schermata di Oggi: ' + str(pr))
+        # ---- Muoviti di Marco (12/12/2026), con lo stesso linguaggio: una riga di linguette, il dato subito, una riga di stato, una casella sola ----
+        M, eM = await ctx3(b); await M._c.route(re.compile(r'https://(www\.gtt|gpa\.madbob).*'), gtt_e); await M.set_viewport_size({'width': 320, 'height': 568}); GIU[0] = False
+        await M.goto('http://localhost:8766/muoviti/'); await M.wait_for_timeout(900); await M.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
+        await M.evaluate("document.querySelector('#fmTab [data-t=muoviti]').click()"); await M.wait_for_timeout(2200)
+        tb = await M.evaluate(TABS); nomi = [x[0] for x in tb]
+        atteso(nomi == ['10', '60+10', '3', 'Cerca', 'Percorso', 'Metro', 'Altro'] and len({x[1] for x in tb}) == 1 and all(x[2] >= 40 and x[4] - x[3] >= 40 for x in tb), 'Muoviti a 320: sette linguette su una riga sola (i mezzi col solo numero, Cerca, Percorso, Metro, ⋯), alte e larghe almeno 40: ' + str(tb))
+        ST = "(i)=>{const b=document.querySelector('#rtSt'+i+' [data-aggora]'),r=b.getBoundingClientRect();return [b.className,b.innerText.trim(),Math.round(r.height),Math.round(r.top)]}"
+        s1 = await M.evaluate(ST, ''); v = await M.evaluate("(()=>{const p=document.querySelector('#due10 .p10 .tra'),r=p.getBoundingClientRect(),n=document.querySelector('#fmTab').getBoundingClientRect();return [r.top>0&&r.bottom<n.top,p.innerText.replace(/\\s+/g,' ').trim()]})()")
+        atteso(v[0] and hm(4) in v[1] and '4 min' in v[1], 'Muoviti a 320×568: il primo orario del tram 10 (chiesto da solo all\'apertura) è nella prima schermata: ' + str(v))
+        atteso(s1[0] == 'ok' and 'reali, aggiornati alle' in s1[1] and s1[2] >= 40 and s1[3] < 200, 'Muoviti: in cima alla pagina la riga di stato, verde con l\'ora: ' + str(s1))
+        atteso(await M.locator('#pager .dis').count() == 0 and await M.locator('#pager [data-aggora]').count() == 3 and '🔄' not in await M.evaluate("document.getElementById('pager').innerText") and await M.locator('.pgt button').count() == await M.locator('#pager .pg').count(),
+               'Muoviti: niente disegni in cima alle pagine e niente tasti «🔄 Aggiorna»: una riga di stato per ognuna delle tre pagine dei mezzi; tante pagine quante linguette')
+        await M._c.set_offline(True); GIU[0] = True; await M.evaluate("document.querySelector('#rtSt [data-aggora]').click()"); await M.wait_for_timeout(1500); s1 = await M.evaluate(ST, ''); s2 = await M.evaluate(ST, '2')
+        atteso(s1[0] == 'ko' and 'rete' in s1[1] and 'riprovare' in s1[1] and s1[2] >= 40 and s2[0] == 'ko', 'Muoviti, senza rete: la riga di stato è rossa («manca la rete»), si tocca per riprovare, e lo dice anche la pagina del 60: ' + str(s1) + str(s2))
+        await M._c.set_offline(False); GIU[0] = False; await M.evaluate("document.querySelector('#rtSt [data-aggora]').click()"); await M.wait_for_timeout(1800); s1 = await M.evaluate(ST, ''); s2 = await M.evaluate(ST, '2'); s3 = await M.evaluate(ST, '3')
+        atteso(s1[0] == 'ok' and 'reali' in s1[1] and s2[0] == 'ok' and s3[0] == 'ok', 'Muoviti, tornata la rete: un tocco e torna verde, in tutte le pagine dei mezzi (un solo aggiornamento): ' + str(s1) + str(s2) + str(s3))
+        # il piano e il popup di partenza parlano dello stesso tram
+        await M.evaluate("popup('A')"); await M.wait_for_timeout(500); pp = await M.evaluate("[document.getElementById('popS').innerText,[...document.querySelectorAll('#popL a.mio b')].map(x=>x.innerText)]"); await M.evaluate("document.getElementById('pop').hidden=true")
+        atteso(len(pp[1]) == 1 and 'tram 10 delle ' + pp[1][0] in pp[0], 'popup di partenza: il tram evidenziato è quello indicato dal piano: ' + str(pp))
+        # Cerca: una casella sola, per fermata e per linea
+        await M.evaluate("document.querySelector('.pgt [data-g=v]').click()"); await M.wait_for_timeout(2500)
+        BM = "document.getElementById('vic-fermate')"; CM = "[...document.querySelectorAll('#vic-fermate .vc-card .vc-t b')].map(x=>x.innerText)"
+        atteso(await M.locator('#pager #vcQ').count() == 1 and await M.locator('#vcLq').count() == 0 and await M.evaluate("(()=>{const r=document.getElementById('vcQ').getBoundingClientRect();return r.top>0&&r.bottom<300&&r.height>=40})()") and 'Aggiorna orario' not in await M.evaluate(BM + ".innerText"), 'Muoviti · Cerca: una sola casella, subito in vista, e nessun «Aggiorna orario»')
+        await M.fill('#vcQ', 'castello'); await M.wait_for_timeout(700); c = await M.evaluate(CM)
+        atteso(len(c) >= 2 and c[0].endswith('- CASTELLO'), 'Muoviti · Cerca: una fermata per nome («castello»): ' + str(c[:3]))
+        await M.fill('#vcQ', '10'); await M.wait_for_timeout(700); g = await M.evaluate("[...document.querySelectorAll('#vic-fermate .vc-ltro [data-linea]')].map(x=>[x.innerText.trim().split(' ').pop(),Math.round(x.getBoundingClientRect().height)])")
+        atteso(len(g) >= 1 and g[0][0] == '10' and all(x[1] >= 40 for x in g), 'Muoviti · Cerca: una linea per numero, come gettone sopra le fermate: ' + str(g))
+        await M.evaluate("document.querySelector('#vic-fermate .vc-ltro [data-linea]').click()"); await M.wait_for_timeout(1500); t = await M.evaluate(BM + ".innerText")
+        atteso('STATUTO' in t.upper() and await M.evaluate("localStorage.getItem('mv-pagina')") == '3', 'Muoviti · Cerca: il gettone apre il percorso della linea 10, restando in Cerca')
+        await M.fill('#vcQ', '') if await M.locator('#vcQ').count() else None
+        for i in range(7):
+            await M.evaluate(f"document.querySelector('.pgt button[data-p=\"{i}\"]').click()"); await M.wait_for_timeout(900); tb = await M.evaluate(TABS); pr = await M.evaluate(CHK)
+            atteso(len({x[1] for x in tb}) == 1 and not pr and await M.evaluate("document.documentElement.scrollWidth") <= 321, f'Muoviti a 320, pagina {i + 1}: linguette su una riga, niente esce di lato: {pr}')
+        s = await M.evaluate("(()=>{const a=[...document.querySelectorAll('#plist a')].map(x=>x.getBoundingClientRect()),h=document.querySelector('#pgA .h2a:nth-of-type(3)')||[...document.querySelectorAll('#pgA h2')].find(x=>/paline/.test(x.innerText)),t=h.getBoundingClientRect();return [a.length,a.every(r=>r.left>=10&&r.height>=44),a[0].top>=t.bottom]})()")
+        atteso(s[0] == 5 and s[1] and s[2], '⋯ · «Le mie paline»: le righe stanno sotto il titolo (non sopra) e staccate dal bordo: ' + str(s))
+        # il menu ☰: «Turni» una volta sola, e riaperto riparte dall'alto
+        await M.set_viewport_size({'width': 393, 'height': 568}); await M.evaluate("document.getElementById('mvMenuBtn').click()"); await M.wait_for_timeout(400)
+        tu = await M.evaluate("[...document.querySelectorAll('#fmMenuV button')].filter(b=>/Turni/.test(b.innerText)).map(b=>b.dataset.t+'/'+b.dataset.k)")
+        atteso(tu == ['regia/turni'], 'menu ☰ di Marco: «Turni» c\'è una volta sola, ed è quello del quinto tasto in basso: ' + str(tu))
+        await M.evaluate("document.querySelector('#fmMenu .pann').scrollTop=400"); y1 = await M.evaluate("document.querySelector('#fmMenu .pann').scrollTop"); await M.evaluate("document.querySelector('#fmMenu .velo').click()"); await M.wait_for_timeout(200)
+        await M.evaluate("document.getElementById('mvMenuBtn').click()"); await M.wait_for_timeout(400); atteso(y1 > 0 and await M.evaluate("document.querySelector('#fmMenu .pann').scrollTop") == 0, 'menu ☰: riaperto, riparte dall\'alto')
+        await M.evaluate("document.querySelector('#fmMenu .velo').click()")
+        eE = eE + eM
         print('errori', eR + eE)
         atteso(not (eR + eE), 'nessun errore di pagina')
         await b.close()
