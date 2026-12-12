@@ -1091,12 +1091,12 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)],biglietti:["🎄 Biglietti",el=>FM.ui.biglietti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
  const TIT={oggi:"Oggi",messaggi:"Messaggi",calendario:"Calendario",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});
-  /* «da verificare»: gli ampliamenti personali degli altri (Calcio, Carte, Turni…) aperti qui con i miei dati, solo per controllarne l'impaginazione */
+  /* le app personali (Calcio, Carte, Turni…) anche per Marco, con i suoi dati: si usano davvero, non sono più «da verificare» (beta test finale, 12/12/2026) */
   if(tab==="oggi")daVerificare().forEach(x=>{o["prova-"+x.id]=[x.icona+" "+(x.breve||x.nome),el=>provaModulo(el,x.id)]});return o};
  const daVerificare=()=>{try{return FM.catalogo().filter(x=>x&&x.evidenza&&!x.nascosto&&x.sezione==="mio")}catch(e){return[]}};
  function provaModulo(el,id){const giro=el.dataset.giro,x=FM.catalogo().find(y=>y.id===id)||{};el.innerHTML=`<p class="mut" style="padding:8px 2px">Apro ${E(x.nome||id)}…</p>`;
   FM.caricaModuli([id]).then(()=>{if(el.dataset.giro!==giro)return;const m=FM.moduli[id];if(!m||typeof m.pagina!=="function"){el.innerHTML=`<div class="card"><p>Questo ampliamento qui non si può aprire.</p></div>`;return}
-   el.innerHTML=`<p class="mut" style="font-size:12.5px;margin:0 2px 8px">🔎 Prova di impaginazione: qui ${E(x.nome||id)} usa i tuoi dati, non quelli di chi lo ha nell'app.</p><div id="fmProva"></div>`;m.pagina(el.querySelector("#fmProva"));try{FM.suoni.suona(id)}catch(e){}}).catch(()=>{if(el.dataset.giro===giro)el.innerHTML=`<div class="card"><p>Non riesco ad aprirlo adesso: riprova.</p></div>`})}
+   el.innerHTML=`<div id="fmProva"></div>`;m.pagina(el.querySelector("#fmProva"));try{FM.suoni.suona(id)}catch(e){}}).catch(()=>{if(el.dataset.giro===giro)el.innerHTML=`<div class="card"><p>Non riesco ad aprirlo adesso: riprova.</p></div>`})}
  /* l'app parte sempre da Oggi (e ci torna dopo 5 minuti in background) */
  let tab="oggi",sub="oggi";
  const scrive=()=>{const a=document.activeElement;if(a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName))return true;
@@ -1152,7 +1152,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   const evid=["noi","angolo"].flatMap(s=>FM.idsSezione(s).map(id=>[s,FM.catalogo().find(x=>x.id===id)])).filter(x=>x[1]&&x[1].evidenza).map(([s,x])=>voce("oggi",s,x.icona+" "+E(x.breve||x.nome)).replace('data-k="','data-mod="'+E(x.id)+'" data-k="').replace(' on"','"')).join("");FM.setVista(tab==="regia"?"regia":"marco");
   const prove=daVerificare().map(x=>voce("oggi","prova-"+x.id,x.icona+" "+E(x.breve||x.nome))).join("");
   $f("fmMenuV").innerHTML=voce("oggi","oggi","🏠 Oggi")+voce("muoviti","","🚋 Muoviti")+voce("messaggi","messaggi","💬 Messaggi")+voce("calendario","calendario","🗓️ Calendario")+voce("oggi","checkin","📍 Check-in")+
-   (sez?`<p>👨‍👩‍👧 Le sezioni</p>`+sez:"")+(evid||prove?`<p>🔎 Da verificare</p>`+evid+prove:"")+`<p>⚙️ La mia app</p>`+voce("oggi","imp","⚙️ Impostazioni")+
+   (sez?`<p>👨‍👩‍👧 Le sezioni</p>`+sez:"")+(evid||prove?`<p>🧩 Le mie app</p>`+evid+prove:"")+`<p>⚙️ La mia app</p>`+voce("oggi","imp","⚙️ Impostazioni")+
    `<p>🧭 Regia</p>`+Object.keys(PAG.regia).map(k=>voce("regia",k,PAG.regia[k][0],"regia")).join("");
   M.classList.add("aperto");M.setAttribute("aria-hidden","false");$f("fmMenuBtn").setAttribute("aria-expanded","true")}
  function chiudiMenu(){M.classList.remove("aperto");M.setAttribute("aria-hidden","true");$f("fmMenuBtn").setAttribute("aria-expanded","false")}

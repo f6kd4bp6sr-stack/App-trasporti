@@ -143,8 +143,8 @@ Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta c
 | 0 — Fondamenta | 6 dic 2026 | cartelle, pubblicazione, icone | fatto |
 | 1 — Motore e Regia | 6 dic 2026 | motore cifrato, Regia in Muoviti, ingressi completi, Face ID, trasporti | fatto |
 | 2 — Su misura | 6 dic 2026 | questionario aspetto, foto profilo e album, cena di famiglia, trasporti a pagine con linee pronte e «Chiedi a GTT», scorrimento laterale | fatto |
-| 2b — Rifinitura | 15–20 dic | prove su iPhone reali, ritocchi dalle prove | da fare |
-| 3 — Collaudo | 21–24 dic | prove su ogni iPhone, rinnovo spazio, biglietti con QR | da fare |
+| 2b — Rifinitura | 7–11 dic | prove su iPhone reali, ritocchi dalle prove | fatto |
+| 3 — Collaudo (beta test finale) | dal 12 dic | prove su ogni iPhone, rinnovo spazio, biglietti con QR | in corso |
 | 4 — Natale e oltre | dal 25 dic | installazione insieme, moduli scelti dalle richieste | da fare |
 
 
@@ -713,3 +713,8 @@ il permesso grigio; la legenda sotto la striscia mostra solo i tipi di giorno ch
 Tolti anche il titolo «A carte in casa» nel riquadro nero delle Carte (restano i cinque emblemi e «Da 2 a 4 giocatori…») e,
 in Regia, il tasto «✏️ I miei turni» quando è l'unica scelta (compare solo se qualcuno ha il calendario dei turni, per passare
 dal suo al tuo).
+
+## Beta test finale: le app personali anche per Marco (12/12/2026)
+Nel menu ☰ di Regia (Muoviti → Family) il gruppo «🔎 Da verificare» diventa **«🧩 Le mie app»**: Barzellette, Calcio, Carte e Turni
+si aprono e si usano davvero con i dati di Marco, senza più la scritta «Prova di impaginazione». Restano nel menu laterale
+(e tra le pagine di Oggi); in Regia resta solo la gestione (💼 Turni di tutti, ampliamenti, collegamenti…).
