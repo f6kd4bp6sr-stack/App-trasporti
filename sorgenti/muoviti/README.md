@@ -198,3 +198,37 @@ Prova: la parte finale di `semplice_t.py`.
   nel testo); nel menu ☰ «💼 Turni» c'è una volta sola, dopo Calendario come nella barra in basso (non più in «Le mie app» e in
   Regia); il menu riaperto riparte dall'alto; l'avviso «Avvisi GTT non aggiornati» è arancione anche col fondo chiaro (lo stile
   della riga degli avvisi ora è di `#stato`, non della classe `.stato`, che è delle righe di stato di Family).
+
+## Difetti aperti corretti (12/12/2026)
+Rimasti dal beta test nell'app di Marco; tutto in `sorgenti/muoviti/index.html`, il motore comune non è stato toccato.
+Prova: `sorgenti/prove/aperti_marco_t.py`.
+- **Tema scuro** (Automatico / Chiaro / Scuro). Prima Muoviti era sempre chiara. Un piccolo script in testa alla pagina (`window.mvTema`:
+  `scelta`, `scuro`, `applica`, `imposta`) mette sulla radice `data-tema="chiaro|scuro"` (lo stesso segnale delle app personali: lo
+  leggono anche il motore e i moduli) e la classe `mv-chiaro` solo col tema chiaro; «Automatico» segue l'iPhone
+  (`prefers-color-scheme`) e cambia da solo. La scelta resta su questo telefono (`mv-tema`; assente = Automatico) e si fa in
+  «⋯ Altro» (riquadro «🌗 Tema», sopra lo sfondo) o nelle Impostazioni di Family («Aspetto»): gli stessi tasti `[data-mvtema]`.
+  Col tema scuro le pagine dei mezzi usano i colori di base del foglio (nero); in fondo al foglio ci sono le regole
+  `html[data-tema=scuro] …` per le parti nate solo in chiaro: `#fmRegia` (variabili `--fm-*`), testata, linguette, menu ☰, barra in
+  basso. Lo sfondo di Muoviti diventa nero (i colori tenui valgono col tema chiaro; una foto resta, scurita), la foto di sfondo di
+  Family si scurisce (`aspetto`). Al cambio di tema parte l'evento `mv-tema` (si rifanno gli sfondi; la pagina aperta non si ridisegna: sono solo colori). Il blocco con
+  Face ID e il conto alla rovescia, sempre su fondo nero, ora hanno scritte chiare anche col tema chiaro (erano scure su nero).
+- **Regia › Collegamenti si aggiorna da sola.** Causa: i nomi scritti a mano nella pagina contavano come «Marco sta scrivendo»
+  (`data-sp`) e fermavano il ridisegno a ogni `fm-sync`, finché non si usciva. Ora, con Collegamenti aperta, a ogni `fm-sync`
+  `aggiornaColl` aggiorna sul posto lo stato di ogni ingresso, «Ha scelto il nome…», l'avviso della chiave nuova, la riga della
+  sincronizzazione e le versioni, senza rifare la pagina: il nome che si sta scrivendo, il link/QR aperto, le tendine e lo
+  scorrimento restano.
+- **Dopo «Rinnova lo spazio»: «da ricollegare: manda il nuovo invito».** Il motore tiene l'ultima copia buona di ogni ingresso, quindi
+  tutti restavano «collegato». Muoviti ricorda quando lo spazio è cambiato (`fm-r-spazio`: spazio, ora, rinnovo) e `daRicollegare(k)`
+  dice chi da allora non ha ancora scritto nello spazio nuovo (ultimo invio più vecchio del cambio, e nessuna firma nuova registrata
+  da Regia). Lo stato dell'ingresso lo dice in arancione e in cima c'è un avviso con i nomi (`#mvRicoll`); torna «collegato»
+  da solo appena quel telefono apre il nuovo invito. Vale anche se lo spazio viene ricreato da una copia di ripristino.
+  Non cambiati (sono del motore): la Bacheca e le Statistiche continuano a dire «visto alle…» / «ultimo invio…», che resta vero.
+- **Linguette tutte in vista da 320 a 393 punti.** Sotto i 393 punti scritte e margini più stretti; da 350 in giù «Cerca»,
+  «Percorso», «Metro» e «Altro» hanno il solo disegno (il nome resta nel testo, nascosto alla vista, e ogni linguetta ha
+  `aria-label`), «60+10» è più stretto. Ogni linguetta resta alta 50 e larga almeno 40. Se su un telefono non bastasse ancora, la
+  riga scorre, il bordo sfuma dalla parte dove continua (`.piu-dx` / `.piu-sx`, `sfuma`) e la linguetta scelta viene portata in vista.
+- **Striscia in cima alle pagine di Family** (`#fmDis`, tabella `DIS`): tolta da Oggi (i quattro tasti ripetevano i riquadri subito
+  sotto e la barra in basso), da Messaggi (ripeteva la riga «Tocca un messaggio…») e dalla Bacheca di Regia (tre etichette che
+  sembravano tasti ma non si toccavano: le pagine sono nelle linguette e nel menu ☰). Nessuna funzione persa. Resta dove porta dati
+  o funzioni: la settimana in Calendario e nei Turni, i tasti delle sezioni («Noi due», l'angolo) e degli ampliamenti con tasti
+  propri (Calcio, Carte, Barzellette). Supera, più sopra, «in Oggi i quattro riquadri del disegno sono scorciatoie».

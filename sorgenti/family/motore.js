@@ -323,6 +323,8 @@
   orari.nota = pal => ORARI[String(pal == null ? "" : pal).trim()] || null; // quello che c'è in memoria per una palina, senza chiedere niente
   orari.dimentica = pal => { (pal == null ? Object.keys(ORARI) : [String(pal).trim()]).forEach(k => { if (ORARI[k] && !ORARI[k].inCorso) delete ORARI[k]; }); };
   const presto = () => { clearTimeout(timer); timer = setTimeout(sync, 600); };
+  addEventListener("online", () => presto()); /* torna la rete: quello che era in attesa (messaggi, risposte) parte subito */
+  orologio("riprova", 20000, () => { if (STATO.fase === "errore" && STATO.err === "manca la rete" && navigator.onLine !== false) return sync(); }); /* rete caduta a metà: si riprova presto, senza aspettare il minuto (gli altri errori no: non passano da soli) */
   orologio("sync", 60000, sync, { alRitorno: true }); // ogni 60 s ad app aperta e a ogni ritorno in primo piano (come prima, ma sull'orologio comune)
   ripristina().then(sync);
 
@@ -443,8 +445,15 @@
     const altri = messaggi().filter(m => m.da !== io()), ultimo = altri.reduce((t, m) => Math.max(t, m.t), 0);
     const v = jget(K("vistiM"), {}), ids = altri.map(m => m.id), prima = Array.isArray(v[CHAT]) ? v[CHAT] : []; if (ids.some(i => !prima.includes(i)) || prima.length !== ids.length) { v[CHAT] = ids; jset(K("vistiM"), v); }
     mio.lett = mio.lett || {}; if (ultimo && ultimo > (mio.lett[CHAT] || 0)) { mio.lett[CHAT] = ultimo; salvaMio(); presto(); } };
+  /* testo di un messaggio con gli indirizzi toccabili: solo http e https, ogni pezzo (anche l'indirizzo) passa per esc(), nient'altro diventa HTML */
+  const conLink = t => { let out = "", da = 0; const re = /https?:\/\/[^\s<>"'`]+/gi; let m; t = String(t == null ? "" : t);
+    while ((m = re.exec(t))) { let u = m[0].replace(/[.,;:!?)\]»]+$/, ""); if (u.length < 10 || !/^https?:\/\/[^\/]/i.test(u)) continue;
+      out += esc(t.slice(da, m.index)) + `<a class="lnk" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`; da = m.index + u.length; re.lastIndex = da; }
+    return out + esc(t.slice(da)); };
   /* spunte dei miei messaggi: ✓ inviato, ✓✓ letto da tutti («✓✓ 2/4» finché non l'hanno letto tutti) */
   const spunte = m => { if (STATO.altroTelefono && m.t >= (STATO.nonDa || 0)) return `<span class="sp" title="Non arrivato: questo telefono non è riconosciuto">⚠️ non arrivato</span>`; const dest = membriChat().filter(c => c !== io());
+    /* non ancora scritto nello spazio di famiglia (manca la rete, o l'invio è in corso): resta in attesa e parte da solo appena si può */
+    if (!DEMO && cfg() && m.t > Math.max(jget(K("visto"), 0), jget(K("vistoR"), 0))) return `<span class="sp att" title="Non ancora partito: parte da solo appena torna la rete">🕓 ${STATO.fase === "errore" ? (STATO.err === "manca la rete" ? "in attesa della rete" : "in attesa: non è ancora partito") : "invio…"}</span>`;
     const letto = dest.filter(c => (((tutti[c] || {}).lett || {})[CHAT] || 0) >= m.t).length;
     return !dest.length || !letto ? `<span class="sp" title="Inviato">✓</span>` : letto === dest.length ? `<span class="sp letto" title="Letto da tutti">✓✓</span>` : `<span class="sp" title="Letto da ${letto} su ${dest.length}">✓✓ ${letto}/${dest.length}</span>`; };
 
@@ -540,7 +549,7 @@
 .fm textarea{min-height:84px;resize:vertical}
 .fm .thread{display:flex;flex-direction:column;gap:4px;padding:2px 0 6px}
 .fm .msg{position:relative;max-width:84%;padding:6px 10px;border-radius:14px;font-size:16px;line-height:1.3;background:var(--fm-card,#fff);border:1px solid transparent;align-self:flex-start;white-space:pre-wrap;word-wrap:break-word}
-.fm .msg.me i{opacity:.9}.fm .msg .sp{margin-left:4px;font-size:14px;font-weight:700;font-style:normal;letter-spacing:-2px;opacity:.65}.fm .msg.me .sp.letto{opacity:1;color:#fff;font-weight:900;text-shadow:0 0 2px rgba(255,255,255,.8)}.fm .msg.me[data-mid]{cursor:pointer}
+.fm .msg.me i{opacity:.9}.fm .msg .sp{margin-left:4px;font-size:14px;font-weight:700;font-style:normal;letter-spacing:-2px;opacity:.65}.fm .msg a.lnk{color:inherit;text-decoration:underline;overflow-wrap:anywhere;word-break:break-word}.fm .msg .sp.att{letter-spacing:0;opacity:.95;font-weight:600;white-space:nowrap}.fm .msg.me .sp.letto{opacity:1;color:#fff;font-weight:900;text-shadow:0 0 2px rgba(255,255,255,.8)}.fm .msg.me[data-mid]{cursor:pointer}
 .fm .msg.me{align-self:flex-end;background:var(--a);color:#fff;border-color:transparent}.fm .msg b{display:block;font-size:12px;opacity:.8}.fm .msg i{float:right;margin:5px 0 0 10px;font-size:11px;line-height:1.2;opacity:.7;font-style:normal;white-space:nowrap}
 .fm .compose{display:flex;gap:6px;align-items:flex-end;padding:4px 0 6px}.fm .compose textarea{min-height:40px;height:40px;margin:0;padding:9px 14px;border-radius:20px;resize:none}.fm .compose button{width:44px;min-width:44px;height:40px;padding:0;border-radius:20px;font-size:18px}
 /* messaggi compatti (7/12/2026) */
@@ -711,7 +720,7 @@
       return `<div class="msg${mio_ ? " me" : ""}${azioniDi === m.id ? " sel" : ""}${rz.length ? " conrz" : ""}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}">` +
         (!mio_ ? `<b>${esc(nome(m.da))}</b>` : "") +
         (m.r ? `<span class="cit" data-vai="${esc(m.r)}">↩ ${cit ? esc(nome(cit.da)) + ": " + esc(corto(cit.x, 70)) : "messaggio eliminato"}</span>` : "") +
-        esc(m.x) + `<i>${m.ed ? "modificato " : ""}${oraMsg(m.t)}${mio_ ? " " + spunte(m) : ""}</i>` + rzH + `</div>`; };
+        conLink(m.x) + `<i>${m.ed ? "modificato " : ""}${oraMsg(m.t)}${mio_ ? " " + spunte(m) : ""}</i>` + rzH + `</div>`; };
     const azioni = m => `<div class="azz${m.da === me ? " me" : ""}" role="toolbar" aria-label="Azioni sul messaggio">${REAZ.map(e => `<button type="button" data-rz="${e}" aria-label="Reazione ${e}">${e}</button>`).join("")}` +
       `<button type="button" data-a="rispondi" aria-label="Rispondi">↩︎</button><button type="button" data-a="fissa" aria-label="${fis && fis.id === m.id ? "Togli dall'alto" : "Fissa in alto"}">${fis && fis.id === m.id ? "📍" : "📌"}</button>` +
       (m.da === me ? (m.ev || m.sd ? "" : `<button type="button" data-a="modifica" aria-label="Modifica">✏️</button>`) + `<button type="button" data-a="elimina" aria-label="Elimina per tutti">🗑</button>` : "") + `</div>`;
@@ -757,6 +766,7 @@
       const de = e.target.closest("[data-deciso]"); if (de) { const m = lista.find(x => x.id === de.dataset.deciso); if (m && m.sd) decidiDi = decidiDi === m.id ? null : m.id; else if (m) fissa(m.id); uiMessaggi(el); return; }
       const fk = e.target.closest("[data-fk]"); if (fk) { leggiForm(); formV.k = fk.dataset.fk; uiMessaggi(el); return; }
       const rp = e.target.closest("[data-rapido]"); if (rp && ta) { ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + rp.dataset.rapido; bozza(ta.value); return; }
+      if (!a && e.target.closest("a.lnk")) return; /* un indirizzo nel messaggio: si apre, senza far comparire le azioni */
       if (!a) { const b = e.target.closest(".msg[data-mid]"); if (!b) return; azioniDi = azioniDi === b.dataset.mid ? null : b.dataset.mid; uiMessaggi(el); return; }
       const x = a.dataset.a;
       if (x === "formProp" || x === "formSond") { formApri = x === "formProp" ? "prop" : "sond"; azioniDi = null; uiMessaggi(el); const f = el.querySelector(".prform"); if (f) f.scrollIntoView({ block: "end" }); return; }
@@ -781,17 +791,24 @@
   }
   /* le app non ridisegnano la pagina mentre si scrive: la chat aperta si aggiorna da qui (solo i messaggi) */
   window.addEventListener("fm-sync", () => { try { const a = document.activeElement; if (chatAperta && chatEl && chatEl.isConnected && chatEl.querySelector(".thread") && a && a.id === "fmTxt" && chatEl.contains(a)) uiMessaggi(chatEl); } catch (e) {} });
-  /* scelta delle persone (calendario): «Tutti» o solo alcuni */
+  /* scelta delle persone (calendario): «👪 Tutti» è acceso in partenza e i nomi sono spenti. Toccare un nome spegne «Tutti» e accende
+     quel nome (così «tocco Anna» vuol dire sempre «invito Anna»); una riga sotto dice a parole chi lo vedrà */
+  const frasePersone = ns => ns.length ? "Lo vedete tu" + (ns.length > 1 ? ", " + ns.slice(0, -1).join(", ") : "") + " e " + ns[ns.length - 1] + "." : "Lo vedi solo tu.";
+  function diceChi(box) { const p = box.parentNode && box.parentNode.querySelector(`.pers-dice[data-di="${box.dataset.gruppo}"]`); if (!p) return;
+    const scelti = [...box.querySelectorAll('[data-pers][aria-pressed="true"]')].map(x => x.textContent);
+    p.textContent = box.querySelector("[data-tutti]").getAttribute("aria-pressed") === "true" ? "Lo vede tutta la famiglia." : frasePersone(scelti); }
   function scegliPersone(g, sel, conTutti) {
-    const altri = CODICI.filter(c => c !== io()), tuttiSel = sel === "tutti";
+    const altri = CODICI.filter(c => c !== io()), tuttiSel = sel === "tutti", scelti = Array.isArray(sel) ? sel.filter(c => altri.includes(c)) : [];
     return `<div class="persone" data-gruppo="${g}"><button type="button" class="pers" data-tutti="1" aria-pressed="${tuttiSel}">👪 Tutti</button>` +
-      altri.map(c => `<button type="button" class="pers" data-pers="${c}" aria-pressed="${tuttiSel || (Array.isArray(sel) && sel.includes(c))}">${esc(nome(c))}</button>`).join("") + `</div>`;
+      altri.map(c => `<button type="button" class="pers" data-pers="${c}" aria-pressed="${!tuttiSel && scelti.includes(c)}">${esc(nome(c))}</button>`).join("") + `</div>` +
+      `<p class="mut pers-dice" data-di="${g}" role="status" style="font-size:13px;margin:8px 2px 0">${tuttiSel ? "Lo vede tutta la famiglia." : esc(frasePersone(scelti.map(nome)))}</p>`;
   }
   function premiPersona(e) {
-    const b = e.target.closest(".persone button"); if (!b) return false; const box = b.closest(".persone"), on = b.getAttribute("aria-pressed") !== "true";
-    if (b.dataset.tutti) box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", on));
-    else { b.setAttribute("aria-pressed", on); const ps = [...box.querySelectorAll("[data-pers]")]; box.querySelector("[data-tutti]").setAttribute("aria-pressed", ps.every(x => x.getAttribute("aria-pressed") === "true")); }
-    return true;
+    const b = e.target.closest(".persone button"); if (!b) return false; const box = b.closest(".persone"), on = b.getAttribute("aria-pressed") !== "true", T = box.querySelector("[data-tutti]"), ps = [...box.querySelectorAll("[data-pers]")];
+    if (b.dataset.tutti) { T.setAttribute("aria-pressed", on); ps.forEach(x => x.setAttribute("aria-pressed", "false")); }
+    else { T.setAttribute("aria-pressed", "false"); b.setAttribute("aria-pressed", on);
+      if (ps.length > 1 && ps.every(x => x.getAttribute("aria-pressed") === "true")) { T.setAttribute("aria-pressed", "true"); ps.forEach(x => x.setAttribute("aria-pressed", "false")); } } /* scelti tutti a uno a uno: è «Tutti» */
+    diceChi(box); return true;
   }
   const personeScelte = (el, g) => [...el.querySelectorAll(`.persone[data-gruppo="${g}"] [data-pers][aria-pressed="true"]`)].map(x => x.dataset.pers);
 
@@ -837,7 +854,7 @@
   const RS = { si: "✅ Ci sono", forse: "❔ Forse", no: "❌ Non posso" };
   const oraTxt = q => { const d = new Date(q); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
   const perTxt = x => { const p = perDi(x); return p === "tutti" ? "👪 tutti" : "👥 " + [x.da].concat(p).filter((c, i, a) => a.indexOf(c) === i).map(nome).join(", "); };
-  let calMese = null, calGiorno = null, calPag = 0;
+  let calMese = null, calGiorno = null, calPag = 0, calChi = "tutti"; /* calChi: chi vedrà il nuovo appuntamento («tutti» o le lettere scelte) */
   function schedaEvento(x, vecchio) {
     const t = tipoDi(x), r = risposteCena(x.id), mia = r[io()] || {}, risp = CON_RISPOSTA.includes(t), npres = presenti(x);
     const chi = invitati(x).filter(c => c === "r" || tutto()[c]);
@@ -874,15 +891,15 @@
       (passati.length ? `<p class="giorno-ev">Passati</p>` + passati.map(x => schedaEvento(x, true)).join("") : "") +
       `</div><div class="calpg"><div class="card"><div class="opz tipi">${Object.keys(TIPI_CAL).map((k, i) => `<button type="button" data-tipo="${k}" aria-pressed="${i === 0}">${esc(TIPI_CAL[k])}</button>`).join("")}</div>
         <input id="fmEn" placeholder="Titolo (es. Cena di Natale)" maxlength="80" style="margin-top:8px"><input type="datetime-local" id="fmCq" value="${dataNuovo}" style="margin-top:8px"><p class="ev-tu" id="fmCqTu" ${inTurno(dataNuovo) ? "" : "hidden"}>⚠️ A quell'ora sei di turno</p>
-        <input id="fmCd" placeholder="Dove (facoltativo)" maxlength="80" style="margin-top:8px"><p class="q" style="margin:12px 0 6px">Lo vedono</p>${scegliPersone("cal", "tutti")}
-        <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:8px"><button class="w" data-a="nuovo">Aggiungi al calendario</button><p class="mut" style="font-size:13px">Se non scegli nessuno, in Family lo vedi solo tu.</p></div></div></div>`;
+        <input id="fmCd" placeholder="Dove (facoltativo)" maxlength="80" style="margin-top:8px"><p class="q" style="margin:12px 0 6px">Lo vedono</p>${scegliPersone("cal", calChi)}
+        <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:8px"><button class="w" data-a="nuovo">Aggiungi al calendario</button></div></div></div>`;
     const cp = el.querySelector("#fmCalp"), pagine = [...cp.children], tabs = [...el.querySelectorAll("[data-pag]")];
     const adatta = () => { cp.style.height = pagine[calPag].offsetHeight + "px"; cp.scrollTop = 0; };
     const vai = (i, liscio) => { calPag = i; tabs.forEach((b, k) => b.classList.toggle("on", k === i)); cp.scrollTo({ left: i * cp.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); };
     requestAnimationFrame(() => vai(calPag, false)); try { new ResizeObserver(adatta).observe(pagine[0]); new ResizeObserver(adatta).observe(pagine[1]); } catch (e) {}
     let tm; cp.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { const i = Math.round(cp.scrollLeft / Math.max(1, cp.clientWidth)); if (i !== calPag) vai(i, false); }, 90); }, { passive: true });
     el.onclick = e => {
-      if (premiPersona(e)) return;
+      if (premiPersona(e)) { const bx = el.querySelector('.persone[data-gruppo="cal"]'); calChi = bx.querySelector("[data-tutti]").getAttribute("aria-pressed") === "true" ? "tutti" : personeScelte(el, "cal"); return; } /* la scelta resta anche se la pagina si ridisegna (sincronizzazione) */
       const pg = e.target.closest("[data-pag]"); if (pg) { vai(+pg.dataset.pag, true); return; }
       const tp = e.target.closest("[data-tipo]"); if (tp) { el.querySelectorAll("[data-tipo]").forEach(b => b.setAttribute("aria-pressed", b === tp)); return; }
       const mm = e.target.closest("[data-mese]"); if (mm) { calMese = new Date(calMese.getFullYear(), calMese.getMonth() + +mm.dataset.mese, 1); calGiorno = null; uiCalendario(el); return; }
@@ -895,7 +912,7 @@
         /* senza titolo e con altri invitati: si chiede prima, perché agli altri arriva subito un invito */
         if (senzaTitolo && (perChi === "tutti" || (perChi && perChi.length)) && !confirm("Non hai scritto un titolo.\nLo aggiungo lo stesso come «" + (tipo && tipo.tipo !== "cena" ? TIPI_CAL[tipo.tipo].slice(3) : "Cena di famiglia") + "» e avviso gli invitati?")) { el.querySelector("#fmEn").focus(); return; }
         const ev = nuovoEvento({ k: tipo ? tipo.tipo : "cena", n: el.querySelector("#fmEn").value, q: el.querySelector("#fmCq").value, d: el.querySelector("#fmCd").value, x: el.querySelector("#fmCx").value, per: tuttiSel ? "tutti" : personeScelte(el, "cal") });
-        if (!ev) return alert("Manca la data"); calGiorno = ev.q.slice(0, 10); calPag = 0; const d = new Date(ev.q); calMese = new Date(d.getFullYear(), d.getMonth(), 1); uiCalendario(el); window.scrollTo(0, 0); }
+        if (!ev) return alert("Manca la data"); calChi = "tutti"; calGiorno = ev.q.slice(0, 10); calPag = 0; const d = new Date(ev.q); calMese = new Date(d.getFullYear(), d.getMonth(), 1); uiCalendario(el); window.scrollTo(0, 0); }
     };
     el.oninput = e => { if (e.target.id === "fmCq") { const w = el.querySelector("#fmCqTu"), t = inTurno(e.target.value); if (w) { w.hidden = !t; if (t) w.textContent = `⚠️ A quell'ora sei di turno (${t.da}–${t.a})`; } } };
     el.onchange = e => { const i = e.target.closest("[data-porto]"); if (i) { const v = (mio.rsvp[i.dataset.porto] || {}).s; if (v) rispondiCena(i.dataset.porto, v, i.value); } };
@@ -910,8 +927,8 @@
   const turnoTesto = t => t.tipo === "lavoro" ? "💼 turno" + (t.da ? " " + t.da + (t.a ? "–" + t.a : "") : "") + (t.da2 ? " e " + t.da2 + (t.a2 ? "–" + t.a2 : "") : "") : TURNO[t.tipo].join(" ");
   function inTurno(q) { // q = "AAAA-MM-GGTHH:MM" → il turno di lavoro che copre quell'ora (anche una notte cominciata il giorno prima)
     const g = String(q || "").slice(0, 10), x = minDi(String(q || "").slice(11, 16)); if (x == null) return null;
-    const t = turnoDel(g); if (t && t.tipo === "lavoro") for (const [da, aa] of [[t.da, t.a], [t.da2, t.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && (b > a ? x >= a && x < b : x >= a)) return t; } // anche la seconda fascia (turno spezzato)
-    const p = turnoDel(iso(new Date(new Date(g + "T12:00").getTime() - 864e5))); if (p && p.tipo === "lavoro") for (const [da, aa] of [[p.da, p.a], [p.da2, p.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && b <= a && x < b) return p; }
+    const t = turnoDel(g); if (t && t.tipo === "lavoro") for (const [da, aa] of [[t.da, t.a], [t.da2, t.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && a !== b && (b > a ? x >= a && x < b : x >= a)) return t; } // anche la seconda fascia (turno spezzato)
+    const p = turnoDel(iso(new Date(new Date(g + "T12:00").getTime() - 864e5))); if (p && p.tipo === "lavoro") for (const [da, aa] of [[p.da, p.a], [p.da2, p.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && b < a && x < b) return p; }
     return null; }
   const prossimoEvento = () => eventi().find(x => new Date(x.q).getTime() >= Date.now() - 3 * 3600000) || null;
   const eventiDelGiorno = g => eventi().filter(x => x.q.slice(0, 10) === g);
@@ -944,21 +961,20 @@
   /* ---------- Metro 1 (Fermi ↔ Bengasi): orari GTT solo a richiesta, con il percorso ---------- */
   const STAZ = [["8210", "Fermi"], ["8211", "Paradiso"], ["8212", "Marche"], ["8213", "Massaua"], ["8214", "Pozzo Strada"], ["8215", "Monte Grappa"], ["8216", "Rivoli"], ["8217", "Racconigi"], ["8218", "Bernini"], ["8219", "Principi d'Acaja"], ["8220", "XVIII Dicembre"], ["8221", "Porta Susa"], ["8222", "Vinzaglio"], ["8223", "Re Umberto"], ["8224", "Porta Nuova"], ["8225", "Marconi"], ["8226", "Nizza"], ["8227", "Dante"], ["8228", "Carducci-Molinette"], ["8229", "Spezia"], ["8230", "Lingotto"], ["8232", "Italia '61"], ["8233", "Bengasi"]];
   const TRA_STAZ = 1.2; // minuti circa tra una stazione e l'altra (sosta compresa)
-  const hm2 = x => { const m = /^(\d{1,2}):(\d{2})/.exec(String(x || "")); return m && +m[1] < 30 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
   const adessoM = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
   const hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
   /* passaggi della metro: prima GTT (divisi per direzione); se GTT non risponde al telefono, GPA (madbob), che non separa le direzioni:
      allora si parte dagli orari del capolinea di partenza e si aggiungono i minuti fino alla stazione, agganciandoli ai passaggi della stazione */
-  const conTempo = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
-  const prendi = url => conTempo(fetch(url, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }), 7000);
   const inAvanti = (lista, ora) => { const out = []; lista.forEach(m => { if (m == null) return; if (m < ora - 180) m += 1440; if (m >= ora - 1 && !out.includes(m)) out.push(m); }); return out.sort((a, b) => a - b); };
-  async function chiediMetro(pal, verso) {
-    const ora = adessoM();
-    try { const j = await prendi(`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`);
-      if (Array.isArray(j)) { const t = []; j.filter(x => x && String(x.Linea).toUpperCase() === "METRO" && String(x.Direzione || "").toUpperCase().includes(verso)).forEach(x => String(x.Passaggi || "").split(";").forEach(z => t.push(hm2(z.trim()))));
-        const out = inAvanti(t, ora); if (out.length) return out.slice(0, 12); } } catch (e) {}
-    const gpa = async p => { const j = await prendi(`https://gpa.madbob.org/query.php?stop=${encodeURIComponent(p)}`); if (!Array.isArray(j)) throw new Error("risposta non valida");
-      return j.filter(x => x && /^(M1|METRO)$/i.test(String(x.line))).map(x => hm2(x.hour)); };
+  /* (12/12/2026) la metro legge dal lettore unico FM.orari: stessa memoria per palina delle altre pagine (una richiesta sola in rete se la
+     stazione è già stata chiesta da Fermate vicine o dal Percorso), stesso ripiego GTT → GPA. forza: richiesta subito, anche dopo un errore */
+  async function chiediMetro(pal, verso, forza) {
+    const ora = adessoM(), LINEA = /^(M1|METRO)$/i;
+    const leggi = async p => { const o = await orari(p, forza ? { forza: true } : null); if (o.err) throw new Error(o.err); return o; };
+    const treni = o => o.t.filter(e => LINEA.test(e.l) && (o.src !== "GTT" || e.d.toUpperCase().includes(verso))).map(e => e.m); /* GTT separa le direzioni, GPA no */
+    let qui; try { qui = await leggi(pal); } catch (e) { throw new Error(/rete/.test(e.message) ? "manca la rete" : "GTT non risponde: riprova tra poco"); }
+    if (qui.src === "GTT") return inAvanti(treni(qui), ora).slice(0, 12);
+    const gpa = async p => p === pal ? treni(qui) : treni(await leggi(p));
     const iSt = STAZ.findIndex(x => x[0] === pal), capo = verso === "BENGASI" ? 0 : STAZ.length - 1, passi = Math.abs(iSt - capo);
     try {
       if (!passi) return inAvanti(await gpa(pal), ora).slice(0, 12); // al capolinea c'è una sola direzione
@@ -1030,7 +1046,7 @@
         <p class="mut" style="font-size:12px;margin-top:6px">Circa un minuto tra le stazioni. <a href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${STAZ[i0][0]}" style="color:var(--at,var(--a));display:inline-block;padding:10px 0;margin:-10px 0">Verifica su GTT ↗</a></p></div>`;
     const salva = o => jset(K("metro"), Object.assign({}, st, o));
     const aggiorna = async () => { const b = el.querySelector('[data-a="aggiorna"]'), er = el.querySelector("#mErr"); if (b) { b.disabled = true; b.textContent = riga ? "aggiorno…" : "Chiedo a GTT…"; if (riga) b.className = "stato att"; }
-      try { const t = await chiediMetro(STAZ[i0][0], verso); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() });
+      try { const t = await chiediMetro(STAZ[i0][0], verso, !!el._mErr); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() });
         jset(K("metroAuto"), t.length ? Date.now() + 10 * 60000 : 0); el._mErr = ""; salva({ sel: null }); uiMetro(el); } // senza treni non si ripete
       catch (x) { const perche = navigator.onLine === false ? "manca la rete" : (x && x.message) || "GTT non risponde"; if (riga) { el._mErr = /rete/.test(perche) ? "manca la rete" : "GTT non risponde"; uiMetro(el); return; }
         if (b) { b.disabled = false; b.textContent = "🔄 Aggiorna orario"; } if (er) er.textContent = perche; } };

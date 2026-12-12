@@ -9,7 +9,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Muoviti</title>
-<script>document.documentElement.classList.add("mv-chiaro")</script>
+<script>/* tema (12/12/2026): Automatico (come l'iPhone), Chiaro o Scuro; scelto in «⋯ Altro» o nelle Impostazioni, resta su questo telefono (mv-tema).
+   Sulla radice: data-tema="chiaro|scuro" (lo stesso segnale delle app personali, lo leggono anche motore e moduli) e la classe mv-chiaro col tema chiaro */
+(function(){var r=document.documentElement,mq=null;try{mq=matchMedia("(prefers-color-scheme: dark)")}catch(e){}
+ function scelta(){var t="";try{t=localStorage.getItem("mv-tema")||""}catch(e){}return t==="chiaro"||t==="scuro"?t:"auto"}
+ function scuro(){var t=scelta();return t==="scuro"||(t==="auto"&&!!mq&&mq.matches)}
+ function applica(){var s=scuro(),era=r.getAttribute("data-tema");r.setAttribute("data-tema",s?"scuro":"chiaro");r.classList.toggle("mv-chiaro",!s);
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",s?"#000000":"#ffffff");
+  if(era&&era!==r.getAttribute("data-tema")){try{dispatchEvent(new Event("mv-tema"))}catch(e){}}}
+ window.mvTema={scelta:scelta,scuro:scuro,applica:applica,imposta:function(t){try{if(t==="chiaro"||t==="scuro")localStorage.setItem("mv-tema",t);else localStorage.removeItem("mv-tema")}catch(e){}applica()}};
+ applica();try{mq.addEventListener("change",applica)}catch(e){try{mq.addListener(applica)}catch(x){}}
+})()</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; connect-src 'self' https://site.api.espn.com https://api.open-meteo.com https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <style>
 /* Muoviti · nero, arancio per l'orario che conta, Avenir Next Condensed per gli orari */
@@ -259,6 +269,43 @@ html.mv-chiaro .palv,html.mv-chiaro .gtt{border-color:transparent}
 html.mv-chiaro .plist a,html.mv-chiaro .tipi label:not(:has(input:checked)),html.mv-chiaro .dy:not(:has(input:checked)),html.mv-chiaro .lockset button,html.mv-chiaro .vacb button:not(:first-child){border-color:transparent}
 /* tocco comodo (11/12/2026): niente ritardo del doppio tocco; i collegamenti «… ↗» nel testo hanno un'area di tocco più grande senza spostare il testo */
 button,a,summary,label{touch-action:manipulation}a[href*="arrivi?palina"]:not([class]){display:inline-block;padding:10px 6px;margin:-10px -6px}
+/* 🌗 tema scuro (12/12/2026): Automatico / Chiaro / Scuro. Le pagine dei mezzi tornano ai colori di base (nero, in cima a questo foglio);
+   qui sotto il resto dell'app, che era pensato solo in chiaro: Family (#fmRegia), menu ☰, barra in basso, linguette. Stessi grigi delle app personali */
+.temi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.temi button{min-height:44px;padding:0 4px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--ui);cursor:pointer}
+.temi button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#000}html.mv-chiaro .temi button:not([aria-pressed=true]){border-color:transparent}
+#lockScr,.go{--ink:#f5f5f7;--mut:#b8b8bd;--card:#1c1c1e;--line:#2c2c2e}/* blocco e conto alla rovescia sono sempre su fondo nero: scritte chiare anche col tema chiaro */
+html[data-tema=scuro] #fmRegia{background:#000;color:#f2f2f7;color-scheme:dark;--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#a1a1a8;--fm-line:#2c2c2e;--card:#1c1c1e;--ink:#f2f2f7;--mut:#a1a1a8;--line:#2c2c2e}
+html[data-tema=scuro] #fmRegia.regia{--fm-acc:#d99a00;--fm-acc-t:#f5c542}
+html[data-tema=scuro] #fmRegia .fh{background:rgba(0,0,0,.88);border-bottom-color:#2c2c2e}html[data-tema=scuro] #fmRegia.con-sfondo .fh{background:rgba(0,0,0,.72)}
+html[data-tema=scuro] #fmRegia .fh h1,html[data-tema=scuro] #fmRegia.regia .fh h1,html[data-tema=scuro] #fmMenuBtn{color:#f2f2f7}
+html[data-tema=scuro] #fmChips button{color:#c7c7cc;border-color:#3a3a3c}html[data-tema=scuro] #fmChips button.on,html[data-tema=scuro] #fmRegia.regia #fmChips button.on{color:#000;border-color:var(--fm-acc)}
+html[data-tema=scuro] #fmRegia .tile.regia{border-color:#8a6a12}html[data-tema=scuro] #fmRegia .oggi-tram .l{color:#000}
+html[data-tema=scuro].fm-aperta #fmTab,html[data-tema=scuro] #fmTab{background:rgba(18,18,20,.94);border-top-color:#2c2c2e}
+html[data-tema=scuro].fm-aperta #fmTab button,html[data-tema=scuro] #fmTab button{color:#b8b8bd}
+html[data-tema=scuro].fm-aperta #fmTab button.on{color:var(--fm-acc-ts,var(--fm-acc-m,#ff7a33))}html[data-tema=scuro] #fmTab button.on{color:var(--or2)}html[data-tema=scuro] #fmTab button.on.regia,html[data-tema=scuro].fm-aperta #fmTab button.on.regia{color:#f5b700}
+html[data-tema=scuro] #fmTab button.on span{background:color-mix(in srgb,currentColor 30%,#1c1c1e);box-shadow:none}
+html[data-tema=scuro] #fmMenu .velo{background:rgba(0,0,0,.6)}html[data-tema=scuro] #fmMenu .pann{background:#1c1c1e;color:#f2f2f7;border-left-color:#2c2c2e}
+html[data-tema=scuro] #fmMenu p{color:#a1a1a8}html[data-tema=scuro] #fmMenu .pann button{color:#f2f2f7}
+html[data-tema=scuro] #fmMenu .pann button.on{background:#3a2414;color:#ffa366}html[data-tema=scuro] #fmMenu .pann button.regia.on{background:#3a2f0a;color:#f5c542}
+/* linguette col tema scuro: la pagina aperta ha il suo colore, scuro (come nelle app personali), non la pastiglia bianca */
+html[data-tema=scuro] .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e);background:#1c1c1e;border-color:transparent;color:#c7c7cc}
+html[data-tema=scuro] .pgt [data-g=l]{--tf:#fdba74}html[data-tema=scuro] .pgt [data-g=m]{--tf:#a5c0fb}html[data-tema=scuro] .pgt [data-g=v]{--tf:#86efac}html[data-tema=scuro] .pgt [data-g=a]{--tf:#c4b5fd}html[data-tema=scuro] .pgt [data-g=p]{--tf:#e5e5ea}
+html[data-tema=scuro] .pgt button[aria-selected=true]{background:var(--tb);border-color:color-mix(in srgb,var(--td) 60%,#1c1c1e);color:var(--tf);font-weight:800}
+html[data-tema=scuro] .top{background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+/* linguette strette (12/12/2026): sotto i 393 punti le sette stanno tutte in vista. Fino a 351: scritte più piccole e meno margine;
+   da 350 in giù: Cerca, Percorso, Metro e Altro col solo disegno (il nome resta per VoiceOver: aria-label) e «60+10» più stretto.
+   Se su un telefono non bastasse ancora, la riga scorre e il bordo sfumato dice da che parte ce ne sono altre (.piu-dx / .piu-sx, messe da inVista) */
+.pgt i{font-style:normal}
+@media (max-width:392px){.pgt{gap:2px}.pgt button{padding:3px 2px;min-width:40px;font-size:11px;letter-spacing:-.1px}}
+@media (max-width:350px){.top{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.pgt i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.pgt button{position:relative;padding:3px 1px}.pgt button span{font-size:22px}.pgt [data-g=l] b{font-size:14px;letter-spacing:-.4px}}
+.pgt.piu-dx{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
+.pgt.piu-sx{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 30px),transparent)}
+.pgt.piu-dx.piu-sx{-webkit-mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(90deg,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
+#fmRegia small.ricoll{color:#b3470a;font-weight:700}html[data-tema=scuro] #fmRegia small.ricoll{color:#ffb86b}#fmRegia #mvRicoll{border:1px solid #ff9f0a}#fmRegia #mvRicoll p{margin:0;color:inherit}
+html[data-tema=scuro] main>.note a:not([class]){color:var(--or2)}
+html[data-tema=scuro] .natale-c b{color:#ff6b5e}
+/* col tema chiaro le scritte piccole arancioni su fondo chiaro si leggevano poco (contrasto 2): un arancio più scuro, solo per il testo */
+html.mv-chiaro .palv,html.mv-chiaro .gtt,html.mv-chiaro .due10n a,html.mv-chiaro .p10 .k{color:#b8460b}html.mv-chiaro #fmMenu .pann button.on:not(.regia){color:#c2500f}
 </style></head><body>
 <div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">
  <h1>Muoviti</h1><p id="lkMsg">Sblocca con Face ID per continuare.</p>
@@ -315,7 +362,7 @@ button,a,summary,label{touch-action:manipulation}a[href*="arrivi?palina"]:not([c
 <header class="top"><div class="in">
  <div class="hd"><h1>Muoviti</h1><div class="hdr"><div class="clock" id="clk">--:--</div><button type="button" id="mvMenuBtn" aria-label="Menu" aria-expanded="false" hidden>☰</button></div></div>
  <div class="sw" role="group" aria-label="Direzione" hidden><button id="bA" aria-pressed="true">Andata · mattina</button><button id="bR" aria-pressed="false">Ritorno · pomeriggio</button></div>
- <div class="pgt" role="tablist" aria-label="Pagine"><button role="tab" data-p="0" data-g="l" aria-selected="true" aria-label="Tram 10"><span aria-hidden="true">🚋</span><b>10</b></button><button role="tab" data-p="1" data-g="l" aria-selected="false" aria-label="Bus 60 più tram 10"><span aria-hidden="true">🚌</span><b>60+10</b></button><button role="tab" data-p="2" data-g="l" aria-selected="false" aria-label="Tram 3"><span aria-hidden="true">🚋</span><b>3</b></button><button role="tab" data-p="3" data-g="v" aria-selected="false"><span aria-hidden="true">🔍</span>Cerca</button><button role="tab" data-p="4" data-g="a" aria-selected="false"><span aria-hidden="true">🧭</span>Percorso</button><button role="tab" data-p="5" data-g="m" aria-selected="false"><span aria-hidden="true">Ⓜ️</span>Metro</button><button role="tab" data-p="6" data-g="p" aria-selected="false" aria-label="Altro: gestione, i miei orari, le mie paline, agenzie"><span aria-hidden="true">⋯</span>Altro</button></div>
+ <div class="pgt" role="tablist" aria-label="Pagine"><button role="tab" data-p="0" data-g="l" aria-selected="true" aria-label="Tram 10"><span aria-hidden="true">🚋</span><b>10</b></button><button role="tab" data-p="1" data-g="l" aria-selected="false" aria-label="Bus 60 più tram 10"><span aria-hidden="true">🚌</span><b>60+10</b></button><button role="tab" data-p="2" data-g="l" aria-selected="false" aria-label="Tram 3"><span aria-hidden="true">🚋</span><b>3</b></button><button role="tab" data-p="3" data-g="v" aria-selected="false" aria-label="Cerca una fermata o una linea"><span aria-hidden="true">🔍</span><i>Cerca</i></button><button role="tab" data-p="4" data-g="a" aria-selected="false" aria-label="Percorso: da dove a dove"><span aria-hidden="true">🧭</span><i>Percorso</i></button><button role="tab" data-p="5" data-g="m" aria-selected="false" aria-label="Metro"><span aria-hidden="true">Ⓜ️</span><i>Metro</i></button><button role="tab" data-p="6" data-g="p" aria-selected="false" aria-label="Altro: gestione, i miei orari, le mie paline, agenzie"><span aria-hidden="true">⋯</span><i>Altro</i></button></div>
 </div></header>
 <div class="pager" id="pager"><div class="pg" id="pg1"><main>
 <p class="rtst" id="rtSt"><button type="button" data-aggora aria-live="polite">orari stimati · tocca per aggiornare</button></p>
@@ -563,7 +610,7 @@ function renderCards(){
 const FC='font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif"',FB='font-family="-apple-system,system-ui,sans-serif"';
 function ring(min,lbl,aria,id="ring",sub){const r=46,C=2*Math.PI*r,f=Math.max(0,Math.min(1,min/15)),isN=/^\d+$/.test(lbl);
  $(id).setAttribute("aria-label",aria);$(id).dataset.min=isN?lbl:"";
- $(id).innerHTML=`<circle cx="56" cy="56" r="${r}" fill="none" stroke="#3a3a3c" stroke-width="9"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="#ff7a33" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 56 56)"/><text x="56" y="${isN?60:62}" text-anchor="middle" ${FC} font-weight="700" font-size="${isN?40:22}" fill="#ff7a33">${lbl}</text><text x="56" y="84" text-anchor="middle" ${FB} font-size="16" fill="#c7c7cc">${isN?(sub||"min"):""}</text>`}
+ $(id).innerHTML=`<circle cx="56" cy="56" r="${r}" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="56" cy="56" r="${r}" fill="none" stroke="#ff7a33" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C*f} ${C}" transform="rotate(-90 56 56)"/><text x="56" y="${isN?60:62}" text-anchor="middle" ${FC} font-weight="700" font-size="${isN?40:22}" fill="#ff7a33">${lbl}</text><text x="56" y="84" text-anchor="middle" ${FB} font-size="16" fill="var(--mut)">${isN?(sub||"min"):""}</text>`}
 // ---------- Bus 60 (pagina 2): tempo reale alle paline 2719 e 3463, stime di ripiego ----------
 const B60={toFerm:2,corsaR:6,aPiediSt:2};
 // passaggi stimati del 60 alla palina 3463 (Piazza Statuto) verso Umbria: ogni 19 min, ricavato dall'orario GTT della palina 3463 (14:40, 14:59, 15:18, 15:37); mattina, sera e festivi da verificare
@@ -799,14 +846,20 @@ const sfScelto=()=>{let k="";try{k=localStorage.getItem("mv-sfondo")||""}catch(e
 const sfFoto=()=>{let f="";try{f=localStorage.getItem("mv-sfondo-foto")||""}catch(e){}return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f)?f:""};
 function sfondoMv(){let el=document.getElementById("mvSf");if(!el){el=document.createElement("div");el.id="mvSf";el.setAttribute("aria-hidden","true");document.body.prepend(el)}
  const k=sfScelto(),f=sfFoto(),foto=k==="foto"&&f,p=SF.find(x=>x[0]===(foto?"":k))||SF[0];
- el.style.background=foto?`linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.9)),url(${f}) center/cover no-repeat`:p[2];
- document.documentElement.classList.add("mv-chiaro");
+ const sc=!!(window.mvTema&&mvTema.scuro());/* tema scuro: nero (i colori tenui non si usano, come nelle app personali); la foto resta, molto scurita */
+ el.style.background=foto?(sc?`linear-gradient(rgba(0,0,0,.78),rgba(0,0,0,.88)),url(${f}) center/cover no-repeat`:`linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.9)),url(${f}) center/cover no-repeat`):sc?"#000":p[2];
+ if(window.mvTema)mvTema.applica();else document.documentElement.classList.add("mv-chiaro");
  /* la città vista dall'alto sotto le pagine dei trasporti (11/12/2026), sopra il colore scelto; con una foto sua resta la foto. Il motore di Family arriva dopo: richiama window.mvSfondo */
  {const sf=!foto&&window.FM&&FM.sfondi?FM.sfondi.di("trasporti"):null;document.documentElement.classList.toggle("mv-citta",!!sf);if(window.FM&&FM.sfondi)FM.sfondi.dentro(el,sf)}
- const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#ffffff")}
+}
 window.mvSfondo=()=>sfondoMv();
+/* 🌗 tema: la stessa scelta in «⋯ Altro» e nelle Impostazioni di Family (data-mvtema); cambiandolo si rifanno sfondo e riquadri */
+const TEMI=[["auto","Automatico"],["chiaro","Chiaro"],["scuro","Scuro"]];
+window.mvTemaHtml=cls=>{const t=mvTema.scelta();return `<div class="${cls||"temi"}" role="group" aria-label="Tema">${TEMI.map(([k,n])=>`<button type="button" data-mvtema="${k}" aria-pressed="${t===k}">${n}</button>`).join("")}</div>`};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-mvtema]");if(!b)return;mvTema.imposta(b.dataset.mvtema);sfondoMv();sfCard();document.querySelectorAll("[data-mvtema]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.mvtema===mvTema.scelta()))});
+addEventListener("mv-tema",()=>{sfondoMv();sfCard()});
 function sfCard(){const c=document.getElementById("mvSfCard");if(!c)return;const k=sfScelto(),f=sfFoto();
- c.innerHTML=`<h3 style="margin:0 0 4px;font-size:17px">🎨 Sfondo di Muoviti</h3><p class="note" style="margin:0">Bianco o un colore tenue, oppure una tua foto (molto schiarita, così si legge bene). Resta solo su questo telefono.</p><div class="sfp">${SF.map(([id,n,bg])=>`<button type="button" data-sf="${id}" class="${k===id?"on":""}" style="background:${bg}" aria-label="${n}" aria-pressed="${k===id}">${n}</button>`).join("")}${f?`<button type="button" data-sf="foto" class="${k==="foto"?"on":""}" style="background:url(${f}) center/cover" aria-label="La mia foto" aria-pressed="${k==="foto"}"><b style="background:rgba(255,255,255,.85);border-radius:6px;padding:0 4px;font-weight:600">foto</b></button>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="sfbtn">🖼️ ${f?"Cambia la foto":"Una mia foto"}<input type="file" accept="image/*" id="mvSfF" hidden></label>${f?`<button type="button" data-sf="via">Togli la foto</button>`:""}</div>`}
+ c.innerHTML=`<h3 style="margin:0 0 4px;font-size:17px">🌗 Tema</h3><p class="note" style="margin:0 0 8px">Automatico segue l'iPhone (chiaro di giorno, scuro di sera se l'hai impostato così). Vale per tutta l'app, Family compresa.</p>${mvTemaHtml()}<h3 style="margin:14px 0 4px;font-size:17px">🎨 Sfondo di Muoviti</h3><p class="note" style="margin:0">${mvTema.scuro()?"Col tema scuro lo sfondo è nero: i colori tenui si vedono col tema chiaro. Una tua foto resta, molto scurita.":"Bianco o un colore tenue, oppure una tua foto (molto schiarita, così si legge bene)."} Resta solo su questo telefono.</p><div class="sfp">${SF.map(([id,n,bg])=>`<button type="button" data-sf="${id}" class="${k===id?"on":""}" style="background:${bg}" aria-label="${n}" aria-pressed="${k===id}">${n}</button>`).join("")}${f?`<button type="button" data-sf="foto" class="${k==="foto"?"on":""}" style="background:url(${f}) center/cover" aria-label="La mia foto" aria-pressed="${k==="foto"}"><b style="background:rgba(255,255,255,.85);border-radius:6px;padding:0 4px;font-weight:600">foto</b></button>`:""}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="sfbtn">🖼️ ${f?"Cambia la foto":"Una mia foto"}<input type="file" accept="image/*" id="mvSfF" hidden></label>${f?`<button type="button" data-sf="via">Togli la foto</button>`:""}</div>`}
 function sfDaFile(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL("image/jpeg",.62))};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error("foto"))};img.src=u})}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#mvSfCard [data-sf]");if(!b)return;const v=b.dataset.sf;try{if(v==="via"){localStorage.removeItem("mv-sfondo-foto");if(localStorage.getItem("mv-sfondo")==="foto")localStorage.setItem("mv-sfondo","bianco")}else localStorage.setItem("mv-sfondo",v)}catch(x){}sfondoMv();sfCard()});
 document.addEventListener("change",async e=>{if(!e.target||e.target.id!=="mvSfF"||!e.target.files[0])return;try{localStorage.setItem("mv-sfondo-foto",await sfDaFile(e.target.files[0]));localStorage.setItem("mv-sfondo","foto")}catch(x){alert("Foto troppo grande o non leggibile")}sfondoMv();sfCard()});
@@ -838,7 +891,9 @@ window.mvOrari=()=>{if(pagina()<3)caricaRT().finally(()=>{try{if($("go").hidden)
 // pagine: scorri da destra a sinistra o tocca le linguette
 (function(){const pg=$("pager"),tabs=[...document.querySelectorAll(".pgt button")];
  const barra=document.querySelector(".pgt"),pages=[$("pg1"),$("pg2"),$("pg3"),$("pgC"),$("pgP"),$("pgM"),$("pgA")];let cur=0;
- const inVista=i=>{const t=tabs[i];if(t&&barra.scrollWidth>barra.clientWidth+1)barra.scrollLeft=Math.max(0,t.offsetLeft-barra.offsetLeft-(barra.clientWidth-t.offsetWidth)/2)};// la linguetta aperta resta in vista
+ const inVista=i=>{const t=tabs[i];if(t&&barra.scrollWidth>barra.clientWidth+1)barra.scrollLeft=Math.max(0,t.offsetLeft-barra.offsetLeft-(barra.clientWidth-t.offsetWidth)/2);sfuma()};// la linguetta aperta resta in vista
+ const sfuma=()=>{const piu=barra.scrollWidth-barra.clientWidth;barra.classList.toggle("piu-dx",piu>1&&barra.scrollLeft<piu-1);barra.classList.toggle("piu-sx",piu>1&&barra.scrollLeft>1)};/* dove la riga continua, il bordo sfuma */
+ barra.addEventListener("scroll",sfuma,{passive:true});addEventListener("resize",sfuma);try{new ResizeObserver(sfuma).observe(barra)}catch(e){}
  const fit=()=>{pg.style.height=pages[cur].offsetHeight+"px"};
  const set=i=>{const cambio=cur!==i;cur=i;pages.forEach((x,k)=>{try{x.inert=k!==i}catch(e){}});tabs.forEach((t,k)=>t.setAttribute("aria-selected",k===i));document.body.classList.toggle("nodir",i>=3);ls.set("pagina",String(i));inVista(i);fit();vicine(i);percorsoMv(i);metroDaSola(i);if(cambio){render();if(i<3&&inMuoviti())caricaRT().finally(()=>{if($("go").hidden)render()});/* aprendo la pagina di un mezzo gli orari si chiedono da soli (se la lettura è fresca non parte niente) */if(window.mvTabMuoviti&&mvTabMuoviti())suonoMv(i,false)}};
  try{const ro=new ResizeObserver(fit);pages.forEach(x=>ro.observe(x))}catch(e){}
@@ -1055,12 +1110,12 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  const COL8=["#ff7a33","#d9534f","#f5b700","#1e9e5a","#2e86de","#8e44ad","#ff5fa2","#555555"];
  const aspetto=()=>{let c=localStorage.getItem("fm-r-colore")||"#ff7a33";if(!COL8.includes(c))c="#ff7a33";document.documentElement.style.setProperty("--fm-acc-m",c);FM.accento(document.documentElement,c,"t");/* le scritte colorate di Family nella versione che si legge; i tasti restano del colore scelto */
   let f="";try{f=localStorage.getItem("fm-r-sfondo")||""}catch(e){}const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f);
-  R.style.backgroundImage=ok?`linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.82)),url(${f})`:"";R.classList.toggle("con-sfondo",ok)};
+  const v=window.mvTema&&mvTema.scuro()?"rgba(0,0,0,.8)":"rgba(255,255,255,.82)";R.style.backgroundImage=ok?`linear-gradient(${v},${v}),url(${f})`:"";R.classList.toggle("con-sfondo",ok)};
  function sfondoDa(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL("image/jpeg",.6))};img.onerror=no;img.src=u})}
  function impostazioni(el){FM.ui.stile();el.classList.add("fm");const L=window.__mvLock,lk=L&&L.cfg(),c=FM.cfg(),col=localStorage.getItem("fm-r-colore")||"#ff7a33",sf=!!localStorage.getItem("fm-r-sfondo");
   const fo=FM.fotoDi("r");
   el.innerHTML=`<div class="card"><h3>Il mio nome e la mia foto</h3><p>Come ti vedono gli altri nei messaggi, nel calendario e nella cena.</p><div class="row" style="border:0">${fo?`<img src="${E(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">`:""}<input id="impNome" maxlength="30" value="${E(FM.nome("r"))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="impFoto"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
-   <div class="card"><h3>Aspetto</h3><p>Colore delle pagine di famiglia e foto di sfondo (resta solo su questo telefono).</p><div class="rsvp">${COL8.map(x=>`<button type="button" data-col="${x}" aria-label="Colore ${x}" style="width:40px;height:40px;border-radius:50%;padding:0;background:${x};${x===col?"outline:3px solid #1c1c1e;outline-offset:2px":""}"></button>`).join("")}</div>
+   <div class="card"><h3>Aspetto</h3><p>Tema, colore delle pagine di famiglia e foto di sfondo (restano solo su questo telefono).</p><p style="margin:10px 0 6px;font-weight:600">Tema</p>${window.mvTemaHtml?mvTemaHtml("opz"):""}<p style="margin:12px 0 6px;font-weight:600">Colore</p><div class="rsvp">${COL8.map(x=>`<button type="button" data-col="${x}" aria-label="Colore ${x}" style="width:40px;height:40px;border-radius:50%;padding:0;background:${x};${x===col?"outline:3px solid var(--fm-ink);outline-offset:2px":""}"></button>`).join("")}</div>
     <div style="display:flex;gap:8px;margin-top:10px"><label class="btn mini file">🖼️ ${sf?"Cambia la foto di sfondo":"Foto di sfondo"}<input type="file" accept="image/*" id="impSf"></label>${sf?`<button class="mini alt" data-a="sfvia">Togli</button>`:""}</div></div>
    <div class="card"><h3>Apertura con Face ID</h3><p>${lk&&lk.on?"Attiva: Muoviti si apre con Face ID e si riblocca dopo 5 minuti fuori dall'app.":"Protegge l'apertura dell'app, Family compresa. Serve anche un codice di riserva."}</p>${lk&&lk.on?`<button class="w alt" data-a="lkoff">Disattiva</button>`:`<input id="impPin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="lkon">Attiva Face ID</button>`}<p class="mut" id="impErr"></p></div>
    ${FM.puoPallino()?`<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk()?"Attivo: sull'icona di Muoviti compare il numero delle novità di Family (messaggi da leggere e richieste nuove).":"Mostra sull'icona di Muoviti il numero delle novità di Family. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk()?"":`<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>`:""}
@@ -1080,6 +1135,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    if(a.dataset.a==="pallino"){try{await FM.attivaPallino();badge();impostazioni(el)}catch(x){er?er.textContent=x.message:alert(x.message)}}
    if(a.dataset.a==="collega"){vaiTab("regia");vaiSub("collega")}}}
  aspetto();
+ addEventListener("mv-tema",aspetto);/* cambio di tema (scelto, o l'iPhone passa a scuro): la foto di sfondo si schiarisce o si scurisce; il resto sono colori del foglio di stile, la pagina aperta non si rifà */
  /* Muoviti: la pagina della metro (dopo il tram 3) usa il motore comune, orari solo a richiesta */
  if($f("metroBox"))FM.ui.metro($f("metroBox"),{stato:true});/* riga di stato al posto di «Aggiorna orario», come nelle app personali */
  if(window.mvVicine)mvVicine();
@@ -1114,7 +1170,41 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   messaggi:{messaggi:["💬 Famiglia",el=>FM.ui.messaggi(el)]},/* una sola chat, quella di famiglia */
   calendario:{calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)]},
   regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{el.classList.add("fm");el.onclick=null;el.onchange=null;const g=el.dataset.giro;FM.caricaModuli(["turni"]).then(()=>{if(el.dataset.giro!==g)return;const m=FM.moduli.turni;if(!m){el.innerHTML='<div class="card"><p>Non riesco a caricare il modulo dei turni: controlla la connessione e riprova.</p></div>';return}el.innerHTML='<div id="fmMod"></div>';try{m.pagina(el.querySelector("#fmMod"))}catch(e){el.innerHTML='<div class="card"><p>Il modulo dei turni ha dati che non riesce a leggere.</p></div>'}})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{/* il catalogo si scarica una volta per apertura dell'app; a ogni ridisegno si usa quello già letto (niente «Carico…» né salto in cima); se nel frattempo si è cambiata pagina non si disegna */
-   const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",el=>FM.ui.collegamenti(el,window.qrcode)],biglietti:["🎄 Biglietti",el=>FM.ui.biglietti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
+   const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",collegamenti],biglietti:["🎄 Biglietti",el=>FM.ui.biglietti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
+ /* 🔗 Collegamenti (12/12/2026). Due difetti del beta test, corretti qui senza toccare il motore:
+    1. la pagina aperta non si aggiornava quando un membro si collegava (i nomi scritti a mano contavano come «sta scrivendo» e fermavano il ridisegno):
+       a ogni «fm-sync» si aggiornano sul posto lo stato di ogni ingresso, gli avvisi e le versioni (aggiornaColl), senza rifare la pagina:
+       il nome che si sta scrivendo, il link/QR aperto, le tendine e lo scorrimento restano come sono;
+    2. dopo «Rinnova lo spazio» (o uno spazio ricreato da una copia) tutti risultavano ancora «collegati»: si ricorda quando lo spazio è cambiato
+       (fm-r-spazio) e chi da allora non ha ancora scritto nello spazio nuovo è «da ricollegare: manda il nuovo invito» (daRicollegare) */
+ const SPZ="fm-r-spazio";
+ function spazio(){const c=FM.cfg();let s=null;try{s=JSON.parse(localStorage.getItem(SPZ)||"null")}catch(e){}if(!s||typeof s!=="object")s=null;
+  if(!c||!c.gist)return s||{};
+  if(!s||s.g!==c.gist){s={g:c.gist,t:s&&s.g?Date.now():0,v:s&&s.g&&!Object.keys(FM.mio().chiavi||{}).length?1:0};/* v: spazio rinnovato (le firme note ripartono da zero: chi firma di nuovo è rientrato) */try{localStorage.setItem(SPZ,JSON.stringify(s))}catch(e){}}
+  return s}
+ const daRicollegare=k=>{const s=spazio(),d=FM.tutti()[k];return !!(d&&s.t&&!((d.at||0)>s.t||(s.v&&(FM.mio().chiavi||{})[k])))};
+ window.mvDaRicollegare=()=>FM.CODICI.filter(k=>k!=="r"&&daRicollegare(k));
+ const cartaDi=(el,k)=>{const b=el.querySelector('[data-qr="'+k+'"]');return b?b.closest(".card"):null};
+ function ritocca(el){if(!el.querySelector("[data-qr]"))return;const da=mvDaRicollegare();
+  FM.CODICI.forEach(k=>{if(k==="r")return;const c=cartaDi(el,k),sm=c&&c.querySelector(".row .t small");if(!sm)return;const si=da.includes(k);
+   if(si&&!sm.classList.contains("ricoll")){sm.textContent="da ricollegare: manda il nuovo invito";sm.classList.add("ricoll")}});
+  let av=el.querySelector("#mvRicoll");const t=da.length?"🔁 Lo spazio è stato rinnovato alle "+FM.ora(spazio().t)+". Da ricollegare: "+da.map(FM.nome).join(", ")+". Chi è da ricollegare non riceve più niente finché non apre il nuovo invito: tocca il suo «Mostra il link di installazione» e mandaglielo.":"";
+  if(!t){if(av)av.remove()}else{if(!av){av=document.createElement("div");av.id="mvRicoll";av.className="card";av.setAttribute("role","status");const h=el.querySelector("h2");if(h&&h.parentNode===el)el.insertBefore(av,h);else el.prepend(av)}
+   if(av.dataset.t!==t){av.dataset.t=t;av.innerHTML="<p></p>";av.firstChild.textContent=t}}
+  ossColl.takeRecords()}
+ function collegamenti(el){FM.ui.collegamenti(el,window.qrcode);ritocca(el)}
+ /* il motore a volte ridisegna da solo la pagina (foto, chiave accettata, rinnovo): lo stato «da ricollegare» si rimette */
+ const ossColl=new MutationObserver(()=>{if(tab==="regia"&&sub==="collega")ritocca($f("fmCorpo"))});ossColl.observe($f("fmCorpo"),{childList:true});
+ function aggiornaColl(el){const c=FM.cfg();if(!c||!c.gist||!el.querySelector("[data-qr]"))return false;/* «Crea lo spazio», o pagina non ancora disegnata: vale il ridisegno di sempre */
+  const n=document.createElement("div");try{FM.ui.collegamenti(n,window.qrcode)}catch(e){return false}if(!n.querySelector("[data-qr]"))return false;
+  const s0=el.firstElementChild,s1=n.firstElementChild;if(s0&&s1&&!s0.id&&!s0.classList.contains("card")&&!s1.classList.contains("card")&&s0.innerHTML!==s1.innerHTML)s0.innerHTML=s1.innerHTML;/* riga «sincronizzato alle…» */
+  FM.CODICI.forEach(k=>{if(k==="r")return;const L=cartaDi(el,k),N=cartaDi(n,k);if(!L||!N)return;
+   const r0=L.querySelector(".row"),r1=N.querySelector(".row");if(r0&&r1&&r0.innerHTML!==r1.innerHTML)r0.innerHTML=r1.innerHTML;/* foto e stato dell'ingresso */
+   const i0=L.querySelector("[data-nome]"),i1=N.querySelector("[data-nome]");if(i0&&i1&&document.activeElement!==i0&&i0.value!==i1.value){i0.value=i1.value;delete i0.dataset.sp}/* nome cambiato da un altro telefono di Regia; quello che Marco sta scrivendo non si tocca */
+   const extra=x=>[...x.children].filter(y=>y.matches("p.mut,div.card")),e0=extra(L),e1=extra(N);/* «Ha scelto il nome…», «chiave nuova da accettare» */
+   if(e0.map(y=>y.outerHTML).join("")!==e1.map(y=>y.outerHTML).join("")){e0.forEach(y=>y.remove());const q=L.querySelector("[data-qr]");e1.forEach(y=>L.insertBefore(y,q))}});
+  const v0=el.querySelector("#fmVer"),v1=n.querySelector("#fmVer");if(v0&&v1&&v0.innerHTML!==v1.innerHTML)v0.innerHTML=v1.innerHTML;
+  ritocca(el);return true}
  const TIT={oggi:"Oggi",messaggi:"Messaggi",calendario:"Calendario",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});
   /* le app personali (Calcio, Carte, Turni…) anche per Marco, con i suoi dati: si usano davvero, non sono più «da verificare» (beta test finale, 12/12/2026) */
@@ -1141,7 +1231,10 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   $f("fmTit").textContent=solo?"Turni":tab==="regia"?"Regia · "+P[sub][0].replace(/^\S+\s/,""):sub===Object.keys(P)[0]?TIT[tab]:P[sub][0].replace(/^\S+\s/,"");$f("fmRegia").querySelector(".dot").textContent=tab==="regia"?"R":"M";
   const on=$f("fmChips").querySelector(".on");if(on)on.scrollIntoView({inline:"nearest",block:"nearest"});disFam();const c=$f("fmCorpo");c.dataset.giro=String(+(c.dataset.giro||0)+1);c.onclick=null;c.onchange=null;c.oninput=null;FM.sfondi.metti(tab==="messaggi"&&sub==="messaggi"?FM.sfondi.di("messaggi"):null,R);P[sub][1](c);badge()}
  /* disegno della pagina di Family (sopra il contenuto); si riscrive solo se cambia pagina, così l'animazione non riparte a ogni aggiornamento */
- const DIS={oggi:{oggi:"oggi",noi:"noi",angolo:"angolo"},messaggi:{messaggi:"messaggi"},calendario:{calendario:"calendario"},regia:{bacheca:"regia",calendario:"calendario",turni:"turni"}};
+ /* 12/12/2026: via la striscia da Oggi (i quattro tasti ripetevano i riquadri subito sotto e la barra in basso), da Messaggi (ripeteva la riga «Tocca un messaggio…»)
+    e dalla Bacheca di Regia (tre etichette che sembravano tasti ma non si toccavano: le pagine sono nelle linguette lì sopra e nel menu ☰).
+    Resta dove porta dati o funzioni: la settimana in Calendario e Turni, i tasti delle sezioni e degli ampliamenti (Calcio, Carte, Barzellette) */
+ const DIS={oggi:{noi:"noi",angolo:"angolo"},calendario:{calendario:"calendario"},regia:{calendario:"calendario",turni:"turni"}};
  /* calendario: la settimana di oggi e il prossimo appuntamento (disegni.js, lo stesso calcolo delle app di tutti) */
  const datiCal=()=>FM_DISEGNI.datiCalendario(FM);
  /* le sezioni con gli ampliamenti (Noi due, l'angolo): al posto del vecchio disegno (quello dell'angolo parlava dello zaino, che per ora non c'è)
@@ -1196,7 +1289,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  (function(){const pgr=document.getElementById("pager");if(!pgr)return;let x0=0,y0=0,inFondo=false;
   pgr.addEventListener("touchstart",e=>{inFondo=pgr.scrollLeft>=pgr.scrollWidth-pgr.clientWidth-4;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pgr.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(inFondo&&dx<-70&&Math.abs(dy)<50)vaiTab("oggi")},{passive:true})})();
- addEventListener("fm-sync",()=>{const modulo=FM.SEZIONI[sub]&&FM.sezioneAperta();/* modulo aperto: si ridisegna solo se sono cambiati i dati degli altri */
+ addEventListener("fm-sync",()=>{spazio();if(tab==="regia"&&sub==="collega"&&aggiornaColl($f("fmCorpo"))){badge();return}/* Collegamenti: si aggiorna sul posto, anche mentre Marco scrive un nome o ha un link aperto */
+  const modulo=FM.SEZIONI[sub]&&FM.sezioneAperta();/* modulo aperto: si ridisegna solo se sono cambiati i dati degli altri */
   if(tab!=="muoviti"&&!scrive()&&(!modulo||(FM.moduloDaRidisegnare&&FM.moduloDaRidisegnare())))disegna();badge()});
  try{const c=JSON.parse(localStorage.getItem("fm-catalogo")||"[]");FM.setCatalogo(Array.isArray(c)&&c.length?c:CAT0)}catch(e){FM.setCatalogo(CAT0)}
  catalogo().then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(tab!=="muoviti"&&!scrive())disegna()}).catch(()=>{});
@@ -1206,7 +1300,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  function natale(){try{if(localStorage.getItem("fm-r-natale26")||!FM.cfg()||FM.stato.fase!=="ok")return;const v=FM.vista();FM.setVista("regia");const c=FM.eventiDelGiorno("2026-12-24").some(x=>x.k==="cena"||!x.k)||(FM.mio().via||[]).includes("natale26");FM.setVista(v);
   if(!c)FM.nuovoEvento({id:"natale26",k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
  addEventListener("fm-sync",natale);
- disegna();if(tab!=="muoviti")FM.sync();
+ spazio();disegna();if(tab!=="muoviti")FM.sync();
  /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
  /* 🎆 Prova festa (solo qui, in Regia): simulazione accesa = la festa parte subito e a ogni apertura di Muoviti, con i testi veri
     della variante scelta; spenta = valgono solo le date vere. Resta su questo telefono (fm-r-festa-prova), alle app di famiglia non arriva nulla */

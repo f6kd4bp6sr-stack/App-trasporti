@@ -20,12 +20,18 @@
 
   /* fasce di un turno di lavoro in minuti del giorno (la fine può andare oltre mezzanotte), con la pausa tolta a metà della prima */
   const fasce = t => { const out = []; if (!t || t.tipo !== "lavoro") return out;
-    const add = (da, a) => { const s = min(da), e0 = min(a); if (s == null || e0 == null) return; out.push([s, e0 <= s ? e0 + 1440 : e0]); };
+    const add = (da, a) => { const s = min(da), e0 = min(a); if (s == null || e0 == null || e0 === s) return; /* inizio e fine uguali: è un errore di battitura, non un turno di 24 ore (c'è l'avviso) */ out.push([s, e0 < s ? e0 + 1440 : e0]); };
     add(t.da, t.a); if (t.da2 && t.a2) add(t.da2, t.a2);
     if (out.length === 2) { out.sort((x, y) => x[0] - y[0]); if (out[1][0] < out[0][1]) { out[0][1] = Math.max(out[0][1], out[1][1]); out.pop(); } } /* fasce sovrapposte: una sola */
     const p = Math.max(0, +t.p || 0); if (p && out.length) { const [s, e] = out[0]; if (e - s > p) { const a = Math.round((s + e) / 2) - Math.floor(p / 2); out.splice(0, 1, [s, a], [a + p, e]); } else out.shift(); }
     return out.filter(x => x[1] > x[0]); };
   const durata = t => fasce(t).reduce((s, [a, b]) => s + b - a, 0);
+  const uguali = t => !!t && t.tipo === "lavoro" && ((!!t.da && min(t.da) != null && min(t.da) === min(t.a)) || (!!t.da2 && min(t.da2) != null && min(t.da2) === min(t.a2)));
+  /* ora legale (Italia, fuso Europe/Rome, deciso dal calendario e non dall'orologio del telefono): l'ultima domenica di marzo le 02:00–03:00
+     non esistono (−1: la notte dura 23 ore), l'ultima di ottobre ci sono due volte (+1: 25 ore). Altrimenti 0 */
+  const legale = k => { const d = new Date(k + "T12:00"), me = d.getMonth(); if ((me !== 2 && me !== 9) || d.getDay() !== 0 || d.getDate() + 7 <= new Date(d.getFullYear(), me + 1, 0).getDate()) return 0; return me === 2 ? -1 : 1; };
+  /* minuti veri di un turno del giorno k: quelli dell'orologio, corretti se dentro cade il cambio dell'ora */
+  const durataVera = (t, k) => fasce(t).reduce((s, [a, b]) => { let m = b - a; [0, 1].forEach(g => { const L = legale(piu(k, g)); if (L) m += L * Math.max(0, Math.min(b, g * 1440 + 180) - Math.max(a, g * 1440 + 120)); }); return s + m; }, 0);
 
   /* ---------- contratti: valori di partenza (modificabili) e normativa in breve ---------- */
   const CONTRATTI = {
@@ -71,12 +77,15 @@
       const k0 = iso(w), giorno = i => piu(k0, i), segs = [];
       for (let i = 0; i < 7; i++) { const k = giorno(i), t = d.turni[k]; fasce(t).forEach(([s, e]) => segs.push({ s: s + i * 1440, e: e + i * 1440, k })); }
       segs.sort((a, b) => a.s - b.s);
+      const lgc = {}, lg = i => i in lgc ? lgc[i] : (lgc[i] = legale(giorno(i)));
       const flag = {}, fl = i => flag[i] || (flag[i] = (() => { const k = giorno(i), c = regole(d, k), f = festaDi(k, c.patrono); return { f: !!f, dom: !f && new Date(k + "T12:00").getDay() === 0 }; })());
       let cum = 0; const perG = {};
       for (const sg of segs) { const C = regole(d, sg.k), r = G[sg.k] || (G[sg.k] = vuotoG()), p = Math.round((pagaDi(d, C) || 0) * 100), /* centesimi all'ora: si divide alla fine */ nDa = min(C.notteDa), nA = min(C.notteA);
         const prev = C.base === "giorno" ? previste(d.turni[sg.k], d.imp) : null;
         for (let x = sg.s; x < sg.e; x++) {
-          const i = Math.floor(x / 1440), mm = x - i * 1440, F = fl(i), notte = nDa != null && nA != null && nDa !== nA && (nDa < nA ? mm >= nDa && mm < nA : mm >= nDa || mm < nA);
+          const i = Math.floor(x / 1440), mm = x - i * 1440, L = mm >= 120 && mm < 180 ? lg(i) : 0; if (L < 0) continue; /* cambio dell'ora: a marzo le 2–3 non ci sono, a ottobre valgono doppio */
+          for (let volte = L > 0 ? 2 : 1; volte > 0; volte--) {
+          const F = fl(i), notte = nDa != null && nA != null && nDa !== nA && (nDa < nA ? mm >= nDa && mm < nA : mm >= nDa || mm < nA);
           let cat; if (C.base === "giorno") { const dc = perG[sg.k] || 0; perG[sg.k] = dc + 1; cat = prev != null && dc >= prev ? "str1" : "ord"; }
           else cat = cum < C.ore * 60 ? "ord" : C.pt && cum < 2400 ? "supp" : C.soglia && cum >= C.soglia * 60 ? "str2" : "str1";
           cum++; r.lav++; r[cat]++; if (notte) r.notte++; if (F.f) r.fest++; if (F.dom) r.dom++; r.base += p;
@@ -86,6 +95,7 @@
           if (cat === "str1" || cat === "str2") { prova(cat === "str2" ? C.str2 : C.str1, "mStr"); if (notte) prova(C.strNotte, "mStr"); if (F.f || F.dom) prova(C.strFest, "mStr"); }
           else { if (cat === "supp") prova(C.supp, "mSupp"); if (notte) prova(C.notte, "mNotte"); if (F.f) prova(C.fest, "mFest"); if (F.dom) prova(C.dom, "mFest"); }
           if (pct) { const v = p * pct; r.magg += v; r[voce] += v; }
+          }
         }
       }
       sett.push({ dal: k0, al: giorno(6), min: cum });
@@ -96,14 +106,17 @@
   }
   /* avvisi di legge (solo segnalazioni): 11 ore di riposo, 7 giorni di fila, 48 ore a settimana, pausa oltre le 6 ore */
   function avvisiDi(d, y, m, sett) {
-    const A = {}, PA = [], add = (k, x) => (A[k] = A[k] || []).push(x), n = new Date(y, m + 1, 0).getDate(), num = k => Math.round(new Date(k + "T12:00").getTime() / 864e5);
-    for (let g = 1; g <= n; g++) { const k = iso(new Date(y, m, g, 12)), t = d.turni[k], f = fasce(t); if (!f.length) continue;
+    const A = {}, PA = [], NO = {}, add = (k, x) => (A[k] = A[k] || []).push(x), n = new Date(y, m + 1, 0).getDate(), num = k => Math.round(new Date(k + "T12:00").getTime() / 864e5);
+    for (let g = 1; g <= n; g++) { const k = iso(new Date(y, m, g, 12)), t = d.turni[k], f = fasce(t);
+      if (uguali(t)) add(k, `✏️ inizio e fine uguali (${t.da && min(t.da) === min(t.a) ? t.da + "–" + t.a : t.da2 + "–" + t.a2}): così non conta ore. Correggi l'orario`);
+      if (!f.length) continue;
+      { const dv = durataVera(t, k) - durata(t); if (dv) NO[k] = dv < 0 ? "🕑 Stanotte comincia l'ora legale (le 2 diventano le 3): il turno dura un'ora in meno, " + hh(durataVera(t, k)) + " vere." : "🕑 Stanotte torna l'ora solare (le 3 tornano le 2): il turno dura un'ora in più, " + hh(durataVera(t, k)) + " vere."; }
       for (const j of [1, 2]) { const kp = piu(k, -j), fp = fasce(d.turni[kp]); if (!fp.length) continue; const fine = Math.max(...fp.map(x => x[1])) + num(kp) * 1440, inizio = Math.min(...f.map(x => x[0])) + num(k) * 1440;
         if (inizio - fine < 660) add(k, `⏳ solo ${hh(Math.max(0, inizio - fine))} di riposo dal turno prima (ne servono 11)`); break; }
       let fila = 1; while (fila < 31 && fasce(d.turni[piu(k, -fila)]).length) fila++; if (fila >= 7) add(k, `📆 ${fila}° giorno di fila senza riposo`);
       if (!(+t.p > 0) && f.some(([a, b]) => b - a > 360)) PA.push(k); } /* la pausa non segnata è solo un promemoria: non mette ⚠️ sul calendario */
     sett.forEach(s => { if (s.min > 2880) { let k = s.al; while (k >= s.dal && !fasce(d.turni[k]).length) k = piu(k, -1); if (k.slice(0, 7) === iso(new Date(y, m, 1, 12)).slice(0, 7)) add(k, `🕐 settimana di ${hh(s.min)}: oltre 48 ore`); } });
-    return { A, PA };
+    return { A, PA, NO };
   }
 
   /* Regia guarda (senza modificare) il calendario di chi ha il modulo; con «✏️ I miei turni» scrive nel proprio */
@@ -175,18 +188,22 @@
 
   FM.registra({
     id: ID, nome: "Calendario e turni", icona: "🗓️",
+    prova: { dati: () => dati(), calcola, durata, durataVera, legale, uguali, avvisiDi }, /* per le prove */
     pagina(el) {
       const oggi = new Date(); if (!mese) mese = new Date(oggi.getFullYear(), oggi.getMonth(), 1); if (!sel) sel = iso(oggi); /* restano anche quando la pagina si ridisegna */
       if (!LEGGO()) { const d = dati(); if (!d.primo) { d.primo = Date.now(); salva(d); } }
       const disegna = vivo => {
         stileTurni(); el.classList.add("tu");
         const d = dati(), T = d.turni, y = mese.getFullYear(), m = mese.getMonth(), giorniMese = new Date(y, m + 1, 0).getDate(), inizio = (new Date(y, m, 1).getDay() + 6) % 7, oggiS = iso(oggi);
-        const { G, sett } = calcola(d, y, m), { A: AV, PA } = avvisiDi(d, y, m, sett), Cnow = contrattoDel(d, oggiS), Cmese = oggi.getFullYear() === y && oggi.getMonth() === m ? Cnow : contrattoDel(d, iso(new Date(y, m + 1, 0))), vedePaga = !LEGGO();
+        const { G, sett } = calcola(d, y, m), { A: AV, PA, NO } = avvisiDi(d, y, m, sett), Cnow = contrattoDel(d, oggiS), Cmese = oggi.getFullYear() === y && oggi.getMonth() === m ? Cnow : contrattoDel(d, iso(new Date(y, m + 1, 0))), vedePaga = !LEGGO();
         /* totali del mese (solo i giorni del mese) */
-        const M = vuotoG(); let lav = 0, rip = 0, fer = 0, eff = 0, mance = 0, bp = 0;
-        for (let g = 1; g <= giorniMese; g++) { const k = iso(new Date(y, m, g, 12)), t = T[k], r = G[k]; if (t) { if (t.tipo === "lavoro") lav++; if (t.tipo === "riposo") rip++; if (t.tipo === "ferie") fer++; mance += +t.mance || 0; bp += t.bp ? 1 : 0; }
+        const M = vuotoG(); let lav = 0, rip = 0, fer = 0, per = 0, mal = 0, eff = 0, mance = 0, bp = 0;
+        for (let g = 1; g <= giorniMese; g++) { const k = iso(new Date(y, m, g, 12)), t = T[k], r = G[k]; if (t) { if (t.tipo === "lavoro") lav++; if (t.tipo === "riposo") rip++; if (t.tipo === "ferie") fer++; if (t.tipo === "permesso") per++; if (t.tipo === "malattia") mal++; mance += +t.mance || 0; bp += t.bp ? 1 : 0; }
           if (r) { Object.keys(M).forEach(x => M[x] += r[x]); if (k <= oggiS) eff += r.lav; } }
         const str = M.str1 + M.str2, lordo = M.base + M.magg, pagaM = pagaDi(d, regole(d, iso(new Date(y, m, 1, 12))));
+        /* permesso e malattia: giorni (e ore, se c'è l'orario previsto) in vista nel riepilogo, mai sommati alle ore lavorate */
+        const oreG = durImp(d.imp), assG = (n, i, nome) => n ? `${i} ${nome}: <b>${n === 1 ? "1 giorno" : n + " giorni"}</b>${oreG ? " (circa " + hh(oreG * n) + ")" : ""}` : "";
+        const assenze = per || mal ? `<p class="tu-nota tu-ass">${[assG(per, "📝", "Permesso"), assG(mal, "🤒", "Malattia")].filter(Boolean).join(" · ")}. Non ${per + mal === 1 ? "è contato" : "sono contati"} nelle ore lavorate.</p>` : "";
         const box = (lab, val, sotto, forte) => `<div class="tu-t${forte ? " forte" : ""}"><span>${lab}</span><b>${val}</b><small>${sotto}</small></div>`;
         const t = T[sel] || null, rs = G[sel], evSel = d.eventi.filter(e => e.d === sel).sort((a, b) => (a.h || "") < (b.h || "") ? -1 : 1), dSel = new Date(sel + "T12:00"), cS = regole(d, sel), fS = festaDi(sel, cS.patrono);
         const domanda = !REGIA() && !d.chiesto && d.primo && Date.now() - d.primo > GIORNI_PRIMA_DOMANDA * 864e5;
@@ -204,7 +221,7 @@
         const giornoTit = `${GGL[dSel.getDay()]} ${dSel.getDate()} ${MESI[dSel.getMonth()]}${fS ? " · 🎉 " + fS : dSel.getDay() === 0 ? " · domenica" : ""}`;
         const dettaglio = rs ? [hh(rs.lav), rs.supp ? "supplem. " + hh(rs.supp) : "", rs.str1 + rs.str2 ? "straord. " + hh(rs.str1 + rs.str2) : "", rs.notte ? "🌙 " + hh(rs.notte) : "", rs.fest ? "🎉 " + hh(rs.fest) : rs.dom ? "☀️ dom. " + hh(rs.dom) : ""].filter(Boolean).join(" · ") : "";
         const pag1 = (domanda ? `<div class="card" style="border-color:var(--a)"><h3>💬 Come ti trovi?</h3><p>Usi il calendario da qualche giorno: vorresti cambiare qualcosa o aggiungere qualcosa? Cosa?</p><textarea id="tuQ" maxlength="1500" placeholder="Es. vorrei il turno spezzato, il totale delle ore della settimana…"></textarea><button class="w" data-a="manda">Invia</button><button class="w alt" data-a="vabene">Va bene così</button></div>` : "") +
-          `<div class="card"><div class="tu-box" data-vivo>${box("⏱ Ore " + MESI[m].slice(0, 3), hh(M.lav), "fatte " + hh(eff))}${box("➕ Straord.", hh(str), M.supp ? "supplem. " + hh(M.supp) : M.notte ? "🌙 notte " + hh(M.notte) : "nel mese")}${vedePaga ? box("💶 Mese", pagaM ? euro(lordo) : "—", pagaM ? "lordo" : "manca la paga", true) : box("📅 Giorni", lav, `😴 ${rip} · 🏖️ ${fer}`)}</div>` +
+          `<div class="card"><div class="tu-box" data-vivo>${box("⏱ Ore " + MESI[m].slice(0, 3), hh(M.lav), "fatte " + hh(eff))}${box("➕ Straord.", hh(str), M.supp ? "supplem. " + hh(M.supp) : M.notte ? "🌙 notte " + hh(M.notte) : "nel mese")}${vedePaga ? box("💶 Mese", pagaM ? euro(lordo) : "—", pagaM ? "lordo" : "manca la paga", true) : box("📅 Giorni", lav, `😴 ${rip} · 🏖️ ${fer}`)}</div>${assenze}` +
             (!Cnow && !LEGGO() ? `<p class="tu-nota" style="margin-top:8px">👉 Scegli il contratto nella pagina <b data-pag="2" style="color:var(--at,var(--a));cursor:pointer">📋 Contratto</b>: straordinario, notte e festivi si calcolano da lì.</p>` : "") + `</div>` +
           `<div class="card"><div class="tu-mese"><button class="mini alt" data-a="prima" aria-label="Mese prima">‹</button><b>${MESI[m]} ${y}</b><button class="mini alt" data-a="dopo" aria-label="Mese dopo">›</button></div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:11px;color:var(--fm-mut,#6e6e73)">${GG.map(x => `<div>${x}</div>`).join("")}</div>
@@ -218,8 +235,8 @@
                   : `<button class="mini alt" data-a="fascia2" title="Turno spezzato">＋ fascia</button>`}</div>
               <div class="tu-riga"><span class="mut">pausa</span><input id="tuP" class="n" data-k="min" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="min" value="${esc(t.p || "")}" aria-label="Pausa in minuti">
                 ${cS.base === "giorno" ? `<span class="mut">previste</span><input id="tuPr" class="n" data-k="ore" inputmode="decimal" maxlength="5" autocomplete="off" value="${previste(t, d.imp) != null ? oreIt(previste(t, d.imp)) : ""}" placeholder="6" aria-label="Ore previste"><span class="mut">h</span>` : ""}</div>
-              <p style="margin:6px 0 0;font-size:13.5px;color:inherit" data-vivo>${dettaglio || hh(durata(t))}${vedePaga && rs && pagaDi(d, cS) ? `<span class="tu-paga" style="float:right">💶 ${euro(rs.base + rs.magg)}${rs.magg ? ` <small>(+${euro(rs.magg)})</small>` : ""}</span>` : ""}</p>
-              ${(AV[sel] || []).map(x => `<p class="tu-av">${esc(x)}</p>`).join("")}${PA.includes(sel) ? `<p class="tu-nota">☕ Più di 6 ore di fila: se fai una pausa, scrivila in «pausa».</p>` : ""}
+              <p style="margin:6px 0 0;font-size:13.5px;color:inherit" data-vivo>${dettaglio || hh(durataVera(t, sel))}${vedePaga && rs && pagaDi(d, cS) ? `<span class="tu-paga" style="float:right">💶 ${euro(rs.base + rs.magg)}${rs.magg ? ` <small>(+${euro(rs.magg)})</small>` : ""}</span>` : ""}</p>
+              ${(AV[sel] || []).map(x => `<p class="tu-av">${esc(x)}</p>`).join("")}${NO[sel] ? `<p class="tu-nota tu-legale">${esc(NO[sel])}</p>` : ""}${PA.includes(sel) ? `<p class="tu-nota">☕ Più di 6 ore di fila: se fai una pausa, scrivila in «pausa».</p>` : ""}
               ${vedePaga ? `<div class="tu-riga"><span class="mut">mance €</span><input id="tuMan" class="n2" data-k="euro" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="0" value="${t.mance ? (+t.mance).toFixed(2).replace(".", ",") : ""}" aria-label="Mance in euro">
                 <button type="button" class="mini ${t.bp ? "" : "alt"}" data-a="bp" aria-pressed="${!!t.bp}">🍽 buono pasto</button></div>` : ""}` : ""}
             ${t ? `<input id="tuN" maxlength="100" placeholder="Nota (facoltativa)" value="${esc(t.n || "")}" class="tu-nota-in">` : ""}
@@ -234,7 +251,7 @@
         const pag2 = `<div class="card"><div class="tu-mese"><button class="mini alt" data-a="prima" aria-label="Mese prima">‹</button><b>${MESI[m]} ${y}</b><button class="mini alt" data-a="dopo" aria-label="Mese dopo">›</button></div>
             <div class="tu-box" data-vivo>${box("⏱ Ore", hh(M.lav), "fatte " + hh(eff))}${box("🟰 Normali", hh(M.ord), Cnow && Cnow.pt ? "contratto " + esc(String(Cnow.ore).replace(".", ",")) + " h/sett." : "nel mese")}${box("➕ Straord.", hh(str), M.str2 ? "di cui oltre 48ª: " + hh(M.str2) : "nel mese")}
               ${M.supp || (Cnow && Cnow.pt) ? box("🧩 Supplem.", hh(M.supp), "part-time") : ""}${box("🌙 Notte", hh(M.notte), Cmese ? esc(Cmese.notteDa) + "–" + esc(Cmese.notteA) : "22–6")}${box("🎉 Festivi", hh(M.fest + M.dom), "dom. " + hh(M.dom))}
-              ${box("📅 Giorni", lav, `😴 ${rip} · 🏖️ ${fer}`)}${vedePaga ? box("💶 Mese", pagaM ? euro(lordo) : "—", "lordo", true) + box("💶 Al giorno", pagaM && lav ? euro(lordo / lav) : "—", "media", true) : ""}</div></div>` +
+              ${box("📅 Giorni", lav, `😴 ${rip} · 🏖️ ${fer}`)}${vedePaga ? box("💶 Mese", pagaM ? euro(lordo) : "—", "lordo", true) + box("💶 Al giorno", pagaM && lav ? euro(lordo / lav) : "—", "media", true) : ""}</div>${assenze}</div>` +
           (vedePaga ? `<div class="card"><p class="tu-gh">💶 Paga lorda di ${MESI[m]}</p>${pagaM ? `<div class="tu-voci">${voce(`Ore lavorate ${hh(M.lav)} × ${euro(pagaM)}`, euro(M.base))}${M.mStr ? voce("Maggiorazione straordinario", "+" + euro(M.mStr)) : ""}${M.mSupp ? voce("Maggiorazione supplementari", "+" + euro(M.mSupp)) : ""}
               ${M.mNotte ? voce("Maggiorazione notte", "+" + euro(M.mNotte)) : ""}${M.mFest ? voce("Maggiorazione domeniche e festivi", "+" + euro(M.mFest)) : ""}${voce("Totale lordo", euro(lordo), "tot")}${mance ? voce("Mance", euro(mance)) : ""}${bp ? voce("Buoni pasto", bp) : ""}</div>
               <p class="tu-nota">Importi lordi e indicativi, da confrontare con la busta paga. Maggiorazioni non sommate: per ogni ora vale la più alta.</p>` : `<p class="tu-nota">Inserisci la paga oraria in 📋 Contratto.</p>`}</div>` : "") +
@@ -283,7 +300,7 @@
           if (nuovi.length === vecchi.length) nuovi.forEach((n, i) => { if (vecchi[i].innerHTML !== n.innerHTML) vecchi[i].innerHTML = n.innerHTML; }); return; }
         el.innerHTML = tutto;
         if (LEGGO()) { const box2 = el.querySelector(".tu-giorno"), rip = el.querySelector('[data-a="ripeti"]'); if (rip) rip.remove();
-          if (box2) box2.innerHTML = `<p class="tu-gh">${giornoTit}</p>` + (t ? `<p style="color:inherit"><b>${TIPI[t.tipo] ? TIPI[t.tipo].i + " " + TIPI[t.tipo].n : ""}</b>${t.tipo === "lavoro" && t.da ? " · " + esc(t.da) + "–" + esc(t.a || "") + (t.da2 ? " e " + esc(t.da2) + "–" + esc(t.a2 || "") : "") + " · " + hh(durata(t)) : ""}</p>${t.n ? `<p>${esc(t.n)}</p>` : ""}` : `<p class="mut">Niente segnato.</p>`) +
+          if (box2) box2.innerHTML = `<p class="tu-gh">${giornoTit}</p>` + (t ? `<p style="color:inherit"><b>${TIPI[t.tipo] ? TIPI[t.tipo].i + " " + TIPI[t.tipo].n : ""}</b>${t.tipo === "lavoro" && t.da ? " · " + esc(t.da) + "–" + esc(t.a || "") + (t.da2 ? " e " + esc(t.da2) + "–" + esc(t.a2 || "") : "") + " · " + hh(durataVera(t, sel)) : ""}</p>${t.n ? `<p>${esc(t.n)}</p>` : ""}` : `<p class="mut">Niente segnato.</p>`) +
             (evSel.length ? `<p class="q">Impegni</p>` + evSel.map(e => `<div class="row"><div class="t">${e.h ? esc(e.h) + " · " : ""}${esc(e.x)}</div></div>`).join("") : ""); }
         /* pagine da scorrere: altezza della pagina aperta, posizione ripresa a ogni ridisegno */
         const cp = el.querySelector(".tu-pag"), pg = [...cp.children], tabs = [...el.querySelectorAll(".tu-tabs [data-pag]")];
@@ -324,7 +341,10 @@
         if (a.dataset.a === "nofascia2") aggiorna(d => { const t = Object.assign({}, d.turni[sel]); delete t.da2; delete t.a2; d.turni[sel] = t; });
         if (a.dataset.a === "bp") aggiorna(d => { const t = Object.assign({}, d.turni[sel]); if (t.bp) delete t.bp; else t.bp = 1; d.turni[sel] = t; });
         if (a.dataset.a === "valori") { if (confirm("Rimettere le percentuali del contratto?")) aggiorna(d => { const c = conIn(d, "personalizzato"), nu = nuovoContratto(c.tipo); CHIAVI.forEach(k => { if (k !== "ore" && k !== "base") c[k] = nu[k]; }); }); }
-        if (a.dataset.a === "evento") { const x = el.querySelector("#evX").value.trim(); if (!x) return; aggiorna(d => { d.eventi.push({ id: (FM.id ? FM.id() : Math.random().toString(36).slice(2, 10)), d: sel, h: CORR.ora(el.querySelector("#evH").value) || "", x }); d.eventi = d.eventi.slice(-600); }); }
+        if (a.dataset.a === "evento") { const x = el.querySelector("#evX").value.trim(); if (!x) return;
+          { const h = CORR.ora(el.querySelector("#evH").value) || "", gia = dati().eventi.some(v => v.d === sel && (v.h || "") === h && String(v.x).trim().toLowerCase() === x.toLowerCase()); /* stesso impegno, stesso giorno, stessa ora: non si ripete */
+            if (gia) { impegniApri = true; avvisa(el.querySelector("#evX"), `«${x}» c'è già in questo giorno${h ? " alle " + h : ""}.`); return; } }
+          impegniApri = true; aggiorna(d => { d.eventi.push({ id: (FM.id ? FM.id() : Math.random().toString(36).slice(2, 10)), d: sel, h: CORR.ora(el.querySelector("#evH").value) || "", x }); d.eventi = d.eventi.slice(-600); }); }
         if (a.dataset.a === "ripeti") { const s = new Date(sel + "T12:00"), lun = iso(new Date(s.getFullYear(), s.getMonth(), s.getDate() - (s.getDay() + 6) % 7, 12)), d0 = dati();
           const da = [0, 1, 2, 3, 4, 5, 6].map(i => piu(lun, i)), gia = da.filter(k => d0.turni[k] && d0.turni[piu(k, 7)]).length;
           if (!da.some(k => d0.turni[k])) { alert("In questa settimana non c'è ancora niente da copiare."); return; }

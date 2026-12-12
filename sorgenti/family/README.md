@@ -42,7 +42,8 @@ Nel questionario e in Impostazioni → Aspetto si sceglie Bianco o un colore ten
 (ridotta e salvata solo sul telefono). Chiavi `fm-<lettera>-tinta` e `fm-<lettera>-sfondo`; col tema scuro i colori tenui non si usano.
 
 ## Banner all'apertura «🎁 Regalo di Natale 2026»
-All'apertura (e quando si torna dopo 5 minuti) compare il benvenuto con l'etichetta «🎁 Regalo di Natale 2026»; si entra toccando o dopo 4 secondi.
+Alla prima apertura del giorno compare il benvenuto con l'etichetta «🎁 Regalo di Natale 2026»; si entra toccando o dopo 4 secondi.
+Una volta sola al giorno (`fm-<lettera>-benv-giorno`, dal 12/12/2026): prima tornava a ogni apertura e a ogni ritorno dopo 5 minuti.
 Compare fino al 26 dicembre 2026 compreso (`FINE_BANNER`), poi non più.
 
 ## Meno contorni (7/12/2026)
@@ -164,9 +165,12 @@ Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta c
 ## 📍 Fermate vicine, Linee, Agenzie, Gestione (in Muoviti di ogni app)
 Pagine dopo Metro, uguali a quelle di Muoviti di Regia, da `vicino.js` (copiato in ogni `family/<lettera>/`): fermate vicine e preferite,
 mappa con le vie di bus e tram, ricerca, orari a richiesta, avvisi GTT, linee con il percorso, agenzie, gestione. Dati da
-`../../muoviti/fermate.json` e `../../muoviti/strade.json` (GTFS GTT, aggiornati ogni lunedì); avvisi GTT da `avvisi.js` (letti solo quando servono: «Aggiorna orario» e una volta al giorno).
+`../../muoviti/fermate.json` e `../../muoviti/strade.json` (GTFS GTT, aggiornati ogni lunedì); avvisi GTT da `avvisi.js` (una volta al giorno e trascinando in basso).
 La posizione resta in memoria sul telefono. Trascina in basso dalla cima per aggiornare la pagina dei Trasporti che stai guardando.
-Preferiti in `fm-<lettera>-preferite`. Linguette in griglia da 4: linee, Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea.
+Preferiti in `fm-<lettera>-preferite`. **Com'è oggi (12/12/2026):** le schede stanno su una riga — le proprie linee, 🔍 Cerca (fermate vicine,
+vie e linee in un'unica casella), 🧭 Percorso (chi ce l'ha), Ⓜ️ Metro, ⋯ Altro (aggiungi una linea, gestione, agenzie). I tasti
+«Aggiorna orario» e 🔄 non ci sono più nelle app personali: gli orari arrivano e si aggiornano da soli (riga di stato in cima; un tocco
+riprova) e trascinando in basso. In Oggi c'è «🚋 I miei mezzi». La striscia dei quattro tasti resta solo negli ampliamenti con `tasti()` propri.
 La pagina «＋ Posti» è diventata «＋ Linea» (solo «Aggiungi una linea»): «I miei posti» con i percorsi in Mappe è stato tolto.
 
 ## Riservatezza tra i membri (scelta di progetto)
@@ -200,7 +204,8 @@ aperta su Oggi si fermava al primo disegno (ora è una funzione).
 - Toccando un proprio messaggio compare «🗑 Elimina per tutti»: il messaggio sparisce dal proprio file (e quindi dai telefoni degli
   altri alla sincronizzazione); il suo id va in `via`, così un altro telefono della stessa persona non lo fa ricomparire.
   Solo i propri messaggi; Regia non può eliminare quelli degli altri.
-- Spunte sui propri messaggi: ✓ inviato, ✓✓ letto (nei gruppi e in «Famiglia» «✓✓ 2/4» finché non l'hanno letto tutti).
+- Spunte sui propri messaggi: 🕓 in attesa (non ancora scritto nello spazio: manca la rete o l'invio è in corso; dal 12/12/2026),
+  ✓ inviato, ✓✓ letto (in «Famiglia» «✓✓ 2/4» finché non l'hanno letto tutti).
   Ognuno scrive nel proprio file cifrato `lett` = { conversazione: fin dove ha letto }, solo quando apre una conversazione con
   messaggi nuovi di altri; tra due telefoni della stessa persona vince il più avanti. Regia che guarda le conversazioni degli altri
   non le segna come lette per loro.
@@ -418,6 +423,10 @@ Aggiunte del pomeriggio del 9/12/2026: dadi di vetro a tutto schermo (solidi dis
 
 
 ## Tasti funzione animati in cima a ogni pagina (9/12/2026)
+> **Com'è oggi (12/12/2026):** nelle app personali la striscia c'è solo negli ampliamenti con tasti propri (Calcio, Carte, Barzellette);
+> Oggi, Messaggi, Calendario, Turni, La mia settimana, le pagine dei mezzi e l'elenco di una sezione non ce l'hanno più (`tastiTr()` e
+> `TASTI_MOD` non esistono più). Il resto di questa sezione descrive com'era.
+
 Nelle app personali la striscia sotto il titolo non è più un disegno che spiega, ma **fino a quattro tasti animati** che fanno
 una cosa precisa della pagina e portano un **dato vero** (`FM_DISEGNI.tasti(etichetta, titolo, tasti)` in `disegni.js`; ogni tasto è
 `[emoji, nome, dato, che cosa fa, gesto, segno]`; gesti: salta, gira, batte, dondola; segno: `●` = sta succedendo adesso, o un numero).
@@ -853,3 +862,37 @@ Prova: la parte finale di `semplice_t.py`.
   nel testo); nel menu ☰ «💼 Turni» c'è una volta sola, dopo Calendario come nella barra in basso (non più in «Le mie app» e in
   Regia); il menu riaperto riparte dall'alto; l'avviso «Avvisi GTT non aggiornati» è arancione anche col fondo chiaro (lo stile
   della riga degli avvisi ora è di `#stato`, non della classe `.stato`, che è delle righe di stato di Family).
+
+## Difetti aperti corretti (12/12/2026)
+Rimasti dal beta test; prova: `sorgenti/prove/aperti_t.py`.
+- **Calendario, «Lo vedono»**: in partenza è acceso solo «👪 Tutti» e i nomi sono spenti. Toccare un nome spegne «Tutti» e accende quel
+  nome (toccare «Anna» vuol dire invitare Anna); scelti tutti a uno a uno torna «Tutti»; nessuno scelto = lo vedi solo tu. Una riga
+  sotto lo dice a parole («Lo vedete tu, Bice e Carlo.»). La scelta resta se la pagina si ridisegna (`calChi`). Chi non tocca niente
+  salva `per: "tutti"`, come prima.
+- **Messaggi senza rete**: un messaggio non ancora scritto nello spazio (`m.t` oltre l'ultimo invio riuscito, `fm-<ns>-visto`) mostra
+  «🕓 in attesa della rete» (o «🕓 invio…») al posto di ✓. Resta nel file sul telefono e parte da solo: all'evento `online`, con un
+  nuovo tentativo ogni 20 s finché l'errore è «manca la rete» (`orologio "riprova"`), al ritorno nell'app e al giro del minuto.
+- **Indirizzi nei messaggi**: `conLink()` rende toccabili solo `http://` e `https://` (`target=_blank rel="noopener noreferrer"`);
+  ogni pezzo passa per `esc()`, nient'altro diventa HTML. Il tocco sull'indirizzo non apre le azioni del messaggio.
+- **Carte**: la patta si segna («Segna la patta nella serata») e resta nello storico (`v: ""`, `pt: 1`): si vede nelle ultime partite
+  e sotto la serata, conta come giocata e non come vinta. «Annulla» rimette la vita esatta di prima (nel registro dei tocchi c'è la
+  vita precedente): prima, dopo un danno da comandante fermato al limite −99, tornava un valore più alto.
+- **Turni**: inizio e fine uguali (07:00–07:00) non valgono più 24 ore: il turno conta 0 ore e ha l'avviso «✏️ inizio e fine uguali»
+  nel giorno, sul calendario (⚠️) e tra gli avvisi del mese. Permesso e malattia: giorni (e ore, se c'è l'orario previsto) sotto le
+  caselle del riepilogo, mai sommati alle ore lavorate. Cambio dell'ora (regola italiana, calcolata dal calendario: ultima domenica
+  di marzo e di ottobre): la notte dura 7 o 9 ore vere (`legale()`, `durataVera()`, e nei conti minuto per minuto), con una riga che lo spiega.
+- **Velo di benvenuto**: una volta al giorno (vedi «Banner all'apertura»). Le feste di `festa.js` erano già una volta per festa.
+- **Ricarica**: l'ultima pagina e l'ampliamento aperto si ricordano per 30 minuti (`fm-<lettera>-ultima`: `{ p, m, t }`, aggiornato a ogni
+  tocco e quando l'app va in secondo piano). Entro quel tempo ricaricando si torna lì; dopo, l'avvio è «a freddo» e vale la scelta
+  «Quando apro Family voglio vedere» (prima vinceva sempre l'ultima pagina, senza l'ampliamento).
+- **Nomi doppi**: una lista con un nome già usato diventa «Spesa 2» (e lo dice); una voce già presente non si ripete (se era spuntata
+  torna da prendere); nei Turni lo stesso impegno, nello stesso giorno e alla stessa ora, non si aggiunge due volte. I contratti
+  erano già distinti dalla data.
+- **Guida «Come funziona»**: testi riallineati (schede di Muoviti, «I miei mezzi», trascinare per aggiornare, check-in veri, 🕓 e
+  indirizzi nei messaggi, «Lo vedono»).
+- **Metro**: `chiediMetro` (FM.metroPassaggi) legge da `FM.orari`: stessa memoria per palina, una sola richiesta se la stazione è già
+  stata chiesta da un'altra pagina, stesso ripiego GTT → GPA (con GPA resta la stima dalle stazioni vicine). Terzo parametro `forza`.
+- **Lasciato com'è**: la striscia dei tasti in Calcio, Carte e Barzellette. Porta dati vivi (risultato, posizione, punti vita), in
+  Carte fa da indice di una pagina lunga, la usa anche la Regia in Muoviti e la controllano quattro prove: toglierla non era pulito.
+  Nel motore restano i testi «Aggiorna orario» del ramo senza `opz.stato` di `uiMetro` e di `vicino.js` senza `daSoli`: le app
+  personali e Muoviti non li usano più, ma le firme non sono state toccate.

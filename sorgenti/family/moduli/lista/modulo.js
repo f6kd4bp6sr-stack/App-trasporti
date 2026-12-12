@@ -40,6 +40,9 @@
     const ks = Object.keys(m.liste); if (ks.length > 40) ks.sort((a, b) => m.liste[a].t - m.liste[b].t).slice(0, ks.length - 40).forEach(k => delete m.liste[k]);
   }
   const salva = m => { m.voci = m.voci.slice(-300); const sp = Object.entries(m.spunte); if (sp.length > 500) m.spunte = Object.fromEntries(sp.sort((a, b) => b[1].t - a[1].t).slice(0, 500)); FM.salvaModulo(ID, m); };
+  /* niente doppioni indistinguibili: una lista con un nome già usato prende un numero («Spesa 2»); una voce già scritta non si ripete */
+  const pari = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+  const nomeLibero = (n, liste) => { n = n.slice(0, 40); if (!liste.some(x => pari(x.n, n))) return n; for (let k = 2; k < 99; k++) { const c = n.slice(0, 37) + " " + k; if (!liste.some(x => pari(x.n, c))) return c; } return n; };
   const cose = n => n + (n === 1 ? " cosa" : " cose");
 
   FM.registra({
@@ -50,7 +53,7 @@
       return at.length === 1 ? `${at[0].e} ${at[0].n}: ${n ? cose(n) + " da prendere" : "tutto preso"}` : `${at.length} liste · ${n ? cose(n) + " da prendere" : "tutto preso"}`;
     },
     pagina(el) {
-      let sel = null, nuova = false, nome = "", emo = "";
+      let sel = null, nuova = false, nome = "", emo = "", dice = ""; /* dice: una riga gentile dopo un doppione evitato */
       const disegna = (fuoco) => {
         const { liste } = stato(), at = liste.filter(x => !x.arch), ar = liste.filter(x => x.arch), m = mie(), nasc = !!m.nascondi;
         if (!sel || !at.some(x => x.id === sel)) sel = at.length ? at[0].id : null;
@@ -66,7 +69,7 @@
             <button class="w" data-a="crea">Crea «${auto} ${esc(nome.trim() || "Spesa")}»</button>${at.length ? `<button class="w alt" data-a="annulla">Annulla</button>` : ""}</div>`;
         } else {
           const vis = nasc ? cur.voci.filter(v => !v.fatto) : cur.voci, tutto = cur.voci.length > 0 && cur.voci.every(v => v.fatto);
-          h += `<div class="card"><h3>${cur.e} ${esc(cur.n)}</h3><div class="compose" style="position:static;background:none"><input id="lsX" maxlength="120" placeholder="Aggiungi (es. latte, panettone)" autocomplete="off"><button data-a="add" aria-label="Aggiungi">＋</button></div></div>`;
+          h += `<div class="card"><h3>${cur.e} ${esc(cur.n)}</h3><div class="compose" style="position:static;background:none"><input id="lsX" maxlength="120" placeholder="Aggiungi (es. latte, panettone)" autocomplete="off"><button data-a="add" aria-label="Aggiungi">＋</button></div>${dice ? `<p class="mut ls-dice" role="status" style="margin:8px 2px 0;font-size:14px">${esc(dice)}</p>` : ""}</div>`;
           if (tutto) h += `<div class="card ls-fine"><h3>✅ Tutto preso!</h3><p>Vuoi tenere «${cur.e} ${esc(cur.n)}» per un'altra volta? La metti da parte e, quando serve, la riprendi con le stesse cose tutte da prendere.</p>
             <button class="w" data-a="parte">📦 Tienila per la prossima spesa</button><button class="w alt" data-a="svuota">🧹 Svuotala e ricomincia</button>${cur.id !== BASE ? `<button class="w alt" data-a="togli">🗑️ Non serve più</button>` : ""}</div>`;
           h += `<div class="card">${vis.length ? vis.map(v => `<div class="row"><label style="display:flex;gap:10px;align-items:center;flex:1"><input type="checkbox" data-v="${esc(v.id)}" ${v.fatto ? "checked" : ""} style="width:22px;height:22px"><span class="t" style="${v.fatto ? "text-decoration:line-through;opacity:.6" : ""}">${esc(String(v.x || ""))}<small>${esc(FM.nome(v.chi))} · ${FM.ora(v.t)}${v.fatto ? " · spuntato da " + esc(FM.nome(v.da)) : ""}</small></span></label>${v.chi === FM.io() ? `<button class="mini alt" data-del="${esc(v.id)}" aria-label="Togli">✕</button>` : ""}</div>`).join("") : `<p class="mut">${cur.voci.length ? "Tutto spuntato." : "La lista è vuota: scrivi sopra che cosa serve."}</p>`}</div>
@@ -75,7 +78,7 @@
         }
         if (ar.length) h += `<div class="card ls-ar"><h3>📦 Messe da parte</h3><p class="mut">Pronte per un'altra spesa: «Riprendi» la rimette fra le liste con tutto da prendere.</p>
           ${ar.map(x => `<div class="row"><span class="t" style="flex:1">${x.e} ${esc(x.n)}<small>${cose(x.voci.length)} · messa da parte ${FM.ora(x.t)}</small></span><button class="mini" data-ripr="${esc(x.id)}">↺ Riprendi</button>${x.id !== BASE ? `<button class="mini alt" data-togli="${esc(x.id)}" aria-label="Togli la lista">🗑️</button>` : ""}</div>`).join("")}</div>`;
-        el.innerHTML = h;
+        el.innerHTML = h; dice = "";
         if (fuoco) { const i = el.querySelector("#" + fuoco); if (i) { i.focus({ preventScroll: true }); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) {} } }
       };
       el.onclick = e => {
@@ -89,8 +92,11 @@
         const a = n.dataset.a, m = mie();
         if (a === "nuova") { nuova = true; nome = ""; emo = ""; disegna("lsN"); }
         if (a === "annulla") { nuova = false; disegna(); }
-        if (a === "crea") { const i = el.querySelector("#lsN"); nome = (i ? i.value : nome).trim() || "Spesa"; const id = FM.id ? FM.id() : Math.random().toString(36).slice(2, 10); m.liste[id] = { n: nome.slice(0, 40), e: okEmo(emo || emoDi(nome)), nata: Date.now(), vuota: 0, arch: false, via: false, t: Date.now() }; salva(m); sel = id; nuova = false; nome = ""; emo = ""; disegna("lsX"); }
-        if (a === "add") { const i = el.querySelector("#lsX"), x = i ? i.value.trim() : ""; if (!x || !sel) return; m.voci.push({ id: FM.id ? FM.id() : Math.random().toString(36).slice(2, 10), t: Date.now(), x: x.slice(0, 120), l: sel }); salva(m); disegna("lsX"); }
+        if (a === "crea") { const i = el.querySelector("#lsN"); nome = (i ? i.value : nome).trim() || "Spesa"; const voluto = nome.slice(0, 40); nome = nomeLibero(nome, stato().liste); if (nome !== voluto) dice = `C'era già una lista «${voluto}»: questa si chiama «${nome}».`; const id = FM.id ? FM.id() : Math.random().toString(36).slice(2, 10); m.liste[id] = { n: nome.slice(0, 40), e: okEmo(emo || emoDi(nome)), nata: Date.now(), vuota: 0, arch: false, via: false, t: Date.now() }; salva(m); sel = id; nuova = false; nome = ""; emo = ""; disegna("lsX"); }
+        if (a === "add") { const i = el.querySelector("#lsX"), x = i ? i.value.trim() : ""; if (!x || !sel) return;
+          { const L = stato().liste.find(l => l.id === sel), gia = L && L.voci.find(v => pari(v.x, x)); /* già nella lista: non si ripete (se era spuntata torna da prendere) */
+            if (gia) { if (gia.fatto) { m.spunte[gia.id] = { s: false, t: Date.now() }; salva(m); dice = `«${gia.x}» c'era già, spuntato: l'ho rimesso tra le cose da prendere.`; } else dice = `«${gia.x}» c'è già in questa lista.`; disegna("lsX"); return; } }
+          m.voci.push({ id: FM.id ? FM.id() : Math.random().toString(36).slice(2, 10), t: Date.now(), x: x.slice(0, 120), l: sel }); salva(m); disegna("lsX"); }
         if (a === "nascondi") { m.nascondi = !m.nascondi; salva(m); disegna(); }
         if (a === "parte" && sel) { cambia(m, sel, { arch: true }); salva(m); sel = null; disegna(); }
         if (a === "svuota" && sel) { cambia(m, sel, { vuota: Date.now() }); m.voci = m.voci.filter(v => (v.l || BASE) !== sel); salva(m); disegna("lsX"); }
