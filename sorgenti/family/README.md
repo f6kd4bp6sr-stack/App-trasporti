@@ -705,3 +705,11 @@ Revisione del motore, delle app personali e dei moduli, più un giro che tocca o
   Trascina-per-aggiornare non parte sotto il blocco Face ID o con un foglio aperto. `jsqr.js` entra nella copia senza internet e
   nella versione. Tasti più grandi: ✕ degli appuntamenti, «Ci sono / Forse / No», «Verifica su GTT ↗».
 - Prove: `revisione_t.py` (linee, firma, Carte) e un controllo in `vie_t.py` (la casella della ricerca resta la stessa).
+
+## Turni: le ferie hanno il loro colore (12/12/2026)
+Le ferie erano arancioni come la mattina (nella striscia «la tua settimana» e nel calendario del mese) e mancavano nella
+legenda: una settimana di ferie sembrava di turni di mattina. Ora sono **azzurro mare** (`#0891b2`), la malattia è rossa,
+il permesso grigio; la legenda sotto la striscia mostra solo i tipi di giorno che ci sono in quella settimana, al centro.
+Tolti anche il titolo «A carte in casa» nel riquadro nero delle Carte (restano i cinque emblemi e «Da 2 a 4 giocatori…») e,
+in Regia, il tasto «✏️ I miei turni» quando è l'unica scelta (compare solo se qualcuno ha il calendario dei turni, per passare
+dal suo al tuo).

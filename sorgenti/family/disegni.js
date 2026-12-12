@@ -184,8 +184,14 @@
 
   /* 💼 Turni: la settimana si riempie dei turni, con i colori di mattina, pomeriggio, notte e riposo */
   /* o.settimana (facoltativo): i 7 giorni veri da lunedì [{ l: "M"|"P"|"N"|"R"|"F"|"X"|"S"|"", h: "08:00", e: "🍝", oggi: true }]; senza, l'esempio animato */
+  /* la legenda della settimana vera: solo i tipi di giorno che ci sono (mattina, pomeriggio, notte, riposo, ferie, permesso, malattia) */
+  const legenda = ve => { const col = { M: "#f59e0b", P: "#2563eb", N: "#7c3aed", R: "#16a34a", F: "#0891b2", X: "#8e8e93", S: "#e11d48" },
+      v = [["M", "mattina"], ["P", "pomeriggio"], ["N", "notte"], ["R", "riposo"], ["F", "ferie"], ["X", "permesso"], ["S", "malattia"]].filter(([k], i, tutti) => ve.some(g => g && g.l === k) || (i < 4 && !ve.some(g => g && tutti.some(([q]) => q === g.l)))), /* solo quello che c'è in settimana */
+      testo = v.reduce((a, [, t]) => a + t.length * 6.1, 0), k = Math.min(1, (332 - v.length * 19 - 6 * (v.length - 1)) / testo), fs = 10.5 * k, /* tante voci: scritte più piccole, sempre su una riga */
+      lar = v.map(([, t]) => 19 + t.length * 6.1 * k), gap = Math.min(26, Math.max(6, (332 - lar.reduce((a, b) => a + b, 0)) / Math.max(1, v.length - 1)));
+    let x = 14 + Math.max(0, (332 - lar.reduce((a, b) => a + b, 0) - gap * (v.length - 1)) / 2); /* poche voci: vicine e al centro */ return v.map(([k, t], i) => { const h = `<rect x="${x.toFixed(1)}" y="106" width="14" height="14" rx="4" fill="${col[k]}"/>${T(x + 19, 117, fs, t, { a: "start", b: 700 })}`; x += lar[i] + gap; return h; }).join(""); };
   D.turni = (o) => {
-    const dur = 8, gg = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], tu = ["M", "M", "P", "P", "N", "R", "R"], col = { M: "#f59e0b", P: "#2563eb", N: "#7c3aed", R: "#16a34a", F: "#ff9f0a", X: "#8e8e93", S: "#8e8e93" };
+    const dur = 8, gg = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], tu = ["M", "M", "P", "P", "N", "R", "R"], col = { M: "#f59e0b", P: "#2563eb", N: "#7c3aed", R: "#16a34a", F: "#0891b2", X: "#8e8e93", S: "#e11d48" }; /* ferie azzurro mare: non si confondono con la mattina */
     const ve = o && Array.isArray(o.settimana) && o.settimana.length === 7 && o.settimana.some(x => x && (x.l || x.e)) ? o.settimana : null;
     if (ve) { const IC = { R: "😴", F: "🏖️", X: "📝", S: "🤒" };
       return S("Turni: la tua settimana, con i turni di lavoro, i riposi e gli appuntamenti di famiglia",
@@ -194,7 +200,7 @@
           return `${T(x + 22, 34, 9.5, gg[i], { op: g.oggi ? 1 : .7, b: g.oggi ? 900 : 600 })}<rect x="${x}" y="40" width="44" height="54" rx="9" fill="currentColor" fill-opacity=".07"${g.oggi ? ` stroke="${AC}" stroke-width="2"` : ""}/>` +
             (c ? `<rect x="${x + 4}" y="44" width="36" height="46" rx="7" fill="${c}" fill-opacity=".85"/>` + (IC[g.l] ? E(x + 22, 72, 17, IC[g.l]) : T(x + 22, 68, 17, g.l, { b: 900, c: "#fff" }) + (g.h ? T(x + 22, 84, 9.5, X(g.h), { b: 800, c: "#fff" }) : "")) : "") +
             (g.e ? `<circle cx="${x + 40}" cy="44" r="8.5" fill="var(--fm-bg, #fff)" stroke="currentColor" stroke-opacity=".18"/>${E(x + 40, 47.5, 9.5, X(String(g.e).slice(0, 4)))}` : ""); }).join("") +
-        [["M", "mattina", 16], ["P", "pomeriggio", 100], ["N", "notte", 206], ["R", "riposo", 280]].map(([k, t, x]) => `<rect x="${x}" y="106" width="14" height="14" rx="4" fill="${col[k]}"/>${T(x + 19, 117, 10.5, t, { a: "start", b: 700 })}`).join(""));
+        legenda(ve));
     }
     return S("Turni: i turni di lavoro della settimana, mattina, pomeriggio, notte e riposo, a colpo d'occhio",
       T(180, 15, 14, "i turni della settimana, a colpo d'occhio", { b: 800 }) +

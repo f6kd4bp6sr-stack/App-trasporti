@@ -18,7 +18,7 @@ async def main():
         await R.screenshot(path=os.path.join(TMP, 'parla_cal.png'))
         await R.click('#fmTab [data-k=turni]'); await R.wait_for_timeout(1000)
         print('turni dis:', await R.evaluate("[...document.querySelectorAll('#fmDis text')].map(t=>t.textContent).join(' ').slice(0,200)"))
-        await R.click('[data-chi=r]'); await R.wait_for_timeout(300)
+        await R.evaluate("(document.querySelector('[data-chi=r]')||{click(){}}).click()"); await R.wait_for_timeout(300)
         k2=await R.evaluate("(()=>{const o=new Date();return FM.iso(new Date(o.getFullYear(),o.getMonth(),o.getDate()+2))})()")
         await R.click(f'[data-g="{k2}"]'); await R.wait_for_timeout(300)
         print('turni giorno:', await R.evaluate("document.querySelector('#fmMod').innerText.replace(/\\n/g,' | ').match(/In famiglia.{0,120}/)?.[0]"))

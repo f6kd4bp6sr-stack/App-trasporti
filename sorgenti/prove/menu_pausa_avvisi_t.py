@@ -14,7 +14,7 @@ async def main():
         print('da Muoviti → menu → Regia:', await R.inner_text('#fmTit'))
         # turni: pausa dai modelli e avvisi
         await R.evaluate("""(()=>{const L=(da,a)=>({tipo:'lavoro',da,a,p:0});const t={};['2026-12-14','2026-12-15'].forEach(k=>t[k]=L('08:00','16:00'));t['2026-12-16']=L('05:00','13:00');FM.salvaModulo('turni',{turni:t,eventi:[],imp:{da:'08:00',a:'14:00',p:20}});})()""")
-        await R.click('#fmTab [data-k=turni]'); await R.wait_for_timeout(900); await R.click('[data-chi=r]'); await R.wait_for_timeout(300)
+        await R.click('#fmTab [data-k=turni]'); await R.wait_for_timeout(900); await R.evaluate("(document.querySelector('[data-chi=r]')||{click(){}}).click()"); await R.wait_for_timeout(300)
         print('celle con ⚠️:', await R.evaluate("[...document.querySelectorAll('.tu-pag [data-g]')].filter(b=>b.innerText.includes('⚠️')).map(b=>b.dataset.g.slice(8)).join(',')"), '(atteso: solo 16, riposo corto)')
         await R.click('[data-g="2026-12-17"]'); await R.click('[data-tipo=lavoro]'); await R.wait_for_timeout(300); await R.click('[data-mod="1"]'); await R.wait_for_timeout(400)
         print('modello Pomeriggio → pausa:', await R.evaluate("document.getElementById('tuP').value"), '| Giornata:', end=' ')

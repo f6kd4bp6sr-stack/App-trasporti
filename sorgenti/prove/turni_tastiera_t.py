@@ -6,7 +6,7 @@ async def main():
         b=await pw.chromium.launch(); R,eR=await ctx3(b); await R.set_viewport_size({'width':393,'height':852})
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        await R.click('#fmTab [data-k=turni]'); await R.wait_for_timeout(800); await R.click('[data-chi=r]'); await R.wait_for_timeout(300); await R.click('.tu-tabs [data-pag="2"]'); await R.wait_for_timeout(300); await R.click('[data-ctipo=personalizzato]'); await R.wait_for_timeout(400)
+        await R.click('#fmTab [data-k=turni]'); await R.wait_for_timeout(800); await R.evaluate("(document.querySelector('[data-chi=r]')||{click(){}}).click()"); await R.wait_for_timeout(300); await R.click('.tu-tabs [data-pag="2"]'); await R.wait_for_timeout(300); await R.click('[data-ctipo=personalizzato]'); await R.wait_for_timeout(400)
         v=lambda: R.evaluate("['impDa','impA','impP','cPaga'].map(i=>document.getElementById(i)?.value).join(' | ')+' / focus '+document.activeElement.id")
         await R.click('#impDa'); await R.keyboard.type('830'); await R.click('#cPaga'); await R.wait_for_timeout(200); print('830 →', await v()); print('dbg', await R.evaluate("JSON.stringify({n:document.querySelectorAll('#fmMod').length,oc:!!document.querySelector('#fmMod').onchange,par:document.getElementById('impDa').closest('#fmMod')===document.querySelector('#fmMod')})"))
         await R.click('#impA'); await R.keyboard.type('1415'); await R.wait_for_timeout(300); print('1415 →', await v())

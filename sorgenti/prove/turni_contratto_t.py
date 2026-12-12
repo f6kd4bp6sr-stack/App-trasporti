@@ -10,7 +10,7 @@ async def main():
           ['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18'].forEach(k=>t[k]=L('08:00','17:00'));t['2026-12-19']=L('08:00','14:00');
           t['2026-12-21']=L('22:00','06:00');t['2026-12-22']=L('14:00','22:00');t['2026-12-25']=L('10:00','14:00');t['2026-12-20']={tipo:'riposo'};
           FM.salvaModulo('turni',{turni:t,eventi:[]});})()""")
-        await R.click('#fmTab [data-k=turni]'); await R.wait_for_timeout(900); await R.click('[data-chi=r]'); await R.wait_for_timeout(300)
+        await R.click('#fmTab [data-k=turni]'); await R.wait_for_timeout(900); await R.evaluate("(document.querySelector('[data-chi=r]')||{click(){}}).click()"); await R.wait_for_timeout(300)
         await R.screenshot(path=os.path.join(TMP, 'c_1.png'))
         await R.click('.tu-tabs [data-pag="2"]'); await R.wait_for_timeout(500)
         print('contratto vuoto:', await R.evaluate("document.querySelectorAll('.tu-pag .calpg')[2].innerText.slice(0,200).replace(/\\n/g,' | ')"))
