@@ -338,7 +338,9 @@
       el.oninput = e => { const x = e.target, k = x.dataset && x.dataset.k; if (!k) return; const v0 = x.value;
         let v = k === "min" || k === "pct" ? v0.replace(/\D/g, "") : k === "euro" || k === "sett" ? v0.replace(/[^\d.,]/g, "").replace(/([.,].*)[.,]/, "$1").replace(/([.,]\d{2})\d+$/, "$1") : k === "data" || k === "giorno" ? v0.replace(/[^\d/.,\- ]/g, "") : v0.replace(/[^\d.,: h]/g, "");
         if (k === "ora" && /^\d{4}$/.test(v)) { const c = CORR.ora(v); if (c) { v = c; if (x.dataset.dopo) { if (v !== v0) x.value = v; const n = el.querySelector("#" + x.dataset.dopo); if (n && document.activeElement !== n) { n.focus(); try { n.select(); } catch (q) {} } return; } } } /* uscendo dal campo «focusout» lo salva */
-        if (v !== v0) x.value = v; x.classList.remove("err"); };
+        if (v !== v0) x.value = v; x.classList.remove("err");
+        /* la pausa conta subito, senza uscire dal campo: si salva (poco dopo l'ultima cifra) e si aggiornano solo i conti */
+        if (x.id === "tuP") { clearTimeout(el._tuP); el._tuP = setTimeout(() => { if (document.activeElement === x && el.isConnected) { if (el._salva) el._salva({ target: x }); } }, 500); } };
       /* entrando in un campo: si ricorda il valore già salvato e si seleziona tutto (solo se nel frattempo non si è già scritto);
          uscendo: se il valore è cambiato e il browser non ha mandato «change» (WebKit non lo manda quando l'ultima modifica l'ha fatta
          il correttore), si salva lo stesso */

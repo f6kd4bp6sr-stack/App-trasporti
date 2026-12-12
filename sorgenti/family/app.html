@@ -209,7 +209,7 @@ const ESC = FM.esc;
 (function () {
   let h = location.hash || ""; try { h = decodeURIComponent(h); } catch (e) {} // un link rovinato non deve bloccare l'avvio
   const m = /FM[12]:[A-Za-z0-9_-]+/.exec(h); if (!m) return;
-  if (!FM.cfg()) L.set("codice", m[0]);
+  if (!FM.cfg()) L.set("codice", m[0]); else L.set("codiceNuovo", m[0]);
   if (standalone) history.replaceState(null, "", location.pathname);
   else { const mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.remove(); }
 })();
@@ -295,7 +295,11 @@ function viaggioLinea(pal, lin, j, dep) { const ico = TRAM.includes(String(lin))
   const d = discesa(lin, j); return d.n && d.min ? FM.viaggioHtml({ ico, nomi: ["Palina " + pal, d.n], off: [0, d.min], dep, verso: "linea " + lin }) : ""; }
 const TRAM = ["3", "4", "7", "9", "10", "13", "15", "16"];
 const partenzaScelta = {}, autoFino = {};
-setInterval(async () => { if (document.hidden) return; const att = linee().filter(l => autoFino[l.lin] > Date.now()); if (!att.length) return;
+/* aprendo la pagina di una linea gli orari si chiedono da soli (senza toccare «Aggiorna») se quelli in memoria hanno più di un minuto */
+async function orariDaSoli(el, i) { const l = linee()[i]; if (!l || document.hidden) return; const pp = (l.pal || []).filter(Boolean); if (!pp.length) return;
+  if (pp.every(p => { const r = RTS[p + "|" + l.lin]; return r && ((r.ts && Date.now() - r.ts < 60000) || (r.next && Date.now() < r.next)); })) return;
+  await Promise.all(pp.map(p => loadRT(p, l.lin))); if (pagina === "trasporti" && el.isConnected) { aggiornaLive(el); disTr(el); } }
+setInterval(async () => { if (document.hidden) return; const att = linee().filter((l, i) => autoFino[l.lin] > Date.now() || (pagina === "trasporti" && i === pgT && (l.pal || []).some(Boolean))); /* la linea che stai guardando resta viva finché la pagina è aperta */ if (!att.length) return;
   await Promise.all(att.flatMap(l => (l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))));
   if (pagina === "trasporti") { aggiornaLive($("main")); disTr($("main")); } else if (pagina === "casa" && !scrive()) render(); }, 60000);
 function liveHtml(pal, lin, j) {
@@ -337,8 +341,8 @@ function uiTrasporti(el) {
   /* Fermate vicine, Linee, Agenzie, Gestione: vicino.js (lo stesso di Muoviti), disegnate quando apri la pagina */
   const vic = i => { const s = SEZ[i - iV]; if (!window.VICINO || !s) return; const box = el.querySelector(`[data-vic="${s[0]}"]`); if (box) VICINO.pagina(s[0], box, { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [],
     vai: x => { const k = SEZ.findIndex(z => z[0] === x), b = el.querySelector(`.pgt button[data-p="${iV + k}"]`); if (b) b.click(); } }); };
-  const set = i => { const era = pgT; pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); vic(i); disTr(el); if (i !== era) { const sm = mezzoPagina(i); if (sm) FM.suoni.suona(sm); } };
-  vic(pgT); disTr(el);
+  const set = i => { const era = pgT; pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); vic(i); disTr(el); orariDaSoli(el, i); if (i !== era) { const sm = mezzoPagina(i); if (sm) FM.suoni.suona(sm); } };
+  vic(pgT); disTr(el); orariDaSoli(el, pgT);
   requestAnimationFrame(() => { pg.scrollLeft = pgT * pg.clientWidth; });
   let tm; pg.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => set(Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth))), 80); }, { passive: true });
   el.onclick = async e => {
@@ -349,13 +353,14 @@ function uiTrasporti(el) {
     const dv = e.target.closest(".dis [data-vai=aggiorna]"); if (dv) { const b = el.querySelector(`[data-gtt="${dv.closest(".dis").dataset.l}"]`); if (b) b.click(); return; } // il tasto del disegno fa lo stesso
     const g = e.target.closest("[data-gtt]"); if (g) { const i = +g.dataset.gtt, l = linee()[i]; if (g.dataset.carica) return; g.dataset.carica = "1"; autoFino[l.lin] = Date.now() + 10 * 60000; g.textContent = "…"; disTr(el, i);
       try { await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true)).concat(window.FM_AVVISI ? [FM_AVVISI.aggiorna(true).catch(() => {})] : [])); } finally { delete g.dataset.carica; }
-      g.textContent = "✓ Aggiornato"; aggiornaLive(el); disTr(el); setTimeout(() => { g.textContent = "🔄 Aggiorna orario"; }, 2500); return; }
+      const ko = (l.pal || []).filter(Boolean).some(p => (RTS[p + "|" + l.lin] || {}).err); /* la scritta dice com'è andata davvero */
+      g.textContent = ko ? (navigator.onLine === false ? "✗ Manca la rete" : "✗ GTT non risponde") : "✓ Aggiornato"; aggiornaLive(el); disTr(el); setTimeout(() => { g.textContent = "🔄 Aggiorna orario"; }, 2500); return; }
     const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) { const pe = sv.parentNode.querySelector("[data-palerr]"); if (pe) pe.hidden = false; return; } palCambio = ""; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); autoFino[L1[i].lin] = Date.now() + 10 * 60000; loadRT(v, L1[i].lin, true).then(() => aggiornaLive(el)); return; } // fermata nuova: una richiesta sola
     const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); const L1 = JSON.parse(JSON.stringify(linee())); palCambio = i + "-" + j; uiTrasporti(el); const c = el.querySelector(`[data-pal="${i}-${j}"]`); if (c) try { c.focus(); c.select(); } catch (x) {} return; } /* la palina di prima resta finché non se ne salva un'altra */
     if (e.target.closest("[data-nocambia]")) { palCambio = ""; uiTrasporti(el); return; }
     const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(), via = L1.splice(+tl.dataset.toglilinea, 1)[0]; if (via && via.lin) L.set("aggiunta-" + via.lin, 1); /* tolta a mano: non torna da sola */ L.set("linee-vuote", L1.length ? 0 : 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
     const a = e.target.closest("[data-a]"); if (!a) return;
-    if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, ""); if (!v) return alert("Scrivi il numero della linea (es. 15)."); if (!/\d/.test(v)) return alert("«" + v + "» non sembra una linea GTT: scrivi il numero (es. 15, 10N)."); const gia = linee().findIndex(x => x && x.lin === v); if (gia >= 0) { pgT = gia; uiTrasporti(el); return; } /* già tra le tue: si apre quella */ salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
+    if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/^0+(?=\d)/, ""); if (!v) return alert("Scrivi il numero della linea (es. 15)."); if (!/\d/.test(v)) return alert("«" + v + "» non sembra una linea GTT: scrivi il numero (es. 15, 10N)."); const gia = linee().findIndex(x => x && x.lin === v); if (gia >= 0) { pgT = gia; uiTrasporti(el); return; } /* già tra le tue: si apre quella */ salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
   };
   el.onkeydown = e => { const dv = e.target.closest && e.target.closest(".dis [data-vai]"); if (dv && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); dv.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
   el.onchange = e => { const dsel = e.target.closest("[data-discp]"); if (dsel) { const [lin, j] = dsel.dataset.discp.split("-"); L.set("disc-" + lin + "-" + j, Object.assign(discesa(lin, j), { p: dsel.value })); aggiornaLive(el); return; }
@@ -701,7 +706,11 @@ function render() {
   disNav();
   disPagina(true);
   pg.f(el);
+  disNav(); /* la pagina appena disegnata può aver segnato come letti i messaggi: il numero nella barra lo sa subito */
 }
+/* il contorno della pagina (barra in basso con i numeri, tasti in alto, menu aperto): si rinfresca sempre, anche quando il
+   contenuto non si ridisegna perché si sta scrivendo. Non tocca nessun campo */
+function contorno() { if (L.get("passo", 0) < PASSI.length) return; try { disNav(); disPagina(true); if ($("menu").classList.contains("aperto")) { const n = String(FM.nonLetti()); if ($("menuV").dataset.n !== n) { const y = $("menuV").scrollTop; apriMenu(); $("menuV").scrollTop = y; } } } catch (e) {} }
 FM.osservaPieghe($("main"));
 $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.m) { const [k, id] = b.dataset.m.split(":"); apriAmpliamento(k, id); return; } apri(b.dataset.k); });
 /* menu laterale: entra da destra (☰ o scorrendo verso sinistra), con tutte le sezioni */
@@ -715,7 +724,7 @@ function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return;
   const tuttaFuori = k => FM.SEZIONI[k] && FM.idsSezione(k).every(id => ev.some(x => x.k === k && x.id === id));
   $("menuV").innerHTML = ks.map((k, i) => (k === "checkin" || k === "idee" ? "<hr>" : "") + (tuttaFuori(k) ? "" : `<button data-k="${k}" class="${k === pagina && !ev.some(x => x.k === k && FM.sezioneAperta() === x.id) ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>`) +
     ev.filter(x => x.k === k).map(x => `<button data-m="${ESC(x.k + ":" + x.id)}" class="${pagina === x.k && FM.sezioneAperta() === x.id ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.breve || x.c.nome)}</button>`).join("")).join("");
-  $("menu").classList.add("aperto"); $("menu").setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); }
+  $("menuV").dataset.n = String(n); $("menu").classList.add("aperto"); $("menu").setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); }
 function chiudiMenu() { $("menu").classList.remove("aperto"); $("menu").setAttribute("aria-hidden", "true"); $("menuBtn").setAttribute("aria-expanded", "false"); }
 $("menuBtn").onclick = () => $("menu").classList.contains("aperto") ? chiudiMenu() : apriMenu();
 $("menu").addEventListener("click", e => { const m = e.target.closest("[data-m]"); if (m) { const [k, id] = m.dataset.m.split(":"); apriAmpliamento(k, id); return; } const b = e.target.closest("[data-k]"); if (b) { apri(b.dataset.k); return; } if (e.target.classList.contains("velo")) chiudiMenu(); });
@@ -749,14 +758,14 @@ setTimeout(aperturaModuli, 1500); document.addEventListener("visibilitychange", 
        nei Trasporti in più gli orari della pagina che stai guardando. Poi la pagina si ridisegna con i dati nuovi (tendine aperte comprese) */
     let esito = { ok: true, err: "" };
     try { const nl = linee().length, n = nl + NP, m = $("main"), tr = pagina === "trasporti";
-      const orari = !tr ? Promise.resolve() : (async () => { if (pgT < nl) { const b = m.querySelector(`[data-gtt="${pgT}"]`); if (b) b.click(); }
+      const orari = !tr ? Promise.resolve() : (async () => { if (pgT < nl) { const l = linee()[pgT], pp = (l.pal || []).filter(Boolean); autoFino[l.lin] = Date.now() + 10 * 60000; await Promise.all(pp.map(p => loadRT(p, l.lin, true))); aggiornaLive(m); disTr(m); if (pp.some(p => (RTS[p + "|" + l.lin] || {}).err)) throw new Error(navigator.onLine === false ? "manca la rete" : "GTT non risponde"); }
         else if (NP && pgT === nl) await PERCORSO.orariVeri();
         else if (pgT === n) { const b = m.querySelector('#metroBox [data-a="aggiorna"]'); if (b) b.click(); }
         else if (pgT > n && pgT <= n + 4 && window.VICINO) await VICINO.aggiorna(VICINO.SEZ[pgT - n - 1][0]); })();
-      const [r] = await Promise.all([FM.aggiornaOra({ url: DEMO ? "" : "version.json", ver: VER }), orari.catch(() => {})]); esito = r;
+      let errOrari = ""; const [r] = await Promise.all([FM.aggiornaOra({ url: DEMO ? "" : "version.json", ver: VER }), orari.catch(x => { errOrari = (x && x.message) || ""; })]); esito = r; if (errOrari && esito.ok) esito = { ok: false, err: errOrari };
       if (r.nuova) { P.textContent = "Versione nuova: la carico…"; try { sessionStorage.setItem("fm-rl-" + window.FM_NS + "-" + r.nuova, "1"); } catch (e) {}
         try { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (g) await g.update(); } catch (e) {} location.reload(); return; }
-      if (!tr && !scrive()) { render(); applica(); } } catch (x) { esito = { ok: false, err: (x && x.message) || "qualcosa non ha funzionato" }; }
+      contorno(); if (!tr && !scrive()) { render(); applica(); } } catch (x) { esito = { ok: false, err: (x && x.message) || "qualcosa non ha funzionato" }; }
     P.textContent = esito.ok ? "Aggiornato ✓" : "Non aggiornato: " + String(esito.err).slice(0, 70); setTimeout(() => { P.classList.remove("on"); busy = false; }, esito.ok ? 900 : 3200); }, { passive: true });
   addEventListener("touchcancel", via, { passive: true }); })();
 
@@ -771,13 +780,20 @@ setTimeout(aperturaModuli, 1500); document.addEventListener("visibilitychange", 
    il modulo «＋ Nuovo» del calendario. La casella dei messaggi (la bozza è salvata), la ricerca e «Porto io…» non bloccano: prima una
    bozza lasciata lì fermava per sempre l'arrivo dei messaggi nuovi nella conversazione */
 const scrive = () => { const a = document.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName)) return true; if (FM.occupato && FM.occupato()) return true;
-  return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.value.trim() !== "" && !x.matches("#fmTxt, #fmCerca, [data-porto]")); };
+  /* conta solo il testo scritto a mano e lasciato lì (data-sp, messo a ogni battuta): un campo già compilato dall'app (il nome in
+     Impostazioni, «Scendo a») non ferma più gli aggiornamenti */
+  return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.dataset.sp && x.value.trim() !== "" && !x.matches("#fmTxt, #fmCerca, [data-porto]")); };
+$("main").addEventListener("input", e => { const x = e.target; if (x && x.matches && x.matches("textarea, input")) { if (x.value.trim() !== "") x.dataset.sp = "1"; else delete x.dataset.sp; } }, true);
 /* pallino sull'icona: messaggi da leggere + cene future senza la mia risposta */
 function novita() { const io = P.code, c = FM.cene().filter(x => new Date(x.q).getTime() > Date.now() && x.da !== io && !(FM.mio().rsvp || {})[x.id]).length; return FM.nonLetti() + c; }
 function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
 window.addEventListener("fm-sync", aggiornaPallino);
 document.addEventListener("visibilitychange", aggiornaPallino);
-window.addEventListener("fm-sync", () => { if (scrive()) return; const modulo = FM.SEZIONI[pagina] && FM.sezioneAperta(); /* modulo aperto: solo se sono cambiati i dati degli altri */
+let ricollego = false;
+window.addEventListener("fm-sync", () => { /* telefono sostituito che ha aperto un link nuovo di Regia: si ricollega da solo con quello */
+  const cn = L.get("codiceNuovo", ""); if (cn && FM.stato.sostituito && !ricollego) { ricollego = true; L.set("codiceNuovo", ""); FM.collega(cn, P.code).catch(() => {}).then(() => { ricollego = false; }); }
+  else if (cn && FM.stato.fase === "ok" && !FM.stato.altroTelefono) L.set("codiceNuovo", ""); });
+window.addEventListener("fm-sync", () => { contorno(); if (scrive()) return; const modulo = FM.SEZIONI[pagina] && FM.sezioneAperta(); /* modulo aperto: solo se sono cambiati i dati degli altri */
   if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && (!modulo || (FM.moduloDaRidisegnare && FM.moduloDaRidisegnare()))) render(); applica(); });
 setInterval(() => { if (document.hidden || scrive()) return; if (pagina === "trasporti") aggiornaLive($("main")); }, 30000); // solo il conto dei minuti: nessuna nuova richiesta a GTT
 /* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */

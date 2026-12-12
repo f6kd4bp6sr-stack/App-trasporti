@@ -41,8 +41,8 @@ async def main():
         # ---- Chiamami: in evidenza nell'Oggi di Regia ----
         await B.evaluate("FM.checkin('aiuto','')"); await B.wait_for_timeout(200)
         for X in (B, R): await X.evaluate("FM.sync()"); await X.wait_for_timeout(800)
-        atteso('chiede di essere chiamat' in await R.evaluate("FM.promemoriaHtml()"), 'il Chiamami di Bice è in evidenza da Marco')
-        atteso('chiede di essere chiamat' not in await B.evaluate("FM.promemoriaHtml()"), 'chi l\'ha mandato non lo vede come avviso')
+        atteso('chiede una chiamata' in await R.evaluate("FM.promemoriaHtml()"), 'il Chiamami di Bice è in evidenza da Marco')
+        atteso('chiede una chiamata' not in await B.evaluate("FM.promemoriaHtml()"), 'chi l\'ha mandato non lo vede come avviso')
         # ---- due telefoni sulla stessa lettera: il secondo è avvisato, Regia pure; accettato il nuovo, è avvisato il vecchio ----
         for X in (A, R): await X.evaluate("FM.sync()"); await X.wait_for_timeout(800)
         A2, eA2 = await entra(b, R, 'a'); await A2.evaluate(VIA)

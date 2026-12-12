@@ -121,7 +121,7 @@ label{display:block;margin:10px 0 4px;font-size:14px;color:var(--mut)}
 input{width:100%;max-width:100%;min-height:44px;font:16px var(--ui);padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .vers{color:var(--mut);font-size:12px;text-align:center;margin-top:24px}
 .pop{position:fixed;inset:0;z-index:20;background:rgba(10,15,20,.45);display:flex;align-items:flex-end;justify-content:center}
-.sheet{width:100%;max-width:560px;background:#151517;border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+.sheet{--ink:#f5f5f7;--mut:#b8b8bd;--line:#2c2c2e;--card:#1c1c1e;color:#f5f5f7;width:100%;max-width:560px;background:#151517;border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25)}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .28s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .sheet h3{margin:0;font:700 30px/1.05 var(--cn)}
@@ -506,10 +506,10 @@ function daGTT(j,lin){if(!Array.isArray(j))throw new Error("formato");const o=[]
   rt.forEach(t=>{const m=hm(t);if(m!=null&&!o.some(e=>e.m===inGiornata(m)))o.push({m:inGiornata(m),rt:true})})});return o}
 function daGPA(j,lin){if(!Array.isArray(j))throw new Error("formato");return j.filter(x=>x&&String(x.line)===lin).map(x=>({m:inGiornata(hm(x.hour)),rt:!!x.realtime})).filter(x=>Number.isFinite(x.m))}
 const pulisciT=o=>{const v=new Map();o.forEach(e=>{if(Number.isFinite(e.m)&&!v.has(e.m))v.set(e.m,e)});return [...v.values()].sort((a,b)=>a.m-b.m)};
-async function loadRT(k){const [pal,lin]=k.split("|"),r=RTS[k]||(RTS[k]={t:[],ts:0});const h=new Date().getHours();if(h>=2&&h<5)return;if(r.next&&Date.now()<r.next)return;
+async function loadRT(k){const [pal,lin]=k.split("|"),r=RTS[k]||(RTS[k]={t:[],ts:0});const h=new Date().getHours();if(h>=2&&h<5)return;if(!forzaRT&&r.next&&Date.now()<r.next)return;/* un «Aggiorna» chiesto a mano riprova subito, anche dopo un errore */
  const prova=[["GTT",`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${pal}&bacino=U&realtime=true&get_param=value`,daGTT],["GPA",`https://gpa.madbob.org/query.php?stop=${pal}`,daGPA]];
  for(const [src,url,fn] of prova){try{const j=await conLimite(fetch(url,{cache:"no-store"}).then(x=>{if(!x.ok)throw new Error("HTTP "+x.status);return x.json()}),5000);
-  r.t=pulisciT(fn(j,lin));r.ts=Date.now();r.src=src;r.next=0;ls.set("rt-"+k,JSON.stringify(r));return}catch(e){}}r.next=Date.now()+120000}
+  r.t=pulisciT(fn(j,lin));r.ts=Date.now();r.src=src;r.next=0;r.err="";ls.set("rt-"+k,JSON.stringify(r));return}catch(e){}}r.err="GTT non risponde";r.next=Date.now()+45000}
 const rtOk=k=>{let r=RTS[k];if(!r){const c=jget("rt-"+k,null,v=>v&&Array.isArray(v.t)&&typeof v.ts==="number");if(c)r=RTS[k]=c}if(r&&Array.isArray(r.t))r.t=r.t.filter(e=>e&&Number.isFinite(e.m));return !!(r&&r.ts&&r.t&&r.t.length&&Date.now()-r.ts<5*60000)};
 const rtT=k=>rtOk(k)?RTS[k].t:[];
 const isOggi=date=>!date||new Date(date).toDateString()===new Date().toDateString();
@@ -631,7 +631,7 @@ function palina10(d){const k=K10(d),fn=Math.floor(nowF()),pal=d==="A"?"951":"387
   <span class="k">${d==="A"?"Andata":"Ritorno"}</span><span class="nm">${d==="A"?"Statuto Cap":"Caprera"}<small>palina ${pal}${d==="R"?" · verso Statuto":""}</small></span>
   <span class="tra">${tra}${p!=null?tagRT(k,p):""}</span>
   <span class="poi">${up.slice(1).map(m=>m2s(m)+tagRT(k,m)).join("<br>")||"&nbsp;"}</span>
-  <span class="fr${ok?" ok":""}">${ok?`● reali, aggiornati alle ${new Date(r.ts).toTimeString().slice(0,5)}`:r&&r.ts?"tempo reale non disponibile":"orari stimati"}</span></button>`}
+  <span class="fr${ok?" ok":""}">${ok?`● reali, aggiornati alle ${new Date(r.ts).toTimeString().slice(0,5)}`:r&&r.err?"GTT non risponde: orari stimati":r&&r.ts?`reali delle ${new Date(r.ts).toTimeString().slice(0,5)} scaduti: trascina in basso`:"orari stimati"}</span></button>`}
 function duePaline(){const el=$("due10");if(!el)return;el.innerHTML=palina10("A")+palina10("R");
  $("due10n").innerHTML=`Tocca una palina: il piano e il percorso qui sotto seguono quella. Su GTT: <a href="${live("951")}">951 ↗</a> · <a href="${live("387")}">387 ↗</a>`}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-dir10]");if(!b)return;dir=b.dataset.dir10==="R"?"R":"A";dirScelta=true;sel={};render()});
@@ -875,12 +875,15 @@ $("bA").onclick=()=>{dir="A";dirScelta=true;sel={};render();caricaRT().finally(r
 render();setInterval(()=>{if($("go").hidden)render()},20000);
 const chiavi=()=>{const p=pagina();return p===0?[K10("A"),K10("R")]:p===1?[K10(dir),(dir==="A"?"2719":"3463")+"|60"]:p===2?["193|3"]:[]};// metro: solo a richiesta
 const caricaRT=(l=chiavi())=>Promise.allSettled(l.map(loadRT));
-let autoFino=0;
-document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-aggora]");if(!b||b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent="… chiedo a GTT";
- try{await aggiornaOra()}finally{if(b.isConnected){b.disabled=false;b.textContent=t}}});
+let autoFino=0,forzaRT=false;
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-aggora]");if(!b||b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent="… chiedo a GTT";let ok=true;
+ try{ok=await aggiornaOra()}finally{if(b.isConnected){b.disabled=false;b.textContent=ok?t:(navigator.onLine===false?"✗ Manca la rete":"✗ GTT non risponde: riprova");if(!ok)setTimeout(()=>{if(b.isConnected)b.textContent=t},3000)}}});
 /* «Aggiorna orario» (tasto del disegno, tasto accanto allo stato, trascina in basso): orari della pagina e avvisi GTT */
-async function aggiornaOra(){autoFino=Date.now()+10*60000;await Promise.allSettled([caricaRT(),loadAvv(true)]);try{render()}catch(e){}}
-setInterval(()=>{if(document.hidden||Date.now()>autoFino)return;caricaRT().finally(()=>{if($("go").hidden)render()})},60000);
+async function aggiornaOra(){autoFino=Date.now()+10*60000;forzaRT=true;try{await Promise.allSettled([caricaRT(),loadAvv(true)])}finally{forzaRT=false}try{render()}catch(e){}
+ const h=new Date().getHours();return (h>=2&&h<5)||!chiavi().length||chiavi().some(k=>RTS[k]&&RTS[k].ts&&Date.now()-RTS[k].ts<30000)}
+/* gli orari restano vivi finché si guarda Muoviti (non solo per 10 minuti dopo un «Aggiorna»): niente ritorno silenzioso alle stime */
+const muovitiInVista=()=>!document.hidden&&!(window.FM_TAB&&FM_TAB()!=="muoviti");
+setInterval(()=>{if(document.hidden||(Date.now()>autoFino&&!muovitiInVista()))return;caricaRT().finally(()=>{if($("go").hidden)render()})},60000);
 setInterval(()=>{if($("go").hidden&&localStorage.getItem("mv-corsa"))render()},4000);
 // ---------- Impostazioni del blocco con Face ID ----------
 {const L=window.__mvLock,st=()=>{const c=L&&L.cfg();$("lkSt").textContent=c&&c.on?"Attivo: Muoviti si apre con Face ID e si riblocca dopo 5 minuti fuori dall'app.":"Non attivo.";$("lkOn").classList.toggle("on",!!(c&&c.on))};
@@ -1101,8 +1104,9 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  let tab="oggi",sub="oggi";
  const scrive=()=>{const a=document.activeElement;if(a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName))return true;
   if(FM.occupato&&FM.occupato())return true;/* la casella dei messaggi (bozza salvata), la ricerca e «Porto io…» non bloccano il ridisegno */
-  return [...R.querySelectorAll("textarea,input:not([type]),input[type=text],input[type=search]")].some(x=>x.value.trim()!==""&&!x.matches("#fmTxt,#fmCerca,[data-porto]"))};
- window.FM_SCRIVE=()=>!R.hidden&&scrive();
+  return [...R.querySelectorAll("textarea,input:not([type]),input[type=text],input[type=search]")].some(x=>x.dataset.sp&&x.value.trim()!==""&&!x.matches("#fmTxt,#fmCerca,[data-porto]"))};/* solo il testo scritto a mano (data-sp): i campi già compilati, come i nomi in Collegamenti, non fermano gli aggiornamenti */
+ R.addEventListener("input",e=>{const x=e.target;if(x&&x.matches&&x.matches("textarea,input")){if(x.value.trim()!=="")x.dataset.sp="1";else delete x.dataset.sp}},true);
+ window.FM_SCRIVE=()=>!R.hidden&&scrive();window.FM_TAB=()=>tab;
  function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length;
   const a=$f("fmN"),b=$f("fmNr");a.hidden=!n;a.textContent=n>99?"99+":String(n);b.hidden=!r;b.textContent=r>99?"99+":String(r);if(FM.badgeOk())FM.pallino(n+r);return n}
  function disegna(){T.hidden=false;root.classList.add("con-tab");
@@ -1139,7 +1143,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   if(v==="spesa"){FM.setVista("marco");sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();if(FM.idsSezione("noi").includes("lista"))FM.apriModulo("lista");disegna();R.scrollTop=0}}
  window.mvTabMuoviti=()=>tab==="muoviti";
  window.mvFamRidisegna=()=>{if(tab!=="muoviti"&&!scrive())disegna()};/* «trascina per aggiornare» nella parte Family */
- function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione();if(t==="muoviti"&&window.mvSuono)mvSuono(true)}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
+ function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione();if(t==="muoviti"&&window.mvSuono)mvSuono(true);if(t==="muoviti")setTimeout(()=>{try{caricaRT().finally(()=>{try{if($("go").hidden)render()}catch(e){}})}catch(e){}},50)/* aprendo Muoviti gli orari si chiedono da soli */}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
   if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
  T.onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.k){if(b.dataset.t!==tab)vaiTab(b.dataset.t);if(sub!==b.dataset.k)vaiSub(b.dataset.k);return}if(b){if(b.dataset.t===tab&&tab!=="muoviti"&&sub!==Object.keys(pagine())[0]){vaiSub(Object.keys(pagine())[0]);return}vaiTab(b.dataset.t)}};
@@ -1171,7 +1175,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   pgr.addEventListener("touchstart",e=>{inFondo=pgr.scrollLeft>=pgr.scrollWidth-pgr.clientWidth-4;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pgr.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(inFondo&&dx<-70&&Math.abs(dy)<50)vaiTab("oggi")},{passive:true})})();
  addEventListener("fm-sync",()=>{const modulo=FM.SEZIONI[sub]&&FM.sezioneAperta();/* modulo aperto: si ridisegna solo se sono cambiati i dati degli altri */
-  if(tab!=="muoviti"&&!scrive()&&(!modulo||(FM.moduloDaRidisegnare&&FM.moduloDaRidisegnare())))disegna();else badge()});
+  if(tab!=="muoviti"&&!scrive()&&(!modulo||(FM.moduloDaRidisegnare&&FM.moduloDaRidisegnare())))disegna();badge()});
  try{const c=JSON.parse(localStorage.getItem("fm-catalogo")||"[]");FM.setCatalogo(Array.isArray(c)&&c.length?c:CAT0)}catch(e){FM.setCatalogo(CAT0)}
  catalogo().then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(tab!=="muoviti"&&!scrive())disegna()}).catch(()=>{});
  addEventListener("hashchange",()=>{if(location.hash==="#family")vaiTab("oggi")});

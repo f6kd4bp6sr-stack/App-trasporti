@@ -190,7 +190,9 @@
           /* era il telefono riconosciuto e non lo è più: Regia ne ha accettato un altro. Da qui non si scrive più nello spazio (altrimenti i due
              telefoni si sovrascrivono a vicenda); un link nuovo da Regia lo rimette in gioco */
           if (notaMia && miaPub && notaMia === miaPub && !c.ricon) { const cc = cfg(); if (cc && cc.me === c.me && cc.gist === c.gist) { cc.ricon = 1; setCfg(cc); c.ricon = 1; } }
-          STATO.sostituito = STATO.altroTelefono && !!c.ricon; }
+          STATO.sostituito = STATO.altroTelefono && !!c.ricon;
+          /* da quando: i messaggi di prima erano arrivati (dal telefono riconosciuto) e tengono le loro spunte */
+          if (STATO.altroTelefono) { let da = jget(K("nonDa"), 0); if (!da) { da = STATO.sostituito ? Date.now() : (c.dal || Date.now()); jset(K("nonDa"), da); } STATO.nonDa = da; } else if (jget(K("nonDa"), 0)) { jset(K("nonDa"), 0); STATO.nonDa = 0; } }
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
@@ -329,7 +331,7 @@
   /* il riquadro del promemoria per la pagina Oggi (vuoto se non c'è niente a cui rispondere); i tre tasti rispondono subito, da qualunque pagina */
   /* «🆘 Chiamami» delle ultime 3 ore, in cima a Oggi di tutti gli altri: resta finché chi l'ha mandato non fa un altro check-in */
   const sosHtml = () => { try { const me = io(), ora0 = Date.now(), visti = {}; return ultimiCheckin(30).filter(x => { const primo = !visti[x.da]; visti[x.da] = 1; return primo && x.k === "aiuto" && x.da !== me && ora0 - x.t < 3 * 3600e3; })
-    .map(x => `<div class="card" role="alert" style="border:2px solid #dc2626;background:color-mix(in srgb,#dc2626 12%,var(--fm-bg,#fff))"><b style="color:inherit">🆘 ${esc(nome(x.da))} chiede di essere chiamato</b><p style="margin:4px 0 0;color:inherit">${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</p></div>`).join(""); } catch (e) { return ""; } };
+    .map(x => `<div class="card" role="alert" style="border:2px solid #dc2626;background:color-mix(in srgb,#dc2626 12%,var(--fm-bg,#fff))"><b style="color:inherit">🆘 ${esc(nome(x.da))} chiede una chiamata</b><p style="margin:4px 0 0;color:inherit">${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</p></div>`).join(""); } catch (e) { return ""; } };
   /* due telefoni sulla stessa lettera: chi non è riconosciuto lo legge chiaro, e Regia sa che deve decidere */
   const telefonoHtml = () => { try { const riq = t => `<div class="card" role="alert" style="border:2px solid #ff9f0a;background:color-mix(in srgb,#ff9f0a 12%,var(--fm-bg,#fff))">${t}</div>`;
     if (io() === "r") { const L = Object.keys(STATO.nuoveChiavi || {}); return L.length ? riq(`<b style="color:inherit">⚠️ ${esc(L.map(nome).join(", "))}: telefono nuovo da accettare</b><p style="margin:4px 0 0;color:inherit">Si è collegato da un telefono diverso da quello che conosci. Finché non tocchi «Accetta la chiave nuova» in <b>Collegamenti</b>, quello che scrive da lì non arriva a nessuno. Se accetti, vale il telefono nuovo e quello di prima smette di funzionare.</p>`) : ""; }
@@ -401,7 +403,7 @@
     const v = jget(K("vistiM"), {}), ids = altri.map(m => m.id), prima = Array.isArray(v[CHAT]) ? v[CHAT] : []; if (ids.some(i => !prima.includes(i)) || prima.length !== ids.length) { v[CHAT] = ids; jset(K("vistiM"), v); }
     mio.lett = mio.lett || {}; if (ultimo && ultimo > (mio.lett[CHAT] || 0)) { mio.lett[CHAT] = ultimo; salvaMio(); presto(); } };
   /* spunte dei miei messaggi: ✓ inviato, ✓✓ letto da tutti («✓✓ 2/4» finché non l'hanno letto tutti) */
-  const spunte = m => { if (STATO.altroTelefono) return `<span class="sp" title="Non arrivato: questo telefono non è riconosciuto">⚠️ non arrivato</span>`; const dest = membriChat().filter(c => c !== io());
+  const spunte = m => { if (STATO.altroTelefono && m.t >= (STATO.nonDa || 0)) return `<span class="sp" title="Non arrivato: questo telefono non è riconosciuto">⚠️ non arrivato</span>`; const dest = membriChat().filter(c => c !== io());
     const letto = dest.filter(c => (((tutti[c] || {}).lett || {})[CHAT] || 0) >= m.t).length;
     return !dest.length || !letto ? `<span class="sp" title="Inviato">✓</span>` : letto === dest.length ? `<span class="sp letto" title="Letto da tutti">✓✓</span>` : `<span class="sp" title="Letto da ${letto} su ${dest.length}">✓✓ ${letto}/${dest.length}</span>`; };
 
