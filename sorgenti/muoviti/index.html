@@ -498,18 +498,13 @@ function depsStimaCalc(d,date){const f=festivo(date||new Date()),o=[],anc=d==="A
 const nowF=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()+n.getSeconds()/60};
 // ---------- Passaggi REALI dal sito GTT per palina e linea (ripiego: GPA di MadBob, stessi dati GTT) ----------
 const RTS={};
-const hm=x=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(x||""));return m&&+m[1]<30&&+m[2]<60?(+m[1])*60+(+m[2]):null};
-const inGiornata=m=>{const fn=Math.floor(nowF());return m<fn-180?m+1440:m};
-function daGTT(j,lin){if(!Array.isArray(j))throw new Error("formato");const o=[];
- j.filter(x=>x&&String(x.Linea)===lin).forEach(x=>{const rt=new Set((Array.isArray(x.PassaggiRT)?x.PassaggiRT:[]).map(String));
-  String(x.Passaggi||"").split(";").map(t=>t.trim()).filter(Boolean).forEach(t=>{const m=hm(t);if(m!=null)o.push({m:inGiornata(m),rt:rt.has(t)})});
-  rt.forEach(t=>{const m=hm(t);if(m!=null&&!o.some(e=>e.m===inGiornata(m)))o.push({m:inGiornata(m),rt:true})})});return o}
-function daGPA(j,lin){if(!Array.isArray(j))throw new Error("formato");return j.filter(x=>x&&String(x.line)===lin).map(x=>({m:inGiornata(hm(x.hour)),rt:!!x.realtime})).filter(x=>Number.isFinite(x.m))}
 const pulisciT=o=>{const v=new Map();o.forEach(e=>{if(Number.isFinite(e.m)&&!v.has(e.m))v.set(e.m,e)});return [...v.values()].sort((a,b)=>a.m-b.m)};
-async function loadRT(k){const [pal,lin]=k.split("|"),r=RTS[k]||(RTS[k]={t:[],ts:0});const h=new Date().getHours();if(h>=2&&h<5)return;if(!forzaRT&&r.next&&Date.now()<r.next)return;/* un «Aggiorna» chiesto a mano riprova subito, anche dopo un errore */
- const prova=[["GTT",`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${pal}&bacino=U&realtime=true&get_param=value`,daGTT],["GPA",`https://gpa.madbob.org/query.php?stop=${pal}`,daGPA]];
- for(const [src,url,fn] of prova){try{const j=await conLimite(fetch(url,{cache:"no-store"}).then(x=>{if(!x.ok)throw new Error("HTTP "+x.status);return x.json()}),5000);
-  r.t=pulisciT(fn(j,lin));r.ts=Date.now();r.src=src;r.next=0;r.err="";ls.set("rt-"+k,JSON.stringify(r));return}catch(e){}}r.err="GTT non risponde";r.next=Date.now()+45000}
+// Gli orari li legge il motore comune (family-motore.js, FM.orari: GTT poi GPA, una memoria per palina condivisa con Vicine e Percorso); qui restano la linea, la copia sul telefono (rt-…) e la pausa dalle 2 alle 5.
+async function loadRT(k){const [pal,lin]=k.split("|"),r=RTS[k]||(RTS[k]={t:[],ts:0}),forza=forzaRT;const h=new Date().getHours();if(h>=2&&h<5)return;if(!forza&&r.next&&Date.now()<r.next)return;/* un «Aggiorna» chiesto a mano riprova subito, anche dopo un errore */
+ if(!window.FM&&document.readyState==="loading")await new Promise(ok=>document.addEventListener("DOMContentLoaded",ok,{once:true}));// il motore è caricato in fondo alla pagina
+ const o=window.FM&&FM.orari?await FM.orari(pal,{forza}):{err:"GTT non risponde"};
+ if(o.err||!o.ts){r.err="GTT non risponde";r.next=Date.now()+45000;return}
+ r.t=pulisciT(o.t.filter(e=>e.l===lin).map(e=>({m:e.m,rt:e.rt})));r.ts=o.ts;r.src=o.src;r.next=0;r.err="";ls.set("rt-"+k,JSON.stringify(r))}
 const rtOk=k=>{let r=RTS[k];if(!r){const c=jget("rt-"+k,null,v=>v&&Array.isArray(v.t)&&typeof v.ts==="number");if(c)r=RTS[k]=c}if(r&&Array.isArray(r.t))r.t=r.t.filter(e=>e&&Number.isFinite(e.m));return !!(r&&r.ts&&r.t&&r.t.length&&Date.now()-r.ts<5*60000)};
 const rtT=k=>rtOk(k)?RTS[k].t:[];
 const isOggi=date=>!date||new Date(date).toDateString()===new Date().toDateString();
@@ -799,11 +794,8 @@ window.mvDisegni=()=>disegniPag(pagina());
 function vicine(i){if(!window.VICINO||i<4||i>7)return;const s=VICINO.SEZ[i-4][0],el=$("vic-"+s);if(el)VICINO.pagina(s,el,{dati:"fermate.json",strade:"strade.json",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),vai:x=>{const k=VICINO.SEZ.findIndex(z=>z[0]===x);const b=document.querySelector('.pgt [data-p="'+(4+k)+'"]');if(b)b.click()}})}
 window.mvVicine=()=>vicine(pagina());// chiamata quando vicino.js è caricato
 // pagina 8: «Percorso», da dove a dove con i cambi (percorso.js, lo stesso delle app di Family). Si disegna quando la apri; gli orari veri si chiedono a GTT solo col suo tasto.
-// Qui servono i passaggi di tutte le linee di una palina (le pagine delle linee fisse ne chiedono una sola): una lettura a parte, con la linea in ogni passaggio.
-async function orariPalina(pal){const u=[[`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`,j=>{if(!Array.isArray(j))throw new Error("formato");const o=[];j.forEach(x=>{if(!x)return;const rt=new Set((Array.isArray(x.PassaggiRT)?x.PassaggiRT:[]).map(String)),l=String(x.Linea);
-   String(x.Passaggi||"").split(";").map(t=>t.trim()).filter(Boolean).forEach(t=>{const m=hm(t);if(m!=null)o.push({m:inGiornata(m),rt:rt.has(t),l})});rt.forEach(t=>{const m=hm(t);if(m!=null&&!o.some(e=>e.m===inGiornata(m)&&e.l===l))o.push({m:inGiornata(m),rt:true,l})})});return o}],
-  [`https://gpa.madbob.org/query.php?stop=${encodeURIComponent(pal)}`,j=>{if(!Array.isArray(j))throw new Error("formato");return j.filter(x=>x).map(x=>({m:inGiornata(hm(x.hour)),rt:!!x.realtime,l:String(x.line)})).filter(x=>Number.isFinite(x.m))}]];
- for(const [url,fn] of u){try{const j=await conLimite(fetch(url,{cache:"no-store"}).then(x=>{if(!x.ok)throw new Error("HTTP "+x.status);return x.json()}),5000);return fn(j).filter(e=>e.m>=nowF()-1).sort((a,b)=>a.m-b.m).slice(0,60)}catch(e){}}throw new Error("GTT non risponde")}
+// Qui servono i passaggi di tutte le linee di una palina, con la linea in ogni passaggio: è la stessa lettura del motore (FM.orari), non una richiesta a parte.
+async function orariPalina(pal){const o=await FM.orari(pal);if(o.err||!o.ts)throw new Error("GTT non risponde");return o.t}
 function avvPercorsoMv(lin){if(!window.FM_AVVISI)return"";const vuole=(lin||[]).map(x=>String(x).toUpperCase()),L=FM_AVVISI.attivi().filter(a=>a.linee.includes("*")||a.linee.some(x=>vuole.includes(String(x).toUpperCase())));
  return L.filter(a=>vuole.length||a.linee.includes("*")).map(a=>`<a class="avv" href="${esc(a.url||FM_AVVISI.FONTE)}">⚠️ <b>${esc(a.titolo)}</b>${a.quando?` <span>${esc(a.quando)}</span>`:""} ↗</a>`).join("")}
 // i suoni delle pagine dei mezzi anche qui: aprendo Muoviti e cambiando pagina suona il mezzo di quella pagina (tram, bus, metro)

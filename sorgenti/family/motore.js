@@ -280,9 +280,50 @@
     new Set(Object.keys(rM).concat(Object.keys(lM))).forEach(k => { const usaR = !(k in lM) || ((k in rM) && (rT[k] || 0) > (lT[k] || 0)); out.mod[k] = usaR ? rM[k] : lM[k]; out.modT[k] = Math.max(rT[k] || 0, lT[k] || 0); });
     return out;
   }
+  /* ---------- un solo orologio: un unico setInterval (10 s) per tutti i lavori ricorrenti (sincronizzazione, orari, conto dei minuti, metro) ----------
+     FM.orologio(nome, ogniMs, fn, { alRitorno }) registra (o sostituisce) un lavoro; FM.orologio(nome) lo toglie. Ad app nascosta non gira niente;
+     al ritorno in primo piano parte subito chi ha il periodo scaduto (con alRitorno: sempre, come la sincronizzazione). */
+  const OROLOGI = {}, PASSO_OROLOGIO = 10000;
+  function orologio(nome, ogniMs, fn, opz) { if (typeof fn !== "function") { delete OROLOGI[nome]; return; } OROLOGI[nome] = { ogni: Math.max(PASSO_OROLOGIO, +ogniMs || 0), fn, ultimo: Date.now(), alRitorno: !!(opz && opz.alRitorno) }; }
+  function battito(ritorno) { if (document.hidden) return; const ora = Date.now();
+    Object.keys(OROLOGI).forEach(k => { const o = OROLOGI[k]; if (!o || (!(ritorno && o.alRitorno) && ora - o.ultimo < o.ogni - 500)) return; o.ultimo = ora;
+      try { const p = o.fn(); if (p && typeof p.catch === "function") p.catch(() => {}); } catch (e) {} }); }
+  setInterval(() => battito(false), PASSO_OROLOGIO);
+  document.addEventListener("visibilitychange", () => battito(true));
+  /* ---------- un solo lettore degli orari GTT: FM.orari(palina, { forza }) → Promise di { t: [{ m, rt, l, d }], ts, src, err } ----------
+     m = minuti dalla mezzanotte «in giornata» (dopo la mezzanotte i passaggi vanno oltre 1440), rt = tempo reale, l = linea, d = direzione (solo GTT).
+     Prima il sito GTT, poi GPA (madbob, stessi dati). Una memoria per palina, comune a tutte le pagine (linee, Percorso, Fermate vicine, Muoviti):
+     due richieste insieme per la stessa palina ne fanno una sola in rete; dopo un successo si riusa per 25 s, dopo un errore si aspetta 45 s
+     (con forza si richiede subito). ts = ora dell'ultimo dato buono (resta, con i suoi passaggi, anche se poi GTT non risponde); g = giorno della lettura. */
+  const hm = x => { const m = /^(\d{1,2}):(\d{2})/.exec(String(x || "")); return m && +m[1] < 30 && +m[2] < 60 ? (+m[1]) * 60 + (+m[2]) : null; };
+  const nowF = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+  const inGiornata = m => m < nowF() - 180 ? m + 1440 : m;
+  const ORARI = {}, ORARI_LIMITE = 6000, ORARI_FRESCHI = 25000, ORARI_DOPO_ERRORE = 45000;
+  const orariJson = url => Promise.race([fetch(url, { cache: "no-store" }).then(x => { if (!x.ok) throw new Error("HTTP " + x.status); return x.json(); }), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ORARI_LIMITE))]);
+  function orariDaGTT(j) { if (!Array.isArray(j)) throw new Error("formato"); const o = [], c = {};
+    const metti = (l, d, t, rt) => { let m = hm(t); if (m == null) return; m = inGiornata(m); const k = l + "|" + d + "|" + m; if (c[k]) return; c[k] = 1; o.push({ m, rt, l, d }); };
+    j.forEach(x => { if (!x || x.Linea == null || x.Linea === "") return; const l = String(x.Linea), d = String(x.Direzione || ""), rt = new Set((Array.isArray(x.PassaggiRT) ? x.PassaggiRT : []).map(String));
+      String(x.Passaggi || "").split(";").map(t => t.trim()).filter(Boolean).forEach(t => metti(l, d, t, rt.has(t))); rt.forEach(t => metti(l, d, t, true)); }); return o; }
+  function orariDaGPA(j) { if (!Array.isArray(j)) throw new Error("formato"); const o = [], c = {};
+    j.forEach(x => { if (!x || x.line == null || x.line === "") return; let m = hm(x.hour); if (m == null) return; m = inGiornata(m); const l = String(x.line), k = l + "|" + m; if (c[k]) return; c[k] = 1; o.push({ m, rt: x.realtime === true || x.realtime === "true" || x.realtime === 1, l, d: "" }); }); return o; }
+  function orari(pal, opz) {
+    pal = String(pal == null ? "" : pal).trim(); const r = ORARI[pal] || (ORARI[pal] = { t: [], ts: 0, src: "", err: "", next: 0, g: "" });
+    if (r.inCorso) return r.inCorso; // richiesta già partita: la stessa per tutti
+    if (!(opz && opz.forza) && r.next && Date.now() < r.next) return Promise.resolve(r);
+    const p = (async () => {
+      try { const buono = (t, src) => { r.t = t.filter(e => e.m >= nowF() - 1).sort((a, b) => a.m - b.m).slice(0, 240); r.ts = Date.now(); r.g = new Date().toDateString(); r.src = src; r.err = ""; r.next = Date.now() + ORARI_FRESCHI; return r; };
+        let gtt = null; try { gtt = orariDaGTT(await orariJson(`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`)); } catch (e) {}
+        if (gtt && gtt.length) return buono(gtt, "GTT");
+        try { return buono(orariDaGPA(await orariJson(`https://gpa.madbob.org/query.php?stop=${encodeURIComponent(pal)}`)), "GPA"); } catch (e) {}
+        if (gtt) return buono(gtt, "GTT"); // GTT ha risposto, ma senza passaggi (e GPA tace): è una risposta, non un errore
+        r.err = navigator.onLine === false ? "manca la rete" : "GTT non risponde"; r.next = Date.now() + ORARI_DOPO_ERRORE; return r;
+      } finally { r.inCorso = null; } })();
+    r.inCorso = p; return p;
+  }
+  orari.nota = pal => ORARI[String(pal == null ? "" : pal).trim()] || null; // quello che c'è in memoria per una palina, senza chiedere niente
+  orari.dimentica = pal => { (pal == null ? Object.keys(ORARI) : [String(pal).trim()]).forEach(k => { if (ORARI[k] && !ORARI[k].inCorso) delete ORARI[k]; }); };
   const presto = () => { clearTimeout(timer); timer = setTimeout(sync, 600); };
-  setInterval(() => { if (!document.hidden) sync(); }, 60000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+  orologio("sync", 60000, sync, { alRitorno: true }); // ogni 60 s ad app aperta e a ogni ritorno in primo piano (come prima, ma sull'orologio comune)
   ripristina().then(sync);
 
   /* ---------- azioni ---------- */
@@ -951,14 +992,14 @@
     return `<div class="metro-avviso ${cls}"><b>${esc(testo)}</b>${extra ? `<span>${esc(extra)}</span>` : ""}<span class="mut">Orari GTT (dal 23 novembre 2026): lun 5:30–21:30 · mar–gio 5:30–24:00 · ven e sab 5:30–1:00 · dom e festivi 7:00–24:00, ultime partenze dai capolinea. Variazioni temporanee sul sito GTT e in stazione.</span></div>`;
   }
   let metroEl = null;
-  setInterval(async () => { // dopo «Aggiorna orario»: una richiesta al minuto per 10 minuti, poi basta fino alla prossima
+  orologio("metro", 60000, async () => { // dopo «Aggiorna orario»: una richiesta al minuto per 10 minuti, poi basta fino alla prossima
     const fino = jget(K("metroAuto"), 0), el = metroEl; if (!el || !el.isConnected || document.hidden) return;
     const a = document.activeElement; if (a && el.contains(a) && a.tagName === "SELECT") return;
     if (Date.now() > fino) { uiMetro(el); return; } // solo l'avviso di apertura e chiusura, nessuna richiesta
     const st = Object.assign({ da: "8224", a: "8221" }, jget(K("metro"), {})), i0 = Math.max(0, STAZ.findIndex(x => x[0] === st.da)), i1 = STAZ.findIndex(x => x[0] === st.a), verso = i1 > i0 ? "BENGASI" : "FERMI";
     if (!statoMetro(verso === "BENGASI" ? i0 : STAZ.length - 1 - i0).aperta && !((jget(K("metroRT"), {}).t || []).length)) { uiMetro(el); return; }
     try { const t = await chiediMetro(STAZ[i0][0], verso); jset(K("metroRT"), { da: STAZ[i0][0], v: verso, t, ts: Date.now() }); uiMetro(el); } catch (e) {}
-  }, 60000);
+  });
   function uiMetro(el) {
     stile(); el.classList.add("fm"); metroEl = el; const fino = jget(K("metroAuto"), 0);
     const st = Object.assign({ da: "8224", a: "8221" }, jget(K("metro"), {})), iDa = STAZ.findIndex(x => x[0] === st.da), iA = STAZ.findIndex(x => x[0] === st.a);
@@ -1681,7 +1722,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     return { prepara, leggi, cerca, lungo, versoIlCivico, indirizzo, piano, TIPI };
   })();
 
-  window.FM = { vie: VIE, sfondi: SFONDI, leggibili, accento, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
+  window.FM = { orari, orologio, vie: VIE, sfondi: SFONDI, leggibili, accento, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,

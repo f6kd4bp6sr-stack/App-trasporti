@@ -240,26 +240,16 @@ function applica(p) {
 applica(); applicaSfondo();
 
 /* ---------- Trasporti: lo stesso motore di Muoviti (tempo reale GTT, ripiego GPA) ---------- */
-const RTS = {};
-const conLimite = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms || 6000))]);
-const hm = x => { const m = /^(\d{1,2}):(\d{2})/.exec(String(x || "")); return m && +m[1] < 30 && +m[2] < 60 ? (+m[1]) * 60 + (+m[2]) : null; };
+const RTS = {}; // involucro sottile sopra FM.orari (motore.js): la memoria vera è una per palina, qui resta la vista «palina|linea» che usano le pagine
 const nowF = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
-const inGiornata = m => m < nowF() - 180 ? m + 1440 : m;
 /* i passaggi sono in minuti del giorno in cui sono stati chiesti: passata la mezzanotte, «adesso» per quei dati è 24 ore più avanti */
 const oraPer = r => nowF() + (r && r.g && r.g !== new Date().toDateString() ? 1440 : 0);
 const m2s = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
-function daGTT(j, lin) { if (!Array.isArray(j)) throw 0; const o = [];
-  j.filter(x => x && (!lin || String(x.Linea) === lin)).forEach(x => { const rt = new Set((Array.isArray(x.PassaggiRT) ? x.PassaggiRT : []).map(String));
-    String(x.Passaggi || "").split(";").map(t => t.trim()).filter(Boolean).forEach(t => { const m = hm(t); if (m != null) o.push({ m: inGiornata(m), rt: rt.has(t), l: String(x.Linea) }); });
-    rt.forEach(t => { const m = hm(t); if (m != null && !o.some(e => e.m === inGiornata(m) && e.l === String(x.Linea))) o.push({ m: inGiornata(m), rt: true, l: String(x.Linea) }); }); }); return o; }
-function daGPA(j, lin) { if (!Array.isArray(j)) throw 0; return j.filter(x => x && (!lin || String(x.line) === lin)).filter(x => hm(x.hour) != null).map(x => ({ m: inGiornata(hm(x.hour)), rt: !!x.realtime, l: String(x.line) })); }
+/* gli orari li legge il motore (FM.orari: GTT poi GPA, una richiesta sola per palina anche se la chiedono più pagine); qui si tiene la linea che serve */
 async function loadRT(pal, lin, forza) {
-  const k = pal + "|" + (lin || ""), r = RTS[k] || (RTS[k] = { t: [], ts: 0 });
-  if (!forza && r.next && Date.now() < r.next) return r;
-  const prova = [["GTT", `https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(pal)}&bacino=U&realtime=true&get_param=value`, daGTT], ["GPA", `https://gpa.madbob.org/query.php?stop=${encodeURIComponent(pal)}`, daGPA]];
-  for (const [src, url, fn] of prova) { try { const j = await conLimite(fetch(url, { cache: "no-store" }).then(x => { if (!x.ok) throw 0; return x.json(); }));
-    r.t = fn(j, lin).filter(e => e.m >= nowF() - 1).sort((a, b) => a.m - b.m).slice(0, 60); r.ts = Date.now(); r.g = new Date().toDateString(); r.src = src; r.err = ""; r.next = Date.now() + 25000; return r; } catch (e) {} }
-  r.err = "GTT non risponde"; r.next = Date.now() + 120000; return r;
+  const k = pal + "|" + (lin || ""), r = RTS[k] || (RTS[k] = { t: [], ts: 0 }), o = await FM.orari(pal, { forza: !!forza });
+  if (o.ts) { r.t = o.t.filter(e => !lin || e.l === String(lin)).slice(0, 60); r.ts = o.ts; r.g = o.g; r.src = o.src; } // l'ultimo dato buono resta anche dopo un errore
+  r.err = o.err || ""; r.next = o.next; return r;
 }
 const lineeDefault = () => (P.linee || []).map(l => typeof l === "string" ? { lin: l, pal: ["", ""] } : { lin: l.lin, pal: (l.pal || []).concat(["", ""]).slice(0, 2) });
 const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) && (p.linee.length || L.get("linee-vuote", 0)) ? p.linee : lineeDefault(); }; /* tolte tutte a mano: resta vuoto */
@@ -299,9 +289,9 @@ const partenzaScelta = {}, autoFino = {};
 async function orariDaSoli(el, i) { const l = linee()[i]; if (!l || document.hidden) return; const pp = (l.pal || []).filter(Boolean); if (!pp.length) return;
   if (pp.every(p => { const r = RTS[p + "|" + l.lin]; return r && ((r.ts && Date.now() - r.ts < 60000) || (r.next && Date.now() < r.next)); })) return;
   await Promise.all(pp.map(p => loadRT(p, l.lin))); if (pagina === "trasporti" && el.isConnected) { aggiornaLive(el); disTr(el); } }
-setInterval(async () => { if (document.hidden) return; const att = linee().filter((l, i) => autoFino[l.lin] > Date.now() || (pagina === "trasporti" && i === pgT && (l.pal || []).some(Boolean))); /* la linea che stai guardando resta viva finché la pagina è aperta */ if (!att.length) return;
+FM.orologio("orari", 60000, async () => { if (document.hidden) return; const att = linee().filter((l, i) => autoFino[l.lin] > Date.now() || (pagina === "trasporti" && i === pgT && (l.pal || []).some(Boolean))); /* la linea che stai guardando resta viva finché la pagina è aperta */ if (!att.length) return;
   await Promise.all(att.flatMap(l => (l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))));
-  if (pagina === "trasporti") { aggiornaLive($("main")); disTr($("main")); } else if (pagina === "casa" && !scrive()) render(); }, 60000);
+  if (pagina === "trasporti") { aggiornaLive($("main")); disTr($("main")); } else if (pagina === "casa" && !scrive()) render(); });
 function liveHtml(pal, lin, j) {
   const r = RTS[pal + "|" + lin], fermo = j == null ? "" : viaggioLinea(pal, lin, j, null);
   if (!r || !r.ts) return fermo + `<p class="mut">${r && r.err ? ESC(r.err) + ": riprova con «Aggiorna orario»." : r && r.next && !r.ts ? "Chiedo i passaggi a GTT…" : "Tocca «🔄 Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora."}</p>`;
@@ -795,7 +785,7 @@ window.addEventListener("fm-sync", () => { /* telefono sostituito che ha aperto 
   else if (cn && FM.stato.fase === "ok" && !FM.stato.altroTelefono) L.set("codiceNuovo", ""); });
 window.addEventListener("fm-sync", () => { contorno(); if (scrive()) return; const modulo = FM.SEZIONI[pagina] && FM.sezioneAperta(); /* modulo aperto: solo se sono cambiati i dati degli altri */
   if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && (!modulo || (FM.moduloDaRidisegnare && FM.moduloDaRidisegnare()))) render(); applica(); });
-setInterval(() => { if (document.hidden || scrive()) return; if (pagina === "trasporti") aggiornaLive($("main")); }, 30000); // solo il conto dei minuti: nessuna nuova richiesta a GTT
+FM.orologio("minuti", 30000, () => { if (document.hidden || scrive()) return; if (pagina === "trasporti") aggiornaLive($("main")); }); // solo il conto dei minuti: nessuna nuova richiesta a GTT
 /* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */
 FM.setCatalogo(L.get("catalogo", []));
 render();

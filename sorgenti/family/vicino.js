@@ -10,7 +10,6 @@
   const OGG = v => v && typeof v === "object" && !Array.isArray(v) ? v : {};
   const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const conTempo = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
-  const prendi = url => conTempo(fetch(url, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }), 7000);
   const hm2 = x => { const m = /^(\d{1,2}):(\d{2})/.exec(String(x || "")); return m && +m[1] < 30 && +m[2] < 60 ? +m[1] * 60 + +m[2] : null; };
   const adessoM = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
   const hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
@@ -101,18 +100,14 @@
       navigator.geolocation.getCurrentPosition(p => { VIC.pos = [p.coords.latitude, p.coords.longitude]; VIC.posTs = Date.now(); VIC.posErr = ""; ok(VIC.pos); },
         e => no(new Error(e && e.code === 1 ? "posizione non consentita: consentila quando il telefono la chiede, oppure in Impostazioni → Privacy e sicurezza → Localizzazione → Siti web di Safari" : "posizione non disponibile adesso: riprova")), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }); });
   }
-  async function arriviDi(cod) {
+  /* gli arrivi di una palina: li legge il lettore comune del motore (FM.orari: GTT poi GPA, una memoria per palina condivisa con le pagine delle linee
+     e con Percorso); qui si raggruppano per linea e direzione. Senza «forza» si riusa quello che un'altra pagina ha appena letto (25 s). */
+  async function arriviDi(cod, forza) {
+    const o = await FM.orari(cod, { forza: !!forza });
+    if (o.err) { VIC.arr[cod] = { ts: Date.now(), righe: [], err: o.err.charAt(0).toUpperCase() + o.err.slice(1) + ": riprova tra poco" }; return; }
     const ora = adessoM(), righe = {};
-    const aggiungi = (lin, dir, t, rt) => { const k = lin + "|" + dir, r = righe[k] || (righe[k] = { lin, dir, t: [] }); let m = hm2(t); if (m == null) return; if (m < ora - 180) m += 1440; if (m >= ora - 1 && !r.t.some(x => x.m === m)) r.t.push({ m, rt }); };
-    let src = "";
-    try { const j = await prendi(`https://www.gtt.to.it/cms/index.php?option=com_gtt&task=palina.getTransitiOld&palina=${encodeURIComponent(cod)}&bacino=U&realtime=true&get_param=value`);
-      if (Array.isArray(j)) j.forEach(x => { if (!x || !x.Linea) return; const rt = new Set((Array.isArray(x.PassaggiRT) ? x.PassaggiRT : []).map(String));
-        String(x.Passaggi || "").split(";").map(z => z.trim()).filter(Boolean).forEach(z => aggiungi(String(x.Linea), String(x.Direzione || ""), z, rt.has(z))); rt.forEach(z => aggiungi(String(x.Linea), String(x.Direzione || ""), z, true)); });
-      if (Object.keys(righe).length) src = "GTT"; } catch (e) {}
-    if (!src) { try { const j = await prendi(`https://gpa.madbob.org/query.php?stop=${encodeURIComponent(cod)}`); if (!Array.isArray(j)) throw new Error("risposta non valida");
-        j.forEach(x => x && x.line && aggiungi(String(x.line), "", x.hour, x.realtime === true || x.realtime === "true")); src = "GPA"; }
-      catch (e) { VIC.arr[cod] = { ts: Date.now(), righe: [], err: "GTT non risponde: riprova tra poco" }; return; } }
-    VIC.arr[cod] = { ts: Date.now(), src, righe: Object.values(righe).map(r => Object.assign(r, { t: r.t.sort((a, b) => a.m - b.m) })).sort((a, b) => (a.t[0] ? a.t[0].m : 9e9) - (b.t[0] ? b.t[0].m : 9e9)) };
+    o.t.forEach(e => { if (e.m < ora - 1) return; const k = e.l + "|" + (e.d || ""), r = righe[k] || (righe[k] = { lin: e.l, dir: e.d || "", t: [] }); if (!r.t.some(x => x.m === e.m)) r.t.push({ m: e.m, rt: e.rt }); });
+    VIC.arr[cod] = { ts: o.ts, src: o.src, righe: Object.values(righe).map(r => Object.assign(r, { t: r.t.sort((a, b) => a.m - b.m) })).sort((a, b) => (a.t[0] ? a.t[0].m : 9e9) - (b.t[0] ? b.t[0].m : 9e9)) };
   }
   const tipoLinea = nome => { const l = (VIC.dati ? VIC.dati.linee : []).find(x => nl(x[0]) === nl(nome)); return l ? l[1] : /^M/i.test(nome) ? "metro" : "bus"; };
   /* fermata scelta per scendere, per linea e fermata di salita (resta su questo telefono) */
@@ -291,14 +286,16 @@
     if (!CORPO[sez] || !el) return; stile(); el.classList.add("fm"); if (opz) VIC.opz = Object.assign({}, VIC.opz, opz); VIC.els[sez] = el; rendi(sez);
   }
   const vai = sez => { if (typeof VIC.opz.vai === "function") try { VIC.opz.vai(sez); } catch (e) {} };
-  async function vAggiorna(codici) {
+  /* tocco = l'ha chiesto la persona (tasto o trascinamento): si richiede a GTT anche se il dato è fresco, tranne quando in memoria c'è una lettura
+     più nuova di quella mostrata qui (fatta da un'altra pagina): allora si usa quella, senza una seconda richiesta */
+  async function vAggiorna(codici, tocco) {
     /* con gli orari anche gli avvisi GTT (scioperi, interruzioni): al massimo una richiesta ogni 10 minuti, la regola è in avvisi.js */
     if (window.FM_AVVISI) FM_AVVISI.aggiorna(true).then(() => rendiTutto()).catch(() => {});
     codici = [...new Set(codici)].slice(0, 6); codici.forEach(c => { VIC.auto[c] = Date.now() + 10 * 60000; });
-    await Promise.all(codici.map(arriviDi)); rendiTutto();
+    await Promise.all(codici.map(c => { const a = VIC.arr[c], n = FM.orari.nota(c); return arriviDi(c, !!(tocco && a && (a.err || !n || a.ts >= n.ts))); })); rendiTutto();
   }
-  setInterval(() => { if (document.hidden || !Object.keys(VIC.els).some(vivo)) return; const a = document.activeElement; if (a && /INPUT|SELECT/.test(a.tagName) && Object.values(VIC.els).some(el => el.contains(a))) return;
-    const att = Object.keys(VIC.auto).filter(c => VIC.auto[c] > Date.now()); if (att.length) vAggiorna(att).catch(() => {}); }, 60000);
+  FM.orologio("vicine", 60000, () => { if (document.hidden || !Object.keys(VIC.els).some(vivo)) return; const a = document.activeElement; if (a && /INPUT|SELECT/.test(a.tagName) && Object.values(VIC.els).some(el => el.contains(a))) return;
+    const att = Object.keys(VIC.auto).filter(c => VIC.auto[c] > Date.now()); if (att.length) vAggiorna(att).catch(() => {}); });
   const sezDi = t => Object.keys(VIC.els).find(k => vivo(k) && VIC.els[k].contains(t));
   document.addEventListener("click", async e => {
     const t = e.target, sez = sezDi(t); if (!sez) return;
@@ -306,8 +303,8 @@
     if ((n = b("[data-modo]"))) { VIC.modo = n.dataset.modo; VIC.cercaApri = false; VIC.cerca = ""; rendi(sez); return; }
     if ((n = b("[data-star]"))) { const p = vPref(), c = n.dataset.star; jset(K("preferite"), p.includes(c) ? p.filter(x => x !== c) : p.concat([c])); rendiTutto(); return; }
     if ((n = b("[data-avv]"))) { VIC.avvAperti[n.dataset.avv] = !VIC.avvAperti[n.dataset.avv]; rendi(sez); return; }
-    if ((n = b("[data-agg]"))) { n.textContent = "Chiedo a GTT…"; n.disabled = true; await vAggiorna([n.dataset.agg]); return; }
-    if ((n = b("[data-aggtutte]"))) { n.textContent = "Chiedo a GTT…"; n.disabled = true; await vAggiorna(n.dataset.aggtutte.split(",")); return; }
+    if ((n = b("[data-agg]"))) { n.textContent = "Chiedo a GTT…"; n.disabled = true; await vAggiorna([n.dataset.agg], true); return; }
+    if ((n = b("[data-aggtutte]"))) { n.textContent = "Chiedo a GTT…"; n.disabled = true; await vAggiorna(n.dataset.aggtutte.split(","), true); return; }
     if ((n = b("[data-apri]"))) { const cod = n.dataset.apri;
       if (n.dataset.metro) { const st = OGG(jget(K("metro"), {})); st.da = cod; if (!st.a || st.a === cod) st.a = cod === "8224" ? "8221" : "8224"; st.sel = null; jset(K("metro"), st); }
       else { VIC.sel = cod; VIC.modo = "vicine"; VIC.cercaApri = false; VIC.cerca = ""; rendi("fermate"); }
@@ -341,10 +338,10 @@
   /* trascina in basso sulla pagina «sez»: Fermate vicine → di nuovo la posizione e gli orari delle fermate mostrate (al massimo 6); Linee → l'orario della salita */
   async function aggiorna(sez) {
     sez = sez || "fermate";
-    if (sez === "linee") { if (VIC.linea == null) return rendi(sez); const dirs = ((VIC.dati || {}).percorsi || {})[String(VIC.linea)] || [], dir = dirs[VIC.dir] || dirs[0]; if (dir) { const seq = dir[1], iS = Math.max(0, seq.findIndex(s => s[0] === VIC.sal)); await vAggiorna([seq[iS][0]]); } return; }
+    if (sez === "linee") { if (VIC.linea == null) return rendi(sez); const dirs = ((VIC.dati || {}).percorsi || {})[String(VIC.linea)] || [], dir = dirs[VIC.dir] || dirs[0]; if (dir) { const seq = dir[1], iS = Math.max(0, seq.findIndex(s => s[0] === VIC.sal)); await vAggiorna([seq[iS][0]], true); } return; }
     if (sez !== "fermate") return rendi(sez);
     if (VIC.modo === "vicine" && !VIC.cercaApri) { try { await posizione(); } catch (x) { VIC.posErr = x.message; } }
     let cod = []; try { cod = VIC.dati ? listaFermate().map(x => x.f[0]) : []; } catch (e) {}
-    if (cod.length) await vAggiorna(cod).catch(() => {}); else rendiTutto(); }
+    if (cod.length) await vAggiorna(cod, true).catch(() => {}); else rendiTutto(); }
   window.VICINO = { pagina, aggiorna, SEZ, oggiCodici: () => VIC.pos && VIC.dati ? vicineOggi().map(x => x.f[0]) : [] };
 })();

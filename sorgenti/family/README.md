@@ -758,3 +758,22 @@ Regia riconosce per ogni lettera la chiave di un solo telefono; un secondo telef
 - Accettata la chiave nuova, il telefono di prima risulta **sostituito** (`STATO.sostituito`, sa di essere stato
   riconosciuto: `cfg.ricon`): legge ma non scrive più nello spazio, così i due non si sovrascrivono; la sua chiave non
   viene riproposta a Regia (`fm-vecchie`). Un link nuovo da Regia lo rimette in gioco (`beta_t.py`).
+
+## Un solo lettore degli orari e un solo orologio (12/12/2026)
+Passo «motore»: l'aspetto delle app non cambia. Prima gli orari GTT erano letti in tre posti (pagine delle linee, Fermate
+vicine, Muoviti: due letture) con memorie separate, e ogni file aveva il suo `setInterval`.
+- **`FM.orari(palina, { forza })`** (`motore.js`) → Promise di `{ t: [{ m, rt, l, d }], ts, src, err }`: `m` minuti «in
+  giornata» (oltre 1440 dopo la mezzanotte), `rt` tempo reale, `l` linea, `d` direzione (solo GTT); `ts` ora dell'ultimo
+  dato buono (resta anche dopo un errore), `src` GTT o GPA, `err` «GTT non risponde» / «manca la rete». Prima GTT poi GPA
+  (se GTT risponde senza passaggi si sente anche GPA), limite di 6 s, **una memoria per palina**: due richieste insieme ne
+  fanno una sola in rete, dopo un successo si riusa per 25 s, dopo un errore si aspetta 45 s (prima 120 s nelle pagine delle
+  linee); con `forza` si richiede subito. `FM.orari.nota(palina)` legge la memoria senza chiedere, `FM.orari.dimentica()` la vuota.
+- La usano: `loadRT`/`RTS["palina|linea"]` di `app.html` (involucro: filtra la linea), `arriviDi`/`VIC.arr` di `vicino.js`
+  (raggruppa per linea e direzione), `loadRT` e `orariPalina` di Muoviti (restano la copia `rt-…` e la pausa 2–5).
+  In Fermate vicine il tasto riusa la lettura appena fatta da un'altra pagina; se quella mostrata è già l'ultima, o dopo un
+  errore, chiede davvero. La metro (`chiediMetro`) resta a parte: il suo ripiego GPA legge tre stazioni.
+- **`FM.orologio(nome, ogniMs, fn, { alRitorno })`**: un solo `setInterval` (10 s) chiama i lavori registrati quando è
+  passato il loro periodo; ad app nascosta niente; al ritorno in primo piano parte subito chi è scaduto (`alRitorno`:
+  sempre). `FM.orologio(nome)` toglie. Registrati: `sync` (60 s, e a ogni ritorno come prima), `metro` (60 s), `orari`
+  (60 s) e `minuti` (30 s) di `app.html`, `vicine` (60 s). Non toccati: chat (20 s, vive solo a chat aperta), animazioni,
+  i timer di Muoviti. Prova: `orari_t.py`.
