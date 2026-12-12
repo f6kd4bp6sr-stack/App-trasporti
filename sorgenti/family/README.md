@@ -718,3 +718,8 @@ dal suo al tuo).
 Nel menu ☰ di Regia (Muoviti → Family) il gruppo «🔎 Da verificare» diventa **«🧩 Le mie app»**: Barzellette, Calcio, Carte e Turni
 si aprono e si usano davvero con i dati di Marco, senza più la scritta «Prova di impaginazione». Restano nel menu laterale
 (e tra le pagine di Oggi); in Regia resta solo la gestione (💼 Turni di tutti, ampliamenti, collegamenti…).
+
+## Calcio: il campo si vede attraverso le schede (12/12/2026)
+Le schede sul campo erano quasi opache (60% di colore, sfocatura 9 px): l'erba e le righe si perdevano. Ora 40% (60% al
+buio) con sfocatura 3 px; le scritte grigie un po' più scure (92% dell'inchiostro) per restare sopra la soglia di lettura
+(`sfondi_t.py`).
