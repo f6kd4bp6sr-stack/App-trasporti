@@ -321,7 +321,11 @@
   const inSospeso = () => { const me = io(); if (!me) return 0; const ora = Date.now(); let n = cene().filter(x => new Date(x.q).getTime() > ora && invitati(x).includes(me) && !(OGG(mio.rsvp)[x.id] || {}).s).length;
     try { n += messaggi().filter(m => m.sd && !decisoDi(m.id) && votiDi(m.id)[me] == null).length; } catch (e) {} return n; };
   /* il riquadro del promemoria per la pagina Oggi (vuoto se non c'è niente a cui rispondere); i tre tasti rispondono subito, da qualunque pagina */
-  const promemoriaHtml = () => { try { return daRispondere().slice(0, 2).map(x => { const d = new Date(x.q), oggi = iso(d) === iso(new Date());
+  /* «🆘 Chiamami» delle ultime 3 ore, in cima a Oggi di tutti gli altri: resta finché chi l'ha mandato non fa un altro check-in */
+  const sosHtml = () => { try { const me = io(), ora0 = Date.now(), visti = {}; return ultimiCheckin(30).filter(x => { const primo = !visti[x.da]; visti[x.da] = 1; return primo && x.k === "aiuto" && x.da !== me && ora0 - x.t < 3 * 3600e3; })
+    .map(x => `<div class="card" role="alert" style="border:2px solid #dc2626;background:color-mix(in srgb,#dc2626 12%,var(--fm-bg,#fff))"><b style="color:inherit">🆘 ${esc(nome(x.da))} chiede di essere chiamato</b><p style="margin:4px 0 0;color:inherit">${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</p></div>`).join(""); } catch (e) { return ""; } };
+  const promemoriaHtml = () => sosHtml() + promemoriaSolo();
+  const promemoriaSolo = () => { try { return daRispondere().slice(0, 2).map(x => { const d = new Date(x.q), oggi = iso(d) === iso(new Date());
     return `<div class="card fm-prom"><span class="pr-t">⏰ ${oggi ? "Oggi" : "Domani"}: ${TIPI_CAL[tipoDi(x)].split(" ")[0]} ${esc(titoloEv(x))} alle ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}${x.d ? " · " + esc(x.d) : ""}</span><span class="pr-r manca">Non hai ancora risposto</span>` +
       `<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${esc(x.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>`; }).join(""); } catch (e) { return ""; } };
   document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-prs]"); if (b && io()) { e.stopPropagation(); rispondiCena(b.dataset.c, b.dataset.prs, ""); } }, true);
@@ -746,8 +750,8 @@
       `<h2>Ultimi check-in</h2><div class="card">${ul.length ? ul.map(ckRiga).join("") : `<p class="mut">Nessun check-in.</p>`}</div>`;
     el.onclick = e => { const b = e.target.closest("[data-ck]"); if (!b) return;
       const x = el.querySelector("#fmCkx").value, k = b.dataset.ck;
-      const fatto = pos => { checkin(k, x, pos); uiCheckin(el); };
-      fatto(null); };
+      if (el._ckUlt && el._ckUlt[0] === k && Date.now() - el._ckUlt[1] < 5000) return; el._ckUlt = [k, Date.now()]; /* il doppio tocco non ne manda due */
+      checkin(k, x, null); uiCheckin(el); const c = el.querySelector(".card"); if (c) c.insertAdjacentHTML("beforeend", `<p role="status" style="margin:10px 0 0;font-weight:700;color:inherit">Inviato ✓ ${esc(CK[k])} · lo vedono tutti in Oggi</p>`); };
   }
 
   const STATI = { nuova: "nuova", approvata: "approvata", costruzione: "in costruzione", pubblicata: "pubblicata", rifiutata: "rifiutata" };
@@ -1668,7 +1672,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
-    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
+    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, CK, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
     aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare,
     chiudiChat: () => { chatAperta = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };

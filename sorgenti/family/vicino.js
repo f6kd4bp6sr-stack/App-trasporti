@@ -157,14 +157,17 @@
   }
   function listaFermate() {
     const d = VIC.dati, imp = vImp();
-    if (VIC.cercaApri && VIC.cerca.trim()) { const q = VIC.cerca.trim().toUpperCase(); let ris = d.fermate.filter(f => f[0] === q || f[0].startsWith(q) || f[1].toUpperCase().includes(q)).slice(0, 30);
+    if (VIC.cercaApri && VIC.cerca.trim()) { const q = VIC.cerca.trim().toUpperCase(); /* prima il numero o il nome esatto, poi i nomi che cominciano così, poi le più vicine: la fermata giusta non finisce in fondo né fuori dalle prime 30 */
+      const voto = f => { const n = f[1].toUpperCase(); return f[0] === q || n === q ? 0 : n.startsWith(q + " ") || f[0].startsWith(q) ? 1 : n.startsWith(q) ? 2 : new RegExp("(^|[^A-Z0-9])" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^A-Z0-9]|$)").test(n) ? 3 : 4; },
+        lontano = f => VIC.pos ? distanza(VIC.pos, [f[2] / 1e5, f[3] / 1e5]) : 0, ordina = L => L.map(f => [voto(f), lontano(f), f]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
+      let ris = ordina(d.fermate.filter(f => f[0] === q || f[0].startsWith(q) || f[1].toUpperCase().includes(q))).slice(0, 30);
       /* per vie e corsi (FM.vie): «corso Francia», «via Nizza 230» → le fermate lungo la via, in ordine; con il numero, davanti quelle col numero più vicino */
       const A = window.FM && FM.vie && Array.isArray(d.vie) ? FM.vie : null, Q = A ? A.leggi(VIC.cerca) : null, vv = A ? A.cerca(d, VIC.cerca, 3) : []; VIC.vie = vv;
       if (vv.length) { const lungo = [], gia = new Set(); vv.forEach(x => { const vic = new Set(A.versoIlCivico(d, x.via, x.civ).map(y => y.f[0])), L = A.lungo(d, x.via).map(y => y.f);
           L.filter(f => vic.has(f[0])).concat(L.filter(f => !vic.has(f[0]))).forEach(f => { if (!gia.has(f[0])) { gia.add(f[0]); lungo.push(f); } }); });
-        const perVia = Q.tipo || Q.civ; if (perVia && Q.par.length) { const n = Q.par.join(" ").toUpperCase(); ris = d.fermate.filter(f => f[1].toUpperCase().includes(n)).slice(0, 12); }
+        const perVia = Q.tipo || Q.civ; if (perVia && Q.par.length) { const n = Q.par.join(" ").toUpperCase(); ris = d.fermate.filter(f => f[1].toUpperCase().includes(n)).sort((x, y) => (x[1].toUpperCase() === n ? 0 : 1) - (y[1].toUpperCase() === n ? 0 : 1)).slice(0, 12); }
         ris = (perVia ? lungo.concat(ris.filter(f => !gia.has(f[0]))) : ris.concat(lungo.filter(f => !ris.includes(f)))).slice(0, 45); }
-      else if (Q && (Q.tipo || Q.civ) && Q.par.length && !ris.length) { const n = Q.par.join(" ").toUpperCase(); ris = d.fermate.filter(f => f[1].toUpperCase().includes(n)).slice(0, 30); } /* «via Po»: GTT non scrive la via, ma la fermata si chiama PO */
+      else if (Q && (Q.tipo || Q.civ) && Q.par.length && !ris.length) { const n = Q.par.join(" ").toUpperCase(); ris = d.fermate.filter(f => f[1].toUpperCase().includes(n)).sort((x, y) => (x[1].toUpperCase() === n ? 0 : 1) - (y[1].toUpperCase() === n ? 0 : 1)).slice(0, 30); } /* «via Po»: GTT non scrive la via, ma la fermata si chiama PO */
       return ris.map(f => ({ f, d: VIC.pos ? distanza(VIC.pos, [f[2] / 1e5, f[3] / 1e5]) : null })); }
     VIC.vie = [];
     if (VIC.modo === "preferiti") return vPref().map(c => d.perCod[c]).filter(Boolean).map(f => ({ f, d: VIC.pos ? distanza(VIC.pos, [f[2] / 1e5, f[3] / 1e5]) : null }));
@@ -184,10 +187,10 @@
   }
   function sezLinee() {
     const d = VIC.dati;
-    if (VIC.linea == null) { const q = (VIC.cerca || "").trim().toUpperCase(), gr = { metro: [], tram: [], bus: [] };
+    if (VIC.linea == null) { const q = (VIC.cercaL || "").trim().toUpperCase(), gr = { metro: [], tram: [], bus: [] };
       d.linee.forEach((l, i) => { if (!q || String(l[0]).toUpperCase().includes(q) || String(l[2]).toUpperCase().includes(q)) (gr[l[1]] || gr.bus).push([l, i]); });
       Object.values(gr).forEach(g => g.sort((a, b) => String(a[0][0]).localeCompare(String(b[0][0]), "it", { numeric: true })));
-      return `<input id="vcLq" placeholder="Cerca una linea (numero o capolinea)" value="${esc(VIC.cerca)}" autocomplete="off">` + ["metro", "tram", "bus"].filter(k => gr[k].length).map(k => `<p class="giorno-ev">${ICO[k]} ${k === "metro" ? "Metropolitana" : k === "tram" ? "Tram" : "Bus"}</p><div class="vc-lgr">${gr[k].map(([l, i]) => `<button data-linea="${i}" title="${esc(l[2])}">${esc(l[0])}</button>`).join("")}</div>`).join(""); }
+      return `<input id="vcLq" placeholder="Cerca una linea (numero o capolinea)" value="${esc(VIC.cercaL || "")}" autocomplete="off">` + ["metro", "tram", "bus"].filter(k => gr[k].length).map(k => `<p class="giorno-ev">${ICO[k]} ${k === "metro" ? "Metropolitana" : k === "tram" ? "Tram" : "Bus"}</p><div class="vc-lgr">${gr[k].map(([l, i]) => `<button data-linea="${i}" title="${esc(l[2])}">${esc(l[0])}</button>`).join("")}</div>`).join(""); }
     const l = d.linee[VIC.linea], dirs = (d.percorsi || {})[String(VIC.linea)] || [], dir = dirs[VIC.dir] || dirs[0];
     if (!dir) return `<button class="back" data-a="linee">‹ Linee</button><p class="mut">Percorso non disponibile per la linea ${esc(l[0])}.</p>`;
     const seq = dir[1], iS = Math.max(0, seq.findIndex(s => s[0] === VIC.sal)), voglio = VIC.dis || vArrivi()[nl(l[0]) + "|" + seq[iS][0]] || "", iD = seq.findIndex((s, k) => k > iS && s[0] === voglio), fine = iD > iS ? iD : seq.length - 1;
@@ -275,7 +278,7 @@
     prima.forEach(n => L.insertBefore(n, lc)); dopo.forEach(n => L.appendChild(n));
     if (lc === keep) return true; if (nc.className !== lc.className) lc.className = nc.className; return trapianta(lc, nc, keep, id); }
   function legaCerca(el, sez) { ["#vcQ", "#vcLq"].forEach(s => { const i = el.querySelector(s); if (!i || i._vc) return; i._vc = 1;
-    i.oninput = () => { VIC.cerca = i.value; const e = vivo(sez); if (!e || !e.contains(i)) { rendi(sez); return; }
+    i.oninput = () => { if (i.id === "vcLq") VIC.cercaL = i.value; else VIC.cerca = i.value; /* le due ricerche (fermate e linee) non si mescolano */ const e = vivo(sez); if (!e || !e.contains(i)) { rendi(sez); return; }
       const t = document.createElement("div"); t.innerHTML = CORPO[sez](); const n = t.querySelector("#" + i.id); if (n) i.placeholder = n.placeholder;
       if (!n || !trapianta(e, t, i, i.id)) { const pos = i.selectionStart; rendi(sez); const m = vivo(sez) && vivo(sez).querySelector("#" + i.id); if (m) { m.focus({ preventScroll: true }); try { m.setSelectionRange(pos, pos); } catch (x) {} } return; }
       legaCerca(e, sez); }; }); }
@@ -308,11 +311,11 @@
       if (typeof VIC.opz.apri === "function") try { VIC.opz.apri(n.dataset.metro ? "metro" : "fermate", cod); } catch (x) {}
       if (!n.dataset.metro) setTimeout(() => { const e2 = vivo("fermate"), c = e2 && e2.querySelector(".vc-card.sel"); if (c) c.scrollIntoView({ block: "center" }); }, 450); return; }
     if ((n = b("[data-mappa]"))) { VIC.sel = n.dataset.mappa; rendi(sez); const c = vivo(sez) && vivo(sez).querySelector(`.vc-card[data-cod="${CSS.escape(VIC.sel)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-    if ((n = b("[data-linea]"))) { VIC.linea = +n.dataset.linea; VIC.dir = 0; VIC.sal = ""; VIC.dis = ""; VIC.cerca = ""; rendi(sez); window.scrollTo(0, 0); return; }
+    if ((n = b("[data-linea]"))) { VIC.linea = +n.dataset.linea; VIC.dir = 0; VIC.sal = ""; VIC.dis = ""; VIC.cercaL = ""; rendi(sez); window.scrollTo(0, 0); return; }
     if ((n = b("[data-dir]"))) { VIC.dir = +n.dataset.dir; VIC.sal = ""; VIC.dis = ""; rendi(sez); return; }
     if ((n = b(".vc-r[data-lin]"))) { const d = VIC.dati, i = d.linee.findIndex(l => nl(l[0]) === nl(n.dataset.lin)); if (i < 0) return;
       const cod = n.dataset.cod, k = Math.max(0, dirInfo(n.dataset.lin, cod, n.dataset.gdir || "", null).k);
-      VIC.linea = i; VIC.dir = k; VIC.sal = cod; VIC.dis = ""; if (vivo("linee")) VIC.cerca = ""; rendi("linee"); vai("linee"); return; }
+      VIC.linea = i; VIC.dir = k; VIC.sal = cod; VIC.dis = ""; if (vivo("linee")) VIC.cercaL = ""; rendi("linee"); vai("linee"); return; }
     if ((n = b("[data-raggio]"))) { jset(K("vicino-imp"), Object.assign(vImp(), { raggio: +n.dataset.raggio })); rendiTutto(); return; }
     if ((n = b("[data-nf]"))) { jset(K("vicino-imp"), Object.assign(vImp(), { n: +n.dataset.nf })); rendiTutto(); return; }
     if (!(n = b("[data-a]"))) return;
@@ -322,7 +325,7 @@
     if (a === "cerca") { VIC.cercaApri = !VIC.cercaApri; VIC.cerca = ""; rendi(sez); }
     if (a === "adesso") { if (!VIC.dalle) { const d = new Date(Date.now() + 30 * 60000); VIC.dalle = hhmm(d.getHours() * 60 + d.getMinutes()); } rendi(sez); }
     if (a === "oraadesso") { VIC.dalle = ""; rendi(sez); }
-    if (a === "linee") { VIC.linea = null; VIC.cerca = ""; rendi(sez); }
+    if (a === "linee") { VIC.linea = null; VIC.cercaL = ""; rendi(sez); }
     if (a === "svuota") { if (confirm("Svuotare le fermate preferite?")) { jset(K("preferite"), []); rendiTutto(); } }
     if (a === "arrivi") { jset(K("vicino-arrivi"), {}); rendiTutto(); }
     if (a === "dimentica") { VIC.pos = null; VIC.posTs = 0; VIC.auto = {}; rendiTutto(); } /* anche l'aggiornamento automatico delle fermate vicine si ferma */

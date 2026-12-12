@@ -1072,7 +1072,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    (noi.includes("lista")?tile("spesa","🛒 Lista della spesa","",riass(["lista"]).join("")||"apri la lista"):"")+
    (noi.length?tile("noi",E(FM.SEZIONI.noi.i+" "+FM.nomeSezione("noi")),"",riass(noi.filter(x=>x!=="lista")).join("<br>")||"regali, agenda, note"):"")+
    (ang.length?tile("angolo",E(FM.SEZIONI.angolo.i+" "+FM.nomeSezione("angolo")),"",riass(ang).join("<br>")||"barzellette e settimana"):"")+
-   tile("checkin","📍 Check-in",ck?`<b>${E(FM.nome(ck.da))}</b>`:"<b>Nessuno</b>",ck?E(FM.ora(ck.t)):"fai sapere come stai")+
+   tile("checkin","📍 Check-in",ck?`<b>${E(FM.nome(ck.da))}</b>`:"<b>Nessuno</b>",ck?E(FM.ora(ck.t))+(FM.CK&&FM.CK[ck.k]?" · "+E(FM.CK[ck.k]):""):"fai sapere come stai")+
    tile("regia","🧭 Regia",`<span class="gr">${rq}</span>`,(rq?(rq===1?"richiesta nuova":"richieste nuove"):"nessuna richiesta")+" · "+attivi+" attivi oggi","regia")+
    (FM.puoPallino()&&!FM.badgeOk()?tile("pallino","🔴 Pallino","","attiva il numero delle novità sull'icona"):"")+`</div>`;
   el.innerHTML=h;
