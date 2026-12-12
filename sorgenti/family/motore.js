@@ -894,10 +894,10 @@
         <input id="fmCd" placeholder="Dove (facoltativo)" maxlength="80" style="margin-top:8px"><p class="q" style="margin:12px 0 6px">Lo vedono</p>${scegliPersone("cal", calChi)}
         <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:8px"><button class="w" data-a="nuovo">Aggiungi al calendario</button></div></div></div>`;
     const cp = el.querySelector("#fmCalp"), pagine = [...cp.children], tabs = [...el.querySelectorAll("[data-pag]")];
-    const adatta = () => { cp.style.height = pagine[calPag].offsetHeight + "px"; cp.scrollTop = 0; };
-    const vai = (i, liscio) => { calPag = i; tabs.forEach((b, k) => b.classList.toggle("on", k === i)); cp.scrollTo({ left: i * cp.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); };
+    const adatta = () => { cp.style.height = pagine[calPag].offsetHeight + "px"; if (cp.scrollTop) cp.scrollTop = 0; };
+    let fermo = 0, tv; const vai = (i, liscio) => { calPag = i; tabs.forEach((b, k) => b.classList.toggle("on", k === i)); cp.scrollTo({ left: i * cp.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); clearTimeout(tv); if (liscio) fermo = Date.now() + 700; if (liscio) tv = setTimeout(() => { const x = calPag * cp.clientWidth; if (Math.abs(cp.scrollLeft - x) > 4) cp.scrollTo({ left: x, behavior: "auto" }); }, 500); };
     requestAnimationFrame(() => vai(calPag, false)); try { new ResizeObserver(adatta).observe(pagine[0]); new ResizeObserver(adatta).observe(pagine[1]); } catch (e) {}
-    let tm; cp.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { const i = Math.round(cp.scrollLeft / Math.max(1, cp.clientWidth)); if (i !== calPag) vai(i, false); }, 90); }, { passive: true });
+    let tm; cp.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { if (Date.now() < fermo) return; const i = Math.round(cp.scrollLeft / Math.max(1, cp.clientWidth)); if (i !== calPag) vai(i, false); }, 90); }, { passive: true });
     el.onclick = e => {
       if (premiPersona(e)) { const bx = el.querySelector('.persone[data-gruppo="cal"]'); calChi = bx.querySelector("[data-tutti]").getAttribute("aria-pressed") === "true" ? "tutti" : personeScelte(el, "cal"); return; } /* la scelta resta anche se la pagina si ridisegna (sincronizzazione) */
       const pg = e.target.closest("[data-pag]"); if (pg) { vai(+pg.dataset.pag, true); return; }

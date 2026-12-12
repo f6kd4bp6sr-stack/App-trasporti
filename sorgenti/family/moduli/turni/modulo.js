@@ -304,10 +304,10 @@
             (evSel.length ? `<p class="q">Impegni</p>` + evSel.map(e => `<div class="row"><div class="t">${e.h ? esc(e.h) + " · " : ""}${esc(e.x)}</div></div>`).join("") : ""); }
         /* pagine da scorrere: altezza della pagina aperta, posizione ripresa a ogni ridisegno */
         const cp = el.querySelector(".tu-pag"), pg = [...cp.children], tabs = [...el.querySelectorAll(".tu-tabs [data-pag]")];
-        const adatta = () => { if (pg[pag]) cp.style.height = pg[pag].offsetHeight + "px"; cp.scrollTop = 0; };
-        const vai = (i, liscio) => { pag = i; tabs.forEach((b, j) => { b.classList.toggle("on", j === i); b.setAttribute("aria-selected", j === i); }); cp.scrollTo({ left: i * cp.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); };
+        const adatta = () => { if (pg[pag]) cp.style.height = pg[pag].offsetHeight + "px"; if (cp.scrollTop) cp.scrollTop = 0; /* su iPhone toccare scrollTop ferma lo scorrimento laterale appena partito */ };
+        let fermo = 0, tv; const vai = (i, liscio) => { pag = i; tabs.forEach((b, j) => { b.classList.toggle("on", j === i); b.setAttribute("aria-selected", j === i); }); cp.scrollTo({ left: i * cp.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); clearTimeout(tv); if (liscio) fermo = Date.now() + 700; if (liscio) tv = setTimeout(() => { const x = pag * cp.clientWidth; if (Math.abs(cp.scrollLeft - x) > 4) cp.scrollTo({ left: x, behavior: "auto" }); }, 500); };
         el._vai = vai; requestAnimationFrame(() => vai(pag, false)); try { const ro2 = new ResizeObserver(adatta); pg.forEach(p => ro2.observe(p)); } catch (q) {}
-        let tm; cp.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { const i = Math.round(cp.scrollLeft / Math.max(1, cp.clientWidth)); if (i !== pag) vai(i, false); }, 90); }, { passive: true });
+        let tm; cp.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { if (Date.now() < fermo) return; const i = Math.round(cp.scrollLeft / Math.max(1, cp.clientWidth)); if (i !== pag) vai(i, false); }, 90); }, { passive: true });
       };
       if (!el.dataset.tuT) { el.dataset.tuT = "1"; el.addEventListener("toggle", e => { const x = e.target; if (!x.classList) return; if (x.classList.contains("tu-imp2")) impegniApri = x.open; if (x.classList.contains("tu-percd")) percApri = x.open; if (x.classList.contains("tu-cambia")) cambiaApri = x.open;
         const cp = el.querySelector(".tu-pag"); if (cp && cp.children[pag]) cp.style.height = cp.children[pag].offsetHeight + "px"; }, true); }
