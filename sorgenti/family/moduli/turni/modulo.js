@@ -178,10 +178,10 @@
     pagina(el) {
       const oggi = new Date(); if (!mese) mese = new Date(oggi.getFullYear(), oggi.getMonth(), 1); if (!sel) sel = iso(oggi); /* restano anche quando la pagina si ridisegna */
       if (!LEGGO()) { const d = dati(); if (!d.primo) { d.primo = Date.now(); salva(d); } }
-      const disegna = () => {
+      const disegna = vivo => {
         stileTurni(); el.classList.add("tu");
         const d = dati(), T = d.turni, y = mese.getFullYear(), m = mese.getMonth(), giorniMese = new Date(y, m + 1, 0).getDate(), inizio = (new Date(y, m, 1).getDay() + 6) % 7, oggiS = iso(oggi);
-        const { G, sett } = calcola(d, y, m), { A: AV, PA } = avvisiDi(d, y, m, sett), Cnow = contrattoDel(d, oggiS), vedePaga = !LEGGO();
+        const { G, sett } = calcola(d, y, m), { A: AV, PA } = avvisiDi(d, y, m, sett), Cnow = contrattoDel(d, oggiS), Cmese = oggi.getFullYear() === y && oggi.getMonth() === m ? Cnow : contrattoDel(d, iso(new Date(y, m + 1, 0))), vedePaga = !LEGGO();
         /* totali del mese (solo i giorni del mese) */
         const M = vuotoG(); let lav = 0, rip = 0, fer = 0, eff = 0, mance = 0, bp = 0;
         for (let g = 1; g <= giorniMese; g++) { const k = iso(new Date(y, m, g, 12)), t = T[k], r = G[k]; if (t) { if (t.tipo === "lavoro") lav++; if (t.tipo === "riposo") rip++; if (t.tipo === "ferie") fer++; mance += +t.mance || 0; bp += t.bp ? 1 : 0; }
@@ -204,11 +204,11 @@
         const giornoTit = `${GGL[dSel.getDay()]} ${dSel.getDate()} ${MESI[dSel.getMonth()]}${fS ? " · 🎉 " + fS : dSel.getDay() === 0 ? " · domenica" : ""}`;
         const dettaglio = rs ? [hh(rs.lav), rs.supp ? "supplem. " + hh(rs.supp) : "", rs.str1 + rs.str2 ? "straord. " + hh(rs.str1 + rs.str2) : "", rs.notte ? "🌙 " + hh(rs.notte) : "", rs.fest ? "🎉 " + hh(rs.fest) : rs.dom ? "☀️ dom. " + hh(rs.dom) : ""].filter(Boolean).join(" · ") : "";
         const pag1 = (domanda ? `<div class="card" style="border-color:var(--a)"><h3>💬 Come ti trovi?</h3><p>Usi il calendario da qualche giorno: vorresti cambiare qualcosa o aggiungere qualcosa? Cosa?</p><textarea id="tuQ" maxlength="1500" placeholder="Es. vorrei il turno spezzato, il totale delle ore della settimana…"></textarea><button class="w" data-a="manda">Invia</button><button class="w alt" data-a="vabene">Va bene così</button></div>` : "") +
-          `<div class="card"><div class="tu-box">${box("⏱ Ore " + MESI[m].slice(0, 3), hh(M.lav), "fatte " + hh(eff))}${box("➕ Straord.", hh(str), M.supp ? "supplem. " + hh(M.supp) : M.notte ? "🌙 notte " + hh(M.notte) : "nel mese")}${vedePaga ? box("💶 Mese", pagaM ? euro(lordo) : "—", pagaM ? "lordo" : "manca la paga", true) : box("📅 Giorni", lav, `😴 ${rip} · 🏖️ ${fer}`)}</div>` +
+          `<div class="card"><div class="tu-box" data-vivo>${box("⏱ Ore " + MESI[m].slice(0, 3), hh(M.lav), "fatte " + hh(eff))}${box("➕ Straord.", hh(str), M.supp ? "supplem. " + hh(M.supp) : M.notte ? "🌙 notte " + hh(M.notte) : "nel mese")}${vedePaga ? box("💶 Mese", pagaM ? euro(lordo) : "—", pagaM ? "lordo" : "manca la paga", true) : box("📅 Giorni", lav, `😴 ${rip} · 🏖️ ${fer}`)}</div>` +
             (!Cnow && !LEGGO() ? `<p class="tu-nota" style="margin-top:8px">👉 Scegli il contratto nella pagina <b data-pag="2" style="color:var(--at,var(--a));cursor:pointer">📋 Contratto</b>: straordinario, notte e festivi si calcolano da lì.</p>` : "") + `</div>` +
           `<div class="card"><div class="tu-mese"><button class="mini alt" data-a="prima" aria-label="Mese prima">‹</button><b>${MESI[m]} ${y}</b><button class="mini alt" data-a="dopo" aria-label="Mese dopo">›</button></div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:11px;color:var(--fm-mut,#6e6e73)">${GG.map(x => `<div>${x}</div>`).join("")}</div>
-            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px 3px;margin-top:3px">${celle}</div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px 3px;margin-top:3px" data-vivo>${celle}</div>
             <div class="tu-leg"><span>💼 lavoro</span><span>😴 riposo</span><span>🏖️ ferie</span><span><b>+2h</b> straord.</span><span><span style="color:color-mix(in srgb,#dc2626 76%,var(--fm-ink));font-weight:800">24</span> festivo</span><span>⚠️ riposo o ore</span><span>08:00+ spezzato</span></div></div>
           <div class="card tu-giorno"><p class="tu-gh">${giornoTit}</p>
             <div class="opz">${Object.keys(TIPI).map(k => `<button type="button" data-tipo="${k}" aria-pressed="${!!(t && t.tipo === k)}">${TIPI[k].i} ${TIPI[k].n}</button>`).join("")}<button type="button" data-tipo="" aria-pressed="false" aria-label="Niente">✕</button></div>
@@ -218,7 +218,7 @@
                   : `<button class="mini alt" data-a="fascia2" title="Turno spezzato">＋ fascia</button>`}</div>
               <div class="tu-riga"><span class="mut">pausa</span><input id="tuP" class="n" data-k="min" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="min" value="${esc(t.p || "")}" aria-label="Pausa in minuti">
                 ${cS.base === "giorno" ? `<span class="mut">previste</span><input id="tuPr" class="n" data-k="ore" inputmode="decimal" maxlength="5" autocomplete="off" value="${previste(t, d.imp) != null ? oreIt(previste(t, d.imp)) : ""}" placeholder="6" aria-label="Ore previste"><span class="mut">h</span>` : ""}</div>
-              <p style="margin:6px 0 0;font-size:13.5px;color:inherit">${dettaglio || hh(durata(t))}${vedePaga && rs && pagaDi(d, cS) ? `<span class="tu-paga" style="float:right">💶 ${euro(rs.base + rs.magg)}${rs.magg ? ` <small>(+${euro(rs.magg)})</small>` : ""}</span>` : ""}</p>
+              <p style="margin:6px 0 0;font-size:13.5px;color:inherit" data-vivo>${dettaglio || hh(durata(t))}${vedePaga && rs && pagaDi(d, cS) ? `<span class="tu-paga" style="float:right">💶 ${euro(rs.base + rs.magg)}${rs.magg ? ` <small>(+${euro(rs.magg)})</small>` : ""}</span>` : ""}</p>
               ${(AV[sel] || []).map(x => `<p class="tu-av">${esc(x)}</p>`).join("")}${PA.includes(sel) ? `<p class="tu-nota">☕ Più di 6 ore di fila: se fai una pausa, scrivila in «pausa».</p>` : ""}
               ${vedePaga ? `<div class="tu-riga"><span class="mut">mance €</span><input id="tuMan" class="n2" data-k="euro" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="0" value="${t.mance ? (+t.mance).toFixed(2).replace(".", ",") : ""}" aria-label="Mance in euro">
                 <button type="button" class="mini ${t.bp ? "" : "alt"}" data-a="bp" aria-pressed="${!!t.bp}">🍽 buono pasto</button></div>` : ""}` : ""}
@@ -232,8 +232,8 @@
         /* ---- pagina 2: il mese ---- */
         const voce = (a, b, cl) => `<div${cl ? ` class="${cl}"` : ""}><span>${a}</span><b>${b}</b></div>`;
         const pag2 = `<div class="card"><div class="tu-mese"><button class="mini alt" data-a="prima" aria-label="Mese prima">‹</button><b>${MESI[m]} ${y}</b><button class="mini alt" data-a="dopo" aria-label="Mese dopo">›</button></div>
-            <div class="tu-box">${box("⏱ Ore", hh(M.lav), "fatte " + hh(eff))}${box("🟰 Normali", hh(M.ord), Cnow && Cnow.pt ? "contratto " + esc(String(Cnow.ore).replace(".", ",")) + " h/sett." : "nel mese")}${box("➕ Straord.", hh(str), M.str2 ? "di cui oltre 48ª: " + hh(M.str2) : "nel mese")}
-              ${M.supp || (Cnow && Cnow.pt) ? box("🧩 Supplem.", hh(M.supp), "part-time") : ""}${box("🌙 Notte", hh(M.notte), Cnow ? esc(Cnow.notteDa) + "–" + esc(Cnow.notteA) : "22–6")}${box("🎉 Festivi", hh(M.fest + M.dom), "dom. " + hh(M.dom))}
+            <div class="tu-box" data-vivo>${box("⏱ Ore", hh(M.lav), "fatte " + hh(eff))}${box("🟰 Normali", hh(M.ord), Cnow && Cnow.pt ? "contratto " + esc(String(Cnow.ore).replace(".", ",")) + " h/sett." : "nel mese")}${box("➕ Straord.", hh(str), M.str2 ? "di cui oltre 48ª: " + hh(M.str2) : "nel mese")}
+              ${M.supp || (Cnow && Cnow.pt) ? box("🧩 Supplem.", hh(M.supp), "part-time") : ""}${box("🌙 Notte", hh(M.notte), Cmese ? esc(Cmese.notteDa) + "–" + esc(Cmese.notteA) : "22–6")}${box("🎉 Festivi", hh(M.fest + M.dom), "dom. " + hh(M.dom))}
               ${box("📅 Giorni", lav, `😴 ${rip} · 🏖️ ${fer}`)}${vedePaga ? box("💶 Mese", pagaM ? euro(lordo) : "—", "lordo", true) + box("💶 Al giorno", pagaM && lav ? euro(lordo / lav) : "—", "media", true) : ""}</div></div>` +
           (vedePaga ? `<div class="card"><p class="tu-gh">💶 Paga lorda di ${MESI[m]}</p>${pagaM ? `<div class="tu-voci">${voce(`Ore lavorate ${hh(M.lav)} × ${euro(pagaM)}`, euro(M.base))}${M.mStr ? voce("Maggiorazione straordinario", "+" + euro(M.mStr)) : ""}${M.mSupp ? voce("Maggiorazione supplementari", "+" + euro(M.mSupp)) : ""}
               ${M.mNotte ? voce("Maggiorazione notte", "+" + euro(M.mNotte)) : ""}${M.mFest ? voce("Maggiorazione domeniche e festivi", "+" + euro(M.mFest)) : ""}${voce("Totale lordo", euro(lordo), "tot")}${mance ? voce("Mance", euro(mance)) : ""}${bp ? voce("Buoni pasto", bp) : ""}</div>
@@ -276,14 +276,18 @@
 
         const scelta = REGIA() && chiPuo().length ? `<div class="tu-chi">${chiPuo().map(c => `<button class="mini ${c === chi ? "" : "alt"}" data-chi="${c}">${esc(FM.nome(c))}</button>`).join("")}<button class="mini ${chi === "r" ? "" : "alt"}" data-chi="r">✏️ I miei turni</button></div>` +
           `<p class="tu-nota" style="margin:4px 2px 8px">${chi === "r" ? "Solo tuoi: compaiono anche nel tuo Calendario." : !chiPuo().length ? "Nessuno usa ancora il calendario dei turni." : "Sola lettura."}</p>` : "";
-        el.innerHTML = scelta + `<div class="cal-tab tu-tabs" role="tablist">${["🗓 Turni", "💶 Mese", "📋 Contratto"].map((x, i) => `<button type="button" data-pag="${i}" class="${pag === i ? "on" : ""}" role="tab" aria-selected="${pag === i}">${x}</button>`).join("")}</div>` +
+        const tutto = scelta + `<div class="cal-tab tu-tabs" role="tablist">${["🗓 Turni", "💶 Mese", "📋 Contratto"].map((x, i) => `<button type="button" data-pag="${i}" class="${pag === i ? "on" : ""}" role="tab" aria-selected="${pag === i}">${x}</button>`).join("")}</div>` +
           `<div class="calp tu-pag"><div class="calpg">${pag1}</div><div class="calpg">${pag2}</div><div class="calpg">${pag3}</div></div>`;
+        /* mentre si scrive in un campo la pagina non si rifà (la tastiera resta aperta): si aggiornano solo i conti */
+        if (vivo === true) { const tmp = document.createElement("div"); tmp.innerHTML = tutto; const nuovi = tmp.querySelectorAll("[data-vivo]"), vecchi = el.querySelectorAll("[data-vivo]");
+          if (nuovi.length === vecchi.length) nuovi.forEach((n, i) => { if (vecchi[i].innerHTML !== n.innerHTML) vecchi[i].innerHTML = n.innerHTML; }); return; }
+        el.innerHTML = tutto;
         if (LEGGO()) { const box2 = el.querySelector(".tu-giorno"), rip = el.querySelector('[data-a="ripeti"]'); if (rip) rip.remove();
           if (box2) box2.innerHTML = `<p class="tu-gh">${giornoTit}</p>` + (t ? `<p style="color:inherit"><b>${TIPI[t.tipo] ? TIPI[t.tipo].i + " " + TIPI[t.tipo].n : ""}</b>${t.tipo === "lavoro" && t.da ? " · " + esc(t.da) + "–" + esc(t.a || "") + (t.da2 ? " e " + esc(t.da2) + "–" + esc(t.a2 || "") : "") + " · " + hh(durata(t)) : ""}</p>${t.n ? `<p>${esc(t.n)}</p>` : ""}` : `<p class="mut">Niente segnato.</p>`) +
             (evSel.length ? `<p class="q">Impegni</p>` + evSel.map(e => `<div class="row"><div class="t">${e.h ? esc(e.h) + " · " : ""}${esc(e.x)}</div></div>`).join("") : ""); }
         /* pagine da scorrere: altezza della pagina aperta, posizione ripresa a ogni ridisegno */
         const cp = el.querySelector(".tu-pag"), pg = [...cp.children], tabs = [...el.querySelectorAll(".tu-tabs [data-pag]")];
-        const adatta = () => { if (pg[pag]) cp.style.height = pg[pag].offsetHeight + "px"; };
+        const adatta = () => { if (pg[pag]) cp.style.height = pg[pag].offsetHeight + "px"; cp.scrollTop = 0; };
         const vai = (i, liscio) => { pag = i; tabs.forEach((b, j) => { b.classList.toggle("on", j === i); b.setAttribute("aria-selected", j === i); }); cp.scrollTo({ left: i * cp.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); };
         el._vai = vai; requestAnimationFrame(() => vai(pag, false)); try { const ro2 = new ResizeObserver(adatta); pg.forEach(p => ro2.observe(p)); } catch (q) {}
         let tm; cp.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { const i = Math.round(cp.scrollLeft / Math.max(1, cp.clientWidth)); if (i !== pag) vai(i, false); }, 90); }, { passive: true });
@@ -292,7 +296,7 @@
         const cp = el.querySelector(".tu-pag"); if (cp && cp.children[pag]) cp.style.height = cp.children[pag].offsetHeight + "px"; }, true); }
       /* campi: si salva subito, ma la pagina si ridisegna solo quando non si sta più scrivendo (la tastiera resta aperta) */
       let attesa = 0;
-      const ridisegna = () => { clearTimeout(attesa); attesa = setTimeout(function giro() { const a = document.activeElement; if (a && el.isConnected && el.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) { attesa = setTimeout(giro, 400); return; } if (el.isConnected) disegna(); }, 60); };
+      const ridisegna = () => { clearTimeout(attesa); let fatto = false; attesa = setTimeout(function giro() { const a = document.activeElement; if (a && el.isConnected && el.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) { if (!fatto) { fatto = true; try { disegna(true); } catch (q) {} } attesa = setTimeout(giro, 400); return; } if (el.isConnected) disegna(); }, 60); };
       const rinfresca = () => { try { if (window.FM_DIS_RINFRESCA) window.FM_DIS_RINFRESCA(); } catch (q) {} };
       const aggiornaCampo = f => { const d = dati(); f(d); salva(d); rinfresca(); ridisegna(); };
       const aggiorna = f => { const d = dati(); f(d); salva(d); rinfresca(); const at = document.activeElement, idA = at && el.contains(at) && /^(INPUT|TEXTAREA)$/.test(at.tagName) && at.id; disegna(); if (idA) { const n = el.querySelector("#" + idA); if (n) try { n.focus(); } catch (x) {} } };

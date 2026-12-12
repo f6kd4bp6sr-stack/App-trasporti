@@ -83,7 +83,7 @@
     STATO.inCorso = true; STATO.err = ""; avvisa();
     giro = (async () => { const s = scelte().squadre, da = new Date(ora - 4 * 864e5), a = new Date(ora + 8 * 864e5); let riusciti = 0;
       const prima = {}, tPrima = M.t.giornata || 0; (M.giornata || []).forEach(p => { prima[p.id] = { stato: p.stato, casa: { id: p.casa.id, gol: p.casa.gol }, fuori: { id: p.fuori.id, gol: p.fuori.gol } }; });
-      const prova = async f => { try { await f(); riusciti++; } catch (e) { STATO.err = String(e && e.message || e).slice(0, 80); } };
+      const prova = async f => { try { await f(); riusciti++; } catch (e) { STATO.err = /fetch|network|load failed/i.test(String(e && e.message || e)) ? "senza rete" : String(e && e.message || e).slice(0, 80); } };
       await Promise.all([
         prova(async () => { M.classifica = leggiClassifica(await prendi("/v2/sports/" + LEGA + "/standings")); M.t.classifica = Date.now(); }),
         prova(async () => { /* prima tutte le partite dei giorni intorno a oggi; se il servizio non accetta l'intervallo, quelle del giorno (e per un giorno non si riprova) */
@@ -278,7 +278,7 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
           <div class="calp ca-pag">${mie.map(id => `<div class="calpg">${paginaSquadra(id, mie)}</div>`).join("")}<div class="calpg">${paginaSerie(mie)}</div></div>
           <div class="ca-nota"><span>Tifi <b>${esc(nomeSq(s.tifo || mie[0]))}</b>${mie.length > 1 ? " · segui anche " + mie.slice(1).map(id => esc(nomeSq(id))).join(", ") : ""}</span><div class="riga"><button type="button" data-a="cuore">⚽ Cambia squadra</button>${mie.length < MAXSQ ? `<button type="button" data-a="altra">➕ Segui un'altra</button>` : ""}${mie.slice(1).map(id => `<button type="button" data-togli="${esc(id)}" aria-label="Non seguire più ${esc(nomeSq(id))}">✕ ${esc(nomeSq(id))}</button>`).join("")}</div>
           <p class="mut" style="font-size:11.5px;margin:8px 0 0">Risultati e classifiche: dati pubblici letti dal telefono quando aggiorni.</p></div></div>`;
-        const P = el.querySelector(".ca-pag"), tabs = [...el.querySelectorAll("[data-pag]")], adatta = () => { const g = P.children[pag]; if (g) P.style.height = g.offsetHeight + "px"; };
+        const P = el.querySelector(".ca-pag"), tabs = [...el.querySelectorAll("[data-pag]")], adatta = () => { const g = P.children[pag]; if (g) P.style.height = g.offsetHeight + "px"; P.scrollTop = 0; };
         const vai = (i, liscio) => { if (pag !== i) setTimeout(tastiSu, 0); pag = i; tabs.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); }); P.scrollTo({ left: i * P.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); };
         el._vai = vai; if (scroll != null && Math.abs(scroll - pag * P.clientWidth) < 4) P.scrollLeft = scroll; requestAnimationFrame(() => { vai(pag, false); el.style.minHeight = ""; });
         let ts = 0; P.onscroll = () => { clearTimeout(ts); ts = setTimeout(() => { const i = Math.round(P.scrollLeft / Math.max(1, P.clientWidth)); if (i !== pag && i >= 0 && i < n) { pag = i; tastiSu(); tabs.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); }); adatta(); const on = tabs[i]; if (on && on.scrollIntoView) on.scrollIntoView({ inline: "nearest", block: "nearest" }); } }, 90); };

@@ -204,7 +204,7 @@
         }
         STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
-      } catch (e) { STATO.fase = "errore"; STATO.err = e.message || String(e); }
+      } catch (e) { STATO.fase = "errore"; STATO.err = /failed to fetch|networkerror|load failed/i.test(e.message || String(e)) ? "manca la rete" : e.message || String(e); }
       avvisa();
     })().finally(() => { inCorso = null; if (ancora) { ancora = false; presto(); } });
     return inCorso;
@@ -317,6 +317,9 @@
   /* promemoria: cene e feste di oggi o di domani a cui non ho ancora risposto */
   const daRispondere = () => { const ora = Date.now(), fine = new Date(); fine.setHours(0, 0, 0, 0); fine.setDate(fine.getDate() + 2); const me = io();
     return me ? cene().filter(x => { const t = new Date(x.q).getTime(); return t > ora && t < fine.getTime() && invitati(x).includes(me) && !(OGG(mio.rsvp)[x.id] || {}).s; }) : []; };
+  /* tutto quello che aspetta una mia risposta in chat: proposte future senza il mio sì/no e sondaggi aperti senza il mio voto */
+  const inSospeso = () => { const me = io(); if (!me) return 0; const ora = Date.now(); let n = cene().filter(x => new Date(x.q).getTime() > ora && invitati(x).includes(me) && !(OGG(mio.rsvp)[x.id] || {}).s).length;
+    try { n += messaggi().filter(m => m.sd && !decisoDi(m.id) && votiDi(m.id)[me] == null).length; } catch (e) {} return n; };
   /* il riquadro del promemoria per la pagina Oggi (vuoto se non c'è niente a cui rispondere); i tre tasti rispondono subito, da qualunque pagina */
   const promemoriaHtml = () => { try { return daRispondere().slice(0, 2).map(x => { const d = new Date(x.q), oggi = iso(d) === iso(new Date());
     return `<div class="card fm-prom"><span class="pr-t">⏰ ${oggi ? "Oggi" : "Domani"}: ${TIPI_CAL[tipoDi(x)].split(" ")[0]} ${esc(titoloEv(x))} alle ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}${x.d ? " · " + esc(x.d) : ""}</span><span class="pr-r manca">Non hai ancora risposto</span>` +
@@ -339,7 +342,7 @@
     const ev = { id: typeof o.id === "string" && /^[a-z0-9]{3,20}$/.test(o.id) ? o.id : id(), t: Date.now(), q: String(o.q).slice(0, 16), k: TIPI_CAL[o.k] ? o.k : "cena", n: String(o.n || "").trim().slice(0, 80), d: String(o.d || "").slice(0, 80), x: String(o.x || "").slice(0, 300), per };
     mio.cene.push(ev); if (mio.cene.length > 200) { const ora = new Date(Date.now() - 864e5).toISOString().slice(0, 16), vecchi = mio.cene.filter(x => x.q < ora).sort((a, b) => a.q < b.q ? -1 : 1).slice(0, mio.cene.length - 200).map(x => x.id); mio.cene = mio.cene.filter(x => !vecchi.includes(x.id)).slice(-200); } /* si tolgono prima i passati più vecchi */ salvaMio(); avvisa(); presto(); return ev; }
   function annullaCena(cid) { mio.cene = mio.cene.filter(x => x.id !== cid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([cid]).slice(-500); salvaMio(); avvisa(); presto(); }
-  function rispondiCena(cid, stato, porto) { mio.rsvp[cid] = { s: stato, p: String(porto || "").slice(0, 80), t: Date.now() }; salvaMio(); avvisa(); presto(); }
+  function rispondiCena(cid, stato, porto) { mio.rsvp[cid] = { s: stato, p: stato === "no" ? "" : String(porto || "").slice(0, 80), t: Date.now() }; /* chi non viene non porta niente */ salvaMio(); avvisa(); presto(); }
   const vedeEvento = x => { if (tuttoVisibile() || x.da === io()) return true; const p = perDi(x); return p === "tutti" || p.includes(io()); };
   function eventi() { const per = new Map(); for (const [da, d] of Object.entries(tutto())) (Array.isArray(d.cene) ? d.cene : []).forEach(x => { if (x && typeof x.id === "string" && typeof x.q === "string") { const e = Object.assign({}, x, { da }); if (!vedeEvento(e)) return;
       const c = per.get(x.id); if (!c || (da === "r" && c.da !== "r") || (c.da !== "r" && (x.t || 0) < (c.t || 0))) per.set(x.id, e); } }); // stesso id da due persone: vale quello di Regia o il primo creato
@@ -490,7 +493,7 @@
 .fm .msg:not(.me) .rz{right:auto;left:8px}
 .fm .msg .cit{display:block;margin:0 0 4px;padding:3px 8px;border-left:3px solid currentColor;border-radius:6px;background:rgba(0,0,0,.06);font-size:13px;opacity:.9;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm .msg.me .cit{background:rgba(255,255,255,.2)}.fm .msg.sel{box-shadow:0 0 0 2px var(--a)}.fm .msg.me.sel{box-shadow:0 0 0 2px var(--fm-bg,#fff),0 0 0 4px var(--a)}.fm .msg{cursor:pointer}
-.fm .azz{display:flex;gap:0;align-self:flex-start;margin:2px 0 4px;padding:3px;border-radius:20px;background:var(--fm-bg,#fff);box-shadow:0 2px 12px rgba(0,0,0,.18);overflow-x:auto;max-width:100%}.fm .azz.me{align-self:flex-end}
+.fm .azz{display:flex;gap:0;align-self:flex-start;margin:2px 0 4px;padding:3px;border-radius:20px;background:var(--fm-bg,#fff);box-shadow:0 2px 12px rgba(0,0,0,.18);flex-wrap:wrap;justify-content:center;max-width:100%}.fm .azz.me{align-self:flex-end}
 .fm .azz button{flex:none;width:38px;height:38px;padding:0;border:0;border-radius:19px;background:none;color:var(--fm-ink);font-size:21px;line-height:1}.fm .azz button:active{background:var(--fm-line)}
 .fm .fisso{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:6px 10px;border-radius:12px;background:color-mix(in srgb,var(--a) 13%,transparent);font-size:14px;cursor:pointer}
 .fm .fisso span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm .fisso button,.fm .cbar button{border:0;background:none;font-size:16px;padding:2px 4px;color:inherit;min-width:40px;min-height:40px;margin:-8px -6px}
@@ -534,7 +537,7 @@
 .fm .tu-riga{margin:0 4px 8px;font-weight:700}.fm .tu-gi{font-weight:600;text-transform:none;letter-spacing:0}.fm .ev-tu{margin:4px 0 0;color:#c2410c;font-weight:700;font-size:14px}
 .fm .cal-tab{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--fm-line,#e3e0da);border-radius:12px;padding:3px;margin:4px 0 10px}
 .fm .cal-tab button{background:none;color:var(--fm-mut,#6e6e73);padding:8px 6px;border-radius:9px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fm .cal-tab button.on{background:var(--fm-card,#fff);color:var(--fm-ink,#1c1c1e);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.fm .calp{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;transition:height .2s}.fm .calp::-webkit-scrollbar{display:none}.fm .calpg{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.fm .calp{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;transition:height .2s}.fm .calp::-webkit-scrollbar{display:none}.fm .calpg{flex:0 0 100%;scroll-snap-align:start;min-width:0}
 .fm .ev{background:var(--fm-card,#fff);border:0;border-left:4px solid var(--a);border-radius:12px;padding:9px 11px;margin:0 0 8px}.fm .ev-impegno,.fm .ev-visita,.fm .ev-sport,.fm .ev-viaggio{border-left-color:var(--fm-mut,#888)}
 .fm .ev-t{display:flex;align-items:center;gap:8px}.fm .ev-t b{flex:1;font-size:16px}.fm .ev-x{background:none;color:var(--fm-mut,#888);padding:2px 6px;font-size:14px;min-width:40px;min-height:40px;margin:-8px -6px -8px 0}
 .fm .ev-m{margin:2px 0 0;font-size:13px;color:var(--fm-mut,#6e6e73)}.fm .ev-n{margin:3px 0 0;font-size:14px}
@@ -696,7 +699,7 @@
       const x = a.dataset.a;
       if (x === "formProp" || x === "formSond") { formApri = x === "formProp" ? "prop" : "sond"; azioniDi = null; uiMessaggi(el); const f = el.querySelector(".prform"); if (f) f.scrollIntoView({ block: "end" }); return; }
       if (x === "formChiudi") { formApri = null; uiMessaggi(el); return; }
-      if (x === "proponi") { leggiForm(); const q = formV.q || sabato20(); if (isNaN(new Date(q))) return alert("Manca il giorno"); if (new Date(q).getTime() < Date.now() && !confirm("Il giorno scelto è già passato. Proporlo lo stesso?")) return;
+      if (x === "proponi") { leggiForm(); const cq = el.querySelector("#fmPq"), q = cq ? cq.value : formV.q || sabato20(); if (!q || isNaN(new Date(q))) return alert("Manca il giorno"); if (new Date(q).getTime() < Date.now() && !confirm("Il giorno scelto è già passato. Proporlo lo stesso?")) return;
         proponi({ k: formV.k, q, d: formV.d }); formApri = null; formV.q = formV.d = ""; uiMessaggi(el); return; }
       if (x === "chiedi") { leggiForm(); if (!sondaggio(formV.dom, formV.o)) return alert("Servono la domanda e almeno due risposte diverse"); formApri = null; formV.dom = ""; formV.o = ["", "", "", ""]; uiMessaggi(el); return; }
       if (x === "rispondi") { rispostaA = azioniDi; inModifica = null; azioniDi = null; uiMessaggi(el); const t = el.querySelector("#fmTxt"); if (t) t.focus(); return; }
@@ -708,7 +711,7 @@
       if (x === "annulla") { rispostaA = inModifica = null; uiMessaggi(el); return; }
       if (x === "invia" && ta) { const t = ta.value;
         if (inModifica) { modificaMsg(inModifica, t); inModifica = null; }
-        else { invia(t, rispostaA); bozza(""); rispostaA = null; }
+        else { const ra = rispostaA; bozza(""); rispostaA = null; ta.value = ""; invia(t, ra); } /* la casella si svuota prima: invia() ridisegna già la chat */
         uiMessaggi(el); } };
     if (!uguale && nuovi) setTimeout(() => { const tutte = el.querySelectorAll(".thread .msg"), last = tutte[tutte.length - 1]; if (last) last.scrollIntoView({ block: "end" }); }, 30);
     /* chat aperta: messaggi nuovi ogni 20 secondi (finché la pagina la mostra) */
@@ -812,7 +815,7 @@
         <input id="fmCd" placeholder="Dove (facoltativo)" maxlength="80" style="margin-top:8px"><p class="q" style="margin:12px 0 6px">Lo vedono</p>${scegliPersone("cal", "tutti")}
         <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:8px"><button class="w" data-a="nuovo">Aggiungi al calendario</button><p class="mut" style="font-size:13px">Se non scegli nessuno, in Family lo vedi solo tu.</p></div></div></div>`;
     const cp = el.querySelector("#fmCalp"), pagine = [...cp.children], tabs = [...el.querySelectorAll("[data-pag]")];
-    const adatta = () => { cp.style.height = pagine[calPag].offsetHeight + "px"; };
+    const adatta = () => { cp.style.height = pagine[calPag].offsetHeight + "px"; cp.scrollTop = 0; };
     const vai = (i, liscio) => { calPag = i; tabs.forEach((b, k) => b.classList.toggle("on", k === i)); cp.scrollTo({ left: i * cp.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); };
     requestAnimationFrame(() => vai(calPag, false)); try { new ResizeObserver(adatta).observe(pagine[0]); new ResizeObserver(adatta).observe(pagine[1]); } catch (e) {}
     let tm; cp.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { const i = Math.round(cp.scrollLeft / Math.max(1, cp.clientWidth)); if (i !== calPag) vai(i, false); }, 90); }, { passive: true });
@@ -826,6 +829,9 @@
       const b = e.target.closest("[data-rs]"); if (b) { const inp = el.querySelector(`[data-porto="${CSS.escape(b.dataset.c)}"]`); rispondiCena(b.dataset.c, b.dataset.rs, inp ? inp.value : ""); uiCalendario(el); return; }
       const a = e.target.closest("[data-ann]"); if (a) { if (confirm("Annullare questo appuntamento per tutti?")) { annullaCena(a.dataset.ann); uiCalendario(el); } return; }
       if (e.target.closest('[data-a="nuovo"]')) { const tipo = (el.querySelector("[data-tipo][aria-pressed=true]") || {}).dataset, box = el.querySelector('.persone[data-gruppo="cal"]'), tuttiSel = box.querySelector("[data-tutti]").getAttribute("aria-pressed") === "true";
+        const perChi = tuttiSel ? "tutti" : personeScelte(el, "cal"), senzaTitolo = !el.querySelector("#fmEn").value.trim();
+        /* senza titolo e con altri invitati: si chiede prima, perché agli altri arriva subito un invito */
+        if (senzaTitolo && (perChi === "tutti" || (perChi && perChi.length)) && !confirm("Non hai scritto un titolo.\nLo aggiungo lo stesso come «" + (tipo && tipo.tipo !== "cena" ? TIPI_CAL[tipo.tipo].slice(3) : "Cena di famiglia") + "» e avviso gli invitati?")) { el.querySelector("#fmEn").focus(); return; }
         const ev = nuovoEvento({ k: tipo ? tipo.tipo : "cena", n: el.querySelector("#fmEn").value, q: el.querySelector("#fmCq").value, d: el.querySelector("#fmCd").value, x: el.querySelector("#fmCx").value, per: tuttiSel ? "tutti" : personeScelte(el, "cal") });
         if (!ev) return alert("Manca la data"); calGiorno = ev.q.slice(0, 10); calPag = 0; const d = new Date(ev.q); calMese = new Date(d.getFullYear(), d.getMonth(), 1); uiCalendario(el); window.scrollTo(0, 0); }
     };
@@ -1662,7 +1668,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, apriModulo: mid => { sezAperta = mid; }, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
-    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, promemoriaHtml, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
+    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
     aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare,
     chiudiChat: () => { chatAperta = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
