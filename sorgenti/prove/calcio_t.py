@@ -94,7 +94,9 @@ async def main():
         n=len(CH); await E.evaluate("apri('casa')"); await E.reload(); await E.wait_for_timeout(3800)
         atteso(len(CH)>=n+6 and await E.evaluate("pagina")=='casa', 'aprendo l\'app i risultati si aggiornano da soli (%d richieste)'%(len(CH)-n))
         o=await E.inner_text('#main'); print('in Oggi:', [r for r in o.split('\n') if 'MIL' in r or 'INT' in r][:2]); atteso('MIL 1–1 INT' in o, 'in Oggi la partita in corso della propria squadra')
-        n=len(CH); await E.reload(); await E.wait_for_timeout(3500); atteso(len(CH)==n, 'riaprendo subito non richiede di nuovo (una volta al minuto se si gioca)')
+        # (12/12/2026) Oggi adesso chiede da solo gli orari GTT («I miei mezzi», fermate vicine): le paline finiscono nello stesso elenco CH (base.py), qui si contano solo le richieste del calcio
+        nc=lambda: sum(1 for x in CH if not str(x).isdigit())
+        n=nc(); await E.reload(); await E.wait_for_timeout(3500); atteso(nc()==n, 'riaprendo subito non richiede di nuovo (una volta al minuto se si gioca)')
         # il servizio rifiuta l'intervallo di giorni: si ripiega sulle partite del giorno, senza errori, e per un giorno non si riprova
         SENZA[0]=True; await apri_calcio(E); n=len(CH); await E.click('[data-a=aggiorna]'); await E.wait_for_timeout(1800); t=await E.inner_text('#main')
         atteso('non riuscito' not in t and sum('scoreboard' in x for x in CH[n:])==2 and "62'" in t, 'intervallo rifiutato: partite del giorno, nessun errore')

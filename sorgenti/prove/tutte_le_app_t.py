@@ -49,11 +49,13 @@ async def main():
             if ('calcio' in mods)!=(k in 'def') or (('⚽ Calcio' in menu)!=(k in 'def')) or (('⚽ Calcio' in t)!=(k in 'def')): problemi.append((k,'calcio in evidenza solo per d, e ed f',mods+' | '+menu))
             if ('carte' in mods)!=(k in 'cf') or (('Carte' in menu)!=(k in 'cf')): problemi.append((k,'carte solo per c ed f',mods+' | '+menu))
             await X.evaluate("apri('trasporti')"); await X.wait_for_timeout(1500); tr=await X.inner_text('#main')
+            # (12/12/2026) le proprie linee sono gettoni con il solo numero (la voce per chi non vede dice «Linea N»), ognuna con la sua pagina
+            gettoni=await X.evaluate("[...document.querySelectorAll('.pgt [data-g=l]')].map(b=>b.getAttribute('aria-label')+'|'+b.innerText.replace(/\\s+/g,' ').trim().split(' ').pop())")
             for l in ATTESI[k]['linee']:
-                if 'Linea '+l not in tr: problemi.append((k,'manca linea',l))
+                if 'Linea '+l+'|'+l not in gettoni or await X.locator('#pager .pg [data-gtt]').count()!=len(ATTESI[k]['linee']): problemi.append((k,'manca linea',l,gettoni))
             # a e d non hanno più una linea fissa (niente 3 e niente 13): scelgono partenza e arrivo nella pagina «Percorso»
             schede=await X.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())")
-            if (any('Percorso' in x for x in schede))!=bool(ATTESI[k].get('percorso')) or (ATTESI[k].get('percorso') and (any(x.endswith('Linea 3') or x.endswith('Linea 13') for x in schede) or 'Da dove a dove' not in tr)): problemi.append((k,'pagina Percorso solo per a, d ed f, senza le linee 3 e 13',schede))
+            if (any('Percorso' in x for x in schede))!=bool(ATTESI[k].get('percorso')) or (ATTESI[k].get('percorso') and (any(x.split()[-1] in ('3','13') for x in schede) or 'Da dove a dove' not in tr)): problemi.append((k,'pagina Percorso solo per a, d ed f, senza le linee 3 e 13',schede))
             if 'I miei posti' in tr or 'maps.apple' in await X.content(): problemi.append((k,'Mappe ancora presente'))
             await X.evaluate("apri('calendario')"); await X.wait_for_timeout(500)
             if 'Cena di Natale' not in await X.inner_text('#main'): problemi.append((k,'Natale non in calendario'))

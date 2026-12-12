@@ -44,13 +44,19 @@ nav[hidden]{display:none}
 .pass{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--fm-line)}.pass:first-child{border-top:0}
 .pass b{font:700 22px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}.rt{color:#2fb350;font-size:12px;vertical-align:super}
 /* trasporti a pagine, come Muoviti */
-.pgt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4px 0 10px}
+.pgt{display:flex;gap:5px;margin:4px 0 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.pgt::-webkit-scrollbar{display:none}
 .fm .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:42px;padding:3px 2px;border-radius:14px;border:1px solid transparent;background:var(--fm-card);color:var(--fm-mut);font:600 12.5px/1.1 -apple-system,system-ui,sans-serif;text-align:center;overflow:hidden}
-.fm .pgt button span{font-size:22px;line-height:1}.fm .pgt button{min-height:52px;gap:2px;font-size:15px}@media (max-width:350px){.fm .pgt button{font-size:12.5px;letter-spacing:-.2px}}
+.fm .pgt button span{font-size:20px;line-height:1}.fm .pgt button{flex:1 0 auto;min-width:46px;min-height:50px;gap:2px;font-size:14px;padding:3px 8px}.fm .pgt [data-g=l] b{font:800 17px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}@media (max-width:350px){.fm .pgt button{font-size:13px;padding:3px 6px;min-width:44px}}
+.rigalinea{display:flex;align-items:center;gap:8px;margin:0 0 6px}.rigalinea .linea{flex:none}.fm .rigalinea .stato{flex:1;width:auto}.pg>[data-avv]{margin:0 0 10px}.pg>[data-avv] a.avv:first-child,.pg>[data-avv] .avvok:first-child{margin-top:0}
+.fm .palnum{margin-top:8px}.fm .palnum summary{min-height:40px;display:flex;align-items:center;color:var(--fm-mut);font-size:14px;cursor:pointer}
+.fm .mezzi{background:var(--fm-card);border:1px solid transparent;border-radius:18px;padding:10px 14px 4px;margin:0 0 12px}.mezzi .mz-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mezzi .mz-h b{font-size:17px}.mezzi .mz-h small{font-size:12.5px;font-weight:600;color:var(--fm-mut)}.mezzi .mz-h small.ok{color:#146c2e}.mezzi .mz-h small.ko{color:#b3261e}
+.fm .mz-r{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:none;border:0;border-top:1px solid var(--fm-line);border-radius:0;padding:8px 0;margin-top:6px;text-align:left;color:var(--fm-ink);font:inherit;font-weight:400}.mz-r .linea{flex:none}.mz-r .mz-t{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:15px}.mz-r .mz-t span{white-space:nowrap}.mz-r .mz-t i{font-style:normal;color:var(--fm-mut);font-size:13px}.mz-r .mz-t b{font:700 19px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}.mz-r .mz-t i.rt{color:#2fb350;font-size:11px;vertical-align:middle}.mz-r>i{font-style:normal;color:var(--fm-mut);font-size:20px}
+:root[data-tema=scuro] .mezzi .mz-h small.ok{color:#4ade80}:root[data-tema=scuro] .mezzi .mz-h small.ko{color:#ffb4ab}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .mezzi .mz-h small.ok{color:#4ade80}:root:not([data-tema=chiaro]) .mezzi .mz-h small.ko{color:#ffb4ab}}
+.fm .tilew{grid-column:1/-1;min-height:0;padding:0;gap:0}.fm .tilew .tile{min-height:0;border:0;background:none;width:100%}.fm .tilew .ev-s{padding:0 12px 12px;margin:0}.fm .tilew .ev-s button{min-height:40px}
 .pgt [data-g=l]{--tb:#ffe0c7;--td:#ff9a5c;--tf:#a83808}.pgt [data-g=m]{--tb:#d6e4fd;--td:#7ea4f3;--tf:#1d4ed8}.pgt [data-g=v]{--tb:#cfeedd;--td:#6cc493;--tf:#126b33}.pgt [data-g=a]{--tb:#e3d8fa;--td:#a993ec;--tf:#6d28d9}.pgt [data-g=p]{--tb:#f2f2f4;--td:#c7c7cc;--tf:#3a3a3c}
 :root[data-tema=scuro] .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root[data-tema=scuro] .pgt [data-g=l]{--tf:#fdba74}:root[data-tema=scuro] .pgt [data-g=m]{--tf:#a5c0fb}:root[data-tema=scuro] .pgt [data-g=v]{--tf:#86efac}:root[data-tema=scuro] .pgt [data-g=a]{--tf:#c4b5fd}:root[data-tema=scuro] .pgt [data-g=p]{--tf:#e5e5ea}
 @media (prefers-color-scheme:dark){:root:not([data-tema]) .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root:not([data-tema]) .pgt [data-g=l]{--tf:#fdba74}:root:not([data-tema]) .pgt [data-g=m]{--tf:#a5c0fb}:root:not([data-tema]) .pgt [data-g=v]{--tf:#86efac}:root:not([data-tema]) .pgt [data-g=a]{--tf:#c4b5fd}:root:not([data-tema]) .pgt [data-g=p]{--tf:#e5e5ea}}
-/* disegni animati delle pagine (disegni.js): una striscia sotto il titolo che spiega la pagina; i riquadri e il tasto «Aggiorna orario» si toccano */
+/* tasti disegnati (disegni.js) sotto il titolo: restano solo negli ampliamenti che portano tasti propri (Calcio, Carte, Barzellette) */
 .disbox{max-width:640px;margin:0 auto;padding:0 16px}.dis{aspect-ratio:360/108;max-height:128px;margin:2px 0 12px;color:var(--fm-ink);--a:var(--c)}.dis:empty{display:none}.dis svg{display:block;width:100%;height:100%}.dis [data-vai]:active{opacity:.6}
 #fmDis{aspect-ratio:auto;max-height:none}#fmDis svg{height:auto}
 /* 🎨 colori tenui dello sfondo (solo su questo telefono) */
@@ -89,7 +95,7 @@ html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transpare
 .fm .tile{background:var(--fm-card);color:var(--fm-ink);border:1px solid transparent;border-radius:18px;padding:12px 14px;min-height:104px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;text-align:left;font-weight:400}
 .fm .tile>*{display:block}.tile h3{margin:0;font-size:15px}.tile b{font-size:16px;line-height:1.25}.tile .gr{font:700 38px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c)}.tile small{color:var(--fm-mut);font-size:13px;line-height:1.3}
 .fm .tile.nuovo{border-color:var(--c)}
-html.con-sfondo .fm .tile,html.con-sfondo .fm .oggi-tram,html.con-sfondo .fm .vc-oggi,html.con-sfondo .fm .card{background:color-mix(in srgb,var(--fm-card) 86%,transparent)}
+html.con-sfondo .fm .tile,html.con-sfondo .fm .oggi-tram,html.con-sfondo .fm .vc-oggi,html.con-sfondo .fm .mezzi,html.con-sfondo .fm .card{background:color-mix(in srgb,var(--fm-card) 86%,transparent)}
 .fm .rivedi.lett{background:linear-gradient(100deg,#8b1e1e,#4a0f0f)}
 .rivedi{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;margin:0 0 12px;padding:12px 16px;border:0;border-radius:16px;background:linear-gradient(100deg,#1c2766,#0d1336);color:#fff;font:700 16px -apple-system,system-ui,sans-serif;text-align:left}.fm .rivedi span{font-weight:500;font-size:13px;color:#c9d0f5}
 .fm a.avv{display:block;margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff4d6;color:#7a4b00;font-size:15px;text-decoration:none}.fm a.avv span{font-size:13px;opacity:.85}
@@ -264,7 +270,7 @@ function lineeTolte() { const p = FM.mio().prof || {}; if (!Array.isArray(p.line
   via.forEach(l => L.set("tolta-" + l, 1)); salvaLinee(p.linee.filter(x => x && !via.includes(x.lin))); }
 window.addEventListener("fm-sync", lineeTolte);
 /* il suono della pagina dei mezzi che si sta guardando: tram, bus o metro (le altre pagine restano zitte; «Percorso» suona quando si sceglie un percorso) */
-function mezzoPagina(i) { const L0 = linee(); if (i < L0.length) return TRAM.includes(String(L0[i].lin)) ? "tram" : "bus"; return i === L0.length + NP ? "metro" : ""; }
+function mezzoPagina(i) { const L0 = linee(); if (i < L0.length) return TRAM.includes(String(L0[i].lin)) ? "tram" : "bus"; return i === L0.length + NP + 1 ? "metro" : ""; } /* pagine: le linee, Cerca, (Percorso), Metro, ⋯ */
 /* «Percorso» (percorso.js): una pagina in più tra le linee e la metro, per chi ce l'ha nel profilo */
 const NP = P.percorso && window.PERCORSO ? 1 : 0;
 const ETI = ["Andata", "Ritorno"];
@@ -285,23 +291,38 @@ function viaggioLinea(pal, lin, j, dep) { const ico = TRAM.includes(String(lin))
   const d = discesa(lin, j); return d.n && d.min ? FM.viaggioHtml({ ico, nomi: ["Palina " + pal, d.n], off: [0, d.min], dep, verso: "linea " + lin }) : ""; }
 const TRAM = ["3", "4", "7", "9", "10", "13", "15", "16"];
 const partenzaScelta = {}, autoFino = {};
-/* aprendo la pagina di una linea gli orari si chiedono da soli (senza toccare «Aggiorna») se quelli in memoria hanno più di un minuto */
+/* aprendo la pagina di una linea gli orari si chiedono da soli se quelli in memoria hanno più di un minuto, e restano vivi finché la pagina è aperta:
+   non c'è più un tasto «Aggiorna orario», ma una riga di stato in cima (statoLinea) che un tocco fa riprovare; l'unico gesto manuale è trascinare in basso */
+const chiedoLinea = {};
 async function orariDaSoli(el, i) { const l = linee()[i]; if (!l || document.hidden) return; const pp = (l.pal || []).filter(Boolean); if (!pp.length) return;
   if (pp.every(p => { const r = RTS[p + "|" + l.lin]; return r && ((r.ts && Date.now() - r.ts < 60000) || (r.next && Date.now() < r.next)); })) return;
-  await Promise.all(pp.map(p => loadRT(p, l.lin))); if (pagina === "trasporti" && el.isConnected) { aggiornaLive(el); disTr(el); } }
-FM.orologio("orari", 60000, async () => { if (document.hidden) return; const att = linee().filter((l, i) => autoFino[l.lin] > Date.now() || (pagina === "trasporti" && i === pgT && (l.pal || []).some(Boolean))); /* la linea che stai guardando resta viva finché la pagina è aperta */ if (!att.length) return;
+  if (window.FM_AVVISI) FM_AVVISI.aggiorna(true).then(() => { if (pagina === "trasporti" && el.isConnected) aggiornaLive(el); }).catch(() => {}); /* con gli orari anche scioperi e deviazioni (al massimo ogni 10 minuti: la regola è in avvisi.js) */
+  chiedoLinea[l.lin] = 1; aggiornaStato(el);
+  try { await Promise.all(pp.map(p => loadRT(p, l.lin))); } finally { delete chiedoLinea[l.lin]; } if (pagina === "trasporti" && el.isConnected) aggiornaLive(el); }
+const oraDi = ts => { const d = new Date(ts); return m2s(d.getHours() * 60 + d.getMinutes()); };
+/* la riga di stato degli orari di una linea: [classe, testo]. Verde con l'ora dell'ultima lettura, «aggiorno…», rossa se GTT non risponde o manca la rete */
+function statoLinea(i) { const l = linee()[i], pp = l ? (l.pal || []).filter(Boolean) : []; if (!pp.length) return ["", "○ scegli qui sotto la fermata dove sali"];
+  const R = pp.map(p => RTS[p + "|" + l.lin]), ko = R.find(r => r && r.err), vecchi = R.filter(r => r && r.ts).map(r => r.ts);
+  if (chiedoLinea[l.lin]) return ["att", "aggiorno…"];
+  if (ko) return ["ko", ko.err.charAt(0).toUpperCase() + ko.err.slice(1) + " · tocca per riprovare" + (vecchi.length ? " (orari delle " + oraDi(Math.min(...vecchi)) + ")" : "")];
+  return R.every(r => r && r.ts) ? ["ok", "● aggiornato alle " + oraDi(Math.min(...vecchi))] : ["", "○ tocca per vedere gli orari"]; }
+function aggiornaStato(el) { el.querySelectorAll("[data-gtt]").forEach(b => { const [c, t] = statoLinea(+b.dataset.gtt), cls = "stato " + c; if (b.className !== cls) b.className = cls; if (b.textContent !== t) b.textContent = t; }); }
+/* le linee con almeno una palina salvata: sono «I miei mezzi» di Oggi */
+const lineeConPalina = () => linee().map((l, i) => ({ l, i })).filter(x => x.l && (x.l.pal || []).some(Boolean));
+FM.orologio("orari", 60000, async () => { if (document.hidden) return; const casa = pagina === "casa" && L.get("passo", 0) >= PASSI.length;
+  const att = linee().filter((l, i) => autoFino[l.lin] > Date.now() || ((casa || (pagina === "trasporti" && i === pgT)) && (l.pal || []).some(Boolean))); /* la linea che stai guardando (e in Oggi «I miei mezzi») resta viva finché la pagina è aperta */ if (!att.length) return;
   await Promise.all(att.flatMap(l => (l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))));
-  if (pagina === "trasporti") { aggiornaLive($("main")); disTr($("main")); } else if (pagina === "casa" && !scrive()) render(); });
+  if (pagina === "trasporti") aggiornaLive($("main")); else if (pagina === "casa") aggiornaMezzi(); });
 function liveHtml(pal, lin, j) {
   const r = RTS[pal + "|" + lin], fermo = j == null ? "" : viaggioLinea(pal, lin, j, null);
-  if (!r || !r.ts) return fermo + `<p class="mut">${r && r.err ? ESC(r.err) + ": riprova con «Aggiorna orario»." : r && r.next && !r.ts ? "Chiedo i passaggi a GTT…" : "Tocca «🔄 Aggiorna orario» quando ti serve: i passaggi si chiedono a GTT solo allora."}</p>`;
+  if (!r || !r.ts) return fermo + `<p class="mut">${r && r.err ? ESC(r.err.charAt(0).toUpperCase() + r.err.slice(1)) + ": tocca la riga rossa in alto per riprovare." : "Chiedo i passaggi a GTT…"}</p>`;
   const da = j == null ? oraPer(r) : daMin(lin, j), lista = r.t.filter(e => e.m >= da - 1).slice(0, 5);
   if (!lista.length) return `<p class="mut">${j != null && oraScelta(lin, j) ? "GTT non ha ancora orari dalle " + ESC(oraScelta(lin, j)) + ": riprova più tardi o verifica su GTT." : "Nessun passaggio nelle prossime ore."}</p>`;
   const [p1, ...altri] = lista;
   const ch = lin + "|" + j, dep = j != null && lista.some(e => e.m === partenzaScelta[ch]) ? partenzaScelta[ch] : p1.m, d = j == null ? null : discesa(lin, j);
   return `<div class="anello" ${j != null ? `data-dep="${ESC(ch)}|${p1.m}" style="cursor:pointer"` : ""}>${anello(p1.m - oraPer(r))}<div class="t"><span class="prossimo">${m2s(p1.m)}</span>${p1.rt ? '<i class="rt">● reale</i>' : '<i class="mut" style="font-style:normal;font-size:12px"> programmato</i>'}<small>${tra(p1.m - oraPer(r) + nowF())}</small></div></div>` +
     altri.map(e => `<div class="pass" ${j != null ? `data-dep="${ESC(ch)}|${e.m}" style="cursor:pointer${e.m === dep ? ";font-weight:700;color:var(--c)" : ""}"` : ""}><span>${tra(e.m - oraPer(r) + nowF())}</span><b>${m2s(e.m)}${e.rt ? '<i class="rt">●</i>' : ""}</b></div>`).join("") +
-    `<p class="mut" style="font-size:12px">aggiornato ${FM.ora(r.ts)} · ${ESC(r.src)}${autoFino[lin] > Date.now() ? " · si aggiorna da solo ogni minuto fino alle " + FM.ora(autoFino[lin]).replace(/^.* /, "") : ""}</p>` +
+    `<p class="mut" style="font-size:12px">orari ${ESC(r.src)} delle ${oraDi(r.ts)} · ● = in tempo reale</p>` +
     (d ? (viaggioLinea(pal, lin, j, dep) ? viaggioLinea(pal, lin, j, dep) + (altri.length ? `<p class="mut" style="font-size:12px;margin:0">Tocca un altro passaggio per simulare quello.</p>` : "")
       : `<p class="mut" style="font-size:13px;margin-top:8px">Scegli sotto dove scendi${rotta(lin, pal) ? "" : " e quanti minuti dura il viaggio"}: vedrai partenza, arrivo e il ${TRAM.includes(String(lin)) ? "tram" : "bus"} lungo il percorso.</p>`) : "");
 }
@@ -309,93 +330,87 @@ function liveHtml(pal, lin, j) {
 function anello(min) { const m = Math.max(0, Math.round(min)), r = 42, c = 2 * Math.PI * r, f = Math.min(1, m / 30);
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${m <= 0 ? "Passa ora" : "Tra " + m + " minuti"}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--fm-line)" stroke-width="9"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--c)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${m >= 60 ? 58 : 60}" text-anchor="middle" font-size="${m >= 60 ? 22 : 32}" font-weight="700" fill="var(--fm-ink)" font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif">${m <= 0 ? "ora" : m >= 60 ? "60′+" : m + "′"}</text></svg>`; }
 let pgT = 0, palCambio = "";
+/* elenco «Scegli la fermata» per la palina di andata o ritorno: le fermate dove passa la linea, divise per direzione (fermate.json, da vicino.js);
+   vuoto finché l'elenco non è caricato o se la linea non è tra quelle di GTT: resta il numero della palina scritto a mano */
+function sceltaFermata(lin, i, j, vecchia) { const D = window.VICINO && VICINO.fermateDi ? VICINO.fermateDi(lin) : null; if (!D || !D.length) return "";
+  return `<select data-palsel="${i}-${j}" aria-label="Scegli la fermata di ${ETI[j].toLowerCase()} della linea ${ESC(lin)}"><option value="">Scegli la fermata…</option>${D.map(x => `<optgroup label="verso ${ESC(x.verso)}">${x.fermate.map(f => `<option value="${ESC(f[0])}" ${f[0] === vecchia ? "selected" : ""}>${ESC(f[1])} · palina ${ESC(f[0])}</option>`).join("")}</optgroup>`).join("")}</select>`; }
+const nomePalina = (lin, pal) => { const ro = rotta(lin, pal); return ro ? ro.v.fermate[ro.i][1] : window.VICINO && VICINO.nomeFermata ? VICINO.nomeFermata(pal) : ""; };
+function riempiFermate(el) { el.querySelectorAll("[data-palbox]").forEach(b => { if (b.firstChild) return; const [i, j] = b.dataset.palbox.split("-").map(Number), l = linee()[i]; if (!l) return; const h = sceltaFermata(l.lin, i, j, (l.pal || [])[j] || ""); if (!h) return;
+    b.innerHTML = h; const d = b.parentNode.querySelector(".palnum"), a = document.activeElement; if (d && !(a && d.contains(a))) d.open = false; });
+  el.querySelectorAll("[data-nomepal]").forEach(x => { if (x.textContent) return; const [lin, pal] = x.dataset.nomepal.split("|"), n = nomePalina(lin, pal); if (n) x.textContent = " · " + n; }); }
+const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, attiva: () => pagina === "trasporti" && pgT === linee().length });
 function uiTrasporti(el) {
-  const L0 = linee(), iR = L0.length, iM = L0.length + NP, iV = iM + 1, iP = iM + 5, pagine = iM + 6; // linee, (Percorso), Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea
-  const SEZ = window.VICINO ? VICINO.SEZ : [["fermate", "📍", "Fermate vicine"], ["linee", "🚌", "Linee"], ["agenzie", "🏢", "Agenzie"], ["gestione", "⚙️", "Gestione"]];
-  pgT = Math.min(pgT, pagine - 1);
-  const tab = (i, ico, t, g) => `<button role="tab" data-p="${i}" data-g="${g}" aria-selected="${i === pgT}"><span aria-hidden="true">${ico}</span>${t}</button>`;
-  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, TRAM.includes(String(l.lin)) ? "🚋" : "🚌", "Linea " + ESC(l.lin), "l")).join("")}${NP ? tab(iR, "🧭", "Percorso", "l") : ""}${tab(iM, "Ⓜ️", "Metro", "m")}${SEZ.map((x, k) => tab(iV + k, x[1], x[2], k < 2 ? "v" : "a")).join("")}${tab(iP, "＋", "Linea", "p")}</div>
-  <div class="pager" id="pager">` + L0.map((l, i) => `<div class="pg"><div class="dis" data-dis="muoviti" data-l="${i}"></div><div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}<small>scorri di lato</small></div></div><button class="w" data-gtt="${i}">🔄 Aggiorna orario</button><div data-avv="${ESC(l.lin)}">${avvLinea(l.lin)}</div></div>` +
+  const L0 = linee(), iC = L0.length, iR = iC + 1, iM = iC + NP + 1, iA = iM + 1, pagine = iA + 1; // le mie linee, 🔍 Cerca (fermate vicine e linee insieme), (Percorso), Metro, ⋯ (aggiungi una linea, gestione, agenzie)
+  pgT = Math.max(0, Math.min(pgT, pagine - 1));
+  const tab = (i, ico, t, g, voce) => `<button role="tab" data-p="${i}" data-g="${g}" aria-selected="${i === pgT}"${voce ? ` aria-label="${voce}"` : ""}><span aria-hidden="true">${ico}</span>${t}</button>`;
+  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, TRAM.includes(String(l.lin)) ? "🚋" : "🚌", "<b>" + ESC(l.lin) + "</b>", "l", "Linea " + ESC(l.lin))).join("")}${tab(iC, "🔍", "Cerca", "v")}${NP ? tab(iR, "🧭", "Percorso", "a") : ""}${tab(iM, "Ⓜ️", "Metro", "m")}${tab(iA, "⋯", "Altro", "p", "Altro: aggiungi una linea, gestione, agenzie")}</div>
+  <div class="pager" id="pager">` + L0.map((l, i) => { const [sc, st] = statoLinea(i);
+    return `<div class="pg"><div class="rigalinea"><span class="linea" role="img" aria-label="Linea ${ESC(l.lin)}">${ESC(l.lin)}</span><button type="button" class="stato ${sc}" data-gtt="${i}">${ESC(st)}</button></div><div data-avv="${ESC(l.lin)}">${avvLinea(l.lin)}</div>` +
     [0, 1].map(j => { const vecchia = (l.pal || [])[j] || "", pal = palCambio === i + "-" + j ? "" : vecchia;
-      return `<div class="card ${j ? "pg-ritorno" : "pg-andata"}">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)} · linea ${ESC(l.lin)}</small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
+      return `<div class="card ${j ? "pg-ritorno" : "pg-andata"}">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)}<span data-nomepal="${ESC(l.lin)}|${ESC(pal)}"></span></small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
         <div class="row" style="border:0;padding-top:0"><span class="mut">Dalle</span><input type="time" data-ora="${ESC(l.lin)}-${j}" value="${ESC(oraScelta(l.lin, j))}" style="width:auto;flex:1"><button class="mini ${oraScelta(l.lin, j) ? "alt" : ""}" data-adesso="${ESC(l.lin)}-${j}">Adesso</button></div>
         <div data-live="${ESC(pal)}|${ESC(l.lin)}|${j}">${liveHtml(pal, l.lin, j)}</div><a class="tag acc" href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(pal)}">Verifica su GTT ↗</a>
         <p class="q" style="margin:12px 0 6px">Percorso</p>${rotta(l.lin, pal) ? (() => { const ro = rotta(l.lin, pal), dp = discesa(l.lin, j).p;
           return `<p class="mut" style="font-size:13px;margin:0 0 6px">Sali a <b>${ESC(ro.v.fermate[ro.i][1])}</b> · verso ${ESC(ro.v.verso)}</p><select data-discp="${ESC(l.lin)}-${j}" aria-label="Fermata di discesa"><option value="">Scendo a…</option>${ro.v.fermate.slice(ro.i + 1).map((f, x) => `<option value="${ESC(f[0])}" ${f[0] === dp ? "selected" : ""}>${ESC(f[1])} · circa ${Math.round((x + 1) * ro.min)}′</option>`).join("")}</select>`; })()
           : `<div style="display:grid;grid-template-columns:1fr 96px;gap:8px"><input data-discn="${ESC(l.lin)}-${j}" maxlength="40" placeholder="Scendo a (es. Porta Nuova)" value="${ESC(discesa(l.lin, j).n)}"><input data-discm="${ESC(l.lin)}-${j}" inputmode="numeric" maxlength="3" placeholder="minuti" value="${ESC(discesa(l.lin, j).min || "")}" aria-label="Minuti di viaggio"></div>`}`
-        : `<b>${ETI[j]}</b><p>Scrivi il numero della palina dove prendi il ${ESC(l.lin)} (è sulla fermata).</p><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951" value="${ESC(vecchia)}"><button class="w" data-salva="${i}-${j}">Salva la fermata</button>${vecchia ? `<button class="w alt" data-nocambia="1" style="margin-top:6px">Annulla: tieni la ${ESC(vecchia)}</button>` : ""}<p class="mut" data-palerr hidden style="color:#b3261e;margin:6px 0 0">Scrivi il numero della palina (solo cifre).</p>`}</div>`; }).join("") +
-    `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`).join("") +
-  (NP ? `<div class="pg"><div class="dis" data-dis="percorso"></div><div id="pcBox"></div></div>` : "") +
-  `<div class="pg"><div class="dis" data-dis="metro"></div><div id="metroBox"></div></div>${SEZ.map((x, k) => `<div class="pg"><div class="dis" data-dis="${["vicine", "linee"][k] || ""}"></div><div data-vic="${x[0]}"></div>${k ? "" : `<p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p>`}</div>`).join("")}<div class="pg"><div class="card"><h3>Aggiungi una linea</h3><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div></div></div>`;
-  const pg = el.querySelector("#pager"), tabs = [...el.querySelectorAll(".pgt button")];
-  /* Fermate vicine, Linee, Agenzie, Gestione: vicino.js (lo stesso di Muoviti), disegnate quando apri la pagina */
-  const vic = i => { const s = SEZ[i - iV]; if (!window.VICINO || !s) return; const box = el.querySelector(`[data-vic="${s[0]}"]`); if (box) VICINO.pagina(s[0], box, { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [],
-    vai: x => { const k = SEZ.findIndex(z => z[0] === x), b = el.querySelector(`.pgt button[data-p="${iV + k}"]`); if (b) b.click(); } }); };
-  const set = i => { const era = pgT; pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); vic(i); disTr(el); orariDaSoli(el, i); if (i !== era) { const sm = mezzoPagina(i); if (sm) FM.suoni.suona(sm); } };
-  vic(pgT); disTr(el); orariDaSoli(el, pgT);
-  requestAnimationFrame(() => { pg.scrollLeft = pgT * pg.clientWidth; });
-  let tm; pg.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => set(Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth))), 80); }, { passive: true });
+        : `<b>${ETI[j]}</b><p>Dove prendi il ${ESC(l.lin)}? Scegli la fermata: gli orari arrivano da soli.</p><div data-palbox="${i}-${j}"></div>
+          <details class="palnum" open><summary>Oppure scrivi il numero della palina</summary><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951 (è scritto sulla fermata)" value="${ESC(vecchia)}"><button class="w" data-salva="${i}-${j}">Salva la fermata</button><p class="mut" data-palerr hidden style="color:#b3261e;margin:6px 0 0">Scrivi il numero della palina (solo cifre).</p></details>${vecchia ? `<button class="w alt" data-nocambia="1" style="margin-top:6px">Annulla: tieni la ${ESC(vecchia)}</button>` : ""}`}</div>`; }).join("") +
+    `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`; }).join("") +
+  `<div class="pg"><div data-vic="fermate"></div><p class="mut" style="font-size:12px">Trascina in basso per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></div>` +
+  (NP ? `<div class="pg"><div id="pcBox"></div></div>` : "") +
+  `<div class="pg"><div id="metroBox"></div></div>
+  <div class="pg"><div class="card"><h3>＋ Aggiungi una linea</h3><p>Il numero della linea GTT che prendi: avrà la sua linguetta, con andata e ritorno.</p><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div><h2>⚙️ Gestione</h2><div data-vic="gestione"></div><h2>🏢 Agenzie GTT</h2><div data-vic="agenzie"></div></div></div>`;
+  const pg = el.querySelector("#pager"), barra = el.querySelector(".pgt"), tabs = [...el.querySelectorAll(".pgt button")];
+  /* 🔍 Cerca (fermate vicine, preferite, vie e linee) e, in ⋯, Gestione e Agenzie: vicino.js (lo stesso di Muoviti), disegnate quando apri la pagina.
+     Il riquadro di Cerca si chiama ancora data-vic="fermate": dentro ci sono le fermate, come prima */
+  const vic = i => { if (!window.VICINO) return; const O = Object.assign(OPZ_VIC(), { vai: () => { const b = el.querySelector(`.pgt button[data-p="${iC}"]`); if (b && pgT !== iC) b.click(); } });
+    if (i === iC) VICINO.pagina("cerca", el.querySelector('[data-vic="fermate"]'), O);
+    if (i === iA) { VICINO.pagina("gestione", el.querySelector('[data-vic="gestione"]'), O); VICINO.pagina("agenzie", el.querySelector('[data-vic="agenzie"]'), O); } };
+  /* la metro: all'apertura della sua pagina gli orari si chiedono da soli (linea aperta, lettura più vecchia di un minuto) */
+  const metroDaSola = i => { if (i !== iM || document.hidden) return; const b = el.querySelector('#metroBox [data-a="aggiorna"][data-auto]'); if (b) b.click(); };
+  const inVista = i => { const t = tabs[i]; if (t && barra.scrollWidth > barra.clientWidth + 1) barra.scrollLeft = Math.max(0, t.offsetLeft - barra.offsetLeft - (barra.clientWidth - t.offsetWidth) / 2); };
+  const set = i => { const era = pgT; pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); inVista(i); vic(i); orariDaSoli(el, i); metroDaSola(i); if (i !== era) { const sm = mezzoPagina(i); if (sm) FM.suoni.suona(sm); } };
+  riempiFermate(el); if (window.VICINO && VICINO.carica && L0.length && VICINO.fermateDi(L0[0].lin) === null) VICINO.carica(OPZ_VIC()).then(() => { if (el.isConnected && pagina === "trasporti") riempiFermate(el); }).catch(() => {});
+  vic(pgT); orariDaSoli(el, pgT);
+  requestAnimationFrame(() => { pg.scrollLeft = pgT * pg.clientWidth; inVista(pgT); });
+  let tm; pg.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { const i = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth)); if (i !== pgT) set(i); }, 80); }, { passive: true });
+  const salvaPalina = (i, j, v) => { palCambio = ""; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); loadRT(v, L1[i].lin).then(() => { if (el.isConnected && pagina === "trasporti") aggiornaLive(el); }); }; /* fermata nuova: una lettura sola (se un'altra pagina l'ha appena letta, si riusa quella) */
   el.onclick = async e => {
     const dp = e.target.closest("[data-dep]"); if (dp) { const [lin, j, m] = dp.dataset.dep.split("|"); partenzaScelta[lin + "|" + j] = +m; aggiornaLive(el); return; }
     const ad = e.target.closest("[data-adesso]"); if (ad) { L.set("ora-" + ad.dataset.adesso, ""); const o = el.querySelector(`[data-ora="${ad.dataset.adesso}"]`); if (o) o.value = ""; ad.className = "mini"; aggiornaLive(el); return; }
     const t = e.target.closest(".pgt button"); if (t) { const i = +t.dataset.p; pg.scrollTo({ left: i * pg.clientWidth, behavior: "smooth" }); set(i); return; }
-    const fx = e.target.closest(".dis [data-vai]"); if (fx && fx.dataset.vai !== "aggiorna") { const v = fx.dataset.vai; if (v.startsWith("fx:")) { fxTasto(v, fx.closest(".pg")) || fxTasto(v, el); setTimeout(() => disTr(el), 500); } else if (v.startsWith("pg:")) { const P = el.querySelector("#pager"); if (P) P.scrollTo({ left: +v.slice(3) * P.clientWidth, behavior: "smooth" }); } return; }
-    const dv = e.target.closest(".dis [data-vai=aggiorna]"); if (dv) { const b = el.querySelector(`[data-gtt="${dv.closest(".dis").dataset.l}"]`); if (b) b.click(); return; } // il tasto del disegno fa lo stesso
-    const g = e.target.closest("[data-gtt]"); if (g) { const i = +g.dataset.gtt, l = linee()[i]; if (g.dataset.carica) return; g.dataset.carica = "1"; autoFino[l.lin] = Date.now() + 10 * 60000; g.textContent = "…"; disTr(el, i);
-      try { await Promise.all((l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true)).concat(window.FM_AVVISI ? [FM_AVVISI.aggiorna(true).catch(() => {})] : [])); } finally { delete g.dataset.carica; }
-      const ko = (l.pal || []).filter(Boolean).some(p => (RTS[p + "|" + l.lin] || {}).err); /* la scritta dice com'è andata davvero */
-      g.textContent = ko ? (navigator.onLine === false ? "✗ Manca la rete" : "✗ GTT non risponde") : "✓ Aggiornato"; aggiornaLive(el); disTr(el); setTimeout(() => { g.textContent = "🔄 Aggiorna orario"; }, 2500); return; }
-    const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) { const pe = sv.parentNode.querySelector("[data-palerr]"); if (pe) pe.hidden = false; return; } palCambio = ""; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); autoFino[L1[i].lin] = Date.now() + 10 * 60000; loadRT(v, L1[i].lin, true).then(() => aggiornaLive(el)); return; } // fermata nuova: una richiesta sola
-    const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); const L1 = JSON.parse(JSON.stringify(linee())); palCambio = i + "-" + j; uiTrasporti(el); const c = el.querySelector(`[data-pal="${i}-${j}"]`); if (c) try { c.focus(); c.select(); } catch (x) {} return; } /* la palina di prima resta finché non se ne salva un'altra */
+    /* la riga di stato in cima alla linea: un tocco richiede subito gli orari (e gli avvisi) e dice com'è andata davvero */
+    const g = e.target.closest("[data-gtt]"); if (g) { const i = +g.dataset.gtt, l = linee()[i], pp = l ? (l.pal || []).filter(Boolean) : []; if (!pp.length || chiedoLinea[l.lin]) return; chiedoLinea[l.lin] = 1; aggiornaStato(el);
+      try { await Promise.all(pp.map(p => loadRT(p, l.lin, true)).concat(window.FM_AVVISI ? [FM_AVVISI.aggiorna(true).catch(() => {})] : [])); } finally { delete chiedoLinea[l.lin]; }
+      if (el.isConnected) aggiornaLive(el); return; }
+    const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) { const pe = sv.parentNode.querySelector("[data-palerr]"); if (pe) pe.hidden = false; return; } salvaPalina(i, j, v); return; }
+    const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); const L1 = JSON.parse(JSON.stringify(linee())); palCambio = i + "-" + j; uiTrasporti(el); const c = el.querySelector(`[data-palsel="${i}-${j}"]`) || el.querySelector(`[data-pal="${i}-${j}"]`); if (c) try { c.focus({ preventScroll: true }); if (c.select) c.select(); } catch (x) {} return; } /* la palina di prima resta finché non se ne salva un'altra */
     if (e.target.closest("[data-nocambia]")) { palCambio = ""; uiTrasporti(el); return; }
     const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(), via = L1.splice(+tl.dataset.toglilinea, 1)[0]; if (via && via.lin) L.set("aggiunta-" + via.lin, 1); /* tolta a mano: non torna da sola */ L.set("linee-vuote", L1.length ? 0 : 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
     const a = e.target.closest("[data-a]"); if (!a) return;
     if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/^0+(?=\d)/, ""); if (!v) return alert("Scrivi il numero della linea (es. 15)."); if (!/\d/.test(v)) return alert("«" + v + "» non sembra una linea GTT: scrivi il numero (es. 15, 10N)."); const gia = linee().findIndex(x => x && x.lin === v); if (gia >= 0) { pgT = gia; uiTrasporti(el); return; } /* già tra le tue: si apre quella */ salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
   };
-  el.onkeydown = e => { const dv = e.target.closest && e.target.closest(".dis [data-vai]"); if (dv && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); dv.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
-  el.onchange = e => { const dsel = e.target.closest("[data-discp]"); if (dsel) { const [lin, j] = dsel.dataset.discp.split("-"); L.set("disc-" + lin + "-" + j, Object.assign(discesa(lin, j), { p: dsel.value })); aggiornaLive(el); return; }
+  el.onkeydown = null;
+  el.onchange = e => { const ps = e.target.closest("[data-palsel]"); if (ps) { if (ps.value) { const [i, j] = ps.dataset.palsel.split("-").map(Number); salvaPalina(i, j, ps.value); } return; } /* scelta dall'elenco: la palina è salvata subito */
+    const dsel = e.target.closest("[data-discp]"); if (dsel) { const [lin, j] = dsel.dataset.discp.split("-"); L.set("disc-" + lin + "-" + j, Object.assign(discesa(lin, j), { p: dsel.value })); aggiornaLive(el); return; }
     const dn = e.target.closest("[data-discn],[data-discm]"); if (dn) { const k = dn.dataset.discn || dn.dataset.discm, [lin, j] = k.split("-"), d = discesa(lin, j);
       if (dn.dataset.discn) d.n = dn.value.trim().slice(0, 40); else d.min = Math.min(240, Math.max(0, parseInt(dn.value, 10) || 0)); L.set("disc-" + lin + "-" + j, d); aggiornaLive(el); return; }
     const o = e.target.closest("[data-ora]"); if (o) { L.set("ora-" + o.dataset.ora, o.value || ""); const b = el.querySelector(`[data-adesso="${o.dataset.ora}"]`); if (b) b.className = "mini" + (o.value ? " alt" : ""); aggiornaLive(el); } };
-  if (NP) PERCORSO.pagina(el.querySelector("#pcBox"), { dati: "../../muoviti/fermate.json", chiave: PRE, adesso: nowF, viaggio: FM.viaggioHtml, cambiato: () => disTr(el),
+  if (NP) PERCORSO.pagina(el.querySelector("#pcBox"), { dati: "../../muoviti/fermate.json", chiave: PRE, adesso: nowF, viaggio: FM.viaggioHtml, cambiato: () => {},
     orari: pal => loadRT(pal, "", false).then(r => { if (!r.ts || Date.now() - r.ts > 3 * 60000) throw new Error(r.err || "GTT non risponde"); return r.t; }),
     suono: tipo => FM.suoni.suona(tipo), orariMetro: (pal, verso) => FM.metroPassaggi(pal, verso), festivo: FM.festivo, orarioMetro: FM.orarioMetro, avvisi: avvPercorso, rinfresca: () => window.FM_AVVISI ? FM_AVVISI.aggiorna(true) : null }); /* gli orari veri: una richiesta a GTT per ogni fermata dove si sale, solo con «Orari veri adesso» */
-  FM.ui.metro(el.querySelector("#metroBox")); // gli orari si chiedono solo con «Aggiorna orario» (o quando si inserisce una fermata)
+  FM.ui.metro(el.querySelector("#metroBox"), { stato: true }); metroDaSola(pgT); // una riga di stato al posto del tasto; gli orari si chiedono da soli aprendo la pagina
 }
-/* disegno della pagina dei trasporti aperta (solo quella: le altre restano vuote). Nelle linee il tasto «Aggiorna orario» del disegno funziona
-   e la bolla mostra fra quanti minuti passa il mezzo; carica = indice della linea che sta chiedendo gli orari */
-function minLinea(i) { const l = linee()[i]; if (!l) return null; let best = null;
-  (l.pal || []).filter(Boolean).forEach(p => { const r = RTS[p + "|" + l.lin], n = oraPer(r), e = r && r.ts ? r.t.find(x => x.m >= n) : null; if (e && (best == null || e.m - n < best)) best = Math.max(0, Math.round(e.m - n)); });
-  return best; }
-/* messaggi rapidi di Family legati ai propri mezzi: «Prendo il 4 delle 18:12, arrivo verso le 18:30» (dagli orari chiesti con «Aggiorna orario») */
+/* messaggi rapidi di Family legati ai propri mezzi: «Prendo il 4 delle 18:12, arrivo verso le 18:30» (dagli orari letti aprendo la pagina della linea o Oggi) */
 window.FM_RAPIDI = () => { const v = [];
   try { linee().forEach(l => (l.pal || []).forEach((p, j) => { const r = p && RTS[p + "|" + l.lin]; if (!r || !r.ts || Date.now() - r.ts > 15 * 60000) return; const n = oraPer(r), e = r.t.find(x => x.m >= n); if (!e || e.m - n > 90) return;
     const hm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }, viaggio = +(discesa(l.lin, j) || {}).min || 0;
     v.push({ m: e.m, t: `${TRAM.includes(String(l.lin)) ? "🚋" : "🚌"} Prendo il ${l.lin} delle ${hm(e.m)}${viaggio ? `, arrivo verso le ${hm(e.m + viaggio)}` : ""}` }); })); } catch (e) {}
   return v.sort((a, b) => a.m - b.m).slice(0, 2).map(x => x.t); };
-/* i tasti funzione delle pagine dei mezzi (uno per pagina del pager): la linea, la metro, le fermate vicine, le linee */
-function tastiTr(d, carica) { const v = d.dataset.dis, n = linee().length;
-  if (v === "muoviti") { const i = +d.dataset.l, l = linee()[i]; if (!l) return null; const m = minLinea(i), pal = l.pal || [], ico = TRAM.includes(String(l.lin)) ? "🚋" : "🚌";
-    return { lab: "Linea " + l.lin + ": tasti per l'orario, l'andata, il ritorno e gli avvisi", titolo: "linea " + l.lin + ": quando passa",
-      tes: [["🔄", "aggiorna", carica === i ? "sto chiedendo…" : m != null ? (m <= 0 ? "sta arrivando!" : "tra " + m + " min") : "tocca per l'ora", "aggiorna", "gira", m != null && m <= 3 ? "●" : ""],
-        [ico, "andata", pal[0] ? "palina " + pal[0] : "scrivi la palina", "fx:vedi:.pg-andata", "salta"], ["🏠", "ritorno", pal[1] ? "palina " + pal[1] : "scrivi la palina", "fx:vedi:.pg-ritorno", "dondola"], ["⚠️", "avvisi", "scioperi, lavori", "fx:vedi:[data-avv]", "batte"]] }; }
-  if (v === "metro") { const h = document.querySelector("#metroBox h3"), st = h && h.textContent.includes("·") ? h.textContent.split("·").pop().trim() : "";
-    return { lab: "Metro: tasti per i prossimi treni, la tratta, il senso di marcia e il percorso", titolo: "metro 1: i prossimi treni",
-      tes: [["🔄", "aggiorna", "i treni di adesso", 'fx:click:#metroBox [data-a="aggiorna"]', "gira"], ["Ⓜ️", "tratta", st || "da dove a dove", "fx:vedi:#metroBox h3", "batte"], ["🔁", "scambia", "andata e ritorno", 'fx:click:#metroBox [data-a="scambia"]', "dondola"], ["🧭", "percorso", "tutte le fermate", "fx:click:#metroBox [data-pieg]", "salta"]] }; }
-  if (v === "vicine") return { lab: "Fermate vicine: tasti per trovarle, per le preferite, per la mappa e per cercare", titolo: "le fermate intorno a te",
-    tes: [["📍", "trova", "dove sei adesso", 'fx:click:[data-a="trova"]', "salta"], ["⭐", "preferite", "le tue fermate", 'fx:click:[data-modo="preferiti"]', "batte"], ["🗺️", "mappa", "sulla cartina", 'fx:click:[data-a="mappa"]', "dondola"], ["🔎", "cerca", "via o posto", 'fx:click:[data-a="cerca"]', "gira"]] };
-  if (v === "linee") return { lab: "Linee: tasti per cercare una linea, per le tue e per aggiungerne", titolo: "tutte le linee: dove passano",
-    tes: [["🔎", "cerca", "il numero della linea", "fx:focus:#vcLq", "dondola"], ["🚋", "le tue", n ? "linea " + linee().map(x => x.lin).join(", ") : "ancora nessuna", "pg:0", "salta"], ["➕", "aggiungi", "una linea tua", "pg:" + (n + NP + 4), "batte"]] };
-  if (v === "percorso") { const s = window.PERCORSO ? PERCORSO.stato() : {};
-    return { lab: "Percorso: tasti per la partenza, l'arrivo, gli orari veri e per scambiare andata e ritorno", titolo: s.min != null ? "percorso: " + s.min + " min, " + (s.cambi ? s.cambi + (s.cambi === 1 ? " cambio" : " cambi") : "diretto") : "da dove a dove, con i cambi",
-      tes: [["🟢", "da", s.da || "scegli la partenza", 'fx:click:#pcBox [data-k="da"]', "salta"], ["🏁", "a", s.a || "scegli l'arrivo", 'fx:click:#pcBox [data-k="a"]', "batte"],
-        ["🔄", "orari", s.chiedo ? "sto chiedendo…" : s.orari ? s.orari.parto + " → " + s.orari.arrivo : "quelli veri, adesso", 'fx:click:#pcBox [data-pc="orari"]', "gira", s.orari && s.orari.veri ? "●" : ""], ["🔁", "scambia", "andata e ritorno", 'fx:click:#pcBox [data-pc="gira"]', "dondola"]] }; }
-  return null; }
-function disTr(el, carica) { if (!window.FM_DISEGNI) return; el.querySelectorAll("#pager .dis").forEach(d => { const p = d.closest(".pg"), k = p ? [...p.parentNode.children].indexOf(p) : -1; let t = null; try { t = k === pgT ? tastiTr(d, carica) : null; } catch (e) { t = null; }
-    const firma = t ? JSON.stringify(t) : ""; if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = t ? FM_DISEGNI.tasti(t.lab, t.titolo, t.tes) : ""; } }); }
+/* (12/12/2026) i disegni con i tasti in cima alle pagine dei mezzi non ci sono più: ripetevano le linguette e i comandi della pagina */
 function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l, j] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l, j === undefined || j === "" ? null : +j); });
-  el.querySelectorAll("[data-avv]").forEach(b => { b.innerHTML = avvLinea(b.dataset.avv); }); }
-/* avvisi GTT della linea (scioperi per tutte): da avvisi.js, chiesti con «Aggiorna orario» e una volta al giorno all'apertura */
+  el.querySelectorAll("[data-avv]").forEach(b => { b.innerHTML = avvLinea(b.dataset.avv); }); aggiornaStato(el); }
+/* avvisi GTT della linea (scioperi per tutte): da avvisi.js, chiesti insieme agli orari e una volta al giorno all'apertura */
 function avvLinea(lin) { if (!window.FM_AVVISI) return ""; const d = FM_AVVISI.dati(), L = FM_AVVISI.attivi().filter(a => a.linee.includes("*") || a.linee.includes(String(lin).toUpperCase()));
   const quando = a => { if (a.da == null) return ""; const g = new Date(a.da), o = new Date(); o.setHours(0, 0, 0, 0); const k = Math.round((new Date(g).setHours(0, 0, 0, 0) - o) / 864e5);
     return k === 0 ? "oggi" : k === 1 ? "domani" : ["dom", "lun", "mar", "mer", "gio", "ven", "sab"][g.getDay()] + " " + g.getDate() + "/" + (g.getMonth() + 1); };
@@ -403,7 +418,7 @@ function avvLinea(lin) { if (!window.FM_AVVISI) return ""; const d = FM_AVVISI.d
   const st = FM_AVVISI.stato ? FM_AVVISI.stato() : { oggi: true }, vecchi = !st.oggi && (d.agg || st.fallito) ? `<a class="avv" href="${ESC(FM_AVVISI.FONTE)}">⚠️ <b>Avvisi GTT non verificati oggi</b> <span>${d.agg ? "ultimo controllo " + ESC(d.agg) + " · " : ""}tocca per guardare sul sito GTT</span> ↗</a>` : "";
   if (vecchi && !L.length) return vecchi;
   return vecchi + (L.length ? L.map(a => `<a class="avv" href="${ESC(a.url || FM_AVVISI.FONTE)}">⚠️ <b>${ESC(a.titolo)}</b>${a.da != null ? ` <span>${ESC(quando(a))}${a.quando ? " · " + ESC(a.quando) : ""}</span>` : ""} ↗</a>`).join("")
-    : d.agg ? `<p class="mut avvok">✓ Nessun avviso GTT sulla linea ${ESC(lin)} · controllato ${ESC(d.agg)}</p>` : `<p class="mut avvok">Avvisi GTT: tocca «Aggiorna orario» per controllare scioperi e interruzioni</p>`); }
+    : d.agg ? `<p class="mut avvok">✓ Nessun avviso GTT sulla linea ${ESC(lin)} · controllato ${ESC(d.agg)}</p>` : `<p class="mut avvok">Avvisi GTT (scioperi, interruzioni): li controllo insieme agli orari</p>`); }
 
 /* avvisi GTT per «Percorso»: gli scioperi (valgono per tutti) e gli avvisi delle linee del percorso scelto; con l'elenco vuoto solo gli scioperi */
 function avvPercorso(lin) { if (!window.FM_AVVISI) return ""; const vuole = (lin || []).map(x => String(x).toUpperCase()), L = FM_AVVISI.attivi().filter(a => a.linee.includes("*") || a.linee.some(x => vuole.includes(String(x).toUpperCase())));
@@ -471,7 +486,7 @@ function wizard(el) {
     el.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const v = [...el.querySelectorAll(".chips input:checked")].map(x => x.value); const a = el.querySelector("#altro").value.trim(); if (a) v.push(a); FM.profilo({ interessi: v }); avanti(); };
   } else if (passo === "linee") {
     const L0 = linee();
-    el.innerHTML = barra + `<p class="big">I tuoi mezzi GTT</p><div class="card"><p>${L0.length ? "Le tue linee sono già pronte. Se sai il numero della palina (è scritto sulla fermata) scrivilo: vedrai i passaggi in tempo reale. Se non lo sai, lo aggiungi dopo in Trasporti." : P.percorso ? "In Muoviti trovi «Percorso»: scegli da dove parti e dove vai, e vedi mezzi, cambi e orari. Se c'è una linea che prendi sempre puoi aggiungerla qui, ma non serve." : "Aggiungi le linee che usi: vedrai i passaggi in tempo reale."}</p></div>` +
+    el.innerHTML = barra + `<p class="big">I tuoi mezzi GTT</p><div class="card"><p>${L0.length ? "Le tue linee sono già pronte. Se sai il numero della palina (è scritto sulla fermata) scrivilo: vedrai i passaggi in tempo reale. Se non lo sai, dopo in Muoviti scegli la fermata per nome da un elenco." : P.percorso ? "In Muoviti trovi «Percorso»: scegli da dove parti e dove vai, e vedi mezzi, cambi e orari. Se c'è una linea che prendi sempre puoi aggiungerla qui, ma non serve." : "Aggiungi le linee che usi: vedrai i passaggi in tempo reale."}</p></div>` +
       L0.map((l, i) => `<div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}</div></div>${[0, 1].map(j => `<input data-wp="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="Palina ${ETI[j].toLowerCase()} (facoltativa)" value="${ESC((l.pal || [])[j] || "")}" style="margin-top:8px">`).join("")}</div>`).join("") +
       `<div class="card"><input id="wl" maxlength="4" placeholder="Un'altra linea? (numero)"><button class="w alt" data-a="add">Aggiungi la linea</button></div><button class="w" data-a="ok">Avanti</button>`;
     const leggi = () => { const L1 = JSON.parse(JSON.stringify(linee())); el.querySelectorAll("[data-wp]").forEach(inp => { const [i, j] = inp.dataset.wp.split("-").map(Number); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = inp.value.replace(/\D/g, ""); }); return L1; };
@@ -511,14 +526,20 @@ function uiCasa(el) {
   const ck = FM.ultimiCheckin(1)[0], cena = FM.prossimaCena(), pe = FM.prossimoEvento(), l0 = linee().find(l => (l.pal || []).some(Boolean)), n = FM.nonLetti();
   const tile = (go, tit, big, small, cls) => `<button type="button" class="tile ${cls || ""}" data-go="${go}"><h3>${tit}</h3>${big}${small ? `<small>${small}</small>` : ""}</button>`;
   const riass = ids => ids.map(id => { const m = FM.moduli[id]; try { return m && typeof m.riassunto === "function" ? ESC(m.riassunto()) : ""; } catch (e) { return ""; } }).filter(Boolean);
-  /* in alto: bus, tram e metro più vicini (vicino.js, come in Oggi di Regia); orari a richiesta; un tocco apre Fermate vicine o Metro */
+  /* in alto «I miei mezzi» (le proprie linee con i minuti, letti da soli), poi bus, tram e metro più vicini (vicino.js, come in Oggi di Regia): un tocco apre la linea, Cerca o Metro.
+     Ogni cosa una volta sola: niente striscia di tasti in cima, un solo riquadro per il prossimo appuntamento */
   const vicini = ev.includes("mezzi") || !ev.length;
   const pres = cena ? FM.presenti(cena) : 0;
   const daRispondere = cena && cena.da !== P.code && !(FM.mio().rsvp || {})[cena.id];
   const T = {
     messaggi: tile("messaggi", "💬 Messaggi", `<span class="gr">${n}</span>`, n ? "da leggere" : "nessuno nuovo", n ? "nuovo" : ""),
-    cena: tile("calendario", "🗓️ Calendario", pe ? `<b>${ESC(FM.titoloEv(pe))}</b>` : "<b>Niente in programma</b>", pe ? ESC(FM.quandoTxt(pe.q)) : "aggiungi un appuntamento") +
-      (cena && (!pe || cena.id !== pe.id || daRispondere) ? tile("calendario", "🍝 Cena", `<b>${ESC(FM.quandoTxt(cena.q))}</b>`, daRispondere ? "rispondi: ci sei?" : pres ? pres + (pres === 1 ? " presente" : " presenti") : "nessuna risposta", daRispondere ? "nuovo" : "") : ""),
+    /* un solo riquadro per l'appuntamento più vicino. Se è un invito a cui non ho risposto i tre tasti stanno qui dentro, a meno che in cima ci sia già
+       il promemoria (oggi e domani) con gli stessi tasti; un altro invito più avanti senza risposta è una riga sola */
+    cena: (() => { const inviti = FM.cene().filter(x => new Date(x.q).getTime() > Date.now() && x.da !== P.code && !((FM.mio().rsvp || {})[x.id] || {}).s), giaSu = (FM.daRispondere ? FM.daRispondere() : []).map(x => x.id);
+      const mio = pe && inviti.find(x => x.id === pe.id), tasti = mio && !giaSu.includes(pe.id), altro = inviti.find(x => (!pe || x.id !== pe.id) && !giaSu.includes(x.id)), cenaPe = pe && cena && cena.id === pe.id;
+      const sotto = !pe ? "aggiungi un appuntamento" : ESC(FM.quandoTxt(pe.q)) + (cenaPe && !mio && pres ? " · " + pres + (pres === 1 ? " presente" : " presenti") : "") + (mio ? " · non hai ancora risposto" : "") + (altro ? "<br>📩 Da rispondere: " + ESC(FM.titoloEv(altro)) + ", " + ESC(FM.quandoTxt(altro.q)) : "");
+      const t = tile("calendario", "🗓️ Calendario", pe ? `<b>${ESC(FM.titoloEv(pe))}</b>` : "<b>Niente in programma</b>", sotto, mio || altro ? "nuovo" : "");
+      return tasti ? `<div class="tile tilew nuovo">${t.replace('class="tile nuovo"', 'class="tile"')}<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${ESC(pe.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>` : t; })(),
     checkin: tile("checkin", "📍 Check-in", ck ? `<b>${ESC(FM.nome(ck.da))}</b>` : "<b>Nessuno</b>", ck ? FM.ora(ck.t) + (FM.CK && FM.CK[ck.k] ? " · " + ESC(FM.CK[ck.k]) : "") : "fai sapere come stai"),
     idee: tile("idee", "💡 Le mie idee", "", "chiedi una funzione nuova")
   };
@@ -529,17 +550,31 @@ function uiCasa(el) {
   const sez = sezioniAttive().filter(k => FM.idsSezione(k).some(x => !evIds.includes(x))).map(k => tile(k, ESC(FM.SEZIONI[k].i + " " + (k === "angolo" && FM.proprietario(k) === P.code ? "Il mio angolo" : FM.nomeSezione(k))), "", riass(FM.idsSezione(k).filter(x => x !== "lista" && !evIds.includes(x))).join("<br>") || "apri")).join("");
   const ordine = ev.filter(k => T[k]).concat(Object.keys(T).filter(k => !ev.includes(k)));
   const fe = festaDiOggi();
-  el.innerHTML = `<div class="ciao">${f ? `<img src="${ESC(f)}" alt="">` : ""}<p class="big">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + (FM.promemoriaHtml ? FM.promemoriaHtml() : "") + (fe ? `<button type="button" class="rivedi" data-festa>🎆 ${ESC(fe.titolo)} <span>Rivedi la festa</span></button>` : (window.FM_FESTA ? FM_FESTA.conto(FM, P.code) : "")) + (FM.lettera && FM.lettera(P.code).trim() && new Date() < new Date(2027, 0, 7) ? `<button type="button" class="rivedi lett" data-lettera>📩 La lettera di Natale <span>Rileggila</span></button>` : "") + (vicini ? `<div id="fmVic"></div>` : "") +
+  el.innerHTML = `<div class="ciao">${f ? `<img src="${ESC(f)}" alt="">` : ""}<p class="big">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + (FM.promemoriaHtml ? FM.promemoriaHtml() : "") + `<div id="fmMezzi">${mezziHtml()}</div>` + (fe ? `<button type="button" class="rivedi" data-festa>🎆 ${ESC(fe.titolo)} <span>Rivedi la festa</span></button>` : (window.FM_FESTA ? FM_FESTA.conto(FM, P.code) : "")) + (FM.lettera && FM.lettera(P.code).trim() && new Date() < new Date(2027, 0, 7) ? `<button type="button" class="rivedi lett" data-lettera>📩 La lettera di Natale <span>Rileggila</span></button>` : "") + (vicini ? `<div id="fmVic"></div>` : "") +
     `<div class="griglia-oggi">${diretti}${spesa}${ordine.map(k => T[k]).join("")}${sez}</div>` +
     (SENZA_CK ? "" : `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`);
-  el.onclick = e => { if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } if (e.target.closest("[data-lettera]")) { FM.mostraLettera(); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go.startsWith("mod:")) { const [, k, id] = g.dataset.go.split(":"); apriAmpliamento(k, id); return; } if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
-  if (vicini && window.VICINO) VICINO.pagina("oggi", el.querySelector("#fmVic"), { dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [],
-    apri: dove => { pgT = linee().length + NP + (dove === "metro" ? 0 : 1); L.set("pgT", pgT); apri("trasporti"); window.scrollTo(0, 0); } });
+  el.onclick = e => { const mz = e.target.closest("[data-mezzo]"); if (mz) { pgT = +mz.dataset.mezzo; L.set("pgT", pgT); apri("trasporti"); return; } if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } if (e.target.closest("[data-lettera]")) { FM.mostraLettera(); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go.startsWith("mod:")) { const [, k, id] = g.dataset.go.split(":"); apriAmpliamento(k, id); return; } if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
+  if (vicini && window.VICINO) VICINO.pagina("oggi", el.querySelector("#fmVic"), Object.assign(OPZ_VIC(), { apri: dove => { pgT = linee().length + (dove === "metro" ? NP + 1 : 0); L.set("pgT", pgT); apri("trasporti"); window.scrollTo(0, 0); } }));
+  mezziDaSoli();
   /* moduli e passaggi: si ridisegna solo se è arrivato qualcosa di nuovo (senza rete niente giri a vuoto) */
   const manca = sezioniAttive().flatMap(k => FM.idsSezione(k)).filter(id => !FM.moduli[id] && !provati.has(id));
   if (manca.length) { manca.forEach(id => provati.add(id)); const prima = Object.keys(FM.moduli).length; FM.caricaModuli(manca).then(() => { if (Object.keys(FM.moduli).length > prima && pagina === "casa" && !scrive()) render(); }); }
-  // nessuna richiesta automatica a GTT: gli orari delle fermate vicine si chiedono col tasto «Aggiorna orario»
 }
+/* «I miei mezzi» in cima a Oggi: per ogni linea con una palina salvata i minuti dei prossimi due passaggi di andata e ritorno (● = in tempo reale).
+   Si leggono da soli all'apertura (mezziDaSoli: solo se la lettura ha più di un minuto) e l'orologio «orari» li rinfresca finché Oggi è aperta;
+   un tocco sulla riga apre quella linea in Muoviti. Senza linee o senza paline il riquadro non c'è */
+let chiedoMezzi = false;
+function mezziHtml() { const LL = lineeConPalina(); if (!LL.length) return "";
+  const RR = LL.flatMap(x => (x.l.pal || []).filter(Boolean).map(p => RTS[p + "|" + x.l.lin])), ko = RR.find(r => r && r.err), ts = RR.filter(r => r && r.ts).map(r => r.ts);
+  const stato = chiedoMezzi && !ts.length ? ["", "aggiorno…"] : ko ? ["ko", ko.err === "manca la rete" ? "manca la rete" : "GTT non risponde"] : ts.length ? ["ok", "● " + oraDi(Math.min(...ts))] : ["", "aggiorno…"];
+  const verso = (l, j) => { const p = (l.pal || [])[j]; if (!p) return ""; const r = RTS[p + "|" + l.lin], n = oraPer(r), buono = r && r.ts && Date.now() - r.ts < 5 * 60000, t = buono ? r.t.filter(e => e.m >= n - 0.5).slice(0, 2) : [];
+    const min = e => { const d = Math.round(e.m - n); return (e.rt ? '<i class="rt">●</i>' : "") + (d <= 0 ? "ora" : d <= 90 ? d + "′" : m2s(e.m)); };
+    return `<span><i>${ETI[j].toLowerCase()}</i> ${!buono ? (r && r.err ? "—" : "…") : t.length ? `<b>${min(t[0])}</b>${t[1] ? " · " + min(t[1]) : ""}` : "nessun passaggio"}</span>`; };
+  return `<div class="mezzi"><div class="mz-h"><b>🚋 I miei mezzi</b><small class="${stato[0]}">${stato[1]}</small></div>${LL.map(x => `<button type="button" class="mz-r" data-mezzo="${x.i}" aria-label="Apri la linea ${ESC(x.l.lin)}"><span class="linea">${ESC(x.l.lin)}</span><span class="mz-t">${verso(x.l, 0)}${verso(x.l, 1)}</span><i>›</i></button>`).join("")}</div>`; }
+function aggiornaMezzi() { const b = document.getElementById("fmMezzi"); if (!b || pagina !== "casa") return; const h = mezziHtml(); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } }
+async function mezziDaSoli() { if (chiedoMezzi || document.hidden) return; const pp = lineeConPalina().flatMap(x => (x.l.pal || []).filter(Boolean).map(p => [p, x.l.lin]));
+  const vecchie = pp.filter(([p, lin]) => { const r = RTS[p + "|" + lin]; return !(r && ((r.ts && Date.now() - r.ts < 60000) || (r.next && Date.now() < r.next))); }); if (!vecchie.length) return;
+  chiedoMezzi = true; try { await Promise.all(vecchie.map(([p, lin]) => loadRT(p, lin))); } finally { chiedoMezzi = false; } aggiornaMezzi(); }
 document.addEventListener("change", async e => { if (e.target && e.target.id === "sfF" && e.target.files[0]) { try { await scegliSfondo(e.target.files[0]); } catch (x) {} if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } });
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-tinta]"); if (t) { L.set("tinta", t.dataset.tinta); applicaSfondo(); t.parentNode.querySelectorAll("[data-tinta]").forEach(b => b.setAttribute("aria-pressed", b === t)); return; }
   if (e.target.closest && e.target.closest('[data-a="sfvia"]')) { L.set("sfondo", ""); if (L.get("tinta", "") === "foto") L.set("tinta", "bianco"); applicaSfondo(); if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } }, true);
@@ -586,8 +621,8 @@ const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: F
 /* 📖 Come funziona: in alto la lettera personale (quando Regia l'ha consegnata), poi che cosa c'è nell'app, con un tocco per aprire
    ogni cosa. Compare da sola alla prima apertura (una volta); dopo resta nel menu. */
 const GUIDA = () => [
-  ["casa", "🏠", "Oggi", "La tua giornata in una pagina: il prossimo mezzo, i messaggi nuovi, il prossimo appuntamento."],
-  ["trasporti", "🚋", "Muoviti", "I tuoi mezzi GTT con gli orari veri, le fermate vicine e gli avvisi. «Aggiorna orari» quando ti serve."],
+  ["casa", "🏠", "Oggi", "La tua giornata in una pagina: fra quanti minuti passano i tuoi mezzi, i messaggi nuovi, il prossimo appuntamento."],
+  ["trasporti", "🚋", "Muoviti", "I tuoi mezzi GTT con gli orari veri, che arrivano da soli; in «🔍 Cerca» le fermate vicine, le vie e tutte le linee. Per aggiornare trascina in basso."],
   ["messaggi", "💬", "Messaggi", "Una sola chat per tutta la famiglia. «🍝 Proponi» una cena o una festa e ognuno risponde con un tocco; «📊 Sondaggio» per decidere insieme. Tocca un messaggio per ❤️, rispondere o fissarlo in alto."],
   ["calendario", "🗓️", "Calendario", "Cene, feste e impegni di tutti. Rispondi «Ci sono» e scrivi che cosa porti."],
   ["checkin", "📍", "Check-in", "Un tocco per dire «sono arrivato» o «sono a casa»."]
@@ -605,7 +640,10 @@ const NASCOSTE = { guida: { i: "📖", n: "Come funziona", f: uiGuida }, checkin
 let pagina = L.get("pagina", null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
 if (SENZA_CK && pagina === "checkin") pagina = "casa";
 if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e come funziona l'app */
-pgT = L.get("pgT", 0);
+/* pagina dei mezzi ricordata. (12/12/2026) le pagine sono cambiate (linee, Cerca, Percorso, Metro, ⋯): l'indice ricordato con l'ordine di prima
+   (linee, Percorso, Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea) si traduce una volta sola; chi non ha linee e ha «Percorso» parte da lì */
+(function () { const n = linee().length, v = L.get("pgT", null); if (L.get("pgT-ordine", 0) === 2) { pgT = v == null ? 0 : v; return; } L.set("pgT-ordine", 2);
+  pgT = v == null ? (n || !NP ? 0 : 1) : v < n ? v : NP && v === n ? n + 1 : v === n + NP ? n + NP + 1 : v <= n + NP + 2 ? n : n + NP + 2; L.set("pgT", pgT); })();
 const MUOVI = () => { try { return (window.FM_MUOVI === true || !navigator.webdriver) && !matchMedia("(prefers-reduced-motion:reduce)").matches; } catch (e) { return false; } };
 function entrata() { if (!MUOVI()) return 0; const m = $("main"); if (!m) return 0; const parti = [...m.querySelectorAll(".big,.q,.card,.pgt,.dis,.tile,.oggi-tram,.vc-oggi,.pc-opz,.bz-foglio")].filter(x => !x.closest(".fm-entra") && x.getBoundingClientRect().top < innerHeight).slice(0, 9);
   parti.forEach((x, k) => { x.style.setProperty("--k", k); x.classList.add("fm-entra"); }); setTimeout(() => parti.forEach(x => { x.classList.remove("fm-entra"); x.style.removeProperty("--k"); }), 900);
@@ -616,14 +654,6 @@ addEventListener("scroll", () => { const h = document.querySelector("header"); i
 function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); render(); scrollTo(0, 0); if (pagina !== eraPagina) entrata(); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona(mezzoPagina(pgT) || "trasporti"); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
-/* Oggi: il quarto riquadro è la lista della spesa, o la prima sezione accesa da Regia, o le mie idee */
-const quartoOggi = () => { if (conLista()) return ["🛒", "la lista", "della spesa", "spesa"];
-  const s = sezioniAttive().find(k => k !== "noi"), ids = s ? FM.idsSezione(s) : [];
-  if (ids.includes("zaino")) return ["🎒", "lo zaino", "per domani", s];
-  if (ids.includes("barzellette")) return ["😂", "il libro delle", "barzellette", "mod:" + s + ":barzellette"];
-  if (ids.includes("turni")) return ["💼", "i miei", "turni", "mod:" + s + ":turni"];
-  if (s && FM.SEZIONI[s].i !== "🗓️") { const n = s === "angolo" && FM.proprietario(s) === P.code ? "il mio angolo" : FM.nomeSezione(s).toLowerCase(); return [FM.SEZIONI[s].i, "apri", n.length > 14 ? n.slice(0, 13) + "…" : n, s]; }
-  return ["💡", "le mie", "idee", "idee"]; };
 /* la barra in basso: le quattro pagine e, per chi ce l'ha, il primo ampliamento in evidenza (Calcio, Barzellette), così si trova subito */
 function disNav() { const n = FM.nonLetti(), x = inEvidenza().find(y => y.c.barra), suMod = x && pagina === x.k && FM.sezioneAperta() === x.id;
   const h = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina && !suMod ? "on" : ""}"><span>${ESC(PAGINE[k].i)}</span>${ESC(PAGINE[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("") +
@@ -633,35 +663,12 @@ window.FM_DIS_RINFRESCA = () => { if (!$("nav").hidden) { disPagina(true); disNa
 /* ---------- i tasti funzione animati in cima a ogni pagina (FM_DISEGNI.tasti): ognuno fa una cosa precisa e porta un dato vero ----------
    Ogni tasto: [emoji, nome, dato, che cosa fa, gesto, segno]. «Che cosa fa»: il nome di una pagina, "mod:sezione:ampliamento",
    "az:ampliamento:azione" (la funzione azione() dell'ampliamento) oppure "fx:click|focus|vedi:selettore" (tocca, scrive o mostra un pezzo della pagina). */
-const quandoBreve = q => { const d = new Date(q); if (isNaN(d)) return ""; const o = new Date(); o.setHours(0, 0, 0, 0); const g = new Date(d); g.setHours(0, 0, 0, 0); const n = Math.round((g - o) / 864e5);
-  return (n === 0 ? "oggi" : n === 1 ? "domani" : ["dom", "lun", "mar", "mer", "gio", "ven", "sab"][d.getDay()] + " " + d.getDate()) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
-const turnoDiOggi = () => { try { const t = FM.turnoDel && FM.turnoDel(FM.iso(new Date())); return !t ? "" : t.tipo === "lavoro" ? (t.da ? t.da + (t.a ? "–" + t.a : "") : "al lavoro") : String(t.tipo || ""); } catch (e) { return ""; } };
-const GESTI_GIRO = ["salta", "batte", "dondola", "gira"];
-/* ampliamenti che non hanno tasti propri: quelli di tutta la sezione (uno per ampliamento, con il suo riassunto) */
-function tastiSezione(k) { const ids = FM.idsSezione(k).slice(0, 4), cat = FM.catalogo() || []; if (ids.length < 2) return null;
-  return { lab: FM.nomeSezione(k) + ": un tasto per ogni cosa che c'è", titolo: (k === "angolo" && FM.proprietario(k) === P.code ? "Il mio angolo" : FM.nomeSezione(k)) + ": che cosa apri?",
-    tes: ids.map((id, i) => { const c = cat.find(m => m.id === id) || {}, m = FM.moduli[id]; let r = ""; try { r = m && m.riassunto ? String(m.riassunto() || "") : ""; } catch (e) {} return [c.icona || "🧩", c.breve || c.nome || id, r.replace(/^[^:]{1,12}:\s*/, "") || "apri", "mod:" + k + ":" + id, GESTI_GIRO[i % 4]]; }) }; }
-/* ampliamenti senza un file proprio di tasti: si appoggiano ai comandi che la loro pagina ha già */
-const TASTI_MOD = {
-  turni: () => { const t = turnoDiOggi(), pe = FM.prossimoEvento(); return { lab: "Turni: tasti per oggi, il mese, il contratto e il calendario di famiglia", titolo: "i tuoi turni e le ore del mese",
-    tes: [["💼", "oggi", t || "nessun turno", 'fx:click:.tu-tabs [data-pag="0"]', "dondola", t && /\d/.test(t) ? "●" : ""], ["💶", "mese", "le ore fatte", 'fx:click:.tu-tabs [data-pag="1"]', "batte"], ["📋", "contratto", "orario e paga", 'fx:click:.tu-tabs [data-pag="2"]', "salta"], ["🗓️", "famiglia", pe ? quandoBreve(pe.q) : "il calendario", "calendario", "gira"]] }; },
-  settimana: () => { let r = ""; try { r = String(FM.moduli.settimana.riassunto() || ""); } catch (e) {} return { lab: "La mia settimana: tasti per oggi, domani e per aggiungere un'attività", titolo: "la settimana, un giorno alla volta",
-    tes: [["☀️", "oggi", r.replace(/^[^:]{1,12}:\s*/, "") || "che cosa c'è", "fx:vedi:#fmMod .big", "batte"], ["🌙", "domani", "e i giorni dopo", "fx:vedi:#fmMod h2", "dondola"], ["➕", "nuova", "un'attività", 'fx:click:#fmMod [data-a="nuova"]', "salta"]] }; }
-};
-function tastiPagina() { const nl = FM.nonLetti(), pe = FM.prossimoEvento();
-  if (pagina === "casa") { const q = quartoOggi(), t = turnoDiOggi(), dato = q[3] === "mod:mio:turni" || String(q[3]).endsWith(":turni") ? (t ? "oggi " + t : "i miei turni") : q[1] + " " + q[2], nomeQ = { "🛒": "spesa", "💼": "turni", "😂": "barzellette", "🎒": "zaino", "⭐": "il mio angolo", "💡": "idee" }[q[0]] || q[2];
-    return { lab: "Oggi: tasti per le fermate vicine, i messaggi, il calendario e " + nomeQ, titolo: "tutta la giornata in una pagina",
-      tes: [["🚏", "fermate", "quelle vicine", "fermate", "salta"], ["💬", "messaggi", nl ? nl + (nl === 1 ? " nuovo" : " nuovi") : "tutto letto", "messaggi", "dondola", nl || ""], ["🗓️", "calendario", pe ? quandoBreve(pe.q) : "niente in vista", "calendario", "batte"], [q[0], nomeQ, dato, q[3], "gira"]] }; }
-  if (pagina === "messaggi") { let dr = 0; try { dr = FM.inSospeso(); } catch (e) {}
-    return { lab: "Messaggi: tasti per scrivere, proporre, fare un sondaggio e vedere che cosa aspetta una tua risposta", titolo: "la chat di famiglia: scrivi, proponi, decidi",
-      tes: [["✍️", "scrivi", "a tutti", "fx:focus:#fmTxt", "dondola"], ["🍝", "proponi", "cena o festa", 'fx:click:[data-a="formProp"]', "salta"], ["📊", "sondaggio", "una domanda", 'fx:click:[data-a="formSond"]', "batte"], ["⏳", "da rispondere", dr ? dr + (dr === 1 ? " ti aspetta" : " ti aspettano") : "sei in pari", "fx:vedi:.msg.carta", "gira", dr || ""]] }; }
-  if (pagina === "calendario") { const o = new Date(), oggi = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"][o.getDay()] + " " + o.getDate() + " " + (FM.MESI3 ? FM.MESI3[o.getMonth()] : ""), tit = pe ? FM.titoloEv(pe).replace(/^\p{Extended_Pictographic}️?\s*/u, "") : "";
-    return { lab: "Calendario: tasti per oggi, il prossimo appuntamento, uno nuovo e il mese", titolo: "gli appuntamenti di tutta la famiglia",
-      tes: [["📅", "oggi", oggi, 'fx:click:.cal-tab [data-pag="0"]', "batte"], ["⏰", pe ? quandoBreve(pe.q) : "prossimo", pe ? tit : "niente in vista", "fx:vedi:.ev, .cal-tab", "dondola", pe && new Date(pe.q).toDateString() === o.toDateString() ? "●" : ""], ["➕", "nuovo", "appuntamento", 'fx:click:.cal-tab [data-pag="1"]', "salta"], ["🗓️", "mese", "tutti i giorni", "fx:vedi:.cal-g, .cal", "gira"]] }; }
+/* (12/12/2026) la striscia resta solo dove fa cose che la pagina non ha già a portata di dito: gli ampliamenti con tasti propri (Calcio, Carte,
+   Barzellette…: funzione tasti() del modulo). Oggi, Messaggi, Calendario, Turni, La mia settimana e l'elenco di una sezione non ce l'hanno più:
+   ripeteva le linguette, le schede e i tasti che stanno già nella pagina */
+function tastiPagina() {
   if (sezioniAttive().includes(pagina)) { const ap = FM.sezioneAperta(), m = ap && FM.moduli[ap];
-    if (m && typeof m.tasti === "function") { let t = null; try { t = m.tasti(); } catch (e) {} if (t && t.tes) return { lab: t.lab || "", titolo: t.titolo || "", tes: t.tes.map(x => { const y = x.slice(); y[3] = String(y[3]).startsWith("@") ? String(y[3]).slice(1) : "az:" + ap + ":" + y[3]; return y; }) }; }
-    if (ap && TASTI_MOD[ap]) return TASTI_MOD[ap]();
-    return tastiSezione(pagina); }
+    if (m && typeof m.tasti === "function") { let t = null; try { t = m.tasti(); } catch (e) {} if (t && t.tes) return { lab: t.lab || "", titolo: t.titolo || "", tes: t.tes.map(x => { const y = x.slice(); y[3] = String(y[3]).startsWith("@") ? String(y[3]).slice(1) : "az:" + ap + ":" + y[3]; return y; }) }; } }
   return null; }
 function disPagina(su) { const d = $("fmDis"); if (!d || !window.FM_DISEGNI) return;
   let t = null; try { t = su ? tastiPagina() : null; } catch (x) { t = null; }
@@ -669,10 +676,10 @@ function disPagina(su) { const d = $("fmDis"); if (!d || !window.FM_DISEGNI) ret
 /* un tasto "fx:": tocca, mette il cursore o fa vedere un pezzo della pagina (dentro radice) */
 function fxTasto(v, radice) { const i = v.indexOf(":", 3), tipo = v.slice(3, i), x = (radice || $("main")).querySelector(v.slice(i + 1)); if (!x) return false;
   if (tipo === "click") x.click(); else if (tipo === "focus") { x.scrollIntoView({ behavior: "smooth", block: "center" }); try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } } else x.scrollIntoView({ behavior: "smooth", block: "center" }); return true; }
-/* i riquadri del disegno di Oggi sono scorciatoie */
+/* che cosa fa un tasto della striscia: "az:" chiama l'ampliamento aperto, "fx:" tocca o mostra un pezzo della pagina, "mod:" apre un ampliamento, altrimenti una pagina */
 function vaiDa(v) { if (typeof v === "string" && v.startsWith("fx:")) { fxTasto(v); setTimeout(() => disPagina(true), 400); return; }
   if (typeof v === "string" && v.startsWith("az:")) { const [, id, az] = v.split(":"), m = FM.moduli[id]; if (m && typeof m.azione === "function" && FM.sezioneAperta() === id) { m.azione(az); setTimeout(() => disPagina(true), 600); } return; }
-  if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { pgT = linee().length + NP + 1; L.set("pgT", pgT); apri("trasporti"); return; }
+  if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { pgT = linee().length; L.set("pgT", pgT); apri("trasporti"); return; }
   if (v === "spesa") { const s = conLista(); if (s) { apri(s); FM.apriModulo("lista"); render(); } return; }
   apri(v); }
 $("fmDis").addEventListener("click", e => { const g = e.target.closest("[data-vai]"); if (g) vaiDa(g.dataset.vai); });
@@ -722,7 +729,7 @@ $("menu").addEventListener("click", e => { const m = e.target.closest("[data-m]"
   m.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   m.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (dx > 60 && Math.abs(dy) < 60) chiudiMenu(); }, { passive: true }); })();
 
-/* Trasporti: trascinando in basso dalla cima si aggiorna la pagina che stai guardando (linea, metro, fermate vicine).
+/* Trasporti: trascinando in basso dalla cima si aggiorna la pagina che stai guardando (linea, Cerca, Percorso, metro): è l'unico gesto manuale.
    Vale solo un gesto chiaramente verticale: se il dito va di lato è lo scorrimento delle pagine e non si aggiorna niente. */
 /* l'ampliamento aperto in questo momento, se ha la funzione chiesta (aggiorna = «trascina per aggiornare») */
 const moduloChe = f => { try { const id = FM.SEZIONI[pagina] && FM.sezioneAperta(), m = id && FM.moduli[id]; return m && typeof m[f] === "function" ? m : null; } catch (e) { return null; } };
@@ -748,10 +755,11 @@ setTimeout(aperturaModuli, 1500); document.addEventListener("visibilitychange", 
        nei Trasporti in più gli orari della pagina che stai guardando. Poi la pagina si ridisegna con i dati nuovi (tendine aperte comprese) */
     let esito = { ok: true, err: "" };
     try { const nl = linee().length, n = nl + NP, m = $("main"), tr = pagina === "trasporti";
-      const orari = !tr ? Promise.resolve() : (async () => { if (pgT < nl) { const l = linee()[pgT], pp = (l.pal || []).filter(Boolean); autoFino[l.lin] = Date.now() + 10 * 60000; await Promise.all(pp.map(p => loadRT(p, l.lin, true))); aggiornaLive(m); disTr(m); if (pp.some(p => (RTS[p + "|" + l.lin] || {}).err)) throw new Error(navigator.onLine === false ? "manca la rete" : "GTT non risponde"); }
-        else if (NP && pgT === nl) await PERCORSO.orariVeri();
-        else if (pgT === n) { const b = m.querySelector('#metroBox [data-a="aggiorna"]'); if (b) b.click(); }
-        else if (pgT > n && pgT <= n + 4 && window.VICINO) await VICINO.aggiorna(VICINO.SEZ[pgT - n - 1][0]); })();
+      const orari = !tr ? Promise.resolve() : (async () => { if (pgT < nl) { const l = linee()[pgT], pp = (l.pal || []).filter(Boolean); autoFino[l.lin] = Date.now() + 10 * 60000; chiedoLinea[l.lin] = 1; aggiornaStato(m); try { await Promise.all(pp.map(p => loadRT(p, l.lin, true))); } finally { delete chiedoLinea[l.lin]; } aggiornaLive(m); if (pp.some(p => (RTS[p + "|" + l.lin] || {}).err)) throw new Error(navigator.onLine === false ? "manca la rete" : "GTT non risponde"); }
+        else if (pgT === nl) { if (window.VICINO) await VICINO.aggiorna("cerca"); }
+        else if (NP && pgT === nl + 1) await PERCORSO.orariVeri();
+        else if (pgT === n + 1) { const b = m.querySelector('#metroBox [data-a="aggiorna"]'); if (b) b.click(); }
+        else if (window.VICINO) await VICINO.aggiorna("gestione"); })();
       let errOrari = ""; const [r] = await Promise.all([FM.aggiornaOra({ url: DEMO ? "" : "version.json", ver: VER }), orari.catch(x => { errOrari = (x && x.message) || ""; })]); esito = r; if (errOrari && esito.ok) esito = { ok: false, err: errOrari };
       if (r.nuova) { P.textContent = "Versione nuova: la carico…"; try { sessionStorage.setItem("fm-rl-" + window.FM_NS + "-" + r.nuova, "1"); } catch (e) {}
         try { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (g) await g.update(); } catch (e) {} location.reload(); return; }
@@ -772,7 +780,7 @@ setTimeout(aperturaModuli, 1500); document.addEventListener("visibilitychange", 
 const scrive = () => { const a = document.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName)) return true; if (FM.occupato && FM.occupato()) return true;
   /* conta solo il testo scritto a mano e lasciato lì (data-sp, messo a ogni battuta): un campo già compilato dall'app (il nome in
      Impostazioni, «Scendo a») non ferma più gli aggiornamenti */
-  return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.dataset.sp && x.value.trim() !== "" && !x.matches("#fmTxt, #fmCerca, [data-porto]")); };
+  return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.dataset.sp && x.value.trim() !== "" && !x.matches("#fmTxt, #fmCerca, #vcQ, [data-porto]")); };
 $("main").addEventListener("input", e => { const x = e.target; if (x && x.matches && x.matches("textarea, input")) { if (x.value.trim() !== "") x.dataset.sp = "1"; else delete x.dataset.sp; } }, true);
 /* pallino sull'icona: messaggi da leggere + cene future senza la mia risposta */
 function novita() { const io = P.code, c = FM.cene().filter(x => new Date(x.q).getTime() > Date.now() && x.da !== io && !(FM.mio().rsvp || {})[x.id]).length; return FM.nonLetti() + c; }
@@ -785,7 +793,7 @@ window.addEventListener("fm-sync", () => { /* telefono sostituito che ha aperto 
   else if (cn && FM.stato.fase === "ok" && !FM.stato.altroTelefono) L.set("codiceNuovo", ""); });
 window.addEventListener("fm-sync", () => { contorno(); if (scrive()) return; const modulo = FM.SEZIONI[pagina] && FM.sezioneAperta(); /* modulo aperto: solo se sono cambiati i dati degli altri */
   if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && (!modulo || (FM.moduloDaRidisegnare && FM.moduloDaRidisegnare()))) render(); applica(); });
-FM.orologio("minuti", 30000, () => { if (document.hidden || scrive()) return; if (pagina === "trasporti") aggiornaLive($("main")); }); // solo il conto dei minuti: nessuna nuova richiesta a GTT
+FM.orologio("minuti", 30000, () => { if (document.hidden || scrive()) return; if (pagina === "trasporti") aggiornaLive($("main")); else if (pagina === "casa") aggiornaMezzi(); }); // solo il conto dei minuti: nessuna nuova richiesta a GTT
 /* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */
 FM.setCatalogo(L.get("catalogo", []));
 render();

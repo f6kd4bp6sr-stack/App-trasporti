@@ -23,7 +23,7 @@ async def main():
         await E.evaluate("apri('trasporti')"); await E.wait_for_timeout(300); atteso((await E.evaluate(REG))[n0:]==['tram'], 'se Muoviti è già aperta non risuona')
         await E.evaluate("[...document.querySelectorAll('.pgt button')].find(b=>/Metro/.test(b.innerText)).click()"); await E.wait_for_timeout(900)
         atteso((await E.evaluate(REG))[n0:]==['tram','metro'] and await E.evaluate("mezzoPagina(0)")=='tram', 'passando alla metro: le tre note delle porte; ogni mezzo ha il suo suono')
-        await E.evaluate("[...document.querySelectorAll('.pgt button')].find(b=>/Fermate/.test(b.innerText)).click()"); await E.wait_for_timeout(700); atteso((await E.evaluate(REG))[n0:]==['tram','metro'], 'le pagine che non sono un mezzo restano zitte')
+        await E.evaluate("[...document.querySelectorAll('.pgt button')].find(b=>/Cerca/.test(b.innerText)).click()"); await E.wait_for_timeout(700); atteso((await E.evaluate(REG))[n0:]==['tram','metro'], 'le pagine che non sono un mezzo (Cerca, che dal 12/12/2026 riunisce Fermate vicine e Linee) restano zitte')
         await E.evaluate("apri('casa')"); await E.wait_for_timeout(400); await E.evaluate("apriAmpliamento('angolo','barzellette')"); await E.wait_for_timeout(1200); await E.evaluate(VIA)
         r=(await E.evaluate(REG))[n0:]; atteso(r==['tram','metro','barzellette'], 'aprendo le Barzellette: il «ba-dum-tss»: '+str(r))
         await E.evaluate("apriAmpliamento('angolo','barzellette')"); await E.wait_for_timeout(500); atteso((await E.evaluate(REG))[n0:]==['tram','metro','barzellette'], 'se le Barzellette sono già aperte non risuona')

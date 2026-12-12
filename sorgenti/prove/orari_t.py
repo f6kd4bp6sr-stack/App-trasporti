@@ -31,21 +31,25 @@ async def main():
         v = await B.evaluate("[RTS['1234|67'].t.map(e=>e.l).join(), RTS['1234|60'].t.map(e=>e.l).join(), RTS['1234|67'].ts===FM.orari.nota('1234').ts]")
         atteso(v == ['67,67', '60', True], 'RTS["palina|linea"] resta, con i soli passaggi della sua linea: ' + str(v))
         await B.evaluate("FM.orari('1234',{forza:true})"); atteso(quante('1234') == 2, 'con «forza» si richiede subito anche se il dato è fresco')
-        # ---- 2. la pagina di una linea legge una palina; «Fermate vicine» la riusa senza una nuova richiesta ----
+        # ---- 2. (12/12/2026) «Cerca» (fermate vicine) chiede da sola gli orari, senza tasti: una riga di stato per fermata. La memoria è una sola:
+        #         la pagina di una linea riusa la lettura appena fatta; un tocco sulla riga di stato riusa una lettura più nuova fatta da un'altra pagina,
+        #         e chiede davvero a GTT solo se quella mostrata è già l'ultima ----
         await B.evaluate("apri('trasporti')"); await B.wait_for_timeout(900)
-        iV = await B.evaluate("[...document.querySelectorAll('.pgt button')].findIndex(x=>/vicine/i.test(x.innerText))")
+        iV = await B.evaluate("[...document.querySelectorAll('.pgt button')].findIndex(x=>/Cerca/i.test(x.innerText))")
         await B.locator(f'.pgt button[data-p="{iV}"]').click(); await B.wait_for_timeout(2500)
         X = await B.evaluate("(document.querySelector('[data-vic=fermate] [data-agg]')||{dataset:{}}).dataset.agg||''")
-        atteso(bool(X) and quante(X) == 0, 'in «Fermate vicine» ci sono le fermate intorno, e nessun orario è chiesto da solo: ' + str(X))
+        t = await B.evaluate(f"(document.querySelector('[data-vic=fermate] [data-cod=\"{X}\"]')||{{innerText:''}}).innerText"); q0 = quante(X)
+        atteso(bool(X) and q0 <= 1 and '67' in t and 'aggiornato alle' in t and 'GTT' in t and 'Aggiorna orario' not in await B.evaluate("document.querySelector('[data-vic=fermate]').innerText"), 'in «Cerca» ci sono le fermate intorno con gli orari chiesti da soli (una lettura al massimo per fermata), e una riga di stato al posto del tasto: ' + str(X) + ' ' + str(RETE) + ' ' + t.replace('\n', ' | ')[:200])
         await B.locator('.pgt button[data-p="0"]').click(); await B.wait_for_timeout(600)
         await B.evaluate(f"document.querySelector('[data-pal=\"0-0\"]').value='{X}'; document.querySelector('[data-salva=\"0-0\"]').click()"); await B.wait_for_timeout(1200)
-        atteso(quante(X) == 1 and await B.evaluate(f"!!(RTS['{X}|4']&&RTS['{X}|4'].ts)"), 'la pagina della linea chiede la sua palina una volta: ' + str(RETE))
+        atteso(quante(X) == q0 and await B.evaluate(f"!!(RTS['{X}|4']&&RTS['{X}|4'].ts)"), 'la pagina della linea riusa la lettura appena fatta in «Cerca», senza una nuova richiesta: ' + str(RETE))
+        await B.evaluate(f"FM.orari('{X}',{{forza:true}})"); atteso(quante(X) == q0 + 1, 'un\'altra pagina rilegge la palina')
         await B.locator(f'.pgt button[data-p="{iV}"]').click(); await B.wait_for_timeout(900)
         await B.evaluate(f"document.querySelector('[data-vic=fermate] [data-agg=\"{X}\"]').click()"); await B.wait_for_timeout(1200)
         t = await B.evaluate(f"document.querySelector('[data-vic=fermate] [data-cod=\"{X}\"]').innerText")
-        atteso(quante(X) == 1 and '67' in t and 'aggiornato' in t and 'GTT' in t, 'toccando «Aggiorna orario» in Fermate vicine entro la freschezza si riusano gli orari letti dalla pagina della linea, senza una nuova richiesta: ' + str(RETE) + ' ' + t.replace('\n', ' | ')[:200])
+        atteso(quante(X) == q0 + 1 and '67' in t and 'aggiornato' in t and 'GTT' in t, 'toccando la riga di stato in «Cerca» si riusa la lettura più nuova fatta da un\'altra pagina, senza una nuova richiesta: ' + str(RETE) + ' ' + t.replace('\n', ' | ')[:200])
         await B.evaluate(f"document.querySelector('[data-vic=fermate] [data-agg=\"{X}\"]').click()"); await B.wait_for_timeout(1200)
-        atteso(quante(X) == 2, 'un secondo tocco (il dato mostrato è già l\'ultimo letto) chiede davvero a GTT: ' + str(RETE))
+        atteso(quante(X) == q0 + 2, 'un secondo tocco (il dato mostrato è già l\'ultimo letto) chiede davvero a GTT: ' + str(RETE))
         # ---- 3. errore: testo, attesa di 45 secondi, «forza» riprova subito; l'ultimo dato buono resta ----
         GIU[0] = True; RETE.clear()
         e = await B.evaluate("FM.orari('777').then(r=>({err:r.err,ts:r.ts,n:r.t.length,fra:Math.round((r.next-Date.now())/1000)}))")
@@ -59,9 +63,9 @@ async def main():
         GIU[0] = False; n = len(RETE)
         e3 = await B.evaluate("FM.orari('777',{forza:true}).then(r=>({err:r.err,n:r.t.length,ts:r.ts>0,src:r.src}))")
         atteso(e3 == {'err': '', 'n': 3, 'ts': True, 'src': 'GTT'} and len(RETE) == n + 1, 'dopo un errore «forza» riprova subito, e stavolta va: ' + str(e3))
-        # in Fermate vicine: dopo un errore il tasto riprova subito
+        # in «Cerca»: dopo un errore la riga di stato diventa rossa e un tocco riprova subito
         GIU[0] = True; await B.evaluate(f"document.querySelector('[data-vic=fermate] [data-agg=\"{X}\"]').click()"); await B.wait_for_timeout(1200)
-        t = await B.evaluate(f"document.querySelector('[data-vic=fermate] [data-cod=\"{X}\"]').innerText"); atteso('GTT non risponde' in t, 'Fermate vicine: se GTT non risponde lo dice sulla fermata: ' + t.replace('\n', ' | ')[:160])
+        t = await B.evaluate(f"document.querySelector('[data-vic=fermate] [data-cod=\"{X}\"]').innerText"); atteso('GTT non risponde' in t and await B.evaluate(f"document.querySelector('[data-vic=fermate] [data-agg=\"{X}\"]').classList.contains('ko')"), 'Fermate vicine: se GTT non risponde lo dice sulla fermata, con la riga di stato rossa: ' + t.replace('\n', ' | ')[:160])
         GIU[0] = False; n = quante(X); await B.evaluate(f"document.querySelector('[data-vic=fermate] [data-agg=\"{X}\"]').click()"); await B.wait_for_timeout(1200)
         t = await B.evaluate(f"document.querySelector('[data-vic=fermate] [data-cod=\"{X}\"]').innerText"); atteso(quante(X) == n + 1 and '67' in t and 'aggiornato' in t, 'e al tocco dopo riprova subito, senza aspettare i 45 secondi: ' + t.replace('\n', ' | ')[:160])
         # ---- 4. un solo orologio: gira ogni 10 secondi, fermo ad app nascosta, subito al ritorno se il periodo è scaduto ----

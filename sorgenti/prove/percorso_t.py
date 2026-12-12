@@ -31,9 +31,12 @@ async def main():
         notte=await E.evaluate("(()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes();return m>=40&&m<290})()")
         await E.evaluate("apri('trasporti')"); await E.wait_for_timeout(2200); await E.evaluate(VIA)
         tabs=await E.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); t=await E.inner_text('#main')
-        atteso('Percorso' in tabs[0] and not any('Linea' in x and x!='＋ Linea' for x in tabs) and await E.evaluate("JSON.stringify(linee())")=='[]' and 'Da dove a dove' in t, 'd: niente più linea 13; la prima pagina dei mezzi è «Percorso»: '+str(tabs))
-        tt=await E.evaluate("[...document.querySelectorAll('#pager .dis [data-vai]')].filter(g=>g.getBoundingClientRect().width>0).map(g=>g.getAttribute('aria-label'))")
-        atteso(len(tt)==4 and 'scegli la partenza' in tt[0] and "scegli l'arrivo" in tt[1], 'in cima i quattro tasti: da, a, orari, scambia: '+str(tt))
+        # (12/12/2026) linguette su una riga: le linee, Cerca, Percorso, Metro, ⋯. Chi non ha linee apre i mezzi direttamente su «Percorso»
+        aperta=await E.evaluate("(document.querySelector('.pgt button[aria-selected=true]')||{innerText:''}).innerText.replace(/\\s+/g,' ').trim()")
+        atteso('Percorso' in aperta and [x.split()[-1] for x in tabs]==['Cerca','Percorso','Metro','Altro'] and await E.evaluate("document.querySelectorAll('.pgt [data-g=l]').length")==0 and await E.evaluate("JSON.stringify(linee())")=='[]' and 'Da dove a dove' in t, 'd: niente più linea 13; i mezzi si aprono su «Percorso»: '+str(tabs)+' aperta: '+aperta)
+        # i tasti disegnati in cima non ci sono più (ripetevano i comandi): partenza e arrivo sono i due campi della pagina, nella prima schermata
+        tt=await E.evaluate("[...document.querySelectorAll('#pcBox [data-pc=\"campo\"]')].map(g=>{const r=g.getBoundingClientRect();return [g.dataset.k,g.innerText.replace(/\\s+/g,' ').trim(),r.width>0&&r.top>0&&r.bottom<innerHeight,Math.round(r.height)]})")
+        atteso(await E.evaluate("document.querySelectorAll('#pager .dis').length")==0 and [x[0] for x in tt]==['da','a'] and all(x[2] and x[3]>=44 for x in tt), 'niente disegno in cima: i campi «da» e «a» sono subito in vista, alti almeno 44 punti: '+str(tt))
         # ---- scelta di partenza e arrivo ----
         await E.evaluate("document.querySelector('#pcBox [data-k=\"da\"]').click()"); await E.wait_for_timeout(250)
         atteso(await E.locator('#pcBox [data-pc="qui"]').count()==1 and await E.evaluate("document.activeElement&&document.activeElement.id")=='pcCerca', 'toccando «Partenza»: il campo per cercare e «Dove sono adesso»')
@@ -66,7 +69,7 @@ async def main():
             p0=s['orari']['parto']; n=await E.locator('#pcDett .pc-dopo button').count(); await E.evaluate("document.querySelector('#pcDett .pc-dopo button').click()"); await E.wait_for_timeout(2500); s3=await E.evaluate(ST)
             atteso(n>=1 and s3['orari']['parto']>p0 and s3['orari']['veri'] and await E.input_value('#pcQuando')!='', f"«Parti dopo»: toccando un passaggio più tardi il percorso riparte da lì ({p0} → {s3['orari']['parto']})")
             await E.evaluate("document.querySelector('#pcBox [data-pc=\"ora\"]').click()"); await E.wait_for_timeout(900)
-            tt=await E.evaluate("[...document.querySelectorAll('#pager .dis [data-vai]')].filter(g=>g.getBoundingClientRect().width>0).map(g=>g.getAttribute('aria-label'))"); atteso('Campanella' in tt[0] and 'Lingotto' in tt[1] and '→' in tt[2], 'i tasti in cima portano partenza, arrivo e orari: '+str(tt))
+            tt=await E.evaluate("[...document.querySelectorAll('#pcBox [data-pc=\"campo\"]')].map(g=>g.innerText.replace(/\\s+/g,' ').trim())"); so=await E.evaluate("PERCORSO.stato().orari"); atteso('Campanella' in tt[0] and 'Lingotto' in tt[1] and so and so['parto'] and so['arrivo'], 'la pagina porta partenza, arrivo e orari (senza più i tasti disegnati in cima): '+str(tt)+' '+str(so))
             VERI[0]=False; await E.evaluate("Object.keys(RTS).forEach(k=>delete RTS[k]); FM.orari.dimentica()"); await E.evaluate("document.querySelector('#pcBox [data-pc=\"orari\"]').click()"); await E.wait_for_timeout(2500); t=await E.inner_text('#pcBox')
             atteso('non dà passaggi della linea 13' in t and not (await E.evaluate(ST))['orari']['veri'], 'se GTT non dà passaggi di quella linea lo si dice sotto quel mezzo, e gli orari tornano stime'); VERI[0]=True
             # ---- avvisi GTT: lo sciopero si vede sempre, l'avviso di una linea solo se il percorso la usa ----
@@ -108,13 +111,13 @@ async def main():
         await E.evaluate("FM.profilo({linee:[{lin:'15',pal:['','']},{lin:'13',pal:['','']}]})"); await E.evaluate("window.dispatchEvent(new Event('fm-sync'))"); await E.wait_for_timeout(500)
         atteso(await E.evaluate("linee().map(l=>l.lin).join()")=='15,13', 'se poi la si rimette a mano, resta')
         await E.evaluate("apri('casa')"); await E.wait_for_timeout(400); await E.evaluate("apri('trasporti')"); await E.wait_for_timeout(1800)
-        tabs=await E.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso('Linea 15' in tabs[0] and 'Percorso' in tabs[2] and 'Metro' in tabs[3], 'con delle linee, «Percorso» sta dopo le linee e prima della metro: '+str(tabs))
-        await E.evaluate("document.querySelector('.pgt button[data-p=\"3\"]').click()"); await E.wait_for_timeout(900); atteso(await E.evaluate("document.querySelector('#pager .dis[data-dis=\"metro\"]').children.length")>0, 'la metro e le altre pagine restano al loro posto')
+        tabs=await E.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso([x.split()[-1] for x in tabs]==['15','13','Cerca','Percorso','Metro','Altro'], 'con delle linee: i gettoni delle linee, poi Cerca, «Percorso» e la metro: '+str(tabs))
+        await E.evaluate("document.querySelector('.pgt button[data-p=\"4\"]').click()"); await E.wait_for_timeout(900); atteso(await E.evaluate("pgT")==4 and await E.evaluate("(()=>{const r=document.querySelector('#metroBox').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&document.querySelector('#metroBox').children.length>0})()"), 'la metro e le altre pagine restano al loro posto')
         # ---- a: lo stesso, senza la linea 3; b: niente pagina Percorso ----
         A,eA=await entra(b,R,'a'); await A.evaluate("apri('trasporti')"); await A.wait_for_timeout(2000)
-        tabs=await A.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso('Percorso' in tabs[0] and not any(x.endswith('Linea 3') for x in tabs), 'a: niente più linea 3; c\'è «Percorso»: '+str(tabs))
+        tabs=await A.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso(any('Percorso' in x for x in tabs) and not any(x.split()[-1]=='3' for x in tabs), 'a: niente più linea 3; c\'è «Percorso»: '+str(tabs))
         B,eB=await entra(b,R,'b'); await B.evaluate("apri('trasporti')"); await B.wait_for_timeout(1500)
-        tabs=await B.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso(not any('Percorso' in x for x in tabs) and 'Linea 4' in tabs[0], 'b: resta com\'era, con la sua linea e senza «Percorso»: '+str(tabs))
+        tabs=await B.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso(not any('Percorso' in x for x in tabs) and tabs[0].split()[-1]=='4', 'b: resta com\'era, con la sua linea e senza «Percorso»: '+str(tabs))
         # ---- anche in Muoviti (10/12/2026): la pagina «Percorso: da dove a dove», in cima alle pagine dei mezzi ----
         await R._c.route(re.compile(r'https://(www\.gtt|gpa\.madbob).*'), gtt_percorso); VERI[0]=True
         await R.evaluate("document.querySelector('#fmTab [data-t=muoviti]').click()"); await R.wait_for_timeout(800)

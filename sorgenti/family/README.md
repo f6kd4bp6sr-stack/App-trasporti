@@ -777,3 +777,46 @@ vicine, Muoviti: due letture) con memorie separate, e ogni file aveva il suo `se
   sempre). `FM.orologio(nome)` toglie. Registrati: `sync` (60 s, e a ogni ritorno come prima), `metro` (60 s), `orari`
   (60 s) e `minuti` (30 s) di `app.html`, `vicine` (60 s). Non toccati: chat (20 s, vive solo a chat aperta), animazioni,
   i timer di Muoviti. Prova: `orari_t.py`.
+
+## Trasporti e Oggi più semplici (12/12/2026)
+Dopo il beta test (troppi comandi che aggiornano, 8–10 linguette, cinque caselle di ricerca, «tra quanto passa» sotto la
+piega, in Oggi mancava il proprio mezzo e la stessa cosa compariva tre volte). Vale per le **app personali**; in Muoviti
+di Marco `vicino.js` e la metro restano com'erano (quattro pagine, tasti «Aggiorna orario»). Prova: `semplice_t.py`.
+- **Oggi · «I miei mezzi»** (`mezziHtml`, `#fmMezzi`): dopo il saluto e gli avvisi, una riga per ogni linea con una palina
+  salvata: «10 · andata ●4′ · 12′ · ritorno 7′» (● = tempo reale, oltre 90′ l'ora). Si legge da sola all'apertura
+  (`mezziDaSoli`: `loadRT`/`FM.orari`, solo se la lettura ha più di un minuto), l'orologio `orari` la rinfresca ogni minuto
+  finché Oggi è aperta e `minuti` rifà il conto; in testa l'ora dell'ultima lettura (rossa se GTT non risponde). Un tocco
+  apre quella linea in Muoviti. Senza linee o paline il riquadro non c'è.
+- **Oggi · ogni cosa una volta**: niente striscia di tasti; un solo riquadro «🗓️ Calendario» con l'appuntamento più vicino
+  (il riquadro «🍝 Cena» non c'è più). Se è un invito senza risposta i tasti «Ci sono / Forse / No» stanno nel riquadro
+  (`.tilew`), a meno che in cima ci sia già il promemoria di oggi/domani con gli stessi tasti; un altro invito più avanti
+  è una riga («📩 Da rispondere: …»). «Fermate vicine» compare una volta (`.vc-oggi`), con gli orari chiesti da soli.
+- **Un solo aggiornamento**: aprendo la pagina di una linea gli orari (e gli avvisi GTT) si chiedono da soli e restano vivi.
+  Al posto di «🔄 Aggiorna orario» c'è una **riga di stato** (`button.stato[data-gtt]`, `statoLinea`/`aggiornaStato`, stile
+  in `motore.js`): «● aggiornato alle 13:07» (verde), «aggiorno…», rossa «GTT non risponde / Manca la rete · tocca per
+  riprovare». Lo stesso per ogni fermata di Cerca (`rigaStato`, `[data-agg]`), per il percorso di una linea, per le fermate
+  vicine di Oggi (`[data-aggtutte]`) e per la metro (`FM.ui.metro(el, { stato: true })`, `[data-a="aggiorna"]`, con
+  `data-auto` quando la pagina deve chiederli da sola: linea aperta e lettura più vecchia di un minuto). L'unico gesto
+  manuale è trascinare in basso. Regola di `vicino.js` (`orariDaSoli`, solo con `opz.daSoli`): si chiede se la lettura
+  mostrata ha più di 90 s, per le prime 6 fermate dell'elenco (le prime 3 mentre si cerca, a scrittura ferma da 0,7 s),
+  solo quando la pagina è quella aperta (`opz.attiva`); poi l'orologio `vicine` le tiene vive 10 minuti.
+- **Linguette su una riga** (`.pgt` flex, scorre di lato se non basta): le mie linee come gettoni col solo numero (voce
+  «Linea N» per VoiceOver), «🔍 Cerca», «Percorso» (chi ce l'ha), «Metro», «⋯ Altro» (una pagina: «＋ Aggiungi una linea»,
+  Gestione, Agenzie). Ordine delle pagine: linee, Cerca, (Percorso), Metro, ⋯; `pgT` ricordato con l'ordine di prima si
+  traduce una volta (`pgT-ordine`); chi non ha linee e ha «Percorso» apre i mezzi lì.
+- **Una sola casella** (`sezCerca`, sezione `"cerca"` di `VICINO.pagina`, con `opz.unica`; il riquadro resta
+  `data-vic="fermate"`): `#vcQ` sempre in vista, per palina, nome di fermata, via o corso con civico, numero/tipo/capolinea
+  di linea. Con del testo: prima i gettoni delle linee trovate (`lineeTrovate`, un tocco apre il percorso; «‹ Cerca» torna
+  ai risultati), poi le fermate; senza testo le vicine o le preferite. Con una fermata dal nome esatto (o un numero) niente
+  riquadro delle vie; un refuso leggero trova lo stesso (senza doppie, o una lettera di differenza: `unaLettera`), in coda
+  ai risultati giusti. `#vcLq` esiste solo in Muoviti. Se la pagina si rifà mentre si scrive, la casella resta la stessa.
+- **Fermata scelta per nome**: nella pagina di una linea, senza palina (o con «Cambia»), l'elenco «Scegli la fermata»
+  (`[data-palsel]`, da `VICINO.fermateDi(linea)`: fermate per direzione da `fermate.json`; `VICINO.carica(opz)` scarica
+  l'elenco) salva subito la palina; sotto, «Oppure scrivi il numero della palina» (`[data-pal]`, `[data-salva]`). La palina
+  salvata mostra il nome: «palina 951 · STATUTO CAP» (`nomePalina`, `VICINO.nomeFermata`).
+- **Via la striscia di tasti disegnati** (`tastiPagina`) da Oggi, Calendario, Messaggi, Turni, La mia settimana, dall'elenco
+  di una sezione e dalle pagine dei mezzi (`tastiTr`/`disTr` tolti): ripeteva linguette e comandi già nella pagina. Resta
+  negli ampliamenti con tasti propri (`tasti()` del modulo: Calcio, Carte, Barzellette) e in Regia.
+- Lasciati com'erano: «Orari veri adesso» di Percorso (è una scelta, non un aggiornamento), i disegni di `disegni.js` (li
+  usa ancora Muoviti), le quattro pagine di Muoviti. Superano le parti di questo file su «Aggiorna orario», sulle linguette
+  in griglia da 4 e sui tasti in cima a Oggi/Messaggi/Calendario/mezzi.

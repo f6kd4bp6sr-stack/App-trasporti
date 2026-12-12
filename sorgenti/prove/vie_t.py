@@ -76,10 +76,11 @@ async def main():
         atteso(await E.locator('#pcRis .pc-via').count()==1 and not await E.evaluate(CHK), 'su uno schermo stretto (320) l\'elenco della via sta nella pagina: '+str(await E.evaluate(CHK))); await E.set_viewport_size({'width':390,'height':844})
         await E.evaluate("document.querySelector('#pcBox [data-k=\"a\"]').click()"); await E.wait_for_timeout(250)
         # ---- Fermate vicine: la stessa ricerca ----
-        await E.evaluate("[...document.querySelectorAll('.pgt button')].find(b=>/Fermate/.test(b.innerText)).click()"); await E.wait_for_timeout(1200); await E.evaluate(VIA)
+        # (12/12/2026) «Fermate vicine» e «Linee» sono una pagina sola, «🔍 Cerca», con la casella sempre in vista: niente lente da aprire
+        await E.evaluate("window.scrollTo(0,0); [...document.querySelectorAll('.pgt button')].find(b=>/Cerca/.test(b.innerText)).click()"); await E.wait_for_timeout(1200); await E.evaluate(VIA)
         box="[...document.querySelectorAll('[data-vic=\"fermate\"]')].find(x=>x.getBoundingClientRect().width>0)"
-        await E.evaluate(box+".querySelector('[data-a=\"cerca\"]').click()"); await E.wait_for_timeout(300)
-        atteso('via o corso' in (await E.get_attribute('#vcQ','placeholder')), 'in «Fermate vicine» il campo dice: numero, nome, via o corso')
+        atteso(await E.evaluate("(()=>{const r=document.querySelector('#vcQ').getBoundingClientRect();return r.width>200&&r.top>0&&r.bottom<innerHeight/2})()") and await E.evaluate(box+".querySelector('[data-a=\"cerca\"]')===null"), 'la casella di ricerca è già in vista in cima alla pagina, senza lente')
+        atteso('via o corso' in (await E.get_attribute('#vcQ','placeholder')) and 'linea' in (await E.get_attribute('#vcQ','placeholder')), 'in «Cerca» il campo dice: fermata, palina, via o corso, linea')
         await E.fill('#vcQ','v'); await E.wait_for_timeout(300); await E.evaluate("window.__q=document.activeElement")
         await E.fill('#vcQ','via nizza'); await E.wait_for_timeout(450)
         atteso(await E.evaluate("document.activeElement===window.__q&&window.__q.id==='vcQ'"), 'scrivendo nella ricerca la casella resta la stessa (su iPhone la tastiera non si chiude)'); nota=await E.evaluate(box+".querySelector('.vc-via')?.innerText||''"); carte=await E.evaluate("("+box+").querySelectorAll('.vc-card').length"); ind=await E.evaluate("[...("+box+").querySelectorAll('.vc-card .vc-t small')].map(x=>x.innerText)")
