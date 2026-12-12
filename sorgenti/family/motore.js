@@ -436,8 +436,8 @@
   const linkInstallazione = async c => new URL("../family/" + c + "/#" + (c === "r" ? codiceCollegamento(c) : await creaInvito(c)), location.href).href;
   function leggiCodice(s) {
     const m = /FM1:([A-Za-z0-9_-]+)/.exec(String(s || "")); if (!m) throw new Error("codice non riconosciuto");
-    const o = JSON.parse(new TextDecoder().decode(unb64u(m[1])));
-    if (!o.t || !o.g || !o.k || !CODICI.includes(o.c)) throw new Error("codice incompleto");
+    let o; try { o = JSON.parse(new TextDecoder().decode(unb64u(m[1]))); } catch (e) { throw new Error("codice non riconosciuto: controlla di averlo copiato tutto"); }
+    if (!o || !o.t || !o.g || !o.k || !CODICI.includes(o.c)) throw new Error("codice incompleto");
     return o;
   }
   async function collega(s, atteso) {
@@ -1102,7 +1102,7 @@
   }
   /* chi condivide con chi, per un modulo (riga sotto ai nomi) */
   function condivisioni(mid) {
-    if (sezioneDi(mid) === "mio") return `<p class="mut" style="font-size:13px;margin-top:6px">Personale: ognuno vede solo il suo, nella propria app (in Regia non compare)</p>`;
+    if (sezioneDi(mid) === "mio") return `<p class="mut" style="font-size:13px;margin-top:6px">Personale: ognuno vede solo il suo, nella propria app${mid === "turni" ? " (tu vedi i turni degli altri in sola lettura)" : " (in Regia non compare)"}</p>`;
     const on = CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid)); if (on.length < 2) return "";
     const coppie = []; on.forEach((x, i) => on.slice(i + 1).forEach(y => { if (insieme(x, y, mid)) coppie.push(nome(x) + " e " + nome(y)); }));
     return `<p class="mut" style="font-size:13px;margin-top:6px">${coppie.length ? "Condiviso tra " + esc(coppie.join(" · ")) : "Ognuno per conto suo (con te)"}</p>`;

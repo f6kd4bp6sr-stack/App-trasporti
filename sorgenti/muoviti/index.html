@@ -1215,7 +1215,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    ${p.v==="altri"?`<p class="q" style="margin:12px 0 6px">Chi compie gli anni</p><div class="opz">${altri.map(c=>`<button type="button" data-chi="${c}" aria-pressed="${p.chi===c}">${E(FM.nome(c))}</button>`).join("")}</div>`:""}
    <button type="button" class="w" data-a="pvai" style="margin-top:12px">▶ Fai partire adesso</button></div>`;
   /* la data si salva subito; la pagina si ridisegna quando si esce dal campo (ridisegnare con la rotella aperta la chiudeva) */
-  el.onchange=e=>{const d=e.target.closest("[data-nasc]");if(d){FM.impostaCompleanno(d.dataset.nasc,d.value);if(document.activeElement===d)d.addEventListener("blur",()=>provaFesta(el),{once:true});else provaFesta(el)}};
+  el.onchange=e=>{const d=e.target.closest("[data-nasc]");if(d){FM.impostaCompleanno(d.dataset.nasc,d.value);const poi=()=>setTimeout(()=>{const x=document.activeElement;if(x&&x.dataset&&x.dataset.nasc!=null&&el.contains(x))x.addEventListener("blur",poi,{once:true});else if(el.isConnected&&el.querySelector("[data-nasc]"))provaFesta(el)},0);/* da una data all'altra: non si ridisegna sotto il dito */if(document.activeElement===d)d.addEventListener("blur",poi,{once:true});else poi()}};
   el.onclick=e=>{const v=e.target.closest("[data-v]"),c=e.target.closest("[data-chi]"),a=e.target.closest("[data-a]");
    if(v){p.v=v.dataset.v;salvaProva(p);provaFesta(el);return}if(c){p.chi=c.dataset.chi;salvaProva(p);provaFesta(el);return}if(!a)return;
    if(a.dataset.a==="pon"){p.on=!p.on;salvaProva(p);provaFesta(el);if(p.on)lanciaProva(p);return}

@@ -723,3 +723,30 @@ si aprono e si usano davvero con i dati di Marco, senza più la scritta «Prova 
 Le schede sul campo erano quasi opache (60% di colore, sfocatura 9 px): l'erba e le righe si perdevano. Ora 40% (60% al
 buio) con sfocatura 3 px; le scritte grigie un po' più scure (92% dell'inchiostro) per restare sopra la soglia di lettura
 (`sfondi_t.py`).
+
+## Beta test «come una persona» del 12/12/2026: correzioni
+Sei collaudatori (Anna, Bice, Carlo, Dario ed Elena, Franco, Marco) hanno usato le app da telefono nuovo, a 393 e 320 px,
+chiaro e scuro. Nessun errore di programma; corretti i difetti confermati (`beta_t.py`):
+- **Messaggi**: la casella si svuota all'invio anche se il cursore resta dentro (su iPhone restava il testo e un secondo
+  tocco lo mandava doppio); la barra delle azioni va su due righe invece di uscire dallo schermo; «da rispondere» conta
+  anche proposte e sondaggi (`FM.inSospeso`); «Proponi» con la data svuotata dice «Manca il giorno».
+- **Pagine affiancate** (Calendario, Turni, Calcio): `.calp` non scorre più in verticale, il contenuto non sparisce.
+- **Calendario**: senza titolo e con invitati si chiede conferma; chi risponde «No» non porta niente.
+- **Check-in**: «🆘 Chiamami» delle ultime 3 ore sta in cima a Oggi degli altri (Regia compresa) finché chi l'ha mandato
+  non ne fa un altro; dopo il tocco compare «Inviato ✓»; il doppio tocco non ne manda due; il riquadro dice che cosa.
+- **Muoviti**: «Cambia» tiene la palina finché non se ne salva un'altra (con «Annulla»); palina vuota: avviso; niente
+  linee doppie o senza numero; ricerca fermate ordinata (esatta, poi inizio nome, poi distanza); le ricerche di fermate
+  e linee non si mescolano (`VIC.cercaL`).
+- **Turni**: mentre si scrive in un campo si aggiornano i conti (`data-vivo`) senza rifare la pagina; il riquadro Notte
+  usa il contratto del mese guardato.
+- **Agenda di coppia**: il giro di «chi se ne occupa» passa da tutte le scelte; sezione «Più avanti» oltre i 30 giorni;
+  data passata rifiutata con avviso; righe non più tagliate; data e ora non allargano la pagina a 320.
+- **Carte**: i contatori stanno nel riquadro anche a 320 («Fatto» sempre in vista); «Ricomincia» e «Chiudi senza
+  salvarla» chiedono conferma; ricominciando restano i nomi dei mazzi; «1 turno»; il vincitore non è tra i battuti;
+  nome e mazzo affiancati; nell'app di Regia le regole generali di Muoviti (`.pr`, `details`) non rovinano le finestre.
+- **Altro**: tinta di sfondo di nuovo visibile; niente pallino colore doppio nel questionario; «manca la rete» al posto
+  di «Failed to fetch»; codice di collegamento rovinato: messaggio in italiano; Compleanni: passando da una data
+  all'altra non se ne perde una; Moduli: per i Turni dice che Regia li vede in sola lettura.
+
+Restano aperti (scelte da fare, non errori di programma): due telefoni sulla stessa lettera (il secondo scrive a vuoto
+senza avviso), «Lo vedono» con tutti già accesi, patta non registrata nello storico delle Carte, tema scuro in Muoviti.
