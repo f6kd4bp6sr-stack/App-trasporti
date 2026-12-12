@@ -130,7 +130,7 @@
   }
 
   /* ---------- sincronizzazione ---------- */
-  const STATO = { fase: "", ts: 0, err: "", nuoveChiavi: {}, scartati: {} };
+  const STATO = { fase: "", ts: 0, err: "", nuoveChiavi: {}, scartati: {}, altroTelefono: false };
   let inCorso = null, ultimoPush = jget(K("hash"), ""), timer = null;
   const DEV = jget(K("dev"), "") || (() => { const d = b64u(rnd(6)); jset(K("dev"), d); return d; })();
   const avvisa = () => { try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} };
@@ -160,7 +160,7 @@
           if (!sig || !pub) return !nota; // versioni precedenti senza firma: accettate finché non c'è una chiave nota
           if (!nota) { if (!(await verifica(txt, sig, pub))) return false;
             const cc = cfg(); if (c.me === "r") { mio.chiavi[L] = pub; tocca("chiavi", L); salvaMio(); } else if (L === "r") { cc.rpub = pub; setCfg(cc); c.rpub = pub; } else { cc.pins = Object.assign({}, cc.pins, { [L]: pub }); setCfg(cc); c.pins = cc.pins; } return true; }
-          if (nota !== pub) { if (c.me === "r") STATO.nuoveChiavi[L] = pub; return false; }
+          if (nota !== pub) { if (c.me === "r" && OGG(jget(K("vecchie"), {}))[L] !== pub) STATO.nuoveChiavi[L] = pub; return false; } /* la chiave del telefono appena sostituito non si ripropone */
           return verifica(txt, sig, nota);
         };
         const ordine = [c.me].concat(c.me === "r" ? [] : ["r"]).concat(Object.keys(testi).filter(L => L !== c.me && L !== "r"));
@@ -185,6 +185,12 @@
         }
         for (const L of Object.keys(tutti)) if (L !== c.me && !nuovi[L] && CODICI.includes(L)) nuovi[L] = tutti[L]; // file sparito o illeggibile: resta l'ultima copia buona
         jset(K("visti"), visti);
+        /* Regia riconosce per questa lettera la chiave di un altro telefono: quello che si scrive qui non viene accettato dagli altri */
+        if (c.me !== "r") { const notaMia = (((nuovi.r || tutti.r || {}).chiavi) || {})[c.me]; let miaPub = ""; try { miaPub = (await chiaviFirma()).pub; } catch (e) {} STATO.altroTelefono = !!(notaMia && miaPub && notaMia !== miaPub);
+          /* era il telefono riconosciuto e non lo è più: Regia ne ha accettato un altro. Da qui non si scrive più nello spazio (altrimenti i due
+             telefoni si sovrascrivono a vicenda); un link nuovo da Regia lo rimette in gioco */
+          if (notaMia && miaPub && notaMia === miaPub && !c.ricon) { const cc = cfg(); if (cc && cc.me === c.me && cc.gist === c.gist) { cc.ricon = 1; setCfg(cc); c.ricon = 1; } }
+          STATO.sostituito = STATO.altroTelefono && !!c.ricon; }
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
@@ -196,7 +202,7 @@
         mio.ver = window.FM_VER || "";
         const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere, mio.voti, mio.decisi]);
         if (uguale) { ultimoPush = h; jset(K("hash"), h); } // stessi dati dell'altro dispositivo: niente da rimandare
-        if (unito || indietro || h !== ultimoPush || !(g.files || {})[c.me + ".fm"]) {
+        if (!STATO.sostituito && (unito || indietro || h !== ultimoPush || !(g.files || {})[c.me + ".fm"])) {
           mio.at = Date.now(); mio.w = DEV; salvaMio();
           const testo = await cifra(mio, c.key), fz = await firma(testo);
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);
@@ -324,7 +330,12 @@
   /* «🆘 Chiamami» delle ultime 3 ore, in cima a Oggi di tutti gli altri: resta finché chi l'ha mandato non fa un altro check-in */
   const sosHtml = () => { try { const me = io(), ora0 = Date.now(), visti = {}; return ultimiCheckin(30).filter(x => { const primo = !visti[x.da]; visti[x.da] = 1; return primo && x.k === "aiuto" && x.da !== me && ora0 - x.t < 3 * 3600e3; })
     .map(x => `<div class="card" role="alert" style="border:2px solid #dc2626;background:color-mix(in srgb,#dc2626 12%,var(--fm-bg,#fff))"><b style="color:inherit">🆘 ${esc(nome(x.da))} chiede di essere chiamato</b><p style="margin:4px 0 0;color:inherit">${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</p></div>`).join(""); } catch (e) { return ""; } };
-  const promemoriaHtml = () => sosHtml() + promemoriaSolo();
+  /* due telefoni sulla stessa lettera: chi non è riconosciuto lo legge chiaro, e Regia sa che deve decidere */
+  const telefonoHtml = () => { try { const riq = t => `<div class="card" role="alert" style="border:2px solid #ff9f0a;background:color-mix(in srgb,#ff9f0a 12%,var(--fm-bg,#fff))">${t}</div>`;
+    if (io() === "r") { const L = Object.keys(STATO.nuoveChiavi || {}); return L.length ? riq(`<b style="color:inherit">⚠️ ${esc(L.map(nome).join(", "))}: telefono nuovo da accettare</b><p style="margin:4px 0 0;color:inherit">Si è collegato da un telefono diverso da quello che conosci. Finché non tocchi «Accetta la chiave nuova» in <b>Collegamenti</b>, quello che scrive da lì non arriva a nessuno. Se accetti, vale il telefono nuovo e quello di prima smette di funzionare.</p>`) : ""; }
+    if (STATO.sostituito) return riq(`<b style="color:inherit">⚠️ Questo telefono è stato sostituito</b><p style="margin:4px 0 0;color:inherit">Per ${esc(nome(io()))} adesso vale un altro telefono: da qui puoi leggere, ma quello che scrivi <b>non arriva agli altri</b>. Per usare di nuovo questo, chiedi a ${esc(nome("r"))} un link nuovo.</p>`);
+    return STATO.altroTelefono ? riq(`<b style="color:inherit">⚠️ Questo telefono non è riconosciuto</b><p style="margin:4px 0 0;color:inherit">Per ${esc(nome(io()))} la famiglia riconosce un altro telefono: quello che scrivi da qui <b>non arriva agli altri</b>. Se questo è il telefono giusto, chiedi a ${esc(nome("r"))} di aprire Collegamenti e toccare «Accetta la chiave nuova».</p>`) : ""; } catch (e) { return ""; } };
+  const promemoriaHtml = () => telefonoHtml() + sosHtml() + promemoriaSolo();
   const promemoriaSolo = () => { try { return daRispondere().slice(0, 2).map(x => { const d = new Date(x.q), oggi = iso(d) === iso(new Date());
     return `<div class="card fm-prom"><span class="pr-t">⏰ ${oggi ? "Oggi" : "Domani"}: ${TIPI_CAL[tipoDi(x)].split(" ")[0]} ${esc(titoloEv(x))} alle ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}${x.d ? " · " + esc(x.d) : ""}</span><span class="pr-r manca">Non hai ancora risposto</span>` +
       `<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${esc(x.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>`; }).join(""); } catch (e) { return ""; } };
@@ -390,7 +401,7 @@
     const v = jget(K("vistiM"), {}), ids = altri.map(m => m.id), prima = Array.isArray(v[CHAT]) ? v[CHAT] : []; if (ids.some(i => !prima.includes(i)) || prima.length !== ids.length) { v[CHAT] = ids; jset(K("vistiM"), v); }
     mio.lett = mio.lett || {}; if (ultimo && ultimo > (mio.lett[CHAT] || 0)) { mio.lett[CHAT] = ultimo; salvaMio(); presto(); } };
   /* spunte dei miei messaggi: ✓ inviato, ✓✓ letto da tutti («✓✓ 2/4» finché non l'hanno letto tutti) */
-  const spunte = m => { const dest = membriChat().filter(c => c !== io());
+  const spunte = m => { if (STATO.altroTelefono) return `<span class="sp" title="Non arrivato: questo telefono non è riconosciuto">⚠️ non arrivato</span>`; const dest = membriChat().filter(c => c !== io());
     const letto = dest.filter(c => (((tutti[c] || {}).lett || {})[CHAT] || 0) >= m.t).length;
     return !dest.length || !letto ? `<span class="sp" title="Inviato">✓</span>` : letto === dest.length ? `<span class="sp letto" title="Letto da tutti">✓✓</span>` : `<span class="sp" title="Letto da ${letto} su ${dest.length}">✓✓ ${letto}/${dest.length}</span>`; };
 
@@ -408,7 +419,7 @@
   const GIORNI_INVITO = 14, invitoFile = c => "inv-" + c + ".fmi", INVITO_FILE = /^inv-[a-z]\.fmi$/;
   const USATO = "questo link è già stato usato, è stato sostituito da uno nuovo o è scaduto: chiedi a Marco un link nuovo";
   const scadenzaInvito = s => { const m = /^FMI\.(\d{10,16})\./.exec(String(s || "")); return m ? +m[1] : 0; };
-  async function creaInvito(c) {
+  async function creaInvito(c) { try { const ve = OGG(jget(K("vecchie"), {})); if (ve[c]) { delete ve[c]; jset(K("vecchie"), ve); } } catch (e) {} /* link nuovo: anche il telefono sostituito può ripresentarsi */
     const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia"); if (k.me !== "r") throw new Error("solo Regia crea i link");
     const ik = b64u(rnd(32)), scade = Date.now() + GIORNI_INVITO * 864e5;
     const testo = "FMI." + scade + "." + await cifra({ codice: codiceCollegamento(c), scade }, ik);
@@ -622,7 +633,7 @@
     const rm = rispostaA && lista.find(m => m.id === rispostaA), mm = inModifica && lista.find(m => m.id === inModifica);
     if (inModifica && !modificabile(mm)) inModifica = null;
     /* lo stato si mostra solo se c'è qualcosa che non va (non collegato, errore, iPhone vecchio): l'ora dell'ultima sincronizzazione cambierebbe la pagina a ogni giro */
-    const stato = STATO.fase === "errore" || STATO.fase === "scollegato" || typeof DecompressionStream === "undefined" ? statoHtml() : "", chi = membriChat();
+    const stato = (STATO.fase === "errore" || STATO.fase === "scollegato" || typeof DecompressionStream === "undefined" ? statoHtml() : "") + telefonoHtml(), chi = membriChat();
     const evs = eventi(), nomi = ks => ks.map(c => c === me ? "tu" : nome(c)).join(", "), emo = x => TIPI_CAL[tipoDi(x)].split(" ")[0];
     if (decidiDi && !lista.some(m => m.id === decidiDi && m.sd && !decisoDi(m.id))) decidiDi = null;
     /* riquadro di una proposta o di un sondaggio; riga = una riga sola (cena passata, sondaggio chiuso da un giorno o scaduto: la chat resta corta) */
@@ -1379,7 +1390,7 @@
           <div style="display:flex;gap:6px;margin-top:8px"><button class="mini" data-copia="${k}">Copia il link</button>${navigator.share ? `<button class="mini alt" data-invia="${k}">Invia…</button>` : ""}</div>
           <p class="mut">Vale una volta sola e per ${GIORNI_INVITO} giorni: appena l'app si collega non apre più niente, e se tocchi di nuovo «Mostra il link» quello di prima smette di funzionare. Finché non viene usato apre la famiglia: mostralo di persona o mandalo solo a lui o lei.</p>
           <details><summary class="mut">Codice da incollare a mano</summary><p class="code">${esc(cod)}</p></details>`; return; }
-      const ac = e.target.closest("[data-accchiave]"); if (ac) { const k = ac.dataset.accchiave; mio.chiavi[k] = STATO.nuoveChiavi[k]; tocca("chiavi", k); delete STATO.nuoveChiavi[k]; salvaMio(); await sync(); uiCollegamenti(el, qrcode); return; }
+      const ac = e.target.closest("[data-accchiave]"); if (ac) { const k = ac.dataset.accchiave; if (mio.chiavi[k]) { const ve = OGG(jget(K("vecchie"), {})); ve[k] = mio.chiavi[k]; jset(K("vecchie"), ve); } mio.chiavi[k] = STATO.nuoveChiavi[k]; tocca("chiavi", k); delete STATO.nuoveChiavi[k]; salvaMio(); await sync(); uiCollegamenti(el, qrcode); return; }
       const cp = e.target.closest("[data-copia]"); if (cp) { try { await navigator.clipboard.writeText(LINK_FATTI[cp.dataset.copia] || await linkInstallazione(cp.dataset.copia)); cp.textContent = "Copiato ✓"; } catch (x) { cp.textContent = "Copia non riuscita"; } return; }
       const iv = e.target.closest("[data-invia]"); if (iv) { try { await navigator.share({ title: "Family", text: "La tua Family: apri in Safari e aggiungi alla schermata Home 🎁", url: LINK_FATTI[iv.dataset.invia] || await linkInstallazione(iv.dataset.invia) }); } catch (x) {} return; }
       if (e.target.closest('[data-a="copiaOra"]')) { esitoCopie("Salvo…"); try { const x = await faiCopia("a-mano-" + Date.now()); if (!(await copiaSalva(x))) throw new Error("questo telefono non riesce a conservarla"); await uiCopie(el.querySelector("#fmCopie")); esitoCopie("Copia salvata. Con «⬆︎ Esporta» la metti anche in File o in iCloud."); } catch (q) { esitoCopie("Non riuscito: " + (q.message || q)); } return; }

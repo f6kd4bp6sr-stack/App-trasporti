@@ -748,5 +748,13 @@ chiaro e scuro. Nessun errore di programma; corretti i difetti confermati (`beta
   di «Failed to fetch»; codice di collegamento rovinato: messaggio in italiano; Compleanni: passando da una data
   all'altra non se ne perde una; Moduli: per i Turni dice che Regia li vede in sola lettura.
 
-Restano aperti (scelte da fare, non errori di programma): due telefoni sulla stessa lettera (il secondo scrive a vuoto
-senza avviso), «Lo vedono» con tutti già accesi, patta non registrata nello storico delle Carte, tema scuro in Muoviti.
+Restano aperti (scelte da fare, non errori di programma): «Lo vedono» con tutti già accesi, patta non registrata nello storico delle Carte, tema scuro in Muoviti.
+
+## Due telefoni sulla stessa lettera (12/12/2026)
+Regia riconosce per ogni lettera la chiave di un solo telefono; un secondo telefono scriveva a vuoto vedendo ✓✓.
+- Il telefono non riconosciuto lo sa (`STATO.altroTelefono`: la chiave nota a Regia non è la sua): riquadro arancione in
+  Oggi e in Messaggi, e al posto delle spunte «⚠️ non arrivato».
+- Regia vede in Oggi «telefono nuovo da accettare» (prima solo in Collegamenti e Statistiche).
+- Accettata la chiave nuova, il telefono di prima risulta **sostituito** (`STATO.sostituito`, sa di essere stato
+  riconosciuto: `cfg.ricon`): legge ma non scrive più nello spazio, così i due non si sovrascrivono; la sua chiave non
+  viene riproposta a Regia (`fm-vecchie`). Un link nuovo da Regia lo rimette in gioco (`beta_t.py`).
