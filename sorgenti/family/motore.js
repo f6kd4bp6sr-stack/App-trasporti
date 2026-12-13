@@ -1514,7 +1514,15 @@
     const puoForte = () => { try { return !!(navigator.audioSession && "type" in navigator.audioSession); } catch (e) { return false; } };
     const sessione = () => { try { if (puoForte()) navigator.audioSession.type = acceso() && forte() ? "playback" : "auto"; } catch (e) {} };
     sessione();
-    const sveglia = () => { if (!acceso()) return; const a = ctx(); if (a && a.state !== "running") { try { a.resume().catch(() => {}); } catch (e) {} } };
+    /* sull'iPhone l'audio si addormenta quando l'app va in secondo piano, arriva una chiamata o si blocca lo schermo: al ritorno può risultare
+       «acceso» ma muto, e risvegliarlo non basta. Per questo al primo tocco dopo ogni ritorno (e ogni volta che lo stato non è buono) l'audio
+       si rifà da capo: costa pochissimo. Un suono muto di un istante, dentro il tocco, lo sblocca del tutto. */
+    let sospetto = false, sbloccato = null, rifatti = 0;
+    const rifai = () => { const v = ac; if (v) rifatti++; ac = null; usc = null; bianco = null; sbloccato = null; try { if (v && v.close) { const r = v.close(); if (r && r.catch) r.catch(() => {}); } } catch (e) {} };
+    const sveglia = () => { if (!acceso()) return; if (ac && (sospetto || ac.state === "interrupted" || ac.state === "closed")) rifai(); sospetto = false; const a = ctx(); if (!a) return; sessione();
+      if (a.state !== "running") { try { a.resume().catch(() => {}); } catch (e) {} }
+      if (sbloccato !== a) { try { const b = a.createBufferSource(); b.buffer = a.createBuffer(1, 1, a.sampleRate); b.connect(a.destination); b.start(0); sbloccato = a; } catch (e) {} } };
+    try { document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sospetto = true; }); window.addEventListener("pageshow", e => { if (e.persisted) sospetto = true; }); } catch (e) {}
     try { ["pointerdown", "touchend", "click", "keydown"].forEach(ev => window.addEventListener(ev, sveglia, { capture: true, passive: true })); } catch (e) {}
     const esci = (n, pan) => { if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); n.connect(p); p.connect(usc); } else n.connect(usc); };
     const inv = (g, t, a, d, v) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
@@ -1577,12 +1585,12 @@
         <div style="display:flex;gap:8px"><button class="w alt" data-a="suoni" aria-pressed="${on}">${on ? "Spegni i suoni" : "Accendi i suoni"}</button>${on ? `<button class="w alt" data-a="suonoprova">Prova</button>` : ""}</div>
         ${on ? `<p class="mut" id="impSuoniEsito" role="status" style="margin-top:8px">${esc(esito || (f && puoForte() ? "Si sentono anche con il silenzioso." : "Se non senti niente: guarda il tasto laterale del silenzioso e il volume. Col silenzioso l'iPhone fa tacere questi suoni."))}</p>` : ""}
         ${on && puoForte() ? `<button class="w alt" data-a="suonoforte" aria-pressed="${f}" style="margin-top:8px">${f ? "🔔 Anche col silenzioso: sì" : "🔕 Anche col silenzioso: no"}</button><p class="mut" style="font-size:13px;margin-top:6px">Se lo accendi i suoni si sentono anche col tasto del silenzioso (e la musica di altre app si ferma quando suonano).</p>` : ""}</div>`; }
-    function azione(a) { if (a === "suoni") { const v = !acceso(); try { localStorage.setItem("fm-suoni", v ? "1" : "0"); } catch (e) {} esito = ""; sessione(); if (v) { sveglia(); suona("prova", { sempre: true }); } return true; }
-      if (a === "suonoforte") { try { localStorage.setItem("fm-suoni-forte", forte() ? "0" : "1"); } catch (e) {} esito = ""; sessione(); sveglia(); suona("prova", { sempre: true }); return true; }
-      if (a === "suonoprova") { const ok = suona("prova", { sempre: true }); esito = !ok ? "Questo telefono non riesce a far partire l'audio." : "Suono mandato…";
+    function azione(a) { if (a === "suoni") { const v = !acceso(); try { localStorage.setItem("fm-suoni", v ? "1" : "0"); } catch (e) {} esito = ""; rifai(); sessione(); if (v) { sveglia(); suona("prova", { sempre: true }); } return true; } /* spegnere chiude l'audio; accendere lo rifà da capo */
+      if (a === "suonoforte") { try { localStorage.setItem("fm-suoni-forte", forte() ? "0" : "1"); } catch (e) {} esito = ""; rifai(); sessione(); sveglia(); suona("prova", { sempre: true }); return true; }
+      if (a === "suonoprova") { rifai(); sveglia(); const ok = suona("prova", { sempre: true }); esito = !ok ? "Questo telefono non riesce a far partire l'audio." : "Suono mandato…";
         setTimeout(() => { esito = ac && ac.state === "running" ? "Il suono è partito. Se non l'hai sentito: tasto del silenzioso o volume." : "L'audio non è ancora partito: tocca di nuovo «Prova»."; const p = document.getElementById("impSuoniEsito"); if (p) p.textContent = esito; }, 450); return true; }
       return false; }
-    return { suona, acceso, scheda, azione, forte, puoForte, imposta: v => { try { localStorage.setItem("fm-suoni", v ? "1" : "0"); } catch (e) {} sessione(); if (v) sveglia(); }, registro: () => reg.slice(), stato: () => ac ? ac.state : "", nomi: () => Object.keys(R),
+    return { suona, acceso, scheda, azione, forte, puoForte, imposta: v => { try { localStorage.setItem("fm-suoni", v ? "1" : "0"); } catch (e) {} if (!v) rifai(); sessione(); if (v) sveglia(); }, registro: () => reg.slice(), rifatti: () => rifatti, stato: () => ac ? ac.state : "", nomi: () => Object.keys(R),
       /* per le prove: esegue ogni ricetta e dice quali non riescono */
       collauda: () => { if (!ctx()) return ["niente audio"]; return Object.keys(R).map(n => { try { R[n]({ forza: .7, pan: .3 }); R[n]({ moneta: true, venti: true }); return ""; } catch (e) { return n + ": " + (e && e.message); } }).filter(Boolean); } }; })();
 

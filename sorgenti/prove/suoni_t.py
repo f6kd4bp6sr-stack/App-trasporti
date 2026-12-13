@@ -36,6 +36,9 @@ async def main():
         await E.reload(); await E.wait_for_timeout(2500); atteso(not await E.evaluate("FM.suoni.acceso()"), 'la scelta resta anche riaprendo l\'app')
         await E.evaluate("apri('imp')"); await E.wait_for_timeout(700); await E.evaluate(VIA); await E.evaluate("document.querySelector('#impSuoni [data-a=\"suoni\"]').click()"); await E.wait_for_timeout(400)
         atteso(await E.evaluate("FM.suoni.acceso()") and 'prova' in await E.evaluate(REG), '«accendi i suoni» li riaccende e ne fa sentire uno')
+        r0=await E.evaluate("FM.suoni.rifatti()"); await E.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await E.mouse.click(5,5); await E.wait_for_timeout(300); r1=await E.evaluate("FM.suoni.rifatti()"); await E.mouse.click(5,5); await E.wait_for_timeout(200)
+        atteso(r1==r0+1 and await E.evaluate("FM.suoni.rifatti()")==r1 and await E.evaluate("FM.suoni.suona('prova',{sempre:true})"), 'tornando nell\'app, al primo tocco l\'audio si rifà da capo (una volta sola) e i suoni ripartono: %d → %d'%(r0,r1))
+        await E.evaluate("document.querySelector('#impSuoni [data-a=\"suonoprova\"]').click()"); await E.wait_for_timeout(700); atteso(await E.evaluate("FM.suoni.rifatti()")==r1+1 and await E.evaluate("FM.suoni.stato()")=='running' and 'partito' in await E.inner_text('#impSuoniEsito'), '«Prova» rifà l\'audio e dice che il suono è partito: '+await E.inner_text('#impSuoniEsito'))
         for W in (390,320):
             await E.set_viewport_size({'width':W,'height':844 if W>380 else 568}); await E.wait_for_timeout(300); pr=await E.evaluate(CHK); atteso(not pr, f'Impostazioni a {W} punti: {pr}')
         # ---- il movimento: cambiando pagina le prime parti entrano una dopo l'altra e poi tornano ferme; con «Riduci movimento» niente ----
