@@ -72,6 +72,10 @@ async def main():
         atteso('2ª in classifica' in p0 and '38 punti' in p0 and 'In corso' in p0 and "62'" in p0 and '1–1' in p0 and 'Punta Due' in p0 and '(rig.)' in p0, 'pagina della squadra: posizione, punti, partita in corso con marcatori')
         atteso('Ultime partite' in p0 and 'Prossime partite' in p0 and 'Classifica' in p0 and 'Non disponibili (1)' in p0 and 'Difensore Rotto' in p0 and 'Marcatori' in p0, 'ultime, prossime, classifica, infortunati e marcatori')
         atteso(not await E.evaluate("!!window._x || !!document.querySelector('.ca img[src=x]')"), 'un nome scritto male nei dati resta testo')
+        if await E.locator('.ca-forma[data-a=legenda]').count():
+            await E.locator('.ca-forma[data-a=legenda]').first.click(); await E.wait_for_timeout(400); lg=await E.evaluate("(document.querySelector('.ca-leg')||{}).innerText||''"); atteso('vinta' in lg and 'pareggiata' in lg and 'persa' in lg and 'più recente' in lg and not await E.evaluate(CHK), 'toccando V N P si apre la legenda (vinta, pareggiata, persa): '+lg.replace('\n',' '))
+            await E.screenshot(path=os.path.join(TMP,'calcio_legenda.png')); await E.locator('.ca-forma[data-a=legenda]').first.click(); await E.wait_for_timeout(400); atteso(await E.locator('.ca-leg').count()==0, 'toccando di nuovo la legenda si chiude')
+        else: atteso(False, 'nella testa della squadra ci sono le ultime partite V N P')
         await E.click('[data-rosa="110"]'); await E.wait_for_timeout(400); t=(await E.inner_text('#main')).upper(); atteso('PORTIERI' in t and 'ATTACCANTI' in t and 'CENTROCAMPISTI' in t, 'tutta la rosa per ruolo')
         await E.locator('.ca-pag .calpg').nth(0).locator('[data-partita="9001"]').first.click(); await E.wait_for_timeout(1200)
         f=await E.evaluate("(document.querySelector('[data-formaz]')||{}).innerText||''"); print('formazioni:', f.replace('\n',' | ')[:160]); atteso('4-3-3' in f and 'Portiere Primo' in f and 'Riserva Entrata' in f, 'toccando la partita: le formazioni e chi è entrato')

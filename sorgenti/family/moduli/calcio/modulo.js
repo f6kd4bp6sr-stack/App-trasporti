@@ -104,7 +104,7 @@
     const v = leggiFormazioni(await prendi("/site/v2/sports/" + LEGA + "/summary?event=" + encodeURIComponent(pid))); M.formazioni = M.formazioni || {}; M.formazioni[pid] = { v, t: Date.now() }; salva(); return v; }
 
   /* ---------- la pagina ---------- */
-  let elAperto = null, pag = 0, aperta = null, rosaTutta = {}, timer = 0, scelgo = ""; /* scelgo: "" | "cuore" (cambio la squadra del cuore) | "altra" (ne seguo un'altra) */
+  let elAperto = null, pag = 0, aperta = null, legenda = false, rosaTutta = {}, timer = 0, scelgo = ""; /* scelgo: "" | "cuore" (cambio la squadra del cuore) | "altra" (ne seguo un'altra) */
   const tastiSu = () => { try { if (typeof window.FM_DIS_RINFRESCA === "function") window.FM_DIS_RINFRESCA(); } catch (e) {} }; /* i tasti in cima portano i dati: si rifanno quando cambiano */
   const avvisa = () => { try { if (elAperto && elAperto.isConnected && elAperto._disegna) elAperto._disegna(); } catch (e) {} tastiSu(); };
 
@@ -134,7 +134,7 @@
 .fm .ca .ca-tabs button.on{background:var(--a);color:#fff}.fm .ca .ca-tabs img{width:20px;height:20px;object-fit:contain}
 .fm .ca .calpg{padding:0 1px}.fm .ca img.ca-l{width:26px;height:26px;object-fit:contain;flex:none}
 .fm .ca .ca-testa{display:flex;align-items:center;gap:12px}.fm .ca .ca-testa img{width:54px;height:54px;object-fit:contain;flex:none}.fm .ca .ca-testa b{display:block;font-size:22px;line-height:1.1}.fm .ca .ca-testa small{display:block;margin-top:3px;color:var(--fm-mut);font-size:13.5px}
-.fm .ca .ca-forma{display:flex;gap:4px;margin-top:6px}.fm .ca .ca-forma i{width:20px;height:20px;border-radius:6px;font:800 11px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;color:#fff}
+.fm .ca .ca-forma{display:inline-flex;gap:4px;margin-top:6px;padding:4px 0;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}.fm .ca .ca-forma em{width:20px;height:20px;margin-left:4px;border-radius:50%;border:1.5px solid currentColor;font:700 12px/17px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;opacity:.7;box-sizing:border-box}.fm .ca .ca-leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:12.5px;line-height:20px}.fm .ca .ca-leg span{display:inline-flex;gap:5px;align-items:center}.fm .ca .ca-leg .ca-legn{flex:1 0 100%;opacity:.8;font-size:11.5px}.fm .ca .ca-leg i,.fm .ca .ca-forma i{width:20px;height:20px;border-radius:6px;font:800 11px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;color:#fff}
 .fm .ca .V{background:#2fa84f}.fm .ca .N{background:#8e8e93}.fm .ca .P{background:#d9453d}
 .fm .ca .ca-gol{margin:0 0 10px;padding:12px 10px;border-radius:14px;text-align:center;font:800 17px/1.25 -apple-system,system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#1e9e58,#0f6b3a);animation:caGol 1s ease-in-out 4}@keyframes caGol{50%{transform:scale(1.03);filter:brightness(1.25)}}@media (prefers-reduced-motion:reduce){.fm .ca .ca-gol{animation:none}}
 .fm .ca .ca-big{text-align:center}.fm .ca .ca-big .eti{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--fm-mut)}.fm .ca .ca-big .eti.viva{display:inline-block;background:#c62828;color:#fff;padding:2px 9px;border-radius:999px;letter-spacing:.04em}
@@ -223,7 +223,7 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
     const R = (M.rose[id] || {}).v || [], fuori = R.filter(g => g.fuori), tutta = !!rosaTutta[id];
     const gioc = g => `<div class="ca-g${g.fuori ? " ko" : ""}"><span class="n">${esc(g.n || "–")}</span><span class="nm">${esc(g.nome)}${g.fuori ? `<small>${g.fuori === "squalificato" ? "🟥" : "🩹"} ${esc(g.fuori)}${g.rientro ? " · dal " + esc(g.rientro.split("-").reverse().join("/")) : ""}</small>` : ""}</span><span class="st">${g.pres ? g.pres + " pres." : ""}${g.gol ? " · ⚽ " + g.gol : ""}${g.ass ? " · " + g.ass + " assist" : ""}${g.r === "G" && g.par ? " · 🧤 " + g.par : ""}${g.gia ? " · 🟨 " + g.gia : ""}${g.ros ? " · 🟥 " + g.ros : ""}</span></div>`;
     const migliori = R.filter(g => g.gol).sort((a, b) => b.gol - a.gol || b.ass - a.ass).slice(0, 5);
-    return `<div class="card ca-eroe"><div class="ca-testa">${img(logoSq(id))}<div><b>${esc(nomeSq(id))}</b><small>${io ? io.pos + "ª in classifica · " + io.pt + " punti · " + io.g + " partite" : "classifica non ancora letta"}</small>${forma.length ? `<div class="ca-forma" aria-label="Ultime partite: ${forma.join(" ")}">${forma.map(f => `<i class="${f}">${f}</i>`).join("")}</div>` : ""}</div></div></div>` +
+    return `<div class="card ca-eroe"><div class="ca-testa">${img(logoSq(id))}<div><b>${esc(nomeSq(id))}</b><small>${io ? io.pos + "ª in classifica · " + io.pt + " punti · " + io.g + " partite" : "classifica non ancora letta"}</small>${forma.length ? `<div class="ca-forma" role="button" tabindex="0" data-a="legenda" aria-expanded="${legenda}" aria-label="Ultime partite: ${forma.join(" ")}. Tocca per ${legenda ? "chiudere" : "leggere"} la legenda">${forma.map(f => `<i class="${f}">${f}</i>`).join("")}<em>${legenda ? "×" : "?"}</em></div>${legenda ? `<div class="ca-leg"><span><i class="V">V</i> vinta</span><span><i class="N">N</i> pareggiata</span><span><i class="P">P</i> persa</span><span class="ca-legn">Le ultime ${forma.length} partite: a destra la più recente.</span></div>` : ""}` : ""}</div></div></div>` +
       (viva ? grande(viva, id) : "") + (!viva && prossima ? grande(arricchisci(prossima), id) : "") + (!viva && ultima ? grande(arricchisci(ultima), id) : "") +
       ((S.fatte || []).length > 1 ? `<div class="card"><h3>Ultime partite</h3>${S.fatte.slice(viva ? 0 : 1, 6).map(p => rigaPartita(arricchisci(p), id)).join("")}</div>` : "") +
       ((S.prossime || []).length > 1 ? `<div class="card"><h3>Prossime partite</h3>${S.prossime.slice(viva ? 0 : 1, 5).map(p => rigaPartita(p, "")).join("")}</div>` : "") +
@@ -288,6 +288,7 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
       };
       el._disegna = disegna;
       el.onclick = e => { const b = e.target.closest("[data-a],[data-pag],[data-tifo],[data-partita],[data-rosa],[data-vai],[data-togli]"); if (!b) return;
+        if (b.dataset.a === "legenda") { legenda = !legenda; disegna(); return; }
         if (b.dataset.tifo) { const s = scelte(), id = b.dataset.tifo; pag = 0;
           if (!b.dataset.nuova) scegli({ squadre: s.squadre, tifo: id });
           else if (scelgo === "altra" && s.squadre.length) { const sq = s.squadre.filter(x => x !== id).concat(id).slice(0, MAXSQ); scegli({ squadre: sq, tifo: s.tifo || sq[0] }); pag = sq.indexOf(id); } /* si apre sulla squadra appena aggiunta */
