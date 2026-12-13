@@ -99,3 +99,14 @@ testo copiato. Questo sostituisce i tre rimandi «chiusi» in fondo all'indice d
 - Il capitolo può avere una `nota` (in `CAPITOLI`): compare sotto ogni testo (`.bz-fonte`). Nell'elenco dei siti c'è il gruppo «Dai libri
   antichi (pubblico dominio)» con Wikisource e i due libri.
 - In tutto: 276 testi in otto capitoli.
+
+## 13/12/2026: via Leonardo e Bertoldo, arriva «Sul palco»; il libro si rimescola a ogni apertura
+
+- I capitoli di Leonardo da Vinci e di Bertoldo sono **archiviati** in `ARCHIVIO.md` (testi, righe di `CAPITOLI` e fonti), fuori
+  dall'app. Al loro posto **🎤 Sul palco**: 18 classiche della tradizione orale (al bar, dal dottore, dal vigile, in famiglia),
+  del genere reso celebre dai grandi barzellettieri della tv; raccontate come si dicono a voce, non copiate dai loro libri.
+  Nell'elenco dei siti, al posto dei libri antichi, «I grandi barzellettieri» (Gino Bramieri e Walter Chiari su Wikipedia).
+- **A ogni apertura** del libro (`FM.aperture()`, il contatore del motore: un ridisegno dopo un salvataggio non conta) ogni capitolo
+  è mescolato a caso e le barzellette lette di recente su questo telefono (`fm-barz-visti-<lettera>`, fino al 70% del libro) vanno
+  in fondo, dalla più vecchia: si comincia sempre da quelle non lette e la sequenza non si ripete. «Tutte» alterna i capitoli in
+  ordine sempre diverso; «🎲 A caso» pesca tra le meno lette. Il segnalibro tiene il capitolo, non più la pagina.
