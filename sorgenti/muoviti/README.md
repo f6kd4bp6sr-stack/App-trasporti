@@ -12,7 +12,7 @@ disegni in cima alle pagine dei mezzi e di «Percorso» in cima sono superate da
 4. **🔍 Cerca** — fermate vicine, preferite, vie e linee in una casella sola (`vicino.js`).
 5. **Percorso** — da dove a dove, con i cambi (`percorso.js`).
 6. **Metro** — linea 1.
-7. **⋯ Altro** — Gestione, i miei orari, giorni di lavoro e vacanze, Face ID, le mie paline, sfondo, Agenzie.
+7. **⋯ Altro** — Gestione, i miei orari, giorni di lavoro e vacanze, le mie paline, sfondo, Agenzie.
 
 ## Orari
 - **Tempo reale GTT** per palina e linea (endpoint JSON del sito GTT; ripiego GPA di MadBob, stessi dati). Etichette: ● reale, «progr.» programmato GTT, «stima» quando il dato reale manca. Il dato vale se ha meno di 5 minuti e contiene passaggi della linea. Aggiornamento ogni 30 s sulla pagina visibile; se GTT e GPA falliscono si riprova dopo 2 minuti; nessuna richiesta dalle 2 alle 5.
@@ -30,7 +30,7 @@ disegni in cima alle pagine dei mezzi e di «Percorso» in cima sono superate da
 - Popup nei giorni scelti (default lun/mer/ven), ±15′ dall'uscita; si apre subito e si aggiorna quando arrivano i dati. Comandi Rapidi può aprire `#andata` / `#ritorno` (in Safari, con impostazioni separate dall'icona Home).
 
 ## Apertura con Face ID
-Impostazioni → «Apertura con Face ID»: passkey del telefono (WebAuthn, nessun server) + codice di riserva 4–8 cifre. Si riblocca dopo 5 minuti fuori dall'app. Protegge l'apertura, non cifra i dati (la pagina resta pubblica su GitHub Pages).
+Impostazioni di Family (menu ☰ → Impostazioni) → «Apertura con Face ID», unico punto dal 13/12/2026 (il riquadro doppio in «⋯ Altro» è stato tolto): passkey del telefono (WebAuthn, nessun server) + codice di riserva 4–8 cifre. Si riblocca dopo 5 minuti fuori dall'app. Protegge l'apertura, non cifra i dati (la pagina resta pubblica su GitHub Pages).
 
 ## Oggi (Family di Regia): in alto le fermate vicine
 Al posto del riquadro del tram 10 c'è «📍 Fermate vicine» (`VICINO.pagina("oggi", …)`): le due fermate di bus e tram più vicine

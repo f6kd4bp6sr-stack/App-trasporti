@@ -129,6 +129,7 @@ summary::after{content:"+";margin-left:auto;font-size:24px;color:var(--or)}detai
 .vacb button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px var(--ui);cursor:pointer}
 .vacb button:first-child{background:var(--or);border-color:var(--or);color:#000}
 label{display:block;margin:10px 0 4px;font-size:14px;color:var(--mut)}
+input[type=time]{-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0}
 input{width:100%;max-width:100%;min-height:44px;font:16px var(--ui);padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .vers{color:var(--mut);font-size:12px;text-align:center;margin-top:24px}
 .pop{position:fixed;inset:0;z-index:20;background:rgba(10,15,20,.45);display:flex;align-items:flex-end;justify-content:center}
@@ -467,9 +468,6 @@ html.mv-chiaro .palv,html.mv-chiaro .gtt,html.mv-chiaro .due10n a,html.mv-chiaro
   <div class="vac"><input id="vDa" type="date" aria-label="Dal"><input id="vA" type="date" aria-label="Al"></div>
   <div class="vacb"><button id="vOn" type="button">Sospendi</button><button id="vOff" type="button">Riprendi</button></div>
   <p class="tag" id="vSt"></p>
- </div></details>
- <details class="wide"><summary>Apertura con Face ID</summary><div class="body">
-  <div class="lockset"><input id="lkNew" type="password" inputmode="numeric" maxlength="8" placeholder="codice di riserva (4–8 cifre)" aria-label="Codice di riserva"><button type="button" id="lkOn">Attiva Face ID</button><button type="button" id="lkOff">Disattiva</button><p class="tag" id="lkSt"></p></div>
  </div></details>
 </div>
 <h2 class="h2a">🚏 Le mie paline</h2>
@@ -964,10 +962,6 @@ const muovitiInVista=()=>!document.hidden&&!(window.FM_TAB&&FM_TAB()!=="muoviti"
 setInterval(()=>{if(document.hidden||(Date.now()>autoFino&&!muovitiInVista()))return;caricaRT().finally(()=>{if($("go").hidden)render()})},60000);
 setInterval(()=>{if($("go").hidden&&localStorage.getItem("mv-corsa"))render()},4000);
 // ---------- Impostazioni del blocco con Face ID ----------
-{const L=window.__mvLock,st=()=>{const c=L&&L.cfg();$("lkSt").textContent=c&&c.on?"Attivo: Muoviti si apre con Face ID e si riblocca dopo 5 minuti fuori dall'app.":"Non attivo.";$("lkOn").classList.toggle("on",!!(c&&c.on))};
- if(L){$("lkOn").onclick=async()=>{if(!(await L.available())){$("lkSt").textContent="Face ID non disponibile qui: apri Muoviti dall'icona sulla Home dell'iPhone.";return}
-   try{await L.enable($("lkNew").value.trim());$("lkNew").value="";st()}catch(e){$("lkSt").textContent=e&&e.name==="NotAllowedError"?"Attivazione annullata.":(e&&e.message)||"Attivazione non riuscita."}};
-  $("lkOff").onclick=()=>{L.disable();st()};st()}}
 // ---------- Rete con limite d'attesa (3 s) ----------
 const conLimite=(pr,ms=3000)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error("timeout")),ms))]);
 // ---------- Meteo (Open-Meteo, senza chiavi) ----------
