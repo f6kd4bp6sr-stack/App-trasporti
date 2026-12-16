@@ -1,154 +1,133 @@
 [
- {
-  "id": "lista",
-  "nome": "Lista condivisa",
-  "icona": "🛒",
-  "descrizione": "Spesa e cose da fare, con chi scegli",
-  "stato": "in prova",
-  "per": [
-   "a"
-  ],
-  "sezione": "noi"
- },
- {
-  "id": "regali",
-  "nome": "Regali",
-  "icona": "🎁",
-  "descrizione": "Chi regala cosa e a che punto è",
-  "sezione": "noi",
-  "per": [
-   "a"
-  ],
-  "stato": "in prova"
- },
- {
-  "id": "agenda",
-  "nome": "Agenda di coppia",
-  "icona": "📅",
-  "descrizione": "Appuntamenti e accompagnamenti, con chi se ne occupa",
-  "sezione": "noi",
-  "per": [
-   "a"
-  ],
-  "stato": "in prova"
- },
- {
-  "id": "note",
-  "nome": "Note e promemoria",
-  "icona": "📝",
-  "descrizione": "Bigliettini veloci, anche con una scadenza",
-  "sezione": "noi",
-  "per": [
-   "a"
-  ],
-  "stato": "in prova"
- },
- {
-  "id": "zaino",
-  "nome": "Zaino pronto",
-  "icona": "🎒",
-  "descrizione": "Cosa portare oggi e domani, da spuntare: pattinaggio, aerea, nuoto, scuola",
-  "stato": "nuovo",
-  "sezione": "angolo",
-  "proprietario": "b",
-  "per": [
-   "b",
-   "a"
-  ],
-  "solo": [
-   "a",
-   "b"
-  ],
-  "nascosto": true
- },
- {
-  "id": "barzellette",
-  "nome": "Libro delle barzellette",
-  "breve": "Barzellette",
-  "icona": "😂",
-  "descrizione": "Colmi, indovinelli e freddure: una al giorno e le tue preferite",
-  "stato": "nuovo",
-  "sezione": "angolo",
-  "proprietario": "b",
-  "per": [
-   "b",
-   "a"
-  ],
-  "solo": [
-   "a",
-   "b"
-  ],
-  "evidenza": true,
-  "barra": true
- },
- {
-  "id": "settimana",
-  "nome": "La mia settimana",
-  "icona": "🗓️",
-  "descrizione": "Oggi c'è… a icone grandi, con chi accompagna",
-  "stato": "nuovo",
-  "sezione": "angolo",
-  "proprietario": "b",
-  "per": [
-   "b",
-   "a"
-  ]
- },
- {
-  "id": "turni",
-  "nome": "Calendario e turni",
-  "icona": "🗓️",
-  "descrizione": "Turni di lavoro, ore e giorni di riposo",
-  "stato": "nuovo",
-  "sezione": "mio",
-  "per": [
-   "d",
-   "e"
-  ],
-  "solo": [
-   "d",
-   "e"
-  ],
-  "breve": "Turni",
-  "evidenza": true
- },
- {
-  "id": "calcio",
-  "nome": "Calcio",
-  "icona": "⚽",
-  "descrizione": "Serie A: la tua squadra, partite, classifica e giocatori, aggiornati quando vuoi",
-  "stato": "nuovo",
-  "sezione": "mio",
-  "per": [
-   "d",
-   "e",
-   "f"
-  ],
-  "solo": [
-   "d",
-   "e",
-   "f"
-  ],
-  "evidenza": true,
-  "barra": true
- },
- {
-  "id": "carte",
-  "nome": "Carte",
-  "breve": "Carte",
-  "icona": "🃏",
-  "descrizione": "Segnapunti per le partite a carte in casa: da 2 a 4 giocatori, serata, regole e regole di casa",
-  "stato": "nuovo",
-  "sezione": "mio",
-  "per": [
-   "c",
-   "f"
-  ],
-  "solo": [
-   "c",
-   "f"
-  ],
-  "evidenza": true,
-  "barra": true
- }
+  {
+    "id": "lista",
+    "nome": "Lista condivisa",
+    "icona": "🛒",
+    "descrizione": "Spesa e cose da fare, con chi scegli",
+    "stato": "in prova",
+    "per": [
+      "a"
+    ],
+    "sezione": "noi"
+  },
+  {
+    "id": "regali",
+    "nome": "Regali",
+    "icona": "🎁",
+    "descrizione": "Chi regala cosa e a che punto è",
+    "sezione": "noi",
+    "per": [
+      "a"
+    ],
+    "stato": "in prova"
+  },
+  {
+    "id": "agenda",
+    "nome": "Agenda di coppia",
+    "icona": "📅",
+    "descrizione": "Appuntamenti e accompagnamenti, con chi se ne occupa",
+    "sezione": "noi",
+    "per": [
+      "a"
+    ],
+    "stato": "in prova"
+  },
+  {
+    "id": "note",
+    "nome": "Note e promemoria",
+    "icona": "📝",
+    "descrizione": "Bigliettini veloci, anche con una scadenza",
+    "sezione": "noi",
+    "per": [
+      "a"
+    ],
+    "stato": "in prova"
+  },
+  {
+    "id": "zaino",
+    "nome": "Zaino pronto",
+    "icona": "🎒",
+    "descrizione": "Cosa portare oggi e domani, da spuntare: pattinaggio, aerea, nuoto, scuola",
+    "stato": "nuovo",
+    "sezione": "angolo",
+    "proprietario": "b",
+    "per": [
+      "b",
+      "a"
+    ],
+    "nascosto": true
+  },
+  {
+    "id": "barzellette",
+    "nome": "Libro delle barzellette",
+    "breve": "Barzellette",
+    "icona": "😂",
+    "descrizione": "Colmi, indovinelli e freddure: una al giorno e le tue preferite",
+    "stato": "nuovo",
+    "sezione": "angolo",
+    "proprietario": "b",
+    "per": [
+      "b",
+      "a"
+    ],
+    "evidenza": true,
+    "barra": true
+  },
+  {
+    "id": "settimana",
+    "nome": "La mia settimana",
+    "icona": "🗓️",
+    "descrizione": "Oggi c'è… a icone grandi, con chi accompagna",
+    "stato": "nuovo",
+    "sezione": "angolo",
+    "proprietario": "b",
+    "per": [
+      "b",
+      "a"
+    ]
+  },
+  {
+    "id": "turni",
+    "nome": "Calendario e turni",
+    "icona": "🗓️",
+    "descrizione": "Turni di lavoro, ore e giorni di riposo",
+    "stato": "nuovo",
+    "sezione": "mio",
+    "per": [
+      "d",
+      "e"
+    ],
+    "breve": "Turni",
+    "evidenza": true
+  },
+  {
+    "id": "calcio",
+    "nome": "Calcio",
+    "icona": "⚽",
+    "descrizione": "Serie A: la tua squadra, partite, classifica e giocatori, aggiornati quando vuoi",
+    "stato": "nuovo",
+    "sezione": "mio",
+    "per": [
+      "d",
+      "e",
+      "f"
+    ],
+    "evidenza": true,
+    "barra": true
+  },
+  {
+    "id": "carte",
+    "nome": "Carte",
+    "breve": "Carte",
+    "icona": "🃏",
+    "descrizione": "Segnapunti per le partite a carte in casa: da 2 a 4 giocatori, serata, regole e regole di casa",
+    "stato": "nuovo",
+    "sezione": "mio",
+    "per": [
+      "c",
+      "f"
+    ],
+    "evidenza": true,
+    "barra": true
+  }
 ]

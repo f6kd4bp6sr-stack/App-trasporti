@@ -616,9 +616,9 @@ const PAGINE = {
 };
 const VECCHIE = { cena: "calendario", foto: "casa", moduli: "casa" }; // pagine di prima, ricordate da chi aveva già installato
 /* ---------- ampliamenti accesi da Regia: sezioni 💞 Noi due e 🧩 Altro (motore comune) ---------- */
-/* Per ora le app restano semplici: gli ampliamenti li assegna solo Regia (niente pagina «Moduli») e la sezione «Condivisi»
-   (gli ampliamenti di «Noi due» visti dagli altri) non si mostra. Per riaprirla più avanti: CONDIVISI = true. */
-const CONDIVISI = false;
+/* Gli ampliamenti li assegna solo Regia (niente pagina «Moduli» nelle app). Dal 16/12/2026 Regia può dare a chiunque anche quelli
+   di «Noi due»: chi li riceve oltre ad A li trova nella sezione «Condivisi». */
+const CONDIVISI = true;
 const sezioniAttive = () => Object.keys(FM.SEZIONI).filter(k => FM.idsSezione(k).length && (k !== "noi" || P.code === "a" || CONDIVISI));
 const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: k === "angolo" && FM.proprietario(k) === P.code ? "Angolo" : FM.nomeSezione(k).slice(0, 30), f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
 /* 📖 Come funziona: in alto la lettera personale (quando Regia l'ha consegnata), poi che cosa c'è nell'app, con un tocco per aprire
