@@ -95,7 +95,7 @@
     const c = leggi(), ora = Date.now();
     if (corsa) return corsa;
     if (c && c.ts && (forza ? ora - c.ts < 10 * 60000 : new Date(c.ts).toDateString() === new Date().toDateString())) return Promise.resolve(c);
-    if (!forza && c && c.prova && ora - c.prova < 30 * 60000) return Promise.resolve(c); /* l'ultimo tentativo è fallito da poco */
+    if (c && c.prova && c.prova > (c.ts || 0) && ora - c.prova < (forza ? 5 : 30) * 60000) return Promise.resolve(c); /* l'ultimo tentativo è fallito da poco: anche con «forza» si aspettano 5 minuti (prima si riprovava a ogni rinfresco degli orari, una volta al minuto) */
     corsa = (async () => {
       let txt = "", via = "";
       try { txt = daHtml(await testo(FONTE, 7000)); via = "GTT"; } catch (e) {}

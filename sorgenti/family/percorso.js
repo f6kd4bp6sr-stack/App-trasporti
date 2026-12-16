@@ -191,15 +191,18 @@
   const fuoco = () => { const x = S.el && S.el.querySelector("#pcCerca"); if (x) { try { x.focus({ preventScroll: true }); } catch (e) {} } };
   const mostra = sel => { const x = S.el && S.el.querySelector(sel); if (x && x.scrollIntoView) { try { x.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} } };
 
-  async function calcola(porta) { S.ris = null; S.orari = null; S.scelto = 0; if (!S.G || !S.da || !S.a) { disegna(); return; } S.calcolo = true; disegna();
+  /* ogni cambio (nuovo calcolo, altra proposta) apre un «giro»: gli orari che arrivano dopo valgono solo per il loro giro.
+     Prima, con GTT lento, i passi di un percorso finivano sotto un altro (arrivo cambiato o altra proposta toccata nell'attesa) */
+  let giro = 0;
+  async function calcola(porta) { const g = ++giro; S.ris = null; S.orari = null; S.scelto = 0; if (!S.G || !S.da || !S.a) { disegna(); return; } S.calcolo = true; disegna();
     await new Promise(r => setTimeout(r, 20)); try { S.ris = proposte(S.da, S.a, partoMin()); } catch (e) { S.ris = []; } S.calcolo = false;
-    if (S.ris.length) { S.scelto = Math.max(0, S.ris.findIndex(p => p.mezzi)); /* si apre sul primo percorso con i mezzi; «a piedi» resta tra le proposte */ S.orari = await conOrari(S.ris[S.scelto], partoMin(), false); } disegna(); if (porta) { mostra("#pcOpz"); suonoDi(S.ris[S.scelto]); } }
+    if (S.ris.length) { S.scelto = Math.max(0, S.ris.findIndex(p => p.mezzi)); /* si apre sul primo percorso con i mezzi; «a piedi» resta tra le proposte */ const o = await conOrari(S.ris[S.scelto], partoMin(), false); if (g !== giro) return; S.orari = o; } if (g !== giro) return; disegna(); if (porta) { mostra("#pcOpz"); suonoDi(S.ris[S.scelto]); } }
   /* il suono del primo mezzo del percorso scelto: tram, bus o metro */
   const suonoDi = p => { try { const x = p && p.passi.find(y => y.vi != null); if (x && typeof S.opz.suono === "function") S.opz.suono(S.G.V[x.vi].tipo); } catch (e) {} };
-  async function scegli(i) { S.scelto = i; S.orari = await conOrari(S.ris[i], partoMin(), false); disegna(); suonoDi(S.ris[i]); }
-  async function orariVeri() { if (S.chiedo || !S.ris || !S.ris[S.scelto] || !S.ris[S.scelto].mezzi) return; S.chiedo = true; disegna();
+  async function scegli(i) { const g = ++giro; S.scelto = i; S.orari = null; const o = await conOrari(S.ris[i], partoMin(), false); if (g !== giro) return; S.orari = o; disegna(); suonoDi(S.ris[i]); }
+  async function orariVeri() { if (S.chiedo || !S.ris || !S.ris[S.scelto] || !S.ris[S.scelto].mezzi) return; const g = giro; S.chiedo = true; disegna();
     try { const rin = typeof S.opz.rinfresca === "function" ? Promise.resolve().then(() => S.opz.rinfresca()).catch(() => {}) : null; /* insieme agli orari si rileggono gli avvisi GTT (scioperi, deviazioni) */
-      S.orari = await conOrari(S.ris[S.scelto], partoMin(), true); if (rin) await Promise.race([rin, new Promise(r => setTimeout(r, 4000))]); } finally { S.chiedo = false; disegna(); } }
+      const o = await conOrari(S.ris[S.scelto], partoMin(), true); if (g === giro) S.orari = o; if (rin) await Promise.race([rin, new Promise(r => setTimeout(r, 4000))]); } finally { S.chiedo = false; disegna(); } }
   function posizione() { return new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("questo telefono non dà la posizione")); navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), e => no(new Error(e && e.code === 1 ? "posizione non permessa: scegli una fermata" : "posizione non trovata: scegli una fermata")), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }); }); }
 
   function pagina(el, opz) { stile(); S.el = el; S.opz = opz || {};
@@ -211,7 +214,7 @@
         if (a === "luogo") { const l = luogo(b.dataset.id); if (!l) return; S[S.campo === "a" ? "a" : "da"] = l; ricorda(l); const era = S.campo; S.campo = era === "da" && !S.a ? "a" : ""; S.cerca = ""; S.viaI = null; salva(); if (S.campo) { disegna(); fuoco(); } else calcola(true); return; }
         if (a === "qui") { const sm = b.querySelector("small"); if (sm) sm.textContent = "cerco dove sei…"; try { const p = await posizione(); if (!S.G.intorno(p[0], p[1], VICINO_MAX).length) throw new Error("nessuna fermata GTT entro " + VICINO_MAX + " metri"); S.da = { qui: true, la: p[0], lo: p[1] }; S.campo = S.a ? "" : "a"; S.posErr = ""; S.cerca = ""; salva(); if (S.campo) { disegna(); fuoco(); } else calcola(true); } catch (err) { S.posErr = err.message; const r = el.querySelector("#pcRis"); if (r) r.innerHTML = risHtml(); else disegna(); } return; }
         if (a === "gira") { if (!S.da && !S.a) return; if (S.da && S.da.qui) { S.posErr = ""; return; } const t = S.da; S.da = S.a; S.a = t; S.campo = ""; salva(); calcola(); return; }
-        if (a === "nuovo") { S.da = null; S.a = null; S.ris = null; S.orari = null; S.scelto = 0; S.quando = ""; S.cerca = ""; S.viaI = null; S.posErr = ""; S.campo = "da"; salva(); disegna(); fuoco(); return; }
+        if (a === "nuovo") { giro++; S.da = null; S.a = null; S.ris = null; S.orari = null; S.scelto = 0; S.quando = ""; S.cerca = ""; S.viaI = null; S.posErr = ""; S.campo = "da"; salva(); disegna(); fuoco(); return; }
         if (a === "ora") { S.quando = ""; if (S.da && S.a) calcola(); else disegna(); return; }
         if (a === "opz") { scegli(+b.dataset.i); return; }
         if (a === "dopo") { /* un passaggio più tardi del primo mezzo: si riparte da lì, con gli orari veri */ const p = S.ris && S.ris[S.scelto], w = p && p.passi[0] && p.passi[0].inizio ? p.passi[0].piedi : 0; S.quando = hhmm(+b.dataset.m - w); orariVeri(); return; }

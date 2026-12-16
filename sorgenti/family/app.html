@@ -311,7 +311,7 @@ function aggiornaStato(el) { el.querySelectorAll("[data-gtt]").forEach(b => { co
 const lineeConPalina = () => linee().map((l, i) => ({ l, i })).filter(x => x.l && (x.l.pal || []).some(Boolean));
 FM.orologio("orari", 60000, async () => { if (document.hidden) return; const casa = pagina === "casa" && L.get("passo", 0) >= PASSI.length;
   const att = linee().filter((l, i) => autoFino[l.lin] > Date.now() || ((casa || (pagina === "trasporti" && i === pgT)) && (l.pal || []).some(Boolean))); /* la linea che stai guardando (e in Oggi «I miei mezzi») resta viva finché la pagina è aperta */ if (!att.length) return;
-  await Promise.all(att.flatMap(l => (l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin, true))));
+  await Promise.all(att.flatMap(l => (l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin)))); /* senza «forza»: valgono la memoria di 25 s e l'attesa di 45 s dopo un errore */
   if (pagina === "trasporti") aggiornaLive($("main")); else if (pagina === "casa") aggiornaMezzi(); });
 function liveHtml(pal, lin, j) {
   const r = RTS[pal + "|" + lin], fermo = j == null ? "" : viaggioLinea(pal, lin, j, null);
@@ -828,7 +828,8 @@ function chiediIdea() {
 let ultimaApertura = 0;
 function contaApertura() { if (!FM.cfg() || L.get("passo", 0) < PASSI.length || Date.now() - ultimaApertura < 60000) return; ultimaApertura = Date.now(); FM.uso(); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) contaApertura(); });
-window.addEventListener("fm-sync", contaApertura);
+/* all'avvio si conta una volta sola, appena collegati (prima ogni sincronizzazione del minuto contava un'apertura e faceva riscrivere il file) */
+const primaApertura = () => { if (ultimaApertura) { window.removeEventListener("fm-sync", primaApertura); return; } contaApertura(); }; window.addEventListener("fm-sync", primaApertura);
 /* una volta sola, a installazione finita (anche per chi aveva già installato): pallino sull'icona e foto di sfondo */
 function proposteIniziali() {
   if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".foglio") || !standalone) return false;

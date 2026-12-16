@@ -896,3 +896,25 @@ Rimasti dal beta test; prova: `sorgenti/prove/aperti_t.py`.
   Carte fa da indice di una pagina lunga, la usa anche la Regia in Muoviti e la controllano quattro prove: toglierla non era pulito.
   Nel motore restano i testi «Aggiorna orario» del ramo senza `opz.stato` di `uiMetro` e di `vicino.js` senza `daSoli`: le app
   personali e Muoviti non li usano più, ma le firme non sono state toccate.
+
+## Stress test (16/12/2026)
+Quattro filoni (volume di dati, sette telefoni insieme, tocchi rapidi e sessioni di 12 ore, trasporti con GTT lento o guasto). Corretto:
+- **Memoria del telefono piena**: prima i messaggi si perdevano in silenzio (anche per gli altri). Ora si liberano le copie ricostruibili e si
+  riprova; se non basta, avviso rosso in Oggi. Alla riapertura il proprio file su GitHub, se più nuovo, si unisce invece di essere sovrascritto.
+  L'impronta dell'ultimo invio è un hash corto, non più una seconda copia intera dei dati.
+- **File di un altro oltre 1 MB non scaricato**: resta la sua ultima copia buona, la sincronizzazione va avanti.
+- **GitHub**: «troppe richieste» (403/429 con `x-ratelimit-*`, `retry-after` o il messaggio «rate limit») fa una pausa fino all'ora indicata;
+  una pagina HTML al posto dei dati dà «GitHub non risponde bene: riprovo»; una copia vecchia dello stesso telefono non fa «risorgere»
+  messaggi cancellati; ordine dei messaggi uguale su tutti i telefoni anche a parità di millisecondo.
+- **Scritture**: le sincronizzazioni del minuto non contano più aperture (ogni telefono fermo riscriveva il file ogni minuto); la conferma
+  di lettura parte col giro della chat, non con una scrittura in più.
+- **Chat**: mostra gli ultimi 150 messaggi («Mostra i precedenti»); l'ultimo non resta sotto la casella; chi legge messaggi vecchi resta
+  dov'è quando ne arriva uno nuovo; il secondo tocco di un doppio tocco su Invia non scrive una risposta rapida.
+- **Check-in**: lo stesso tocco ripetuto entro 5 s parte una volta sola, anche dal riquadro di Oggi.
+- **Turni**: dopo la mezzanotte con l'app aperta il giorno scelto passa al nuovo oggi (prima il turno finiva sul giorno prima).
+- **Orari GTT**: al massimo 4 richieste insieme, tempo limite che chiude davvero la richiesta; «I miei mezzi» rispetta la memoria di 25 s e
+  l'attesa dopo un errore; Fermate vicine rinfresca solo le paline in vista; una richiesta di posizione alla volta; un passaggio di qualche
+  ora fa non diventa «domani». Avvisi GTT falliti: si riprova dopo 5 minuti, non a ogni minuto.
+- **Percorso**: con GTT lento gli orari arrivati tardi valgono solo per il percorso per cui erano chiesti (prima i passi di un tragitto
+  finivano sotto un altro).
+Prova: `sorgenti/prove/stress_t.py`.

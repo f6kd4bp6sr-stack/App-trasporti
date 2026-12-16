@@ -108,10 +108,11 @@
   }
   const lineeDi = f => (f[4] || []).map(i => VIC.dati.linee[i]).filter(Boolean);
   const avvisiDi = f => { const nomi = lineeDi(f).map(l => nl(l[0])); let L = []; try { L = typeof VIC.opz.avvisi === "function" ? VIC.opz.avvisi() || [] : []; } catch (e) {} return L.filter(a => a && Array.isArray(a.linee) && (a.linee.includes("*") || a.linee.some(l => nomi.includes(nl(l))))); };
-  function posizione() {
-    return new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("questo telefono non dà la posizione"));
+  let posInCorso = null; /* una sola richiesta di posizione alla volta: dieci tocchi su «Trova» con il GPS lento ne facevano partire dieci */
+  function posizione() { if (posInCorso) return posInCorso;
+    return posInCorso = new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("questo telefono non dà la posizione"));
       navigator.geolocation.getCurrentPosition(p => { VIC.pos = [p.coords.latitude, p.coords.longitude]; VIC.posTs = Date.now(); VIC.posErr = ""; ok(VIC.pos); },
-        e => no(new Error(e && e.code === 1 ? "posizione non consentita: consentila quando il telefono la chiede, oppure in Impostazioni → Privacy e sicurezza → Localizzazione → Siti web di Safari" : "posizione non disponibile adesso: riprova")), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }); });
+        e => no(new Error(e && e.code === 1 ? "posizione non consentita: consentila quando il telefono la chiede, oppure in Impostazioni → Privacy e sicurezza → Localizzazione → Siti web di Safari" : "posizione non disponibile adesso: riprova")), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }); }).finally(() => { posInCorso = null; });
   }
   /* gli arrivi di una palina: li legge il lettore comune del motore (FM.orari: GTT poi GPA, una memoria per palina condivisa con le pagine delle linee
      e con Percorso); qui si raggruppano per linea e direzione. Senza «forza» si riusa quello che un'altra pagina ha appena letto (25 s). */
@@ -355,7 +356,9 @@
     await Promise.all(codici.map(c => { const a = VIC.arr[c], n = FM.orari.nota(c); return arriviDi(c, !!(tocco && a && (a.err || !n || a.ts >= n.ts))); })); if (!(fermo && fermo())) rendiTutto();
   }
   FM.orologio("vicine", 60000, () => { if (document.hidden || !Object.keys(VIC.els).some(vivo)) return; const a = document.activeElement; if (a && /INPUT|SELECT/.test(a.tagName) && Object.values(VIC.els).some(el => el.contains(a))) return;
-    const att = Object.keys(VIC.auto).filter(c => VIC.auto[c] > Date.now()); if (att.length) vAggiorna(att).catch(() => {}); });
+    /* solo le paline ancora in vista: dopo tante ricerche o spostamenti si rinfrescavano le 6 col numero più basso, non quelle mostrate */
+    const viste = new Set(Object.keys(VIC.els).filter(vivo).flatMap(codiciDi));
+    const att = Object.keys(VIC.auto).filter(c => VIC.auto[c] > Date.now() && (!viste.size || viste.has(c))); if (att.length) vAggiorna(att).catch(() => {}); });
   const sezDi = t => Object.keys(VIC.els).find(k => vivo(k) && VIC.els[k].contains(t));
   document.addEventListener("click", async e => {
     const t = e.target, sez = sezDi(t); if (!sez) return;

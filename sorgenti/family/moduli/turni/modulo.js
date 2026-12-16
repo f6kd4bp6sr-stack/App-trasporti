@@ -120,7 +120,7 @@
   }
 
   /* Regia guarda (senza modificare) il calendario di chi ha il modulo; con «✏️ I miei turni» scrive nel proprio */
-  const REGIA = () => FM.io() === "r"; let chi = null, sel = null, mese = null, pag = 0, impegniApri = false, percApri = false, cambiaApri = false, conSel = null; /* conSel: il «dal» del contratto che si sta sistemando (vuoto = quello in vigore oggi) */
+  const REGIA = () => FM.io() === "r"; let chi = null, sel = null, mese = null, selOggi = "", pag = 0, impegniApri = false, percApri = false, cambiaApri = false, conSel = null; /* conSel: il «dal» del contratto che si sta sistemando (vuoto = quello in vigore oggi) */
   const LEGGO = () => REGIA() && chi !== "r";
   const chiPuo = () => FM.partecipanti(ID).filter(c => c !== "r");
   const dati = () => { if (REGIA() && chi !== "r" && !chiPuo().includes(chi)) chi = chiPuo()[0] || "r"; const d = (LEGGO() ? (FM.datiModuloTutti(ID)[chi] || {}) : FM.datiModulo(ID)) || {};
@@ -191,10 +191,14 @@
     prova: { dati: () => dati(), calcola, durata, durataVera, legale, uguali, avvisiDi }, /* per le prove */
     pagina(el) {
       const oggi = new Date(); if (!mese) mese = new Date(oggi.getFullYear(), oggi.getMonth(), 1); if (!sel) sel = iso(oggi); /* restano anche quando la pagina si ridisegna */
+      /* passata la mezzanotte con l'app aperta (o in secondo piano), chi era sul giorno di «oggi» passa al nuovo oggi: prima un turno
+         segnato la mattina dopo finiva sul giorno prima. Chi aveva scelto un altro giorno ci resta. Torna true se ha spostato. */
+      const allinea = () => { const n = new Date(), og = iso(n); if (!selOggi) selOggi = og; if (og === selOggi) return false; const era = sel === selOggi; selOggi = og; if (!era) return false; sel = og; mese = new Date(n.getFullYear(), n.getMonth(), 1); return true; };
+      allinea();
       if (!LEGGO()) { const d = dati(); if (!d.primo) { d.primo = Date.now(); salva(d); } }
       const disegna = vivo => {
         stileTurni(); el.classList.add("tu");
-        const d = dati(), T = d.turni, y = mese.getFullYear(), m = mese.getMonth(), giorniMese = new Date(y, m + 1, 0).getDate(), inizio = (new Date(y, m, 1).getDay() + 6) % 7, oggiS = iso(oggi);
+        allinea(); const d = dati(), T = d.turni, y = mese.getFullYear(), m = mese.getMonth(), giorniMese = new Date(y, m + 1, 0).getDate(), inizio = (new Date(y, m, 1).getDay() + 6) % 7, oggiS = iso(new Date());
         const { G, sett } = calcola(d, y, m), { A: AV, PA, NO } = avvisiDi(d, y, m, sett), Cnow = contrattoDel(d, oggiS), Cmese = oggi.getFullYear() === y && oggi.getMonth() === m ? Cnow : contrattoDel(d, iso(new Date(y, m + 1, 0))), vedePaga = !LEGGO();
         /* totali del mese (solo i giorni del mese) */
         const M = vuotoG(); let lav = 0, rip = 0, fer = 0, per = 0, mal = 0, eff = 0, mance = 0, bp = 0;
@@ -319,7 +323,7 @@
       const aggiorna = f => { const d = dati(); f(d); salva(d); rinfresca(); const at = document.activeElement, idA = at && el.contains(at) && /^(INPUT|TEXTAREA)$/.test(at.tagName) && at.id; disegna(); if (idA) { const n = el.querySelector("#" + idA); if (n) try { n.focus(); } catch (x) {} } };
       /* il contratto in uso (quello di oggi; senza, se ne crea uno «da sempre») */
       const conIn = (d, crea) => { let c = (conSel && d.contratti.find(x => x.dal === conSel)) || contrattoDel(d, iso(new Date())); if (!c && crea) { c = nuovoContratto(crea, { dal: "2000-01-01" }); d.contratti.push(c); } return c; };
-      el.onclick = e => {
+      el.onclick = e => { if (allinea()) { disegna(); return; } /* primo tocco dopo la mezzanotte: si mostra il nuovo oggi, niente si salva sul giorno di ieri */
         const pgB = e.target.closest("[data-pag]"); if (pgB && el._vai) { el._vai(+pgB.dataset.pag, true); return; }
         const ch = e.target.closest("[data-chi]"); if (ch) { chi = ch.dataset.chi; disegna(); return; }
         const g = e.target.closest("[data-g]"); if (g) { sel = g.dataset.g; const dg = new Date(sel + "T12:00"); mese = new Date(dg.getFullYear(), dg.getMonth(), 1); if (pag !== 0) pag = 0; disegna(); if (el._vai) el._vai(0, false); return; }
