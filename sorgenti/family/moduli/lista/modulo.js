@@ -30,7 +30,10 @@
     }
     if (!M[BASE]) M[BASE] = { id: BASE, n: "Spesa", e: "🛒", arch: false, via: false, vuota: 0, nata: 0, t: 0 };
     const V = voci.map(v => Object.assign(v, { fatto: !!(spunte[v.id] && spunte[v.id].s), da: spunte[v.id] ? spunte[v.id].chi : "" }));
-    const liste = Object.values(M).filter(x => !x.via).map(x => Object.assign({}, x, { voci: V.filter(v => v.l === x.id && v.t > x.vuota).sort((a, b) => a.fatto - b.fatto || b.t - a.t) })).sort((a, b) => a.nata - b.nata);
+    /* «latte» e «Latte» aggiunti insieme da due telefoni: una riga sola (la prima scritta), con tutti gli id dietro; la spunta è la più recente */
+    const unisciDoppi = vv => { const g = {}, out = []; vv.slice().sort((a, b) => a.t - b.t).forEach(v => { const k = String(v.x || "").trim().toLowerCase(), r = g[k], s = spunte[v.id];
+      if (!r) { g[k] = v; v.ids = [v.id]; v.st = s ? s.t : 0; out.push(v); return; } r.ids.push(v.id); if (s && s.t > r.st) { r.st = s.t; r.fatto = !!s.s; r.da = s.chi; } }); return out; };
+    const liste = Object.values(M).filter(x => !x.via).map(x => Object.assign({}, x, { voci: unisciDoppi(V.filter(v => v.l === x.id && v.t > x.vuota)).sort((a, b) => a.fatto - b.fatto || b.t - a.t) })).sort((a, b) => a.nata - b.nata);
     return { M, liste };
   }
   /* modifica una lista: la sua versione più recente con i cambi, nel proprio file */
@@ -53,6 +56,7 @@
       return at.length === 1 ? `${at[0].e} ${at[0].n}: ${n ? cose(n) + " da prendere" : "tutto preso"}` : `${at.length} liste · ${n ? cose(n) + " da prendere" : "tutto preso"}`;
     },
     pagina(el) {
+      const idsDi = id => { const v = stato().liste.flatMap(l => l.voci).find(x => x.id === id); return v && v.ids ? v.ids : [id]; }; /* la riga e i suoi doppioni */
       let sel = null, nuova = false, nome = "", emo = "", dice = ""; /* dice: una riga gentile dopo un doppione evitato */
       const disegna = (fuoco) => {
         const { liste } = stato(), at = liste.filter(x => !x.arch), ar = liste.filter(x => x.arch), m = mie(), nasc = !!m.nascondi;
@@ -85,9 +89,9 @@
         const t = e.target, b = x => t.closest(x); let n;
         if ((n = b("[data-lista]"))) { sel = n.dataset.lista; nuova = false; disegna(); return; }
         if ((n = b("[data-emo]"))) { const i = el.querySelector("#lsN"); if (i) nome = i.value; emo = n.dataset.emo; disegna(); return; }
-        if ((n = b("[data-ripr]"))) { const m = mie(), id = n.dataset.ripr, L = stato().liste.find(x => x.id === id); cambia(m, id, { arch: false }); (L ? L.voci : []).forEach(v => { m.spunte[v.id] = { s: false, t: Date.now() }; }); salva(m); sel = id; nuova = false; disegna(); return; }
+        if ((n = b("[data-ripr]"))) { const m = mie(), id = n.dataset.ripr, L = stato().liste.find(x => x.id === id); cambia(m, id, { arch: false }); (L ? L.voci : []).flatMap(v => v.ids || [v.id]).forEach(vid => { m.spunte[vid] = { s: false, t: Date.now() }; }); salva(m); sel = id; nuova = false; disegna(); return; }
         if ((n = b("[data-togli]"))) { if (!confirm("Togliere questa lista? Non si potrà riprendere.")) return; const m = mie(), id = n.dataset.togli; if (id === BASE) return; cambia(m, id, { via: true }); m.voci = m.voci.filter(v => (v.l || BASE) !== id); salva(m); disegna(); return; }
-        if ((n = b("[data-del]"))) { const m = mie(); m.voci = m.voci.filter(v => v.id !== n.dataset.del); salva(m); disegna(); return; }
+        if ((n = b("[data-del]"))) { const m = mie(), ids = idsDi(n.dataset.del); m.voci = m.voci.filter(v => !ids.includes(v.id)); salva(m); disegna(); return; }
         if (!(n = b("[data-a]"))) return;
         const a = n.dataset.a, m = mie();
         if (a === "nuova") { nuova = true; nome = ""; emo = ""; disegna("lsN"); }
@@ -102,7 +106,7 @@
         if (a === "svuota" && sel) { cambia(m, sel, { vuota: Date.now() }); m.voci = m.voci.filter(v => (v.l || BASE) !== sel); salva(m); disegna("lsX"); }
         if (a === "togli" && sel) { if (!confirm("Togliere questa lista? Non si potrà riprendere.")) return; cambia(m, sel, { via: true }); m.voci = m.voci.filter(v => (v.l || BASE) !== sel); salva(m); sel = null; disegna(); }
       };
-      el.onchange = e => { const c = e.target.closest("[data-v]"); if (!c) return; const m = mie(); m.spunte[c.dataset.v] = { s: c.checked, t: Date.now() }; salva(m); disegna(); };
+      el.onchange = e => { const c = e.target.closest("[data-v]"); if (!c) return; const m = mie(); idsDi(c.dataset.v).forEach(vid => { m.spunte[vid] = { s: c.checked, t: Date.now() }; }); salva(m); disegna(); };
       el.oninput = e => { if (e.target.id !== "lsN") return; nome = e.target.value; if (!emo) disegna("lsN"); else { const b = el.querySelector('[data-a="crea"]'); if (b) b.textContent = `Crea «${emo} ${nome.trim() || "Spesa"}»`; } };
       el.onkeydown = e => { if (e.key !== "Enter") return; if (e.target.id === "lsX") el.querySelector('[data-a="add"]').click(); if (e.target.id === "lsN") el.querySelector('[data-a="crea"]').click(); };
       disegna();

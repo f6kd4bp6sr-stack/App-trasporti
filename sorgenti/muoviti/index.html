@@ -307,6 +307,7 @@ html[data-tema=scuro] main>.note a:not([class]){color:var(--or2)}
 html[data-tema=scuro] .natale-c b{color:#ff6b5e}
 /* col tema chiaro le scritte piccole arancioni su fondo chiaro si leggevano poco (contrasto 2): un arancio più scuro, solo per il testo */
 html.mv-chiaro .palv,html.mv-chiaro .gtt,html.mv-chiaro .due10n a,html.mv-chiaro .p10 .k{color:#b8460b}html.mv-chiaro #fmMenu .pann button.on:not(.regia){color:#c2500f}
+.mtesta{display:flex;align-items:center;justify-content:space-between;gap:8px}.mtesta h2{margin:0}.mchiudi{flex:none;width:44px;height:44px;border:0;border-radius:22px;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font-size:18px;line-height:44px;padding:0;cursor:pointer}
 </style></head><body>
 <div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">
  <h1>Muoviti</h1><p id="lkMsg">Sblocca con Face ID per continuare.</p>
@@ -1069,7 +1070,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
 }</script>
 <div id="fmRegia" hidden aria-label="Family"><div class="fh"><div class="in"><div class="dot" aria-hidden="true">M</div><h1 id="fmTit">Oggi</h1><button type="button" id="fmMenuBtn" aria-label="Menu" aria-expanded="false">☰<em id="fmNr" hidden></em></button></div><div id="fmChips" role="tablist"></div></div><div class="fb"><div id="fmDis" class="dis"></div><div id="fmCorpo"></div></div></div>
 <nav id="fmTab" hidden aria-label="Sezioni dell'app"><button type="button" data-t="oggi"><span>🏠</span>Oggi</button><button type="button" data-t="muoviti"><span>🚋</span>Muoviti</button><button type="button" data-t="messaggi"><span>💬</span>Messaggi<em id="fmN" hidden></em></button><button type="button" data-t="calendario"><span>🗓️</span>Calendario</button><button type="button" data-t="regia" data-k="turni" class="regia"><span>💼</span>Turni</button></nav>
-<div id="fmMenu" aria-hidden="true"><div class="velo"></div><div class="pann" role="dialog" aria-label="Menu"><h2>Family</h2><div id="fmMenuV"></div></div></div>
+<div id="fmMenu" aria-hidden="true"><div class="velo"></div><div class="pann" role="dialog" aria-label="Menu"><div class="mtesta"><h2>Family</h2><button type="button" class="mchiudi" aria-label="Chiudi il menu">✕</button></div><div id="fmMenuV"></div></div></div>
 <script src="family-qr.js"></script>
 <script>window.FM_NS="r"</script>
 <script src="family-motore.js?v=__VER__"></script>
@@ -1271,7 +1272,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  /* il menu ☰ anche nella pagina Muoviti: Regia e le altre pagine a un tocco */
  {const mb=document.getElementById("mvMenuBtn");if(mb){mb.hidden=false;mb.onclick=()=>M.classList.contains("aperto")?chiudiMenu():apriMenu()}}
  M.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){chiudiMenu();const t=b.dataset.t,k=b.dataset.k,mod=b.dataset.mod;if(t!==tab)vaiTab(t);if(k&&k!==sub)vaiSub(k);
-   if(mod){FM.setVista("marco");FM.chiudiChat();FM.apriModulo(mod);disegna();R.scrollTop=0;try{FM.suoni.suona(mod)}catch(x){}}return}if(e.target.classList.contains("velo"))chiudiMenu()});
+   if(mod){FM.setVista("marco");FM.chiudiChat();FM.apriModulo(mod);disegna();R.scrollTop=0;try{FM.suoni.suona(mod)}catch(x){}}return}if(e.target.classList.contains("velo")||e.target.closest(".mchiudi"))chiudiMenu()});
  (function(){let x0=0,y0=0,ok=false;const C=$f("fmCorpo");
   C.addEventListener("touchstart",e=>{ok=!e.target.closest("input,textarea,select,.thread,.pager,.cal-g,.calp");x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   C.addEventListener("touchend",e=>{if(!ok)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(dx<-70&&Math.abs(dy)<50)apriMenu()},{passive:true});

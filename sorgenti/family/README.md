@@ -917,4 +917,7 @@ Quattro filoni (volume di dati, sette telefoni insieme, tocchi rapidi e sessioni
   ora fa non diventa «domani». Avvisi GTT falliti: si riprova dopo 5 minuti, non a ogni minuto.
 - **Percorso**: con GTT lento gli orari arrivati tardi valgono solo per il percorso per cui erano chiesti (prima i passi di un tragitto
   finivano sotto un altro).
+- **Ultimi tre aperti**: in Lista «latte» e «Latte» scritti da due telefoni diventano una riga sola (spunta e cancella valgono per entrambi);
+  il menu ☰ di Family e di Muoviti ha un ✕ per chiuderlo; in Percorso la riga «Adesso» va a capo invece di tagliarsi, e a 320 punti con
+  testo grande le etichette della barra in basso non si toccano.
 Prova: `sorgenti/prove/stress_t.py`.

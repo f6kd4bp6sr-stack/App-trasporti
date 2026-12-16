@@ -80,6 +80,26 @@ async def main():
         atteso('nuovo mentre Anna legge' in await A.inner_text('.thread') and abs(await A.evaluate("scrollY") - y0) < 50, 'chi legge i messaggi vecchi resta dov\'è quando ne arriva uno nuovo')
         await A.evaluate("FM.chiudiChat(); apri('casa')"); await A.wait_for_timeout(500)
 
+        # ---- Lista: «pane» e «Pane» scritti insieme da due telefoni sono una riga sola, spuntata insieme ----
+        await A.evaluate("apriAmpliamento('noi','lista')"); await A.wait_for_timeout(900)
+        await A.fill('#lsX', 'pane'); await A.evaluate("document.querySelector('[data-a=add]').click()"); await A.wait_for_timeout(300)
+        await A.evaluate("(()=>{const m=JSON.parse(JSON.stringify(FM.datiModulo('lista'))), v=m.voci.find(x=>x.x==='pane'); m.voci.push({id:'gemello1',t:v.t+5,x:'Pane ',l:v.l}); FM.salvaModulo('lista',m)})()")
+        await A.evaluate("apri('casa'); apriAmpliamento('noi','lista')"); await A.wait_for_timeout(900)
+        righe = await A.evaluate("[...document.querySelectorAll('[data-v]')].filter(c=>/pane/i.test(c.closest('.row').innerText)).length")
+        atteso(righe == 1, '«pane» e «Pane» aggiunti insieme da due telefoni: una riga sola: %d' % righe)
+        await A.evaluate("(()=>{const c=[...document.querySelectorAll('[data-v]')].find(c=>/pane/i.test(c.closest('.row').innerText)); c.click()})()"); await A.wait_for_timeout(400)
+        sp = await A.evaluate("(()=>{const m=FM.datiModulo('lista'), ids=m.voci.filter(x=>/^pane$/i.test(x.x.trim())).map(x=>x.id); return ids.map(i=>!!(m.spunte[i]&&m.spunte[i].s))})()")
+        atteso(len(sp) == 2 and all(sp), 'spuntandola si spuntano tutte e due: ' + str(sp))
+        # ---- il menu ☰ si chiude con ✕ (col menu aperto il ☰ resta sotto il pannello) ----
+        await A.evaluate("apri('casa')"); await A.click('#menuBtn'); await A.wait_for_timeout(400)
+        await A.click('#menu .mchiudi'); await A.wait_for_timeout(400)
+        atteso(not await A.evaluate("document.getElementById('menu').classList.contains('aperto')"), 'il menu aperto si chiude toccando ✕')
+        # ---- a 320 punti i nomi della barra in basso non si toccano ----
+        await A.set_viewport_size({'width': 320, 'height': 568}); await A.wait_for_timeout(400)
+        bx = await A.evaluate("[...document.querySelectorAll('nav button')].filter(b=>b.offsetParent).map(b=>{const r=document.createRange(); const t=[...b.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).pop(); if(!t) return null; r.selectNodeContents(t); const q=r.getBoundingClientRect(); return [Math.round(q.left),Math.round(q.right)]}).filter(Boolean)")
+        atteso(len(bx) >= 4 and all(bx[i][1] < bx[i + 1][0] for i in range(len(bx) - 1)), 'a 320 punti i nomi della barra in basso restano staccati: ' + str(bx))
+        await A.set_viewport_size({'width': 390, 'height': 844}); await A.wait_for_timeout(300)
+
         # ---- orari: al massimo 4 richieste insieme, niente passaggi di stamattina come «prossimi» ----
         await A.context.route(re.compile(r'https://(www\.gtt|gpa\.madbob).*'), lento)
         r = await A.evaluate("Promise.all(Array.from({length: 20}, (_, i) => FM.orari(String(7000 + i), { forza: true }))).then(v => v.map(x => x.t.map(e => e.m)))")
