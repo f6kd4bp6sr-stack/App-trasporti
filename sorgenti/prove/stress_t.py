@@ -97,7 +97,11 @@ async def main():
         # ---- a 320 punti i nomi della barra in basso non si toccano ----
         await A.set_viewport_size({'width': 320, 'height': 568}); await A.wait_for_timeout(400)
         bx = await A.evaluate("[...document.querySelectorAll('nav button')].filter(b=>b.offsetParent).map(b=>{const r=document.createRange(); const t=[...b.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).pop(); if(!t) return null; r.selectNodeContents(t); const q=r.getBoundingClientRect(); return [Math.round(q.left),Math.round(q.right)]}).filter(Boolean)")
-        atteso(len(bx) >= 4 and all(bx[i][1] < bx[i + 1][0] for i in range(len(bx) - 1)), 'a 320 punti i nomi della barra in basso restano staccati: ' + str(bx))
+        atteso(len(bx) >= 4 and all(bx[i][1] + 2 <= bx[i + 1][0] for i in range(len(bx) - 1)), 'a 320 punti i nomi della barra in basso restano staccati: ' + str(bx))
+        await A.evaluate("FM.mio().prof=FM.mio().prof||{}; FM.mio().prof.pref=Object.assign({},FM.mio().prof.pref,{testo:'molto grande'}); applica(); 0"); await A.wait_for_timeout(400)
+        bx = await A.evaluate("[...document.querySelectorAll('nav button')].filter(b=>b.offsetParent).map(b=>{const r=document.createRange(); const t=[...b.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).pop(); if(!t) return null; r.selectNodeContents(t); const q=r.getBoundingClientRect(); return [Math.round(q.left),Math.round(q.right)]}).filter(Boolean)")
+        atteso(len(bx) >= 4 and all(bx[i][1] + 2 <= bx[i + 1][0] for i in range(len(bx) - 1)), 'a 320 punti con testo molto grande i nomi della barra restano staccati: ' + str(bx))
+        await A.evaluate("FM.mio().prof.pref=Object.assign({},FM.mio().prof.pref,{testo:''}); applica(); 0")
         await A.set_viewport_size({'width': 390, 'height': 844}); await A.wait_for_timeout(300)
 
         # ---- orari: al massimo 4 richieste insieme, niente passaggi di stamattina come «prossimi» ----
