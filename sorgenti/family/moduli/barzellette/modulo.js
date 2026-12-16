@@ -238,46 +238,26 @@
       ["Quale parola si scrive sempre sbagliato?", "«Sbagliato»!"],
       ["Quale lettera dell'alfabeto si può bere?", "La T: il tè!"]
     ],
-    /* testi di pubblico dominio, trascritti dalle edizioni Liber Liber: Leonardo da Vinci, «Profezie» (in «Aforismi, novelle e profezie»);
-       Giulio Cesare Croce, «Le sottilissime astuzie di Bertoldo» (1606), «Ragionamento fra il Re e Bertoldo». Le parole sono le loro, con la grafia di allora:
-       nostra è solo la spiegazione nella risposta degli indovinelli di Leonardo. */
-    leonardo: [
-      ["Leonardo da Vinci scrive:\n«E si vedrà in gran parte del paese camminare sopra le pelli delli grand'animali.»\nDi che cosa parla?", "Delle scarpe: la suola era di cuoio di bue."],
-      ["Leonardo da Vinci scrive:\n«Andranno li omini e non si moveranno, parleranno con chi non si trova, sentiranno chi non parla.»\nDi che cosa parla?", "Del sognare."],
-      ["Leonardo da Vinci scrive:\n«Vedrassi molte volte l'uno omo diventare tre, e tutti lo seguano; e spesso l'uno, più certo, l'abbandona.»\nDi che cosa parla?", "Dell'ombra al sole e del riflesso nell'acqua: insieme a te fanno tre. E l'ombra, ogni tanto, se ne va."],
-      ["Leonardo da Vinci scrive:\n«Vederassi l'alte mura delle gran città sottosopra ne' loro fossi.»\nDi che cosa parla?", "Delle mura che si specchiano nell'acqua del fossato."],
-      ["Leonardo da Vinci scrive:\n«Molti popoli fien quelli che nasconderan sé e sua figlioli e vettovaglie dentro alle oscure caverne.»\nDi che cosa parla?", "Delle formiche."],
-      ["Leonardo da Vinci scrive:\n«Molti, per mandare fori il fiato con troppa prestezza, perderanno il vedere e in brieve tutti e sentimenti.»\nDi che cosa parla?", "Di chi soffia sulla candela prima di dormire: resta al buio, e poi si addormenta."],
-      ["Leonardo da Vinci scrive:\n«Tutte le cose, che nel verno fien nascoste e sotto la neve, rimarranno scoperte e palese nella state.»\nDi che cosa parla?", "Della bugia, dice Leonardo: non può restare nascosta."],
-      ["Leonardo da Vinci scrive:\n«Le penne leveranno li omini, siccome li uccelli, inverso il cielo.»\nDi che cosa parla?", "Delle penne per scrivere: con quello che scrivono portano in alto le persone."],
-      ["Leonardo da Vinci scrive:\n«Li animali volatili sosterran l'omini colle loro propie penne.»\nDi che cosa parla?", "Delle piume dei letti."],
-      ["Leonardo da Vinci scrive:\n«Con pietra e con ferro si renderà visibile le cose che prima non si vedeano.»\nDi che cosa parla?", "Dell'acciarino: pietra e ferro fanno la scintilla che accende il lume."],
-      ["Leonardo da Vinci scrive:\n«I boi colle lor corna difenderanno il foco della sua morte.»\nDi che cosa parla?", "Della lanterna: una volta aveva le pareti di corno di bue, che riparavano la fiamma dal vento."],
-      ["Leonardo da Vinci scrive:\n«Discenderà con furia di verso il cielo chi ci darà notrimento e luce.»\nDi che cosa parla?", "Delle olive che cadono dagli ulivi: danno l'olio, per mangiare e per le lampade."],
-      ["Leonardo da Vinci scrive:\n«Troverassi dentro a de' noci e de li alberi e altre piante tesori grandissimi, i quali lì stanno occulti.»\nDi che cosa parla?", "Delle casse di legno (di noce, per esempio) in cui si chiudevano i tesori."],
-      ["Leonardo da Vinci scrive:\n«L'acqua del mare si leverà sopra l'alte cime de' monti verso il cielo e ricaderà sopra alle abitazione delli omini.»\nDi che cosa parla?", "Delle nuvole e della pioggia."],
-      ["Leonardo da Vinci scrive:\n«Il vento passato per le pelli delli animali farà saltare li omini.»\nDi che cosa parla?", "Della piva, la zampogna: l'aria passa nella sacca di pelle e la musica fa ballare."],
-      ["Leonardo da Vinci scrive:\n«Per causa delle stelle si vedrà li omini esser velocissimi al pari di qualunche animal veloce.»\nDi che cosa parla?", "Degli sproni: la rotella a forma di stella fa correre il cavallo."],
-      ["Leonardo da Vinci scrive:\n«Li omini dormiranno e mangeranno e abiteranno infra li alberi, nati nelle selve e campagne.»\nDi che cosa parla?", "Dei letti, delle tavole e delle case fatti di legno."],
-      ["Leonardo da Vinci scrive:\n«Li omini batteranno aspramente chi fia causa della lor vita.»\nDi che cosa parla?", "Del grano, che si batte per fare il pane."]
-    ],
-    bertoldo: [
-      ["Il Re: «Qual è la più veloce cosa che sia?»", "Bertoldo: «Il pensiero.»"],
-      ["Il Re: «Qual è il miglior vino che sia?»", "Bertoldo: «Quello che si beve a casa d'altri.»"],
-      ["Il Re: «Qual è quel mare che non s'empie mai?»", "Bertoldo: «L'ingordigia dell'uomo avaro.»"],
-      ["Il Re: «Qual è la più brutta cosa che sia in un giovane?»", "Bertoldo: «La disubbidienza.»"],
-      ["Il Re: «Qual è la più brutta cosa che sia in un mercante?»", "Bertoldo: «La bugia.»"],
-      ["Il Re: «Qual è il più gran pazzo che sia?»", "Bertoldo: «Colui che si tiene il più savio.»"],
-      ["Il Re: «Qual è quel figlio ch'abbrugia la lingua a sua madre?»", "Bertoldo: «Lo stuppino della lucerna.»"],
-      ["Il Re: «Come faresti a pigliar un lepre senza cane?»", "Bertoldo: «Aspettarei che fosse cotto e poi lo pigliarei.»"],
-      ["Il Re: «Qual è il più lungo giorno che sia?»", "Bertoldo: «Quello che si sta senza mangiare.»"],
-      ["Il Re: «Per che causa vien più presto canuta la testa che la barba?»", "Bertoldo: «Perché i capelli son nati prima della barba.»"],
-      ["Il Re: «Qual è quel figlio che pela la barba a sua madre?»", "Bertoldo: «Il fuso.»"],
-      ["Il Re: «Qual è quell'erba che fin i ciechi la conoscono?»", "Bertoldo: «L'ortica.»"],
-      ["Il Re: «Qual è quella femina che balla sempre nell'acqua e mai non si lava i piedi?»", "Bertoldo: «La barca.»"],
-      ["Il Re: «Qual è colei che nessun non la vuole in casa?»", "Bertoldo: «La colpa.»"],
-      ["Il Re: «Qual è quel storto che taglia le gambe a tutti i dritti?»", "Bertoldo: «Il ferro, overo falce da mietere il grano.»"],
-      ["Il Re: «Qual è la più bianca cosa che sia?»", "Bertoldo: «Il giorno.»"]
+    /* classiche da palcoscenico e da bar (13/12/2026): tradizione orale, nella forma in cui si raccontano. Leonardo e Bertoldo sono in ARCHIVIO.md */
+    palco: [
+      ["Due pomodori attraversano la strada. Arriva una macchina e ne schiaccia uno.\nL'altro si volta e gli grida:", "«Dai, vieni… salsa!»"],
+      ["Due mucche al pascolo. Una fa: «Muuu!»", "E l'altra: «Accidenti, mi hai tolto la parola di bocca!»"],
+      ["Due uova friggono in padella. Uno dice: «Che caldo, qui dentro!»", "L'altro: «Aiuto! Un uovo che parla!»"],
+      ["Due vecchietti al parco. Il primo: «Che vento, oggi!»\nIl secondo: «No, oggi è giovedì!»", "Il primo: «Anch'io! Andiamo a berci qualcosa?»"],
+      ["Un signore entra in un negozio: «Vorrei un paio di scarpe di coccodrillo.»", "Il commesso: «Volentieri. Che numero porta il suo coccodrillo?»"],
+      ["Un signore entra in un negozio di animali: «Vorrei un criceto per mio figlio.»", "«Mi dispiace, signore: non facciamo scambi.»"],
+      ["Al bar: «Un caffè senza panna, per favore.»\nDopo un po' torna il cameriere:", "«Mi dispiace, la panna è finita: glielo posso portare senza latte?»"],
+      ["Al ristorante, alla fine del pranzo. Il cameriere: «E la bistecca, signore, come l'ha trovata?»", "«Per caso: ho spostato una patatina e c'era sotto.»"],
+      ["Il marito torna a casa: «Cara, cosa c'è per cena?»\n«Niente.»\n«Ancora? Come ieri?»", "«No: oggi ne ho fatto di più.»"],
+      ["Un ladro entra di notte in una villa e sente una voce: «Ti vedo! Ti vedo!» È un pappagallo.\n«E tu come ti chiami?»\n«Pasquale.»\n«Che nome stupido per un pappagallo!»", "«Sarà… ma il dobermann l'hanno chiamato Fuffi.»"],
+      ["Un automobilista sente alla radio: «Attenzione, in autostrada c'è un'auto che viaggia contromano!»", "«Una?! Ma qui ce ne sono centinaia!»"],
+      ["Il vigile ferma un'auto: «Lei andava a centoventi all'ora!»", "«Impossibile, signor vigile: sono uscito di casa solo dieci minuti fa!»"],
+      ["Un signore chiede a un vigile: «Scusi, qual è la strada più veloce per arrivare all'ospedale?»", "«Attraversi col rosso.»"],
+      ["Dal dentista: «Quanto costa togliere un dente?»\n«Cento euro.»\n«Cento euro per due minuti di lavoro?»", "«Se preferisce, glielo tolgo piano piano.»"],
+      ["Un signore entra in farmacia tossendo forte. Il farmacista gli dà una purga.\n«Ma io ho la tosse!»", "«Appunto: vedrà che adesso non oserà più tossire.»"],
+      ["Il giudice all'imputato: «Perché ha rubato quell'automobile?»", "«Signor giudice, era parcheggiata davanti al cimitero: pensavo che il padrone non ne avesse più bisogno.»"],
+      ["«Mamma, mamma! Oggi a scuola mi hanno chiamato bugiardo!»", "«Ma tu non vai a scuola!»"],
+      ["Un signore ferma un passante: «Scusi, che ore sono?»\n«Le cinque.»", "«Mah! È tutto il giorno che lo chiedo, e ogni volta mi dicono un'ora diversa!»"]
     ],
     scioglilingua: [
       ["Trentatré trentini entrarono a Trento, tutti e trentatré trotterellando."],
@@ -316,8 +296,8 @@
     { id: "pierino", nome: "Pierino e la scuola", icona: "😜" },
     { id: "storielle", nome: "Storielle", icona: "😂" },
     { id: "indovinelli", nome: "Indovinelli e tranelli", icona: "🔍" },
-    { id: "leonardo", nome: "Leonardo", icona: "🖌️", nota: "Leonardo da Vinci, «Profezie» (intorno al 1500): parole sue, di pubblico dominio." },
-    { id: "bertoldo", nome: "Bertoldo e il Re", icona: "👑", nota: "Giulio Cesare Croce, «Le sottilissime astuzie di Bertoldo» (1606): pubblico dominio." },
+    /* 13/12/2026: al posto di Leonardo e di Bertoldo (archiviati in ARCHIVIO.md) le classiche da palcoscenico e da bar */
+    { id: "palco", nome: "Sul palco", icona: "🎤", nota: "Classiche della tradizione orale, del genere reso celebre dai grandi barzellettieri della tv, come Gino Bramieri e Walter Chiari: raccontate come si dicono a voce, non copiate dai loro libri." },
     { id: "scioglilingua", nome: "Scioglilingua", riga: "Sciogli­lingua", icona: "🗣️", sfida: "🗣️ Prova a dirlo 3 volte di fila, veloce!" }
   ];
   /* dove trovarne altre: solo rimandi (i testi restano sui siti dei loro editori) */
@@ -333,9 +313,8 @@
     { g: "Indovinelli", n: "Nostrofiglio · 100 indovinelli facili", u: "https://www.nostrofiglio.it/giochi/indovinelli-facili-per-bambini" },
     { g: "Scioglilingua", n: "Nostrofiglio · Scioglilingua per bambini", u: "https://www.nostrofiglio.it/giochi/scioglilingua-per-bambini" },
     { g: "Scioglilingua", n: "Wikiquote · Scioglilingua toscani", u: "https://it.wikiquote.org/wiki/Scioglilingua_toscani" },
-    { g: "Dai libri antichi (pubblico dominio)", n: "Wikisource · Leonardo da Vinci, le opere", u: "https://it.wikisource.org/wiki/Autore:Leonardo_da_Vinci" },
-    { g: "Dai libri antichi (pubblico dominio)", n: "Liber Liber · Leonardo, Aforismi, novelle e profezie (PDF)", u: "https://linux.studenti.polito.it/static_resources/liberliber/biblioteca/l/leonardo/aforismi_novelle_e_profezie/pdf/aforis_p.pdf" },
-    { g: "Dai libri antichi (pubblico dominio)", n: "Liber Liber · Croce, Bertoldo e Bertoldino (PDF)", u: "https://linux.studenti.polito.it/static_resources/liberliber/biblioteca/c/croce/bertoldo_e_bertoldino_etc/pdf/bertol_p.pdf" }
+    { g: "I grandi barzellettieri", n: "Wikipedia · Gino Bramieri", u: "https://it.wikipedia.org/wiki/Gino_Bramieri" },
+    { g: "I grandi barzellettieri", n: "Wikipedia · Walter Chiari", u: "https://it.wikipedia.org/wiki/Walter_Chiari" }
   ];
   /* l'elenco dei siti, per genere: ogni voce è un collegamento diretto (si apre fuori dall'app) */
   const sitiHtml = () => [...new Set(FONTI.map(f => f.g))].map(g => `<p class="bz-sg">${FM.esc(g)}</p>` + FONTI.filter(f => f.g === g).map(f => `<a href="${f.u}" target="_blank" rel="noopener noreferrer">${FM.esc(f.n)}<small>${FM.esc(f.u.split("/")[2].replace(/^www\./, ""))} ↗</small></a>`).join("")).join("");
@@ -350,14 +329,25 @@
   const CHIAVI = B.map(chiave), INDICE = Object.create(null);
   CHIAVI.forEach((k, i) => { if (!(k in INDICE)) INDICE[k] = i; });
   const DEL_CAPITOLO = Object.create(null); CAPITOLI.forEach(c => { DEL_CAPITOLO[c.id] = []; }); B.forEach((b, i) => DEL_CAPITOLO[b.c].push(i));
-  /* dentro ogni capitolo i testi sono mescolati: generi, vecchi e nuovi insieme. L'ordine è fisso e dipende solo dalla chiave di
-     ogni testo, quindi aggiungerne altri non rimescola quelli che c'erano (i nuovi si infilano in mezzo) e il segnalibro resta giusto */
-  const posto = k => { let h = 0x9e3779b9; const t = "posto|" + k; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; } return h >>> 0; };
-  CAPITOLI.forEach(c => DEL_CAPITOLO[c.id].sort((x, y) => posto(CHIAVI[x]) - posto(CHIAVI[y]) || x - y));
-  /* «Tutte»: una per capitolo a turno, così sfogliando cambiano genere a ogni pagina */
-  const MISTE = (() => { const out = [];
-    for (let r = 0; out.length < B.length; r++) CAPITOLI.forEach(c => { const l = DEL_CAPITOLO[c.id]; if (r < l.length) out.push(l[r]); });
-    return out; })();
+  /* ---------- l'ordine: a ogni apertura del libro si rimescola (13/12/2026) ----------
+     Ogni capitolo è mescolato a caso e le barzellette lette di recente (su questo telefono) vanno in fondo, dalla più vecchia alla più
+     nuova: così non si ripresentano nella stessa sequenza e si comincia sempre da quelle non lette. «Tutte»: una per capitolo a turno,
+     con i capitoli in ordine sempre diverso, così sfogliando cambia genere a ogni pagina. */
+  const VISTI = "fm-barz-visti-" + (typeof FM.io === "function" ? FM.io() : "");
+  const leggiVisti = () => { try { const v = JSON.parse(localStorage.getItem(VISTI) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
+  let visti = leggiVisti();
+  function segnaVisto(i) { const k = CHIAVI[i]; if (!k) return; visti[k] = Date.now();
+    const ks = Object.keys(visti).filter(x => x in INDICE); if (ks.length > Math.floor(B.length * .7)) { ks.sort((a, b) => visti[a] - visti[b]); ks.slice(0, ks.length - Math.floor(B.length * .7)).forEach(x => { delete visti[x]; }); }
+    try { localStorage.setItem(VISTI, JSON.stringify(visti)); } catch (e) {} }
+  const mescolati = l => { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const quando = i => visti[CHIAVI[i]] || 0;
+  let MISTE = [];
+  function mescola() { visti = leggiVisti();
+    CAPITOLI.forEach(c => { const m = mescolati(DEL_CAPITOLO[c.id]); DEL_CAPITOLO[c.id] = m.map((x, k) => [x, k]).sort((a, b) => quando(a[0]) - quando(b[0]) || a[1] - b[1]).map(a => a[0]); });
+    const out = [];
+    for (let r = 0; out.length < B.length; r++) mescolati(CAPITOLI).forEach(c => { const l = DEL_CAPITOLO[c.id]; if (r < l.length) out.push(l[r]); });
+    MISTE = out; }
+  mescola();
 
   const iso = FM.iso || (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
   const mcd = (a, b) => b ? mcd(b, a % b) : a;
@@ -380,11 +370,11 @@
   const elencoDi = c => c === "tutte" ? MISTE.slice() : c === "pref" ? dati().pref.map(k => INDICE[k]) : (DEL_CAPITOLO[c] || []).slice();
 
   /* ---------- stato della pagina (nel modulo: il motore ridisegna la pagina dopo ogni salvataggio) ---------- */
-  let radice = null, avviato = false, vista = "libro", cat = "tutte", lista = MISTE.slice(), pos = 0, scoperta = false, oggiScoperta = false, inviata = "", saltaTocco = 0;
+  let apertura = -1, radice = null, avviato = false, vista = "libro", cat = "tutte", lista = MISTE.slice(), pos = 0, scoperta = false, oggiScoperta = false, inviata = "", saltaTocco = 0;
   const attuale = () => lista.length ? lista[Math.min(pos, lista.length - 1)] : -1;
   const segnalibro = () => { const i = attuale(); return i < 0 ? { c: cat } : { c: cat, k: CHIAVI[i] }; };
   function salva(pref) { FM.salvaModulo(ID, { pref }); }
-  /* il segnalibro si scrive a ogni pagina, ma solo sul telefono */
+  /* il segnalibro si scrive a ogni pagina, ma solo sul telefono: tiene il capitolo (la pagina no: a ogni apertura il libro si rimescola) */
   const segnaTraPoco = () => { try { localStorage.setItem(SEG, JSON.stringify(segnalibro())); } catch (e) {} };
   function scegli(c, k) {
     cat = CAP[c] ? c : "tutte"; lista = elencoDi(cat);
@@ -473,7 +463,7 @@
     const quante = c => c === "tutte" ? B.length : c === "pref" ? dati().pref.length : DEL_CAPITOLO[c].length;
     return `<div class="bz-indice"><div class="bz-itesta"><h3>📖 Indice</h3><button type="button" class="bz-chiudi" data-bz="chiudi">Torna alla pagina ›</button></div>
       <div class="bz-griglia" role="group" aria-label="Scegli il capitolo">${SCELTE.map(c => `<button type="button" class="bz-cap" data-cat="${c.id}" aria-pressed="${c.id === cat}" aria-label="${FM.esc(c.nome)}, ${quante(c.id)} barzellette"><i aria-hidden="true">${c.icona}</i><span>${FM.esc(c.riga || c.nome)} <small>${quante(c.id)}</small></span></button>`).join("")}</div>
-      <p class="bz-da">Sono classiche della tradizione popolare italiana, scritte come si raccontano a voce. Gli indovinelli di Leonardo e le risposte di Bertoldo vengono da libri antichi, di pubblico dominio: le parole sono quelle di allora.</p>
+      <p class="bz-da">Sono classiche della tradizione popolare italiana, scritte come si raccontano a voce. A ogni apertura il libro si rimescola: prima arrivano quelle che non hai letto di recente.</p>
       <p class="bz-da">Ne vuoi altre? In fondo alla pagina c'è l'elenco dei siti. <button type="button" class="bz-vaisiti" data-bz="siti">🔗 Vai ai siti</button></p></div>`;
   }
   /* come: "av" / "ind" = il foglio gira, "ecco" = compare la risposta, "" = fermo (ridisegno del motore) */
@@ -484,7 +474,7 @@
       foglio.innerHTML = `<div class="bz-testa"><span>${FM.esc(titolo(cat))}</span><span style="min-height:44px"></span></div>
         <div class="bz-corpo"><p class="bz-vuoto">${cat === "pref" ? "Qui arrivano le tue preferite.<br>Tocca ☆ sulle barzellette che ti fanno ridere di più!" : "Nessuna barzelletta qui."}</p></div><div class="bz-num">—</div>`;
     } else {
-      const pref = dati().pref.includes(CHIAVI[i]), coperta = !!b.r && !scoperta, sf = sfidaDi(b);
+      segnaVisto(i); const pref = dati().pref.includes(CHIAVI[i]), coperta = !!b.r && !scoperta, sf = sfidaDi(b);
       foglio.innerHTML = `<div class="bz-testa"><span>${FM.esc(titolo(b.c))}</span><button type="button" class="bz-stella" data-bz="stella" aria-pressed="${pref}" aria-label="${pref ? "Togli dalle preferite" : "Metti tra le preferite"}">${pref ? "⭐" : "☆"}</button></div>
         <div class="bz-corpo${come === "av" ? " bz-av" : come === "ind" ? " bz-ind" : ""}" aria-live="polite"><p class="bz-d">${FM.esc(b.d)}</p>${b.r ? (coperta ? `<button type="button" class="bz-scopri" data-bz="scopri">👆 Tocca per la risposta</button>` : `<p class="bz-r${come === "ecco" ? " bz-ecco" : ""}">${FM.esc(b.r)}</p>`) : sf ? `<p class="bz-sfida">${FM.esc(sf)}</p>` : ""}${CAP[b.c] && CAP[b.c].nota ? `<p class="bz-fonte">📜 ${FM.esc(CAP[b.c].nota)}</p>` : ""}</div>
         <div class="bz-num">${pos + 1} di ${lista.length}</div>`;
@@ -517,7 +507,9 @@
     pos = p; scoperta = false; inviata = ""; disegnaLibro(delta > 0 ? "av" : "ind"); segnaTraPoco();
   }
   function aCaso() {
-    if (lista.length < 2) return; let p = pos; while (p === pos) p = Math.floor(Math.random() * lista.length);
+    if (lista.length < 2) return; /* a caso, ma tra le meno lette di recente */
+    const altre = lista.map((x, k) => k).filter(k => k !== pos), meno = Math.min(...altre.map(k => quando(lista[k]))), tra = altre.filter(k => quando(lista[k]) === meno);
+    const p = tra[Math.floor(Math.random() * tra.length)];
     const verso = p > pos ? "av" : "ind"; pos = p; scoperta = false; inviata = ""; disegnaLibro(verso); segnaTraPoco();
   }
   function scopri() { const i = attuale(); if (i < 0 || !B[i].r || scoperta) return; scoperta = true; disegnaLibro("ecco"); }
@@ -543,11 +535,13 @@
       if (a === "indice") { if (vista !== "indice") tocca('[data-bz="indice"]'); return; }
       if (a === "caso") { if (vista !== "libro") tocca('[data-bz="chiudi"]'); tocca('[data-bz="caso"]'); const f = radice.querySelector(".bz-foglio"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (a === "preferite") { if (vista !== "indice") tocca('[data-bz="indice"]'); tocca('[data-cat="pref"]'); } },
-    fonti: FONTI, elenco: B, chiave, delGiorno, ordine: c => (DEL_CAPITOLO[c] || []).slice(), capitoli: CAPITOLI.map(c => ({ id: c.id, nome: c.nome, icona: c.icona })), /* per le prove e per chi volesse riusare i testi */
+    fonti: FONTI, elenco: B, chiave, delGiorno, ordine: c => (c === "tutte" ? MISTE : DEL_CAPITOLO[c] || []).slice(), visti: () => Object.assign({}, visti), capitoli: CAPITOLI.map(c => ({ id: c.id, nome: c.nome, icona: c.icona })), /* per le prove e per chi volesse riusare i testi */
     riassunto() { return "oggi: " + taglia(piano(B[delGiorno()].d), 34); },
     pagina(el) {
       stile(); radice = el;
-      if (!avviato) { avviato = true; const s = dati().seg; if (s && typeof s.c === "string") scegli(s.c, typeof s.k === "string" ? s.k : ""); if (!lista.length) scegli("tutte"); }
+      /* apertura vera (non un ridisegno del motore dopo un salvataggio): si rimescola e si riparte dalla prima pagina del capitolo */
+      const ap = typeof FM.aperture === "function" ? FM.aperture() : 0; /* il motore conta le aperture: un ridisegno non le cambia */
+      if (!avviato || ap !== apertura) { const c0 = avviato ? cat : ((dati().seg || {}).c || "tutte"); avviato = true; apertura = ap; mescola(); scegli(typeof c0 === "string" ? c0 : "tutte"); if (!lista.length) scegli("tutte"); vista = "libro"; }
       disegna();
       el.onclick = e => {
         const c = e.target.closest("[data-cat]"); if (c) { scegli(c.dataset.cat); vista = "libro"; disegna(); segnaTraPoco(); alFoglio(); return; }

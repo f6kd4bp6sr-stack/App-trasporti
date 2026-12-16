@@ -3,7 +3,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), e
 # Prova del «Libro delle barzellette» (sezione ⭐ angolo di b): dati (almeno 300 testi, ogni capitolo almeno 15), barzelletta del giorno,
 # risposta coperta, pagine, indice dei capitoli, scioglilingua, preferite e segnalibro dopo la riapertura, «Raccontala alla famiglia»,
 # impaginazione a 320/375/393 punti (indice e ogni capitolo).
-import asyncio
+import asyncio, json
 M="FM.moduli.barzellette"
 async def apri_libro(E):
     await E.evaluate("document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())")
@@ -39,16 +39,16 @@ async def main():
         print('barzellette',len(el),'| per categoria',cat)
         capi=await E.evaluate(M+".capitoli"); CAPI=[c['id'] for c in capi]
         atteso(200<=len(el)<=300, f'un libro più corto, di sole classiche: tra 200 e 300 testi ({len(el)})')
-        atteso(CAPI==['colmi','freddure','pierino','storielle','indovinelli','leonardo','bertoldo','scioglilingua'] and cat.get('colmi',0)>=60, f"otto capitoli chiari, nell'ordine dell'indice: {CAPI}")
+        atteso(CAPI==['colmi','freddure','pierino','storielle','indovinelli','palco','scioglilingua'] and cat.get('colmi',0)>=60, f"sette capitoli chiari, nell'ordine dell'indice: {CAPI}")
         # le prime 50 lette (10/12/2026) sono state tolte tutte, e i testi inventati o riscritti non ci sono più: ne controllo alcuni
         tutto=' | '.join(x['d']+' '+(x.get('r') or '') for x in el)
         for via in ['Tuffarsi nello studio','Bella cintura','Più è nera','prendiamo un cane','Caro conte','poco pepe','piovono domande','Toc toc','chiedere scusa a tutti','al biliardo','Sette slitte','Chi sono?\n']:
             atteso(via not in tutto, f'tolta: «{via}»')
         for resta in ['Non capire un tubo.','Splash!','«Chi? Io?»','«Avanti il prossimo!»','Il pettine.','Trentatré trentini','Sopra la panca la capra campa','Perdere il treno per un pelo.','di Napoleone']:
             atteso(resta in tutto, f'c\'è la classica: «{resta}»')
-        fonti=await E.evaluate(M+".fonti"); atteso(len(fonti)==14 and len({f['u'] for f in fonti})==14 and all(f['u'].startswith('https://') and f['n'] and f['g'] for f in fonti) and {f['u'].split('/')[2] for f in fonti}=={'www.focusjunior.it','www.nostrofiglio.it','it.wikiquote.org','it.wikisource.org','linux.studenti.polito.it'} and [g for k,g in enumerate([f['g'] for f in fonti]) if k==0 or g!=fonti[k-1]['g']]==['Colmi','Freddure e battute','Pierino','Indovinelli','Scioglilingua','Dai libri antichi (pubblico dominio)'], 'quattordici collegamenti ai siti, divisi per genere: '+str(sorted({f['u'].split('/')[2] for f in fonti})))
+        fonti=await E.evaluate(M+".fonti"); atteso(len(fonti)==13 and len({f['u'] for f in fonti})==13 and all(f['u'].startswith('https://') and f['n'] and f['g'] for f in fonti) and {f['u'].split('/')[2] for f in fonti}=={'www.focusjunior.it','www.nostrofiglio.it','it.wikiquote.org','it.wikipedia.org'} and [g for k,g in enumerate([f['g'] for f in fonti]) if k==0 or g!=fonti[k-1]['g']]==['Colmi','Freddure e battute','Pierino','Indovinelli','Scioglilingua','I grandi barzellettieri'], 'tredici collegamenti ai siti, divisi per genere: '+str(sorted({f['u'].split('/')[2] for f in fonti})))
         ss=await E.evaluate("[...document.querySelectorAll('#bzSiti a')].map(a=>[a.href,a.target,a.rel,Math.round(a.getBoundingClientRect().height)])")
-        atteso(len(ss)==14 and [x[0] for x in ss]==[f['u'] for f in fonti] and all(x[1]=='_blank' and 'noopener' in x[2] and x[3]>=44 for x in ss) and await E.locator('#bzSiti .bz-sg').count()==6 and 'non li copiamo' in await E.inner_text('#bzSiti'), 'sotto il libro, in vista, l\'elenco dei siti: ogni voce è un collegamento diretto, grande abbastanza per il dito')
+        atteso(len(ss)==13 and [x[0] for x in ss]==[f['u'] for f in fonti] and all(x[1]=='_blank' and 'noopener' in x[2] and x[3]>=44 for x in ss) and await E.locator('#bzSiti .bz-sg').count()==6 and 'non li copiamo' in await E.inner_text('#bzSiti'), 'sotto il libro, in vista, l\'elenco dei siti: ogni voce è un collegamento diretto, grande abbastanza per il dito')
         atteso(len(CAPI)==len(set(CAPI)) and set(cat)==set(CAPI), 'ogni testo sta in un capitolo dell\'indice e nessun capitolo è vuoto: %s' % sorted(set(cat)^set(CAPI)))
         for c in CAPI: atteso(cat.get(c,0)>=15, f'capitolo {c}: almeno 15 testi ({cat.get(c,0)})')
         atteso(all(c['nome'].strip() and c['icona'].strip() for c in capi) and len({c['nome'] for c in capi})==len(capi), 'ogni capitolo ha nome (diverso dagli altri) e icona')
@@ -144,12 +144,13 @@ async def main():
         await capitolo(E,'pierino')
         atteso('Pierino' in await E.locator('.bz-capitolo').inner_text() and await E.locator('.bz-r').count()==0 and await E.locator('.bz-scopri').count()==1, 'Pierino e la scuola: la risposta è coperta')
 
-        # ---- i due capitoli dai libri antichi (pubblico dominio): le parole di allora, con la fonte scritta sotto ----
-        leo=[x for x in el if x['c']=='leonardo']; ber=[x for x in el if x['c']=='bertoldo']
-        atteso(len(leo)>=15 and all(x['d'].startswith('Leonardo da Vinci scrive:\n«') and x['d'].endswith('»\nDi che cosa parla?') and x.get('r') for x in leo) and any('camminare sopra le pelli delli grand\'animali' in x['d'] for x in leo), f'gli indovinelli di Leonardo: {len(leo)}, con le sue parole tra virgolette')
-        atteso(len(ber)>=15 and all(x['d'].startswith('Il Re: «') and x['r'].startswith('Bertoldo: «') for x in ber) and any(x['r']=='Bertoldo: «Il pensiero.»' for x in ber), f'le risposte di Bertoldo: {len(ber)}, domanda del Re e risposta')
-        await capitolo(E,'leonardo'); atteso('Leonardo da Vinci' in await E.locator('.bz-fonte').inner_text() and 'pubblico dominio' in await E.locator('.bz-fonte').inner_text() and await E.locator('.bz-scopri').count()==1 and not await E.evaluate(CHK), 'sotto ogni indovinello di Leonardo c\'è scritta la fonte; la risposta è coperta')
-        await capitolo(E,'bertoldo'); atteso('Croce' in await E.locator('.bz-fonte').inner_text() and '1606' in await E.locator('.bz-fonte').inner_text(), 'sotto le risposte di Bertoldo: Giulio Cesare Croce, 1606')
+        # ---- 13/12/2026: Leonardo e Bertoldo archiviati (fuori dall'app, in ARCHIVIO.md); al loro posto le classiche da palcoscenico ----
+        atteso(not [x for x in el if x['c'] in ('leonardo','bertoldo')] and 'Leonardo da Vinci scrive' not in tutto and 'Bertoldo' not in tutto, 'Leonardo e Bertoldo non sono più nel libro')
+        arch=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','family','moduli','barzellette','ARCHIVIO.md'),encoding='utf-8').read()
+        atteso('camminare sopra le pelli delli grand\'animali' in arch and 'Bertoldo: «Il pensiero.»' in arch and 'leonardo da vinci' not in open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','family','moduli','barzellette.js'),encoding='utf-8').read().lower(), 'i due capitoli restano nell\'archivio dei sorgenti, non nell\'app')
+        pal=[x for x in el if x['c']=='palco']
+        atteso(len(pal)>=15 and all(x.get('r') for x in pal) and any(x['r']=='«Dai, vieni… salsa!»' for x in pal), f'le classiche da palcoscenico: {len(pal)}, ognuna con la battuta finale coperta')
+        await capitolo(E,'palco'); fn=await E.locator('.bz-fonte').inner_text(); atteso('Bramieri' in fn and 'non copiate' in fn and not await E.evaluate(CHK), 'sotto le classiche da palcoscenico la nota: il genere dei grandi barzellettieri, non copiate dai loro libri')
         await capitolo(E,'colmi'); atteso(await E.locator('.bz-fonte').count()==0, 'nei capitoli della tradizione orale nessuna nota di fonte')
 
         # ---- scioglilingua: niente risposta da scoprire, ma l'invito a dirlo tre volte ----
@@ -178,10 +179,19 @@ async def main():
         atteso(await E.get_attribute('.bz-stella','aria-pressed')=='true', 'stella accesa')
         atteso(await num(E)==f'4 di {len(animali)}' and await testo(E)==scelta['d'], 'dopo il salvataggio si resta sulla stessa pagina: '+await num(E))
         atteso(set(await E.evaluate("Object.keys(FM.datiModulo('barzellette'))"))=={'pref'}, 'nei dati sincronizzati solo le preferite (il segnalibro resta sul telefono)')
+        CHIAVI=await E.evaluate(M+".elenco.map("+M+".chiave)")
+        visti_prima=set(await E.evaluate("Object.keys("+M+".visti())")); ord_prima=await E.evaluate(M+".ordine('freddure')")
         await E.wait_for_timeout(1200); await E.reload(); await E.wait_for_timeout(1800)
         await apri_libro(E)
         atteso(await E.locator('.bz-foglio').count()==1, 'il libro si riapre dopo il ricaricamento')
-        atteso(await num(E)==f'4 di {len(animali)}' and await testo(E)==scelta['d'], 'il segnalibro riporta alla pagina lasciata: '+await num(E))
+        ord_dopo=await E.evaluate(M+".ordine('freddure')"); prime=[CHIAVI[i] for i in ord_dopo[:len(ord_dopo)-len(visti_prima & {CHIAVI[i] for i in ord_dopo})]]
+        atteso('Freddure' in await E.locator('.bz-capitolo').inner_text() and await num(E)==f'1 di {len(animali)}', 'riaprendo resta il capitolo, ma si riparte dalla prima pagina: '+await num(E))
+        atteso(ord_dopo!=ord_prima and sorted(ord_dopo)==sorted(ord_prima), 'a ogni apertura il capitolo è rimescolato (stesse barzellette, ordine nuovo)')
+        atteso(not (set(prime) & visti_prima) and all(CHIAVI[i] in visti_prima for i in ord_dopo[len(prime):]), 'prima quelle non lette di recente, in fondo quelle già lette')
+        atteso(await E.evaluate("FM.moduli.barzellette.chiave(FM.moduli.barzellette.elenco[FM.moduli.barzellette.ordine('freddure')[0]])") not in visti_prima, 'la prima pagina non è una di quelle appena lette')
+        for _ in range(3): await E.click('[data-bz=av]')
+        await E.wait_for_timeout(350); atteso(await testo(E)==el[ord_dopo[3]]['d'], 'dentro la stessa apertura l\'ordine resta quello: quarta pagina')
+        await capitolo(E,'pref')
         atteso(await E.get_attribute('.bz-stella','aria-pressed')=='true', 'la stella resta dopo il ricaricamento')
         await E.click('[data-bz=indice]'); await E.wait_for_timeout(300)
         atteso(await E.locator('.bz-indice [data-cat=pref] small').inner_text()=='1', 'l\'indice conta la preferita')
