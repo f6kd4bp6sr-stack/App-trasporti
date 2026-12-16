@@ -921,3 +921,9 @@ Quattro filoni (volume di dati, sette telefoni insieme, tocchi rapidi e sessioni
   il menu ☰ di Family e di Muoviti ha un ✕ per chiuderlo; in Percorso la riga «Adesso» va a capo invece di tagliarsi, e a 320 punti con
   testo grande le etichette della barra in basso non si toccano.
 Prova: `sorgenti/prove/stress_t.py`.
+
+## Analisi della Regia (16/12/2026)
+`sorgenti/prove/analisi_regia.py`: come `analisi.py`, ma per la Regia dentro Muoviti. Crea una famiglia finta con messaggi, check-in e idee,
+apre ogni voce del menu ☰ e ogni linguetta a 320, 375, 393 e 430 punti, in chiaro e in scuro, prima e dopo aver creato lo spazio.
+Esito: nessun errore in pagina, nessuna violazione CSP, nessun tasto sotto i 30 punti, nessuna immagine rotta né id doppio.
+Restano da decidere: «1 idee» nella Bacheca; scritte bianche su arancio/giallo (#ff7a33, #d99a00) sotto il contrasto consigliato.
