@@ -1,6 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
-# Prova del «Libro delle barzellette» (sezione ⭐ angolo di b): dati (almeno 300 testi, ogni capitolo almeno 15), barzelletta del giorno,
+# Prova del «Libro delle barzellette» (sezione ⭐ angolo di b): dati (le classiche più le raccolte di casa, dal 17/12/2026), barzelletta del giorno,
 # risposta coperta, pagine, indice dei capitoli, scioglilingua, preferite e segnalibro dopo la riapertura, «Raccontala alla famiglia»,
 # impaginazione a 320/375/393 punti (indice e ogni capitolo).
 import asyncio, json
@@ -10,6 +10,8 @@ async def apri_libro(E):
     sez=await E.evaluate("sezioniAttive()")
     await E.evaluate("apri('%s')" % ('angolo' if 'angolo' in sez else sez[0])); await E.wait_for_timeout(900)
     if await E.locator('[data-sezmod=barzellette]').count(): await E.click('[data-sezmod=barzellette]'); await E.wait_for_timeout(900)
+    atteso(await E.evaluate(M+".pronto()")==1, 'le raccolte di casa (barzellette-testi.json) sono arrivate')
+    await E.wait_for_timeout(300)
     return sez
 async def capitolo(E, c):
     """Sceglie un capitolo dall'indice (lo apre se non è già aperto)."""
@@ -38,10 +40,20 @@ async def main():
         for x in el: cat[x['c']]=cat.get(x['c'],0)+1
         print('barzellette',len(el),'| per categoria',cat)
         capi=await E.evaluate(M+".capitoli"); CAPI=[c['id'] for c in capi]
-        atteso(200<=len(el)<=300, f'un libro più corto, di sole classiche: tra 200 e 300 testi ({len(el)})')
-        atteso(CAPI==['colmi','freddure','pierino','storielle','indovinelli','palco','scioglilingua'] and cat.get('colmi',0)>=60, f"sette capitoli chiari, nell'ordine dell'indice: {CAPI}")
-        # le prime 50 lette (10/12/2026) sono state tolte tutte, e i testi inventati o riscritti non ci sono più: ne controllo alcuni
-        tutto=' | '.join(x['d']+' '+(x.get('r') or '') for x in el)
+        ncl=await E.evaluate(M+".classiche"); cla=el[:ncl]
+        atteso(200<=ncl<=300 and not any(x.get('x') for x in cla) and all(x.get('x') for x in el[ncl:]), f'prima le classiche (tra 200 e 300: {ncl}), poi le raccolte di casa')
+        atteso(len(el)-ncl>=8000, f'dalle raccolte di casa più di 8000 testi, senza doppioni ({len(el)-ncl})')
+        atteso(CAPI==['colmi','freddure','battute','indovinelli','pierino','famiglia','animali','dottore','lavoro','tecnologia','sport','feste','storielle','comici','palco','scioglilingua'] and cat.get('colmi',0)>=60, f"sedici capitoli chiari, nell'ordine dell'indice: {CAPI}")
+        # catalogo e testi pubblicati: il file nel sito è quello costruito dal catalogo
+        tj=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','family','moduli','barzellette-testi.json'),encoding='utf-8'))
+        atteso(sum(len(v) for v in tj['capitoli'].values())==len(el)-ncl and set(tj['capitoli'])<=set(CAPI)-{'palco','scioglilingua'}, 'nel libro ci sono tutti i testi di barzellette-testi.json, nei capitoli giusti')
+        catal=[json.loads(r) for r in open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','family','moduli','barzellette','catalogo','catalogo.jsonl'),encoding='utf-8')]
+        atteso(len(catal)==11490 and sum(v['stato']=='nel libro' for v in catal)==len(el)-ncl and all(v['stato'] in ('nel libro','doppione','escluso') for v in catal)
+               and all(v.get('doppione_di') for v in catal if v['stato']=='doppione') and all(v.get('motivo') for v in catal if v['stato']=='escluso'), 'il catalogo: 11490 voci, ognuna nel libro, doppione (di quale) o esclusa (perché)')
+        atteso(not any(v['stato']=='nel libro' and (v['eta']!='tutti' or re.search(r'carabinier|totti', v['testo'], re.I)) for v in catal), 'nel libro solo voci adatte a tutti: niente carabinieri, niente Totti')
+        sp=[x for x in el if x.get('s')]; atteso(len(sp)>=3000 and not any(x['c']=='comici' for x in sp), f'le spiegazioni ci sono ({len(sp)}), ma non per le battute «alla maniera dei comici»')
+        # le prime 50 lette (10/12/2026) sono state tolte tutte, e i testi inventati o riscritti non ci sono più: ne controllo alcuni (tra le classiche)
+        tutto=' | '.join(x['d']+' '+(x.get('r') or '') for x in cla)
         for via in ['Tuffarsi nello studio','Bella cintura','Più è nera','prendiamo un cane','Caro conte','poco pepe','piovono domande','Toc toc','chiedere scusa a tutti','al biliardo','Sette slitte','Chi sono?\n']:
             atteso(via not in tutto, f'tolta: «{via}»')
         for resta in ['Non capire un tubo.','Splash!','«Chi? Io?»','«Avanti il prossimo!»','Il pettine.','Trentatré trentini','Sopra la panca la capra campa','Perdere il treno per un pelo.','di Napoleone']:
@@ -55,7 +67,8 @@ async def main():
         norm=lambda t: re.sub(r'\W+',' ',t.lower()).strip()
         piano=lambda x: norm(x['d']+' '+x.get('r',''))
         atteso(len({piano(x) for x in el})==len(el), 'nessun doppione nei testi (testo normalizzato)')
-        atteso(len({norm(x['d']) for x in el})==len(el), 'nessuna domanda ripetuta (testo normalizzato)')
+        atteso(len({norm(x['d']) for x in cla})==len(cla), 'tra le classiche nessuna domanda ripetuta (testo normalizzato)')
+        atteso(len({norm(x['d']) for x in el if not x.get('r')})==len([x for x in el if not x.get('r')]), 'nessun testo senza risposta ripetuto (lo stesso colmo può avere risposte diverse)')
         risp={}
         for x in el:
             if x.get('r'): risp.setdefault(norm(x['r']),[]).append(x['d'][:40])
@@ -74,8 +87,9 @@ async def main():
         print('oggi:', oggi.replace('\n',' | ')[:110])
         atteso('La barzelletta di oggi' in oggi and el[ig]['d'].split('\n')[0] in oggi, 'la barzelletta di oggi c\'è')
         atteso(ig==await E.evaluate(M+".delGiorno(new Date())"), 'stesso giorno, stessa barzelletta')
-        giri=await E.evaluate("(()=>{const s=new Set();for(let i=0;i<"+str(len(el))+";i++){const d=new Date(2027,0,1+i);s.add("+M+".delGiorno(d))}return s.size})()")
-        atteso(giri==len(el), f'in {len(el)} giorni di fila la barzelletta del giorno non si ripete ({giri})')
+        ng=len([x for x in el if x['c']!='comici'])
+        giri=await E.evaluate("(()=>{const s=new Set();for(let i=0;i<"+str(ng)+";i++){const d=new Date(2027,0,1+i);s.add("+M+".delGiorno(d))}return [...s]})()")
+        atteso(len(giri)==ng and not any(el[i]['c']=='comici' for i in giri), f'in {ng} giorni di fila la barzelletta del giorno non si ripete ({len(giri)}), e non è mai una «alla maniera dei comici»')
         if el[ig].get('r'):
             atteso(el[ig]['r'] not in oggi, 'risposta di oggi coperta')
             await E.click('.bz-oggi button'); await E.wait_for_timeout(200)
@@ -134,15 +148,17 @@ async def main():
         await striscia(E,120,300); atteso(await num(E)==f'1 di {len(colmi)}', 'scorrendo a destra si torna indietro: '+await num(E))
         await striscia(E,200,225); atteso(await num(E)==f'1 di {len(colmi)}', 'uno spostamento piccolo non cambia pagina')
         atteso(pg==await E.evaluate('pagina') and not await E.evaluate("document.querySelector('#menu').classList.contains('aperto')"), 'scorrere sul foglio non apre il menu né cambia sezione')
-        for _ in range(len(colmi)-1): await E.click('[data-bz=av]')
+        await capitolo(E,'scioglilingua'); nsci=len(await E.evaluate(M+".ordine('scioglilingua')"))
+        for _ in range(nsci-1): await E.click('[data-bz=av]')
         await E.wait_for_timeout(350)
-        atteso(await num(E)==f'{len(colmi)} di {len(colmi)}' and await E.locator('[data-bz=av]').is_disabled(), 'all\'ultima pagina Avanti è spento')
+        atteso(await num(E)==f'{nsci} di {nsci}' and await E.locator('[data-bz=av]').is_disabled(), 'all\'ultima pagina Avanti è spento')
         prima=await num(E); await E.click('[data-bz=caso]'); await E.wait_for_timeout(350)
         atteso(await num(E)!=prima, '«A caso» apre un\'altra pagina')
 
         # ---- Pierino: domanda su più righe, risposta coperta ----
         await capitolo(E,'pierino')
-        atteso('Pierino' in await E.locator('.bz-capitolo').inner_text() and await E.locator('.bz-r').count()==0 and await E.locator('.bz-scopri').count()==1, 'Pierino e la scuola: la risposta è coperta')
+        p0=el[(await E.evaluate(M+".ordine('pierino')"))[0]]
+        atteso('Pierino' in await E.locator('.bz-capitolo').inner_text() and await E.locator('.bz-r').count()==0 and await E.locator('.bz-scopri').count()==(1 if p0.get('r') else 0), 'Pierino e la scuola: la risposta è coperta')
 
         # ---- 13/12/2026: Leonardo e Bertoldo archiviati (fuori dall'app, in ARCHIVIO.md); al loro posto le classiche da palcoscenico ----
         atteso(not [x for x in el if x['c'] in ('leonardo','bertoldo')] and 'Leonardo da Vinci scrive' not in tutto and 'Bertoldo' not in tutto, 'Leonardo e Bertoldo non sono più nel libro')
@@ -206,7 +222,7 @@ async def main():
         prima=len(await E.evaluate("FM.messaggi()"))
         await E.click('[data-bz=racc]'); await E.wait_for_timeout(600)
         msgs=await E.evaluate("FM.messaggi().map(m=>m.x)")
-        atteso(len(msgs)==prima+1 and scelta['d'] in msgs[-1] and scelta['r'] in msgs[-1], '«Raccontala» manda domanda e risposta nella chat: %s' % msgs[-1:])
+        atteso(len(msgs)==prima+1 and scelta['d'] in msgs[-1] and scelta.get('r','') in msgs[-1], '«Raccontala» manda domanda e risposta nella chat: %s' % msgs[-1:])
         atteso('Inviata ✓' in await E.locator('[data-bz=racc]').inner_text() and await E.locator('[data-bz=racc]').is_disabled(), 'dopo l\'invio il tasto dice «Inviata ✓»')
 
         # ---- i tasti animati in cima alla pagina: di oggi, indice, a caso, preferite (con i numeri veri) ----
@@ -241,9 +257,9 @@ async def main():
                 if await E.locator('.bz-scopri').count(): await E.click('.bz-scopri'); await E.wait_for_timeout(300)
                 pr=await E.evaluate(CHK); atteso(not pr, f'impaginazione a {W} punti, capitolo {c}: {pr}')
             # la più lunga di tutte, con la risposta scoperta (o con l'invito dello scioglilingua)
-            await capitolo(E,el[lungo]['c'])
-            for _ in range((await E.evaluate(M+".ordine('"+el[lungo]['c']+"')")).index(lungo)): await E.click('[data-bz=av]')
-            await E.wait_for_timeout(350)
+            # ci si arriva dalle preferite (il capitolo ha centinaia di pagine): le preferite vere si rimettono dopo
+            pref0=await E.evaluate("FM.datiModulo('barzellette').pref"); await E.evaluate("k=>FM.salvaModulo('barzellette',{pref:[k]})", CHIAVI[lungo]); await E.wait_for_timeout(500)
+            await capitolo(E,'pref'); await E.wait_for_timeout(350)
             if await E.locator('.bz-scopri').count(): await E.click('.bz-scopri'); await E.wait_for_timeout(300)
             atteso(await testo(E)==el[lungo]['d'], 'pagina della barzelletta più lunga')
             pr=await E.evaluate(CHK); larg=await E.evaluate("[document.querySelector('.bz-foglio').scrollWidth,document.querySelector('.bz-foglio').clientWidth,document.querySelector('.bz-capitolo').getBoundingClientRect().right,innerWidth,document.querySelector('.bz-capitolo').offsetHeight]")
@@ -253,12 +269,13 @@ async def main():
             px=await E.evaluate("parseFloat(getComputedStyle(document.querySelector('.bz-d')).fontSize)")
             atteso(px>=25, f'a {W} punti il testo della barzelletta resta a 25px: {px}')
             await E.screenshot(path=os.path.join(TMP, f'barzellette_{W}.png'), full_page=True)
+            await E.evaluate("p=>FM.salvaModulo('barzellette',{pref:p})", pref0); await E.wait_for_timeout(400)
         # ---- nell'app di Marco: «Barzellette» sta anche nel menu laterale e si apre direttamente ----
         await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1500)
         await R.evaluate("document.getElementById('fmMenuBtn').click()"); await R.wait_for_timeout(400)
         voci=await R.evaluate("[...document.querySelectorAll('#fmMenuV button')].map(b=>b.innerText.trim()+(b.dataset.mod?' ['+b.dataset.mod+']':''))")
         atteso(any('Barzellette' in v and '[barzellette]' in v for v in voci) and not any('[zaino]' in v for v in voci), 'nel menu laterale di Marco c\'è «Barzellette»: '+str(voci))
-        await R.evaluate("document.querySelector('#fmMenuV [data-mod=\"barzellette\"]').click()"); await R.wait_for_timeout(1500)
+        await R.evaluate("document.querySelector('#fmMenuV [data-mod=\"barzellette\"]').click()"); await R.wait_for_timeout(1500); await R.evaluate(M+".pronto()"); await R.wait_for_timeout(300)
         atteso(await R.locator('.bz-foglio').count()==1 and 'barzellette' in await R.evaluate("FM.suoni.registro()") and await R.evaluate("FM.moduli.barzellette.elenco.length")==len(el), 'toccandola si apre il libro, con tutte le barzellette (e il suo suono)')
         pr=await R.evaluate(CHK); atteso(not pr, f'impaginazione del libro nell\'app di Marco: {pr}')
         # ---- nel menu di Marco, «Le mie app»: Carte, Calcio e Turni si usano anche qui, con i suoi dati (beta test finale) ----

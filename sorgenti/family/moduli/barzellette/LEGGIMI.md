@@ -110,3 +110,37 @@ testo copiato. Questo sostituisce i tre rimandi «chiusi» in fondo all'indice d
   è mescolato a caso e le barzellette lette di recente su questo telefono (`fm-barz-visti-<lettera>`, fino al 70% del libro) vanno
   in fondo, dalla più vecchia: si comincia sempre da quelle non lette e la sequenza non si ripete. «Tutte» alterna i capitoli in
   ordine sempre diverso; «🎲 A caso» pesca tra le meno lette. Il segnalibro tiene il capitolo, non più la pagina.
+
+## 17/12/2026: le raccolte di casa, con un catalogo e senza doppioni
+
+Nove raccolte in PDF date dalla famiglia (11.490 voci: colmi e freddure, barzellette con spiegazione, antologie, battute «alla
+maniera» di attori e comici) sono entrate nel libro, attraverso un **catalogo** in `catalogo/`:
+
+- `estrai.py` legge i PDF (che non stanno nella repository) e scrive `grezzo.json`: per ogni raccolta le voci con numero, testo,
+  spiegazione e sezione. Si rifà solo se arrivano raccolte nuove: `python3 estrai.py <cartella dei PDF> [chiavi…]`.
+- `costruisci.py` (si rilancia quando si vuole, due secondi) scrive `catalogo.jsonl` (una riga per voce: raccolta, numero, testo,
+  sezione, capitolo del libro, «stile» per quelle alla maniera di un comico, età, domanda e risposta, e lo **stato**: «nel libro»,
+  «doppione» con l'id di quella tenuta, «escluso» con il motivo), `RIEPILOGO.md` (i numeri) e `../testi.json` (i testi del libro).
+- **Doppioni**: prima vincono le classiche già scritte in `modulo.js`, poi le raccolte nell'ordine di `RACCOLTE`. È doppione lo stesso
+  testo, la stessa battuta finale con un'altra domanda, o un testo quasi uguale (stesse parole piene per almeno il 60%; il 40% tra le
+  battute «alla maniera di», rifatte tante volte sulla stessa traccia). Lo stesso colmo con un'altra risposta invece resta: è un'altra
+  barzelletta (per questo la chiave delle preferite di questi testi comprende anche la risposta).
+- **Escluse dal libro** (restano nel catalogo): le barzellette sui carabinieri e quelle su Francesco Totti (due sezioni della «Grande
+  antologia»), quelle non adatte a un bambino di 10 anni (alcol, morte e violenza, coppia, religione, prese in giro, stereotipi, debiti,
+  diete: `GRANDI`), quelle che nominano una persona vera, quelle fatte con lo stampino (lo stesso pezzo di frase in 6 o più voci della
+  stessa raccolta) e quelle oltre i 260 caratteri.
+- **Capitoli**: dalla sezione della raccolta (`SEZIONI`) o, per la Collezione che non ne ha, dalle parole del testo (`PAROLE`). Ai sette
+  di prima se ne aggiungono nove: 💬 Battute e cartelli, 🏠 In famiglia, 🐾 Animali, 🩺 Dal dottore, 💼 Al lavoro, 📱 Tecnologia,
+  ⚽ Sport e viaggi, 🎄 Fiabe e feste, 🎭 Come i comici (con una nota: sono battute scritte alla maniera dei comici, non loro; il nome
+  del comico resta solo nel catalogo). Sedici capitoli, più Tutte e Preferite.
+- **Domanda e risposta**: le domande («Qual è il colmo…?», «Cosa dice…?», «Perché…?») si dividono al primo punto interrogativo; dialoghi
+  e storielle all'ultima battuta, così anche lì la conclusione resta coperta. Le voci del «Dizionario spiritoso» alla parola.
+- **Spiegazione**: quando la raccolta la dà, compare sotto la risposta scoperta («💡 …», `.bz-sp`). Non per le battute «alla maniera
+  di» (parlano del comico) né quando è scritta male (fatta con lo stampino).
+- **Nel libro**: `testi.json` è pubblicato come `family/moduli/barzellette-testi.json` (da `pubblica.py`, come `regole.json` delle
+  carte). Il modulo lo chiede appena arriva; la pagina aspetta al massimo 4 secondi («📖 Apro il libro…»), poi si apre con le sole
+  classiche e aggiunge le altre quando arrivano, tenendo la pagina in vista. Senza rete vale l'ultima copia salvata dal service worker.
+  I testi del file sono ripuliti prima dell'uso (solo capitoli noti, stringhe corte, niente doppioni di chiave).
+- **La barzelletta del giorno** si sceglie tra tutte tranne quelle «alla maniera dei comici».
+- In tutto: 260 classiche + 8.492 dalle raccolte = 8.752 testi (vedi `catalogo/RIEPILOGO.md`). Per correggerne una: si cambia la regola
+  o la voce in `grezzo.json` e si rilancia `costruisci.py`; poi `pubblica.py`.

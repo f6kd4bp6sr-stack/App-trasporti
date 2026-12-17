@@ -5,7 +5,10 @@
    così sfogliare non fa partire una sincronizzazione a ogni pagina.
    I testi (rifatti il 10/12/2026) sono solo classiche della tradizione orale italiana, scritte come si raccontano a voce: niente testi
    inventati o riscritti, niente copiato da libri o siti (le raccolte sono protette anche citando la fonte), nessun personaggio protetto.
-   In fondo all'indice ci sono i rimandi ai siti ufficiali per chi ne vuole altre. Per aggiungerne: vedi LEGGIMI.md. */
+   In fondo all'indice ci sono i rimandi ai siti ufficiali per chi ne vuole altre. Per aggiungerne: vedi LEGGIMI.md.
+   17/12/2026: in più le raccolte di casa (nove raccolte date dalla famiglia, 11.490 voci): un catalogo (catalogo/) le analizza, toglie i
+   doppioni (anche con le classiche qui sotto) e quelle non adatte a un bambino; le altre stanno in «testi.json», pubblicato accanto al
+   modulo come «barzellette-testi.json», che il libro legge all'apertura e aggiunge ai suoi capitoli (con la spiegazione, quando c'è). */
 (function () {
   const ID = "barzellette";
 
@@ -293,9 +296,19 @@
   const CAPITOLI = [
     { id: "colmi", nome: "Colmi", icona: "🤭" },
     { id: "freddure", nome: "Freddure", icona: "🧊" },
-    { id: "pierino", nome: "Pierino e la scuola", icona: "😜" },
-    { id: "storielle", nome: "Storielle", icona: "😂" },
+    /* 17/12/2026: i capitoli nuovi, per le raccolte di casa (i testi stanno in testi.json; qui ci sono solo nome e icona) */
+    { id: "battute", nome: "Battute e cartelli", icona: "💬" },
     { id: "indovinelli", nome: "Indovinelli e tranelli", icona: "🔍" },
+    { id: "pierino", nome: "Pierino e la scuola", icona: "😜" },
+    { id: "famiglia", nome: "In famiglia", icona: "🏠" },
+    { id: "animali", nome: "Animali", icona: "🐾" },
+    { id: "dottore", nome: "Dal dottore", icona: "🩺" },
+    { id: "lavoro", nome: "Al lavoro", icona: "💼" },
+    { id: "tecnologia", nome: "Tecnologia", icona: "📱" },
+    { id: "sport", nome: "Sport e viaggi", icona: "⚽" },
+    { id: "feste", nome: "Fiabe e feste", icona: "🎄" },
+    { id: "storielle", nome: "Storielle", icona: "😂" },
+    { id: "comici", nome: "Come i comici", icona: "🎭", nota: "Battute scritte alla maniera dei grandi comici del cinema, del teatro e della tv (dalle raccolte di casa): non sono battute loro." },
     /* 13/12/2026: al posto di Leonardo e di Bertoldo (archiviati in ARCHIVIO.md) le classiche da palcoscenico e da bar */
     { id: "palco", nome: "Sul palco", icona: "🎤", nota: "Classiche della tradizione orale, del genere reso celebre dai grandi barzellettieri della tv, come Gino Bramieri e Walter Chiari: raccontate come si dicono a voce, non copiate dai loro libri." },
     { id: "scioglilingua", nome: "Scioglilingua", riga: "Sciogli­lingua", icona: "🗣️", sfida: "🗣️ Prova a dirlo 3 volte di fila, veloce!" }
@@ -325,10 +338,18 @@
   /* elenco unico { c, d, r } e chiave stabile di ogni testo (non cambia se si aggiungono o si spostano altre barzellette) */
   const B = [];
   CAPITOLI.forEach(({ id: c }) => (TESTI[c] || []).forEach(([d, r]) => B.push(r ? { c, d, r } : { c, d })));
-  const chiave = b => { let h = 2166136261; const s = b.c + "|" + b.d; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-  const CHIAVI = B.map(chiave), INDICE = Object.create(null);
-  CHIAVI.forEach((k, i) => { if (!(k in INDICE)) INDICE[k] = i; });
-  const DEL_CAPITOLO = Object.create(null); CAPITOLI.forEach(c => { DEL_CAPITOLO[c.id] = []; }); B.forEach((b, i) => DEL_CAPITOLO[b.c].push(i));
+  const CLASSICHE = B.length;
+  /* le classiche: chiave da capitolo e testo; quelle delle raccolte (x) anche dalla risposta, perché lo stesso colmo può avere più risposte */
+  const chiave = b => { let h = 2166136261; const s = b.c + "|" + b.d + (b.x ? "|" + (b.r || "") : ""); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+  let CHIAVI = [], INDICE = Object.create(null), GIORNO = [];
+  const DEL_CAPITOLO = Object.create(null);
+  function indicizza() {
+    CHIAVI = B.map(chiave); INDICE = Object.create(null);
+    CHIAVI.forEach((k, i) => { if (!(k in INDICE)) INDICE[k] = i; });
+    CAPITOLI.forEach(c => { DEL_CAPITOLO[c.id] = []; }); B.forEach((b, i) => DEL_CAPITOLO[b.c].push(i));
+    GIORNO = B.map((b, i) => i).filter(i => B[i].c !== "comici"); /* la barzelletta del giorno: non quelle «alla maniera dei comici» */
+  }
+  indicizza();
   /* ---------- l'ordine: a ogni apertura del libro si rimescola (13/12/2026) ----------
      Ogni capitolo è mescolato a caso e le barzellette lette di recente (su questo telefono) vanno in fondo, dalla più vecchia alla più
      nuova: così non si ripresentano nella stessa sequenza e si comincia sempre da quelle non lette. «Tutte»: una per capitolo a turno,
@@ -353,9 +374,9 @@
   const mcd = (a, b) => b ? mcd(b, a % b) : a;
   /* la barzelletta del giorno: dipende solo dalla data (stesso giorno = stessa barzelletta), e in tanti giorni quante sono non si ripete */
   function delGiorno(data) {
-    const [a, m, g] = iso(data || new Date()).split("-").map(Number), giorni = Math.round(Date.UTC(a, m - 1, g) / 864e5), n = B.length;
+    const [a, m, g] = iso(data || new Date()).split("-").map(Number), giorni = Math.round(Date.UTC(a, m - 1, g) / 864e5), n = GIORNO.length;
     let passo = 37; while (mcd(passo, n) !== 1) passo++;
-    return (giorni * passo) % n;
+    return GIORNO[(giorni * passo) % n];
   }
   const piano = t => String(t).replace(/\s+/g, " ").trim();
   const taglia = (t, n) => t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t;
@@ -416,8 +437,8 @@
 .fm .bz-nav button:disabled,.fm .bz-az button:disabled{opacity:.38;cursor:default}
 .fm .bz-az{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .fm .bz-az button{flex:1 1 auto;min-height:50px}
-.fm .bz-indice{margin:6px 0 16px;padding:8px 8px 12px 16px;${carta}}
-.fm .bz-itesta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--bz-riga)}
+.fm .bz-indice{margin:6px 0 16px;padding:8px 8px 10px 16px;${carta}}
+.fm .bz-itesta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--bz-riga)}
 .fm .bz-itesta h3{margin:0;font-size:23px;font-family:inherit;color:var(--bz-ink)}
 .fm .bz-indice button.bz-chiudi{flex:none;min-height:44px;padding:8px 12px;border:1px solid var(--bz-riga);border-radius:12px;background:none;color:var(--bz-ink);font:600 15px -apple-system,system-ui,sans-serif}
 .fm .bz-griglia{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -425,16 +446,17 @@
 .fm .bz-cap i{flex:none;width:24px;text-align:center;font-style:normal;font-size:20px;line-height:1.1}
 .fm .bz-cap span{min-width:0;max-width:100%}
 .fm .bz-cap small{margin-left:2px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--bz-mut)}
+.fm .bz-sp{margin:0;padding:8px 12px;border-left:3px solid color-mix(in srgb,var(--a) 55%,var(--bz-carta));font:500 15px/1.35 -apple-system,system-ui,sans-serif;color:var(--bz-ink);opacity:.8}
 .fm .bz-fonte{margin:14px 0 0;font:500 12.5px/1.35 -apple-system,system-ui,sans-serif;color:var(--bz-ink);opacity:.65}
-.fm .bz-da{margin:12px 8px 0 0;font:500 13px/1.4 -apple-system,system-ui,sans-serif;color:var(--bz-ink);opacity:.75}
+.fm .bz-da{margin:8px 8px 0 0;font:500 13px/1.4 -apple-system,system-ui,sans-serif;color:var(--bz-ink);opacity:.75}
 .fm .bz-indice button.bz-vaisiti{min-height:36px;margin-left:4px;padding:4px 10px;border:1px solid var(--bz-riga);border-radius:10px;background:none;color:var(--bz-ink);font:700 13.5px -apple-system,system-ui,sans-serif}
 .fm .bz-siti{margin-top:14px}.fm .bz-siti h3{margin:0 0 4px}.fm .bz-siti p.mut{margin:0 0 6px;font-size:13px}.fm .bz-siti .bz-sg{margin:12px 0 5px;font-size:12.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--fm-mut)}
 .fm .bz-siti a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;margin:0 0 6px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--a) 9%,transparent);color:var(--fm-ink);font-weight:700;font-size:15px;line-height:1.25;text-decoration:none}
 .fm .bz-siti a small{flex:none;font-weight:600;font-size:12px;color:var(--fm-mut)}.fm .bz-siti a:active{filter:brightness(.95)}
 .fm .bz-indice button.bz-cap[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}
 .fm .bz-cap[aria-pressed=true] small{color:#fff}
-@media (min-width:360px){.fm .bz-griglia{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .fm .bz-indice button.bz-cap{position:relative;flex-direction:column;justify-content:center;gap:2px;min-height:48px;padding:3px 4px;text-align:center}
+@media (min-width:360px){.fm .bz-griglia{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .fm .bz-indice button.bz-cap{position:relative;flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:2px 4px;text-align:center}
   .fm .bz-cap small{position:absolute;top:4px;right:7px;margin:0}}
 @keyframes bzAvanti{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
 @keyframes bzIndietro{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
@@ -463,8 +485,7 @@
     const quante = c => c === "tutte" ? B.length : c === "pref" ? dati().pref.length : DEL_CAPITOLO[c].length;
     return `<div class="bz-indice"><div class="bz-itesta"><h3>📖 Indice</h3><button type="button" class="bz-chiudi" data-bz="chiudi">Torna alla pagina ›</button></div>
       <div class="bz-griglia" role="group" aria-label="Scegli il capitolo">${SCELTE.map(c => `<button type="button" class="bz-cap" data-cat="${c.id}" aria-pressed="${c.id === cat}" aria-label="${FM.esc(c.nome)}, ${quante(c.id)} barzellette"><i aria-hidden="true">${c.icona}</i><span>${FM.esc(c.riga || c.nome)} <small>${quante(c.id)}</small></span></button>`).join("")}</div>
-      <p class="bz-da">Sono classiche della tradizione popolare italiana, scritte come si raccontano a voce. A ogni apertura il libro si rimescola: prima arrivano quelle che non hai letto di recente.</p>
-      <p class="bz-da">Ne vuoi altre? In fondo alla pagina c'è l'elenco dei siti. <button type="button" class="bz-vaisiti" data-bz="siti">🔗 Vai ai siti</button></p></div>`;
+      <p class="bz-da">Le classiche della tradizione popolare e le raccolte di casa, senza doppioni${caricate < 0 ? " (le raccolte ora non si caricano: riprova più tardi)" : caricate === 0 ? " (le raccolte stanno arrivando…)" : ""}. A ogni apertura si rimescola: prima quelle non lette. <button type="button" class="bz-vaisiti" data-bz="siti">🔗 Altri siti</button></p></div>`;
   }
   /* come: "av" / "ind" = il foglio gira, "ecco" = compare la risposta, "" = fermo (ridisegno del motore) */
   function disegnaLibro(come) {
@@ -476,7 +497,7 @@
     } else {
       segnaVisto(i); const pref = dati().pref.includes(CHIAVI[i]), coperta = !!b.r && !scoperta, sf = sfidaDi(b);
       foglio.innerHTML = `<div class="bz-testa"><span>${FM.esc(titolo(b.c))}</span><button type="button" class="bz-stella" data-bz="stella" aria-pressed="${pref}" aria-label="${pref ? "Togli dalle preferite" : "Metti tra le preferite"}">${pref ? "⭐" : "☆"}</button></div>
-        <div class="bz-corpo${come === "av" ? " bz-av" : come === "ind" ? " bz-ind" : ""}" aria-live="polite"><p class="bz-d">${FM.esc(b.d)}</p>${b.r ? (coperta ? `<button type="button" class="bz-scopri" data-bz="scopri">👆 Tocca per la risposta</button>` : `<p class="bz-r${come === "ecco" ? " bz-ecco" : ""}">${FM.esc(b.r)}</p>`) : sf ? `<p class="bz-sfida">${FM.esc(sf)}</p>` : ""}${CAP[b.c] && CAP[b.c].nota ? `<p class="bz-fonte">📜 ${FM.esc(CAP[b.c].nota)}</p>` : ""}</div>
+        <div class="bz-corpo${come === "av" ? " bz-av" : come === "ind" ? " bz-ind" : ""}" aria-live="polite"><p class="bz-d">${FM.esc(b.d)}</p>${b.r ? (coperta ? `<button type="button" class="bz-scopri" data-bz="scopri">👆 Tocca per la risposta</button>` : `<p class="bz-r${come === "ecco" ? " bz-ecco" : ""}">${FM.esc(b.r)}</p>`) : sf ? `<p class="bz-sfida">${FM.esc(sf)}</p>` : ""}${b.s && !coperta ? `<p class="bz-sp">💡 ${FM.esc(b.s)}</p>` : ""}${CAP[b.c] && CAP[b.c].nota ? `<p class="bz-fonte">📜 ${FM.esc(CAP[b.c].nota)}</p>` : ""}</div>
         <div class="bz-num">${pos + 1} di ${lista.length}</div>`;
     }
     if (ind) ind.disabled = !b || pos <= 0;
@@ -524,6 +545,34 @@
     FM.invia("😂 " + b.d + (b.r ? "\n" + b.r : sfidaDi(b) ? "\n" + sfidaDi(b) : "")); inviata = CHIAVI[i]; scoperta = true; disegnaLibro("");
   }
 
+  /* ---------- le raccolte di casa (17/12/2026): barzellette-testi.json, accanto al modulo ----------
+     Si legge una volta, all'arrivo del modulo; finché non c'è il libro ha le sole classiche. Arrivato il file, i testi (ripuliti:
+     solo capitoli noti, stringhe corte, niente doppioni) si aggiungono in coda ai capitoli e il libro si rimescola tenendo la pagina. */
+  const QUI = (() => { try { return String(document.currentScript.src || "").replace(/[^/]*$/, ""); } catch (e) { return ""; } })();
+  let caricate = 0, inAttesa = 0, basta = false; /* caricate: 0 = in arrivo, 1 = arrivate, -1 = non arrivate (si resta con le classiche) */
+  function aggiungi(j) {
+    const caps = j && typeof j === "object" && j.capitoli && typeof j.capitoli === "object" ? j.capitoli : null; if (!caps) return 0;
+    const ok = x => typeof x === "string" && x.trim() && x.length <= 300, tn = Object.create(null); let n = 0;
+    CHIAVI.forEach(k => { tn[k] = 1; });
+    CAPITOLI.forEach(({ id: c }) => { const l = caps[c]; if (!Array.isArray(l) || c === "scioglilingua") return;
+      l.forEach(v => { if (!Array.isArray(v) || !ok(v[0]) || (v[1] && !ok(v[1])) || (v[2] && typeof v[2] !== "string")) return;
+        const b = { c, d: v[0].trim(), x: 1 }; if (v[1]) b.r = v[1].trim(); if (v[2]) b.s = String(v[2]).trim().slice(0, 400);
+        const k = chiave(b); if (tn[k]) return; tn[k] = 1; B.push(b); n++; }); });
+    if (n) indicizza();
+    return n;
+  }
+  function arrivate(n) {
+    caricate = n > 0 ? 1 : -1;
+    /* la pagina aspettava il file (al massimo 4 secondi): ora si apre, già con tutti i testi */
+    if (inAttesa) { clearTimeout(inAttesa); inAttesa = 0; if (radice && radice.isConnected && FM.moduli && FM.moduli[ID]) FM.moduli[ID].pagina(radice); return; }
+    if (n <= 0 || !avviato) return;
+    /* arrivate dopo: il libro si rimescola, ma la pagina in vista resta quella (diventa la prima del capitolo rimescolato) */
+    const i = attuale(), sc = scoperta; mescola(); scegli(cat); if (!lista.length) scegli("tutte");
+    if (i >= 0 && lista.includes(i)) { lista = [i].concat(lista.filter(x => x !== i)); pos = 0; scoperta = sc; }
+    if (radice && radice.isConnected) disegna();
+  }
+  const pronto = (QUI && typeof fetch === "function" ? fetch(QUI + ID + "-testi.json").then(r => r.ok ? r.json() : null).then(j => aggiungi(j), () => 0) : Promise.resolve(0)).then(arrivate, () => arrivate(0));
+
   FM.registra({
     id: ID, nome: "Libro delle barzellette", icona: "😂",
     /* i tasti animati in cima alla pagina, con i numeri veri del libro */
@@ -535,10 +584,14 @@
       if (a === "indice") { if (vista !== "indice") tocca('[data-bz="indice"]'); return; }
       if (a === "caso") { if (vista !== "libro") tocca('[data-bz="chiudi"]'); tocca('[data-bz="caso"]'); const f = radice.querySelector(".bz-foglio"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (a === "preferite") { if (vista !== "indice") tocca('[data-bz="indice"]'); tocca('[data-cat="pref"]'); } },
-    fonti: FONTI, elenco: B, chiave, delGiorno, ordine: c => (c === "tutte" ? MISTE : DEL_CAPITOLO[c] || []).slice(), visti: () => Object.assign({}, visti), capitoli: CAPITOLI.map(c => ({ id: c.id, nome: c.nome, icona: c.icona })), /* per le prove e per chi volesse riusare i testi */
+    fonti: FONTI, elenco: B, classiche: CLASSICHE, pronto: () => pronto.then(() => caricate), chiave, delGiorno, ordine: c => (c === "tutte" ? MISTE : DEL_CAPITOLO[c] || []).slice(), visti: () => Object.assign({}, visti), capitoli: CAPITOLI.map(c => ({ id: c.id, nome: c.nome, icona: c.icona })), /* per le prove e per chi volesse riusare i testi */
     riassunto() { return "oggi: " + taglia(piano(B[delGiorno()].d), 34); },
     pagina(el) {
       stile(); radice = el;
+      if (caricate === 0 && !avviato && !basta) { /* le raccolte di casa stanno arrivando: si aspetta un poco, così la barzelletta di oggi non cambia sotto gli occhi */
+        el.innerHTML = `<div class="bz"><p class="bz-vuoto" style="padding:40px 0">📖 Apro il libro…</p></div>`;
+        if (!inAttesa) inAttesa = setTimeout(() => { inAttesa = 0; if (radice && radice.isConnected && FM.moduli && FM.moduli[ID]) { basta = true; FM.moduli[ID].pagina(radice); } }, 4000);
+        return; }
       /* apertura vera (non un ridisegno del motore dopo un salvataggio): si rimescola e si riparte dalla prima pagina del capitolo */
       const ap = typeof FM.aperture === "function" ? FM.aperture() : 0; /* il motore conta le aperture: un ridisegno non le cambia */
       if (!avviato || ap !== apertura) { const c0 = avviato ? cat : ((dati().seg || {}).c || "tutte"); avviato = true; apertura = ap; mescola(); scegli(typeof c0 === "string" ? c0 : "tutte"); if (!lista.length) scegli("tutte"); vista = "libro"; }
