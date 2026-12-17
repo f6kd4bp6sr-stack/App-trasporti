@@ -1132,13 +1132,14 @@
   const conDi = (c, mid) => { if (c === "r") return null; const s = sceltaDi(c, mid); if (s && Array.isArray(s.con)) return s.con.filter(x => CODICI.includes(x) && x !== "r"); if (sezioneDi(mid) !== "noi") return null; return baseAttivo(c, mid, CATALOGO.find(x => x.id === mid)).v ? [] : chiMiSceglie(c, mid); }; // chi è stato invitato condivide con chi l'ha invitato
   /* chi mi ha scelto esplicitamente per questo modulo (vale come risposta finché non scelgo io) */
   const chiMiSceglie = (c, mid) => CODICI.filter(o => { if (o === c || o === "r") return false; const s = sceltaDi(o, mid); return s && s.on !== false && Array.isArray(s.con) && s.con.includes(c); });
-  function baseAttivo(c, mid, x) { const sc = scelteRegia(c), s = c === "r" ? null : sceltaDi(c, mid);
-    const haR = Object.prototype.hasOwnProperty.call(sc, mid) && !(sc[mid] && x && x.sezione === "noi" && !(Array.isArray(x.per) && x.per.includes(c)));
+  /* dal 16/12/2026 decide solo Regia: le scelte fatte da sé quando nelle app c'era la pagina «Moduli» restano nei dati ma non contano più */
+  function baseAttivo(c, mid, x) { const sc = scelteRegia(c), s = null;
+    const haR = Object.prototype.hasOwnProperty.call(sc, mid); /* dal 16/12/2026 Regia può dare ogni modulo a chiunque, anche quelli di «Noi due» */
     if (haR && !sc[mid]) return { v: false, def: true }; // spento da Regia: resta spento
     if (s && typeof s.on === "boolean" && (!haR || (s.t || 0) > regiaT(c, mid))) return { v: s.on, def: true };
     if (haR) return { v: !!sc[mid], def: true };
     return { v: !!(x && Array.isArray(x.per) && x.per.includes(c)), def: false }; }
-  const invitato = (c, mid, x) => CODICI.some(o => o !== c && o !== "r" && baseAttivo(o, mid, x).v && (conDi(o, mid) || []).includes(c));
+  const invitato = (c, mid, x) => false && CODICI.some(o => o !== c && o !== "r" && baseAttivo(o, mid, x).v && (conDi(o, mid) || []).includes(c));
   const moduliAttivi = c => { const sc = scelteRegia(c);
     if (!CATALOGO.length) return Object.keys(sc).filter(id => sc[id]);
     return CATALOGO.filter(x => { if (Array.isArray(x.solo) && c !== "r" && !x.solo.includes(c)) return false; const b = baseAttivo(c, x.id, x); return b.def ? b.v : b.v || (c !== "r" && invitato(c, x.id, x)); }).map(x => x.id); };
@@ -1157,7 +1158,7 @@
   const sezioneDi = mid => ((CATALOGO.find(x => x.id === mid) || {}).sezione) || "altro";
   const compagni = mid => CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid));
   const conRegia = (c, mid) => { if (sezioneDi(mid) !== "noi") return true; const sc = scelteRegia(c), x = CATALOGO.find(y => y.id === mid);
-    return !!(x && Array.isArray(x.per) && x.per.includes(c)) && !(Object.prototype.hasOwnProperty.call(sc, mid) && !sc[mid]); };
+    if (Object.prototype.hasOwnProperty.call(sc, mid)) return !!sc[mid]; return !!(x && Array.isArray(x.per) && x.per.includes(c)); };
   /* angolo: ci sono il proprietario, chi Regia ci ha messo (o il catalogo) e chi il proprietario ha scelto */
   const nellAngolo = (c, mid) => { const x = CATALOGO.find(y => y.id === mid) || {}, own = x.proprietario; if (x.sezione !== "angolo" || !own || c === own || c === "r") return true;
     const sc = scelteRegia(c); if (Object.prototype.hasOwnProperty.call(sc, mid)) return !!sc[mid];
@@ -1243,15 +1244,19 @@
     }
   }
 
+  /* Regia → Moduli (16/12/2026): ogni modulo si può dare a chiunque. In cima chi ha cosa, poi un modulo per scheda con tutti i nomi */
   function uiAmpliamenti(el, catalogo) {
     stile(); el.classList.add("fm");
-    const cat0 = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(cat0); const cat = cat0.filter(m => m && !m.nascosto); /* i moduli nascosti (Zaino) non si accendono: non si mostrano */
-    el.innerHTML = `<div class="card"><h3>Moduli</h3><p>Tocca un nome per accendere o spegnere il modulo a quella persona. Il modulo compare nel menu di chi lo ha acceso dopo la sincronizzazione.</p></div>` +
+    const tuttoCat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(tuttoCat);
+    const cat = tuttoCat.filter(m => m && !m.nascosto && !String(m.id).startsWith("_")); /* i moduli tolti dalle app non compaiono */
+    const nomeMod = id => { const m = cat.find(x => x.id === id); return m ? (m.icona || "🧩") + " " + m.nome : id; };
+    el.innerHTML = `<div class="card"><h3>Moduli</h3><p>Decidi tu chi ha cosa: tocca un nome per accendere o spegnere il modulo a quella persona, oppure «tutti». La sua app si aggiorna alla prossima sincronizzazione.</p></div>` +
+      (cat.length ? `<div class="card"><h3>Chi ha cosa</h3>${membri.map(k => { const ids = moduliAttivi(k).filter(id => cat.some(m => m.id === id));
+        return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${ids.length ? esc(ids.map(nomeMod).join(" · ")) : "nessun modulo"}</small></div></div>`; }).join("")}</div>` : "") +
       (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div></div>
-        <div class="rsvp">${membri.filter(k => (!Array.isArray(m.solo) || m.solo.includes(k)) && (m.sezione !== "noi" || (Array.isArray(m.per) && m.per.includes(k)))).map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}">${esc(nome(k))}</button>`).join("")}${Array.isArray(m.solo) || m.sezione === "noi" ? "" : `<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">tutti</button>`}</div>
-        ${condivisioni(m.id)}</div>`).join("")
-        : `<div class="card"><p>Nessun modulo per ora.</p></div>`) +
-      `<p class="mut" style="margin:8px 4px">Per un modulo nuovo: approva la richiesta, poi «Copia per Claude».</p>`;
+        <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}" aria-pressed="${moduliAttivi(k).includes(m.id)}">${esc(nome(k))}</button>`).join("")}<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">${membri.every(k => moduliAttivi(k).includes(m.id)) ? "nessuno" : "tutti"}</button></div>
+        ${condivisioni(m.id)}${m.sezione === "noi" && membri.some(k => k !== "a" && moduliAttivi(k).includes(m.id)) ? `<p class="mut" style="font-size:13px;margin-top:6px">⚠️ È un modulo di «Noi due»: chi lo riceve oltre a ${esc(nome("a"))} vede anche quello che ci scrivi tu (non quello di ${esc(nome("a"))}).</p>` : ""}</div>`).join("")
+        : `<div class="card"><p>Nessun modulo per ora.</p></div>`);
     el.onclick = e => { const b = e.target.closest("[data-mod]"); if (!b) return; const mid = b.dataset.mod, per = b.dataset.per;
       const chi = per === "*" ? membri : [per], acceso = per === "*" ? !membri.every(k => moduliAttivi(k).includes(mid)) : !moduliAttivi(per).includes(mid);
       chi.forEach(k => { mio.moduli[k] = Object.assign({}, scelteRegia(k), { [mid]: acceso }); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, { [mid]: Date.now() }); });
