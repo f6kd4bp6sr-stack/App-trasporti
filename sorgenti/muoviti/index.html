@@ -276,7 +276,7 @@ button,a,summary,label{touch-action:manipulation}a[href*="arrivi?palina"]:not([c
 .temi button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#000}html.mv-chiaro .temi button:not([aria-pressed=true]){border-color:transparent}
 #lockScr,.go{--ink:#f5f5f7;--mut:#b8b8bd;--card:#1c1c1e;--line:#2c2c2e}/* blocco e conto alla rovescia sono sempre su fondo nero: scritte chiare anche col tema chiaro */
 html[data-tema=scuro] #fmRegia{background:#000;color:#f2f2f7;color-scheme:dark;--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#a1a1a8;--fm-line:#2c2c2e;--card:#1c1c1e;--ink:#f2f2f7;--mut:#a1a1a8;--line:#2c2c2e}
-html[data-tema=scuro] #fmRegia.regia{--fm-acc:#d99a00;--fm-acc-t:#f5c542}
+html[data-tema=scuro] #fmRegia.regia{--fm-acc:#d99a00;--fm-acc-t:#f5c542}html[data-tema=scuro] #fmRegia .oggi-tram .num,html[data-tema=scuro] #fmRegia .tile .gr{color:var(--fm-acc-ts,var(--fm-acc))}
 html[data-tema=scuro] #fmRegia .fh{background:rgba(0,0,0,.88);border-bottom-color:#2c2c2e}html[data-tema=scuro] #fmRegia.con-sfondo .fh{background:rgba(0,0,0,.72)}
 html[data-tema=scuro] #fmRegia .fh h1,html[data-tema=scuro] #fmRegia.regia .fh h1,html[data-tema=scuro] #fmMenuBtn{color:#f2f2f7}
 html[data-tema=scuro] #fmChips button{color:#c7c7cc;border-color:#3a3a3c}html[data-tema=scuro] #fmChips button.on,html[data-tema=scuro] #fmRegia.regia #fmChips button.on{color:#000;border-color:var(--fm-acc)}
@@ -1324,7 +1324,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    <div class="card"><h3>🎂 Compleanni</h3><p>Scrivi la data di nascita di ognuno: il giorno del compleanno la festa compare a tutti, con gli anni che compie. Si salva cifrata come i nomi.</p>${["r"].concat(altri).map(riga).join("")}</div>
    <div class="card"><h3>🎆 Prova la festa</h3><p>Solo nella tua app: le app di famiglia non vedono niente. Con la simulazione accesa la festa parte subito e a ogni apertura di Muoviti, con i testi veri della variante scelta. Spenta, la festa torna a comparire solo il 24 dicembre e nei compleanni.</p>
    <button type="button" class="w ${p.on?"":"alt"}" data-a="pon" role="switch" aria-checked="${p.on}" style="margin-top:10px">${p.on?"🟢 Simulazione accesa · tocca per spegnere":"⚪ Simulazione spenta · tocca per accendere"}</button></div>
-   <div class="card"><h3>Variante</h3><div class="opz" style="display:grid;gap:8px">${Object.keys(PROVE).map(k=>`<button type="button" data-v="${k}" aria-pressed="${p.v===k}" style="text-align:left">${PROVE[k][0]} ${PROVE[k][1]} <span class="mut">· ${E(PROVE[k][2])}</span></button>`).join("")}</div>
+   <div class="card"><h3>Variante</h3><div class="opz" style="display:grid;gap:8px">${Object.keys(PROVE).map(k=>`<button type="button" data-v="${k}" aria-pressed="${p.v===k}" style="text-align:left">${PROVE[k][0]} ${PROVE[k][1]} <span class="mut"${p.v===k?' style="color:inherit;opacity:.85"':""}>· ${E(PROVE[k][2])}</span></button>`).join("")}</div>
    ${p.v==="altri"?`<p class="q" style="margin:12px 0 6px">Chi compie gli anni</p><div class="opz">${altri.map(c=>`<button type="button" data-chi="${c}" aria-pressed="${p.chi===c}">${E(FM.nome(c))}</button>`).join("")}</div>`:""}
    <button type="button" class="w" data-a="pvai" style="margin-top:12px">▶ Fai partire adesso</button></div>`;
   /* la data si salva subito; la pagina si ridisegna quando si esce dal campo (ridisegnare con la rotella aperta la chiudeva) */
