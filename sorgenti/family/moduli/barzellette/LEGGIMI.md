@@ -137,10 +137,23 @@ maniera» di attori e comici) sono entrate nel libro, attraverso un **catalogo**
   e storielle all'ultima battuta, così anche lì la conclusione resta coperta. Le voci del «Dizionario spiritoso» alla parola.
 - **Spiegazione**: quando la raccolta la dà, compare sotto la risposta scoperta («💡 …», `.bz-sp`). Non per le battute «alla maniera
   di» (parlano del comico) né quando è scritta male (fatta con lo stampino).
-- **Nel libro**: `testi.json` è pubblicato come `family/moduli/barzellette-testi.json` (da `pubblica.py`, come `regole.json` delle
-  carte). Il modulo lo chiede appena arriva; la pagina aspetta al massimo 4 secondi («📖 Apro il libro…»), poi si apre con le sole
-  classiche e aggiunge le altre quando arrivano, tenendo la pagina in vista. Senza rete vale l'ultima copia salvata dal service worker.
-  I testi del file sono ripuliti prima dell'uso (solo capitoli noti, stringhe corte, niente doppioni di chiave).
-- **La barzelletta del giorno** si sceglie tra tutte tranne quelle «alla maniera dei comici».
-- In tutto: 260 classiche + 8.492 dalle raccolte = 8.752 testi (vedi `catalogo/RIEPILOGO.md`). Per correggerne una: si cambia la regola
-  o la voce in `grezzo.json` e si rilancia `costruisci.py`; poi `pubblica.py`.
+- **La seconda selezione** (17/12/2026, sera): a ogni voce rimasta un **voto** (`voto()`): la raccolta (le più curate 3, la Collezione
+  2, le «Barzellette con spiegazioni» e gli attori 1-2, i comici contemporanei esclusi del tutto), +2 se la spiegazione dice che c'è un
+  gioco di parole o un modo di dire, +1 se c'è una battuta finale breve da scoprire, −1 se non c'è, −1/−2 se il testo è lungo. Nel libro
+  solo da 3 in su (`SOGLIA`); lo stesso colmo al massimo con due risposte; «🎭 Come i comici» solo le 150 più brevi tra le buone. Le
+  altre restano nel catalogo con stato «scartata» e il motivo. Restano 3.263 testi delle raccolte, più le 260 classiche, in 9 volumi.
+- Le battute di una frase sola si dividono ai due punti («Sono a un bivio: | Divano o poltrona.») o prima di «perché»
+  («Il pomodoro non dorme… | …perché l'insalata russa»): anche lì c'è qualcosa da scoprire.
+- **A volumi, scaricati mentre si legge**: i testi scelti sono divisi in volumi da 400 (`VOLUME`). In ogni capitolo prima quelli col
+  voto più alto, e i capitoli intrecciati in proporzione: ogni volume ha un po' di tutto e il primo ha i migliori. `testi.json` (il
+  primo volume, con i numeri del libro intero: `volumi`, `totale`, `per_capitolo`) e `testi-2.json`… sono pubblicati come
+  `family/moduli/barzellette-testi.json`, `-testi-2.json`… (da `pubblica.py`). Circa 50 kB l'uno.
+- **Nel libro**: il primo volume si chiede appena arriva il modulo e la pagina lo aspetta al massimo 4 secondi («📖 Apro il libro…»).
+  Gli altri, uno alla volta, quando nel capitolo aperto restano meno di 15 pagine da leggere (`serveAltro()`), o quando nelle
+  Preferite c'è una barzelletta di un volume non ancora scaricato: arrivano in coda ai capitoli, mescolati, senza cambiare la pagina
+  in vista (cresce solo «12 di 140»). L'indice dice quante ne arriveranno ancora. Le preferite dei volumi non scaricati non si perdono
+  (si ripuliscono solo a libro completo); le «lette di recente» si contano sul libro intero. Se un volume non arriva si riprova dopo
+  30 secondi. Senza rete vale l'ultima copia salvata dal service worker.
+- **La barzelletta del giorno** si sceglie tra le classiche e il primo volume (così non cambia mentre arrivano gli altri), mai tra
+  quelle «come i comici».
+- Per correggerne una: si cambia la regola o la voce in `grezzo.json` e si rilancia `costruisci.py`; poi `pubblica.py`.

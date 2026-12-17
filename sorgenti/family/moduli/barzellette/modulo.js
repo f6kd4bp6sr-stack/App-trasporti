@@ -343,11 +343,15 @@
   const chiave = b => { let h = 2166136261; const s = b.c + "|" + b.d + (b.x ? "|" + (b.r || "") : ""); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   let CHIAVI = [], INDICE = Object.create(null), GIORNO = [];
   const DEL_CAPITOLO = Object.create(null);
-  function indicizza() {
-    CHIAVI = B.map(chiave); INDICE = Object.create(null);
-    CHIAVI.forEach((k, i) => { if (!(k in INDICE)) INDICE[k] = i; });
-    CAPITOLI.forEach(c => { DEL_CAPITOLO[c.id] = []; }); B.forEach((b, i) => DEL_CAPITOLO[b.c].push(i));
-    GIORNO = B.map((b, i) => i).filter(i => B[i].c !== "comici"); /* la barzelletta del giorno: non quelle «alla maniera dei comici» */
+  /* da = 0: tutto da capo (le classiche, poi il primo volume); da > 0: solo i testi arrivati dopo (un volume letto durante la lettura),
+     che i capitoli ricevono in coda con accoda(). Restituisce le posizioni nuove */
+  function indicizza(da) {
+    if (!da) { CHIAVI = []; INDICE = Object.create(null); CAPITOLI.forEach(c => { DEL_CAPITOLO[c.id] = []; }); }
+    const nuovi = [];
+    for (let i = da || 0; i < B.length; i++) { const k = chiave(B[i]); CHIAVI[i] = k; if (!(k in INDICE)) INDICE[k] = i; if (!da) DEL_CAPITOLO[B[i].c].push(i); nuovi.push(i); }
+    /* la barzelletta del giorno: tra le classiche e il primo volume (sempre quelli, così non cambia mentre arrivano gli altri), non «come i comici» */
+    if (!da) GIORNO = B.map((b, i) => i).filter(i => B[i].c !== "comici");
+    return nuovi;
   }
   indicizza();
   /* ---------- l'ordine: a ogni apertura del libro si rimescola (13/12/2026) ----------
@@ -357,8 +361,10 @@
   const VISTI = "fm-barz-visti-" + (typeof FM.io === "function" ? FM.io() : "");
   const leggiVisti = () => { try { const v = JSON.parse(localStorage.getItem(VISTI) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
   let visti = leggiVisti();
+  let TOTALE = 0; /* i testi delle raccolte in tutti i volumi (dal file principale): i lette si contano sul libro intero, anche i volumi non ancora scaricati */
+  const quanti = () => Math.max(B.length, CLASSICHE + TOTALE);
   function segnaVisto(i) { const k = CHIAVI[i]; if (!k) return; visti[k] = Date.now();
-    const ks = Object.keys(visti).filter(x => x in INDICE); if (ks.length > Math.floor(B.length * .7)) { ks.sort((a, b) => visti[a] - visti[b]); ks.slice(0, ks.length - Math.floor(B.length * .7)).forEach(x => { delete visti[x]; }); }
+    const ks = Object.keys(visti), max = Math.floor(quanti() * .7); if (ks.length > max) { ks.sort((a, b) => visti[a] - visti[b]); ks.slice(0, ks.length - max).forEach(x => { delete visti[x]; }); }
     try { localStorage.setItem(VISTI, JSON.stringify(visti)); } catch (e) {} }
   const mescolati = l => { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const quando = i => visti[CHIAVI[i]] || 0;
@@ -384,10 +390,10 @@
   /* ---------- dati propri: solo le preferite; il segnalibro sta sul telefono ---------- */
   const SEG = "fm-barz-seg-" + (typeof FM.io === "function" ? FM.io() : "");
   const leggiSeg = () => { try { const v = JSON.parse(localStorage.getItem(SEG) || "null"); return v && typeof v === "object" ? v : null; } catch (e) { return null; } };
-  function dati() {
-    const d = FM.datiModulo(ID) || {};
-    return { pref: Array.isArray(d.pref) ? [...new Set(d.pref.filter(k => typeof k === "string" && k in INDICE))] : [], seg: leggiSeg() };
-  }
+  /* le preferite salvate: anche quelle dei volumi non ancora scaricati (non si perdono); in pagina solo quelle che ci sono */
+  const prefTutte = () => { const d = FM.datiModulo(ID) || {}; return Array.isArray(d.pref) ? [...new Set(d.pref.filter(k => typeof k === "string" && k.length < 16))] : []; };
+  function dati() { return { pref: prefTutte().filter(k => k in INDICE), seg: leggiSeg() }; }
+  const prefMancanti = () => prefTutte().some(k => !(k in INDICE));
   const elencoDi = c => c === "tutte" ? MISTE.slice() : c === "pref" ? dati().pref.map(k => INDICE[k]) : (DEL_CAPITOLO[c] || []).slice();
 
   /* ---------- stato della pagina (nel modulo: il motore ridisegna la pagina dopo ogni salvataggio) ---------- */
@@ -400,6 +406,7 @@
   function scegli(c, k) {
     cat = CAP[c] ? c : "tutte"; lista = elencoDi(cat);
     const p = k ? lista.indexOf(INDICE[k]) : -1; pos = p >= 0 ? p : 0; scoperta = false; inviata = "";
+    serveAltro();
   }
 
   /* ---------- aspetto: un foglio di libro, testo grande; stile proprio con prefisso bz- ---------- */
@@ -485,7 +492,7 @@
     const quante = c => c === "tutte" ? B.length : c === "pref" ? dati().pref.length : DEL_CAPITOLO[c].length;
     return `<div class="bz-indice"><div class="bz-itesta"><h3>📖 Indice</h3><button type="button" class="bz-chiudi" data-bz="chiudi">Torna alla pagina ›</button></div>
       <div class="bz-griglia" role="group" aria-label="Scegli il capitolo">${SCELTE.map(c => `<button type="button" class="bz-cap" data-cat="${c.id}" aria-pressed="${c.id === cat}" aria-label="${FM.esc(c.nome)}, ${quante(c.id)} barzellette"><i aria-hidden="true">${c.icona}</i><span>${FM.esc(c.riga || c.nome)} <small>${quante(c.id)}</small></span></button>`).join("")}</div>
-      <p class="bz-da">Le classiche della tradizione popolare e le raccolte di casa, senza doppioni${caricate < 0 ? " (le raccolte ora non si caricano: riprova più tardi)" : caricate === 0 ? " (le raccolte stanno arrivando…)" : ""}. A ogni apertura si rimescola: prima quelle non lette. <button type="button" class="bz-vaisiti" data-bz="siti">🔗 Altri siti</button></p></div>`;
+      <p class="bz-da">Le classiche della tradizione popolare e le migliori delle raccolte di casa${caricate < 0 ? " (ora non si caricano: riprova più tardi)" : caricate === 0 ? " (in arrivo…)" : !tutto() ? `: altre ${quanti() - B.length} arrivano mentre leggi` : ""}. A ogni apertura si rimescola. <button type="button" class="bz-vaisiti" data-bz="siti">🔗 Altri siti</button></p></div>`;
   }
   /* come: "av" / "ind" = il foglio gira, "ecco" = compare la risposta, "" = fermo (ridisegno del motore) */
   function disegnaLibro(come) {
@@ -525,7 +532,7 @@
   /* ---------- azioni ---------- */
   function vai(delta) {
     const p = pos + delta; if (!lista.length || p < 0 || p >= lista.length) return;
-    pos = p; scoperta = false; inviata = ""; disegnaLibro(delta > 0 ? "av" : "ind"); segnaTraPoco();
+    pos = p; scoperta = false; inviata = ""; disegnaLibro(delta > 0 ? "av" : "ind"); segnaTraPoco(); serveAltro();
   }
   function aCaso() {
     if (lista.length < 2) return; /* a caso, ma tra le meno lette di recente */
@@ -535,7 +542,8 @@
   }
   function scopri() { const i = attuale(); if (i < 0 || !B[i].r || scoperta) return; scoperta = true; disegnaLibro("ecco"); }
   function stella() {
-    const i = attuale(); if (i < 0) return; const k = CHIAVI[i], pref = dati().pref, c = pref.indexOf(k);
+    /* finché ci sono volumi da scaricare si tengono anche le preferite che non si vedono; a libro completo si ripuliscono */
+    const i = attuale(); if (i < 0) return; const k = CHIAVI[i], pref = tutto() ? dati().pref : prefTutte(), c = pref.indexOf(k);
     if (c >= 0) pref.splice(c, 1); else pref.push(k);
     salva(pref); disegnaLibro(""); /* dopo il salvataggio il motore può aver ridisegnato la pagina: si aggiorna quella in vista */
   }
@@ -545,12 +553,17 @@
     FM.invia("😂 " + b.d + (b.r ? "\n" + b.r : sfidaDi(b) ? "\n" + sfidaDi(b) : "")); inviata = CHIAVI[i]; scoperta = true; disegnaLibro("");
   }
 
-  /* ---------- le raccolte di casa (17/12/2026): barzellette-testi.json, accanto al modulo ----------
-     Si legge una volta, all'arrivo del modulo; finché non c'è il libro ha le sole classiche. Arrivato il file, i testi (ripuliti:
-     solo capitoli noti, stringhe corte, niente doppioni) si aggiungono in coda ai capitoli e il libro si rimescola tenendo la pagina. */
+  /* ---------- le raccolte di casa (17/12/2026): a volumi, scaricati mentre si legge ----------
+     barzellette-testi.json (accanto al modulo) ha il primo volume (400 testi, i migliori di ogni capitolo) e i numeri del libro intero;
+     barzellette-testi-2.json, -3… gli altri. Il primo si legge all'arrivo del modulo (la pagina lo aspetta al massimo 4 secondi);
+     gli altri uno alla volta, quando nel capitolo aperto restano meno di 15 pagine da leggere (o per le preferite che non ci sono ancora).
+     I testi nuovi vanno in coda ai capitoli (mescolati), senza cambiare la pagina in vista. Senza rete: l'ultima copia del service worker.
+     Ogni testo è ripulito prima dell'uso (solo capitoli noti, stringhe corte, niente doppioni di chiave). */
   const QUI = (() => { try { return String(document.currentScript.src || "").replace(/[^/]*$/, ""); } catch (e) { return ""; } })();
   let caricate = 0, inAttesa = 0, basta = false; /* caricate: 0 = in arrivo, 1 = arrivate, -1 = non arrivate (si resta con le classiche) */
-  function aggiungi(j) {
+  let VOLUMI = 1, prossimo = 2, inCorso = null, sbagliato = 0;
+  const tutto = () => caricate === 1 && prossimo > VOLUMI;
+  function leggi(j) {
     const caps = j && typeof j === "object" && j.capitoli && typeof j.capitoli === "object" ? j.capitoli : null; if (!caps) return 0;
     const ok = x => typeof x === "string" && x.trim() && x.length <= 300, tn = Object.create(null); let n = 0;
     CHIAVI.forEach(k => { tn[k] = 1; });
@@ -558,12 +571,16 @@
       l.forEach(v => { if (!Array.isArray(v) || !ok(v[0]) || (v[1] && !ok(v[1])) || (v[2] && typeof v[2] !== "string")) return;
         const b = { c, d: v[0].trim(), x: 1 }; if (v[1]) b.r = v[1].trim(); if (v[2]) b.s = String(v[2]).trim().slice(0, 400);
         const k = chiave(b); if (tn[k]) return; tn[k] = 1; B.push(b); n++; }); });
-    if (n) indicizza();
     return n;
+  }
+  function primo(j) {
+    if (!j || typeof j !== "object") return 0;
+    VOLUMI = Math.max(1, Math.min(60, Math.floor(+j.volumi) || 1)); TOTALE = Math.max(0, Math.min(50000, Math.floor(+j.totale) || 0));
+    const n = leggi(j); if (n) indicizza(); return n;
   }
   function arrivate(n) {
     caricate = n > 0 ? 1 : -1;
-    /* la pagina aspettava il file (al massimo 4 secondi): ora si apre, già con tutti i testi */
+    /* la pagina aspettava il file (al massimo 4 secondi): ora si apre, già con il primo volume */
     if (inAttesa) { clearTimeout(inAttesa); inAttesa = 0; if (radice && radice.isConnected && FM.moduli && FM.moduli[ID]) FM.moduli[ID].pagina(radice); return; }
     if (n <= 0 || !avviato) return;
     /* arrivate dopo: il libro si rimescola, ma la pagina in vista resta quella (diventa la prima del capitolo rimescolato) */
@@ -571,20 +588,49 @@
     if (i >= 0 && lista.includes(i)) { lista = [i].concat(lista.filter(x => x !== i)); pos = 0; scoperta = sc; }
     if (radice && radice.isConnected) disegna();
   }
-  const pronto = (QUI && typeof fetch === "function" ? fetch(QUI + ID + "-testi.json").then(r => r.ok ? r.json() : null).then(j => aggiungi(j), () => 0) : Promise.resolve(0)).then(arrivate, () => arrivate(0));
+  const pronto = (QUI && typeof fetch === "function" ? fetch(QUI + ID + "-testi.json").then(r => r.ok ? r.json() : null).then(j => primo(j), () => 0) : Promise.resolve(0)).then(arrivate, () => arrivate(0));
+  /* un volume arrivato durante la lettura: in coda a ogni capitolo (mescolato), a «Tutte» a turno tra i capitoli, e alla pagina aperta */
+  function accoda(nuovi) {
+    if (!nuovi.length) return;
+    const per = Object.create(null); mescolati(nuovi).forEach(i => { (per[B[i].c] = per[B[i].c] || []).push(i); });
+    const giro = []; for (let r = 0; giro.length < nuovi.length; r++) mescolati(Object.keys(per)).forEach(c => { if (r < per[c].length) giro.push(per[c][r]); });
+    Object.keys(per).forEach(c => { DEL_CAPITOLO[c].push(...per[c]); }); MISTE.push(...giro);
+    if (!avviato) return;
+    const prima = lista.length;
+    if (cat === "tutte") lista.push(...giro); else if (per[cat]) lista.push(...per[cat]);
+    else if (cat === "pref") { const i = attuale(); lista = elencoDi("pref"); const p = lista.indexOf(i); pos = p >= 0 ? p : 0; }
+    if (!radice || !radice.isConnected) return;
+    if (vista === "indice") return disegna();
+    if (!prima || cat === "pref") return disegnaLibro("");
+    const nm = q(".bz-num"), av = q('[data-bz="av"]'); if (nm) nm.textContent = `${pos + 1} di ${lista.length}`; if (av) av.disabled = pos >= lista.length - 1;
+  }
+  function caricaAltro() {
+    if (inCorso) return inCorso;
+    if (caricate !== 1 || prossimo > VOLUMI || Date.now() - sbagliato < 30000 || typeof fetch !== "function") return Promise.resolve(false);
+    const n = prossimo;
+    return (inCorso = fetch(QUI + ID + "-testi-" + n + ".json").then(r => r.ok ? r.json() : Promise.reject(new Error("" + r.status))).then(j => {
+      inCorso = null; prossimo = n + 1; const da = B.length; if (leggi(j)) accoda(indicizza(da)); return true;
+    }, () => { inCorso = null; sbagliato = Date.now(); return false; }));
+  }
+  /* servono altri testi? Quando nel capitolo aperto ne restano pochi da leggere, o mancano delle preferite */
+  function serveAltro() {
+    if (!avviato || tutto()) return;
+    if (lista.length - pos <= 15 || (cat === "pref" && prefMancanti())) caricaAltro().then(ok => { if (ok) serveAltro(); });
+  }
+  const caricaTutte = () => caricaAltro().then(ok => ok && !tutto() ? caricaTutte() : tutto());
 
   FM.registra({
     id: ID, nome: "Libro delle barzellette", icona: "😂",
     /* i tasti animati in cima alla pagina, con i numeri veri del libro */
     tasti() { const np = dati().pref.length; return { lab: "Libro delle barzellette: tasti per quella di oggi, l'indice, una a caso e le preferite", titolo: "da dove cominci a ridere?",
-      tes: [["😂", "di oggi", "una al giorno", "oggi", "batte"], ["📖", "indice", CAPITOLI.length + " capitoli", "indice", "dondola"], ["🎲", "a caso", B.length + " in tutto", "caso", "gira"], ["⭐", "preferite", np ? np + (np === 1 ? " stella" : " stelle") : "ancora nessuna", "preferite", "salta", np || ""]] }; },
+      tes: [["😂", "di oggi", "una al giorno", "oggi", "batte"], ["📖", "indice", CAPITOLI.length + " capitoli", "indice", "dondola"], ["🎲", "a caso", quanti() + " in tutto", "caso", "gira"], ["⭐", "preferite", np ? np + (np === 1 ? " stella" : " stelle") : "ancora nessuna", "preferite", "salta", np || ""]] }; },
     /* i tasti del disegno in alto: quella di oggi, l'indice, una a caso, le preferite */
     azione(a) { if (!radice || !radice.isConnected) return; const tocca = sel => { const x = radice.querySelector(sel); if (x) x.click(); return !!x; };
       if (a === "oggi") { if (vista !== "libro") tocca('[data-bz="chiudi"]'); const o = radice.querySelector(".bz-oggi"); if (o) { o.scrollIntoView({ behavior: "smooth", block: "center" }); tocca('.bz-oggi [data-bz="oggi"]'); } return; }
       if (a === "indice") { if (vista !== "indice") tocca('[data-bz="indice"]'); return; }
       if (a === "caso") { if (vista !== "libro") tocca('[data-bz="chiudi"]'); tocca('[data-bz="caso"]'); const f = radice.querySelector(".bz-foglio"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (a === "preferite") { if (vista !== "indice") tocca('[data-bz="indice"]'); tocca('[data-cat="pref"]'); } },
-    fonti: FONTI, elenco: B, classiche: CLASSICHE, pronto: () => pronto.then(() => caricate), chiave, delGiorno, ordine: c => (c === "tutte" ? MISTE : DEL_CAPITOLO[c] || []).slice(), visti: () => Object.assign({}, visti), capitoli: CAPITOLI.map(c => ({ id: c.id, nome: c.nome, icona: c.icona })), /* per le prove e per chi volesse riusare i testi */
+    fonti: FONTI, elenco: B, classiche: CLASSICHE, pronto: () => pronto.then(() => caricate), caricaTutte, volumi: () => ({ volumi: VOLUMI, scaricati: prossimo - 1, totale: quanti() }), chiave, delGiorno, ordine: c => (c === "tutte" ? MISTE : DEL_CAPITOLO[c] || []).slice(), visti: () => Object.assign({}, visti), capitoli: CAPITOLI.map(c => ({ id: c.id, nome: c.nome, icona: c.icona })), /* per le prove e per chi volesse riusare i testi */
     riassunto() { return "oggi: " + taglia(piano(B[delGiorno()].d), 34); },
     pagina(el) {
       stile(); radice = el;

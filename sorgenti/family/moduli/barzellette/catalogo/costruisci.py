@@ -26,6 +26,23 @@ RACCOLTE = [
     ("contA", "Alla maniera dei comici contemporanei · A (2000)"),
 ]
 LUNGA = 260  # come le classiche: domanda + risposta al massimo 260 caratteri
+# ---------- la seconda selezione (17/12/2026, sera): un voto a ogni voce, nel libro solo da SOGLIA in su ----------
+SOGLIA = 3
+BASE = {"colmi1": 3, "colmi2": 3, "grande": 3, "anto": 3, "coll": 2, "b2000": 1, "attori": 2, "contB": -9, "contA": -9}  # i comici contemporanei: deboli, restano nel catalogo
+GIOCO = re.compile(r"gioco|doppi[oa] sens|significa|vuol dire|modo di dire|espressione|assonanza|suona come|somiglia a|alla lettera|letteralmente|«", re.I)
+STESSA_DOMANDA = 2   # lo stesso colmo con risposte diverse: al massimo due
+COMICI = 150         # «Come i comici»: solo le più brevi tra quelle col voto buono
+VOLUME = 400         # i testi si scaricano a volumi di 400, mentre si legge (il primo all'apertura)
+def voto(v):
+    """Più alto = più sicura: raccolta affidabile, gioco di parole spiegato, battuta finale breve da scoprire, testo corto."""
+    s = BASE[v["raccolta"]]; t = len(v["d"]) + len(v.get("r", ""))
+    if GIOCO.search(v.get("spiegazione", "")): s += 2
+    if v.get("r") and len(v["r"]) <= 90: s += 1
+    if not v.get("r") and v["capitolo"] != "battute": s -= 1
+    if v.get("stile") and not v.get("r"): s -= 1
+    if t > 180: s -= 1
+    if t > 220: s -= 1
+    return s
 
 # ---------- i capitoli: quelli che ci sono già (stessi id: le preferite restano valide) più i nuovi ----------
 SEZIONI = {
@@ -86,7 +103,7 @@ GRANDI = [
 ]
 # persone vere: lo «stile» dice a chi si ispira la battuta (resta nel catalogo, nel libro non compare);
 # il nome dentro il testo invece la toglie dal libro
-PERSONE = r"\b(totti|zalone|littizzetto|fiorello|crozza|bisio|benigni|verdone|sordi|totò|troisi|panariello|pieraccioni|brignano|siani|pintus|cucciari|mannino|follesa|capatonda|ficarra|picone|aldo|giovanni|giacomo|vianello|chaplin|groucho|gassman|tognazzi|manfredi|bramieri|walter chiari|vitti|valeri|albanese|fabrizi|de filippo|eduardo|peppino|laurel|hardy|virginia raffaele|de luigi|ale e franz|ale|franz|salvo|valentino|pio e amedeo|amedeo|berlusconi|mussolini|meloni|renzi|salvini)\b"
+PERSONE = r"\b(totti|zalone|littizzetto|fiorello|crozza|bisio|benigni|verdone|sordi|totò|troisi|panariello|pieraccioni|brignano|siani|pintus|cucciari|mannino|follesa|capatonda|ficarra|picone|aldo|giovanni|giacomo|vianello|chaplin|groucho|gassman|tognazzi|manfredi|bramieri|walter chiari|vitti|valeri|albanese|fabrizi|de filippo|eduardo|peppino|laurel|hardy|stanlio|ollio|virginia raffaele|de luigi|ale e franz|ale|franz|salvo|valentino|pio e amedeo|amedeo|berlusconi|mussolini|meloni|renzi|salvini)\b"
 
 # ---------- utilità ----------
 def norma(t):
@@ -118,6 +135,14 @@ def dividi(t, raccolta, sezione):
     if tagli:
         k = tagli[-1]; d, r = t[:k].strip(), t[k:].strip()
         if len(d) >= 15 and len(r) >= 2 and len(r) <= 0.75 * len(t): return d, r
+    # battute di una frase sola (17/12/2026, sera): si scopre quello che viene dopo i due punti, o dopo «perché»
+    u = t
+    if u.startswith("«") and u.count("«") == 1 and re.search(r"»[.!]?$", u): u = u[1:].rstrip(".!").rstrip("»").strip()  # tutta tra virgolette
+    if "«" not in u:
+        m = re.search(r": ", u)
+        if m and m.start() >= 15 and 8 <= len(u) - m.end() <= 100: return u[:m.start() + 1], u[m.end()].upper() + u[m.end() + 1:]
+        m = re.search(r",? perché ", u)
+        if m and m.start() >= 15 and 8 <= len(u) - m.end() <= 80: return u[:m.start()] + "…", "…perché " + u[m.end():]
     return t, ""
 
 def esistenti():
@@ -211,37 +236,71 @@ def main():
         if not dop: dop = simile(v["testo"], v["raccolta"])
         if dop: v["doppione_di"] = dop; continue
         registra(v["id"], v["testo"], v["d"], v.get("r", ""))
+    # 3b) la seconda selezione: voto, stessa domanda al massimo due volte, «Come i comici» solo le più brevi
+    buone = [v for v in voci if not v["_motivi"] and "doppione_di" not in v]
+    for v in buone:
+        v["voto"] = voto(v)
+        if v["voto"] < SOGLIA: v["_scarto"] = f"voto {v['voto']} sotto la soglia {SOGLIA}"
+    quante = collections.Counter()
+    for v in sorted((v for v in buone if "_scarto" not in v and v.get("r")), key=lambda v: -v["voto"]):
+        quante[norma(v["d"])] += 1
+        if quante[norma(v["d"])] > STESSA_DOMANDA: v["_scarto"] = f"la stessa domanda c'è già {STESSA_DOMANDA} volte"
+    com = sorted((v for v in buone if "_scarto" not in v and v["capitolo"] == "comici"), key=lambda v: (-v["voto"], len(v["testo"]), v["id"]))
+    for v in com[COMICI:]: v["_scarto"] = f"«Come i comici»: oltre le {COMICI} migliori"
     # 4) lo stato e i file
     libro = collections.OrderedDict()
     for v in voci:
         m = v.pop("_motivi")
         if m: v["stato"] = "escluso"; v["motivo"] = "; ".join(m)
         elif "doppione_di" in v: v["stato"] = "doppione"
+        elif "_scarto" in v: v["stato"] = "scartata"; v["motivo"] = v.pop("_scarto")
         else:
             v["stato"] = "nel libro"
             s = "" if v.get("spiegazione_rotta") or v.get("stile") else v.get("spiegazione", "")  # quelle «alla maniera di» parlano del comico: nel libro no
-            riga = [v["d"], v.get("r", "")] + ([s] if s else [])
-            libro.setdefault(v["capitolo"], []).append(riga)
+            v["_riga"] = [v["d"], v.get("r", "")] + ([s] if s else [])
+            libro.setdefault(v["capitolo"], []).append(v)
         v.pop("spiegazione_rotta", None)
+    # i volumi: in ogni capitolo prima le voci col voto più alto; i capitoli intrecciati in proporzione, così ogni volume
+    # (400 testi) ha un po' di tutti i capitoli e il primo, scaricato all'apertura, ha le migliori
+    ordine = list(dict.fromkeys([c["id"] for c in es["capitoli"]] + NUOVI))  # i capitoli del libro (quelli nuovi ci sono già: una volta sola)
+    fila = []
+    for c in ordine:
+        l = sorted(libro.get(c, []), key=lambda v: (-v["voto"], v["id"]))
+        fila += [((k + 0.5) / len(l), ordine.index(c), v) for k, v in enumerate(l)]
+    fila = [v for _, _, v in sorted(fila, key=lambda x: (x[0], x[1]))]
+    volumi = [fila[i:i + VOLUME] for i in range(0, len(fila), VOLUME)]
+    for n, vol in enumerate(volumi, 1):
+        for v in vol: v["volume"] = n
     with open(os.path.join(QUI, "catalogo.jsonl"), "w", encoding="utf-8") as f:
-        for v in voci: f.write(json.dumps(v, ensure_ascii=False) + "\n")
-    ordine = [c["id"] for c in es["capitoli"]] + NUOVI
-    testi = {"fatto": "2026-12-17", "nota": "Generato da catalogo/costruisci.py: non modificare a mano.",
-             "capitoli": {c: libro[c] for c in ordine if c in libro}}
-    with open(os.path.join(LIBRO, "testi.json"), "w", encoding="utf-8") as f:
-        json.dump(testi, f, ensure_ascii=False, separators=(",", ":"))
+        for v in voci: f.write(json.dumps({k: x for k, x in v.items() if k != "_riga"}, ensure_ascii=False) + "\n")
+    for f in os.listdir(LIBRO):
+        if re.fullmatch(r"testi(-\d+)?\.json", f): os.remove(os.path.join(LIBRO, f))
+    def capitoli(vol):
+        out = {}
+        for v in vol: out.setdefault(v["capitolo"], []).append(v["_riga"])
+        return {c: out[c] for c in ordine if c in out}
+    for n, vol in enumerate(volumi, 1):
+        testi = {"volume": n, "capitoli": capitoli(vol)}
+        if n == 1:  # il primo volume sta nel file principale, con i numeri di tutto il libro
+            testi = {"fatto": "2026-12-17", "nota": "Generato da catalogo/costruisci.py: non modificare a mano.", "volumi": len(volumi),
+                     "totale": len(fila), "per_capitolo": {c: len(libro[c]) for c in ordine if c in libro}, **testi}
+        with open(os.path.join(LIBRO, "testi.json" if n == 1 else f"testi-{n}.json"), "w", encoding="utf-8") as f:
+            json.dump(testi, f, ensure_ascii=False, separators=(",", ":"))
     # riepilogo
     righe = ["# Catalogo delle barzellette: riepilogo", "", "Generato da `costruisci.py` (non modificare a mano). Le voci: `catalogo.jsonl`.", "",
-             "| Raccolta | Voci | Nel libro | Doppioni | Escluse |", "|---|---:|---:|---:|---:|"]
+             "| Raccolta | Voci | Nel libro | Doppioni | Escluse | Scartate (selezione) |", "|---|---:|---:|---:|---:|---:|"]
     tot = collections.Counter()
     for rac, nome in RACCOLTE:
         c = collections.Counter(v["stato"] for v in voci if v["raccolta"] == rac); n = sum(c.values())
         tot.update(c); tot["voci"] += n
-        righe.append(f"| {nome} | {n} | {c['nel libro']} | {c['doppione']} | {c['escluso']} |")
-    righe.append(f"| **Totale** | **{tot['voci']}** | **{tot['nel libro']}** | **{tot['doppione']}** | **{tot['escluso']}** |")
+        righe.append(f"| {nome} | {n} | {c['nel libro']} | {c['doppione']} | {c['escluso']} | {c['scartata']} |")
+    righe.append(f"| **Totale** | **{tot['voci']}** | **{tot['nel libro']}** | **{tot['doppione']}** | **{tot['escluso']}** | **{tot['scartata']}** |")
+    righe += ["", f"Nel libro in {len(volumi)} volumi da {VOLUME} (l'ultimo più corto): il primo si scarica all'apertura, gli altri mentre si legge."]
     righe += ["", f"Più le {len(es['el'])} classiche già scritte nel libro (in `modulo.js`).", "", "## Nel libro, per capitolo", "", "| Capitolo | Nuove |", "|---|---:|"]
     for c in ordine:
         if c in libro: righe.append(f"| {c} | {len(libro[c])} |")
+    righe += ["", "## La seconda selezione: perché sono scartate", "", "| Motivo | Voci |", "|---|---:|"]
+    for m, n in collections.Counter(re.sub(r"voto -?\d+", "voto basso", v["motivo"]) for v in voci if v["stato"] == "scartata").most_common(): righe.append(f"| {m} | {n} |")
     righe += ["", "## Perché sono escluse (una voce può averne più d'uno)", "", "| Motivo | Voci |", "|---|---:|"]
     mot = collections.Counter()
     for v in voci:
@@ -251,7 +310,8 @@ def main():
     for m, n in mot.most_common(): righe.append(f"| {m} | {n} |")
     open(os.path.join(QUI, "RIEPILOGO.md"), "w", encoding="utf-8").write("\n".join(righe) + "\n")
     print("\n".join(righe))
-    print("testi.json:", os.path.getsize(os.path.join(LIBRO, "testi.json")), "byte")
+    for f in sorted(os.listdir(LIBRO)):
+        if re.fullmatch(r"testi(-\d+)?\.json", f): print(f, os.path.getsize(os.path.join(LIBRO, f)), "byte")
 
 if __name__ == "__main__":
     main()
