@@ -264,7 +264,7 @@
         return { l, h: t && t.tipo === "lavoro" ? t.da || "" : "", e: "", oggi: k === oggi }; }) };
     } const n = new Date(), lun = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7)), oggi = FM.iso(n);
     const emo = x => { const m = EMO.exec(FM.titoloEv(x)); return m ? m[1] : String(((FM.TIPI_CAL || {})[x.k] || "🍝 ")).split(" ")[0]; };
-    return { settimana: Array.from({ length: 7 }, (_, i) => { const d = new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + i), k = FM.iso(d), t = FM.turnoDel(k), ev = FM.eventiDelGiorno(k);
+    return { ...(FM.io && FM.io() === "r" ? { vuoto: "Nessun turno segnato questa settimana" } : {}) /* in Regia niente settimana d'esempio: sembrerebbero turni veri */, settimana: Array.from({ length: 7 }, (_, i) => { const d = new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + i), k = FM.iso(d), t = FM.turnoDel(k), ev = FM.eventiDelGiorno(k);
       let l = ""; if (t) { if (t.tipo === "lavoro") { const h = parseInt(String(t.da || "").slice(0, 2), 10); l = isNaN(h) ? "M" : h >= 19 || h < 4 ? "N" : h >= 12 ? "P" : "M"; } else l = { riposo: "R", ferie: "F", permesso: "X", malattia: "S" }[t.tipo] || ""; }
       return { l, h: t && t.tipo === "lavoro" ? t.da || "" : "", e: ev.length ? emo(ev[0]) : "", oggi: k === oggi }; }) };
   }

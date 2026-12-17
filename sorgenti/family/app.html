@@ -561,7 +561,7 @@ function uiCasa(el) {
   mezziDaSoli();
   /* moduli e passaggi: si ridisegna solo se è arrivato qualcosa di nuovo (senza rete niente giri a vuoto) */
   const manca = sezioniAttive().flatMap(k => FM.idsSezione(k)).filter(id => !FM.moduli[id] && !provati.has(id));
-  if (manca.length) { manca.forEach(id => provati.add(id)); const prima = Object.keys(FM.moduli).length; FM.caricaModuli(manca).then(() => { if (Object.keys(FM.moduli).length > prima && pagina === "casa" && !scrive()) render(); }); }
+  if (manca.length) { manca.forEach(id => provati.add(id)); setTimeout(() => manca.forEach(id => provati.delete(id)), 60000); /* un modulo non arrivato si riprova dopo un minuto */ const prima = Object.keys(FM.moduli).length; FM.caricaModuli(manca).then(() => { if (Object.keys(FM.moduli).length > prima && pagina === "casa" && !scrive()) render(); }); }
 }
 /* «I miei mezzi» in cima a Oggi: per ogni linea con una palina salvata i minuti dei prossimi due passaggi di andata e ritorno (● = in tempo reale).
    Si leggono da soli all'apertura (mezziDaSoli: solo se la lettura ha più di un minuto) e l'orologio «orari» li rinfresca finché Oggi è aperta;
@@ -807,7 +807,10 @@ FM.orologio("minuti", 30000, () => { if (document.hidden || scrive()) return; if
 /* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */
 FM.setCatalogo(L.get("catalogo", []));
 render();
-fetch("../moduli/catalogo.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json()).then(c => { if (!Array.isArray(c)) return; L.set("catalogo", c); FM.setCatalogo(c); if (!scrive() && pagina !== "trasporti") render(); }).catch(() => {});
+/* una risposta vuota o rotta non cancella la copia buona; senza rete si riprova quando torna */
+let catalogoOk = false;
+const leggiCatalogo = () => { if (catalogoOk) return; fetch("../moduli/catalogo.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(c => { if (!Array.isArray(c) || !c.length) return; catalogoOk = true; L.set("catalogo", c); FM.setCatalogo(c); if (!scrive() && pagina !== "trasporti") render(); }).catch(() => {}); };
+leggiCatalogo(); window.addEventListener("online", leggiCatalogo); window.addEventListener("fm-sync", leggiCatalogo);
 
 /* ---------- fase iniziale: a ogni apertura (una volta al giorno, per 30 giorni) si chiede cosa vorrebbero nell'app ---------- */
 function chiediIdea() {

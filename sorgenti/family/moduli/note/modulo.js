@@ -24,15 +24,15 @@
         const riga = x => { const scad = x.q && x.q <= nowLoc, oggi = x.q && !scad && x.q <= fineOggi;
           return `<div class="row"><label style="display:flex;gap:10px;align-items:center;flex:1"><input type="checkbox" data-v="${FM.esc(x.id)}" ${x.fatta ? "checked" : ""} style="width:22px;height:22px"><span class="t" style="${x.fatta ? "text-decoration:line-through;opacity:.6" : ""}">${FM.esc(x.x)}<small>${x.q ? (scad ? "⚠️ " : oggi ? "⏰ oggi · " : "🗓️ ") + quando(x.q) + " · " : ""}${FM.esc(FM.nome(x.chi))}</small></span></label>${x.chi === FM.io() ? `<button class="mini alt" data-del="${FM.esc(x.id)}">✕</button>` : ""}</div>`; };
         const urgenti = aperte.filter(x => x.q && x.q <= fineOggi).length;
-        el.innerHTML = `<div class="card"><h3>📝 Note e promemoria</h3><p>${urgenti ? `<b>${urgenti}</b> da fare entro oggi` : "Niente in scadenza oggi"}.</p>
+        const html = `<div class="card"><h3>📝 Note e promemoria</h3><p>${urgenti ? `<b>${urgenti}</b> da fare entro oggi` : "Niente in scadenza oggi"}.</p>
           <textarea id="ntX" maxlength="400" placeholder="Scrivi una nota (es. ricordati di chiamare il medico)" style="min-height:60px;margin-top:8px"></textarea>
           <label class="mut" style="display:block;margin-top:8px">Ricordamelo il (facoltativo)</label><input id="ntQ" type="datetime-local"><button class="w" data-a="add">Aggiungi</button></div>
           <h2>Da fare</h2><div class="card">${aperte.map(riga).join("") || `<p class="mut">Tutto fatto ✓</p>`}</div>` +
-          (fatte.length ? `<h2>Fatte di recente</h2><div class="card">${fatte.map(riga).join("")}</div>` : "");
+          (fatte.length ? `<h2>Fatte di recente</h2><div class="card">${fatte.map(riga).join("")}</div>` : ""); (FM.tieniCampi || ((e, f) => f()))(el, () => { el.innerHTML = html; });
       };
       el.onclick = e => {
         const m = mie();
-        if (e.target.closest('[data-a="add"]')) { const x = el.querySelector("#ntX").value.trim(); if (!x) return; m.voci.push({ id: (FM.id ? FM.id() : Math.random().toString(36).slice(2, 10)), t: Date.now(), x, q: el.querySelector("#ntQ").value || "" }); m.voci = m.voci.slice(-300); FM.salvaModulo(ID, m); disegna(); return; }
+        if (e.target.closest('[data-a="add"]')) { const x = el.querySelector("#ntX").value.trim(); if (!x) return; m.voci.push({ id: (FM.id ? FM.id() : Math.random().toString(36).slice(2, 10)), t: Date.now(), x, q: el.querySelector("#ntQ").value || "" }); (FM.svuotaCampi || (() => {}))(el); m.voci = m.voci.slice(-300); FM.salvaModulo(ID, m); disegna(); return; }
         const d = e.target.closest("[data-del]"); if (d) { m.voci = m.voci.filter(x => x.id !== d.dataset.del); FM.salvaModulo(ID, m); disegna(); }
       };
       el.onchange = e => { const c = e.target.closest("[data-v]"); if (!c) return; const m = mie(); m.st[c.dataset.v] = { s: c.checked, t: Date.now() }; FM.salvaModulo(ID, m); disegna(); };

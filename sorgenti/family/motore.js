@@ -217,7 +217,11 @@
         /* il file l'ha scritto un altro dispositivo con la stessa lettera e questa versione non è ancora stata unita: si unisce sempre
            (non solo se «più nuova»: due salvataggi quasi insieme, o un orologio un po' indietro, non devono far perdere niente) */
         if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)) || (rem.w === DEV && (rem.at || 0) > (mio.at || 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
-        delete nuovi[c.me]; tutti = nuovi; jset(TUTTI, tutti);
+        delete nuovi[c.me]; tutti = nuovi;
+        /* riservatezza: i dati degli ampliamenti «Noi due» (regali, lista…) di cui questo telefono non fa parte non si tengono, né in memoria né salvati */
+        if (c.me !== "r") try { for (const [L, d] of Object.entries(tutti)) if (d && d.mod && typeof d.mod === "object") { const tolti = Object.keys(d.mod).filter(mid => sezioneDi(mid) === "noi" && !partecipanti(mid).includes(L));
+          if (tolti.length) { const mod = Object.assign({}, d.mod); tolti.forEach(mid => delete mod[mid]); tutti[L] = Object.assign({}, d, { mod }); } } } catch (e) {}
+        jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
         const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere, mio.voti, mio.decisi]);
         if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); } // stessi dati dell'altro dispositivo: niente da rimandare
@@ -979,8 +983,10 @@
   const turnoTesto = t => t.tipo === "lavoro" ? "💼 turno" + (t.da ? " " + t.da + (t.a ? "–" + t.a : "") : "") + (t.da2 ? " e " + t.da2 + (t.a2 ? "–" + t.a2 : "") : "") : TURNO[t.tipo].join(" ");
   function inTurno(q) { // q = "AAAA-MM-GGTHH:MM" → il turno di lavoro che copre quell'ora (anche una notte cominciata il giorno prima)
     const g = String(q || "").slice(0, 10), x = minDi(String(q || "").slice(11, 16)); if (x == null) return null;
-    const t = turnoDel(g); if (t && t.tipo === "lavoro") for (const [da, aa] of [[t.da, t.a], [t.da2, t.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && a !== b && (b > a ? x >= a && x < b : x >= a)) return t; } // anche la seconda fascia (turno spezzato)
-    const p = turnoDel(iso(new Date(new Date(g + "T12:00").getTime() - 864e5))); if (p && p.tipo === "lavoro") for (const [da, aa] of [[p.da, p.a], [p.da2, p.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && b < a && x < b) return p; }
+    const dopoMezzanotte = t => { const s1 = minDi(t.da), e1 = minDi(t.a), s2 = minDi(t.da2); return s1 != null && e1 != null && s2 != null && s1 >= 720 && s2 < 720 && s2 + 1440 - (e1 < s1 ? e1 + 1440 : e1) < 480; }; /* 18–23 e 00:30–03: la seconda fascia è la notte dopo */
+    const t = turnoDel(g); if (t && t.tipo === "lavoro") for (const [da, aa] of dopoMezzanotte(t) ? [[t.da, t.a]] : [[t.da, t.a], [t.da2, t.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && a !== b && (b > a ? x >= a && x < b : x >= a)) return t; } // anche la seconda fascia (turno spezzato)
+    const p = turnoDel(iso(new Date(new Date(g + "T12:00").getTime() - 864e5))); if (p && p.tipo === "lavoro") { for (const [da, aa] of [[p.da, p.a], [p.da2, p.a2]]) { const a = minDi(da), b = minDi(aa); if (a != null && b != null && b < a && x < b) return p; }
+      if (dopoMezzanotte(p)) { const a = minDi(p.da2), b = minDi(p.a2); if (b != null && x >= a && (b > a ? x < b : true)) return p; } }
     return null; }
   const prossimoEvento = () => eventi().find(x => new Date(x.q).getTime() >= Date.now() - 3 * 3600000) || null;
   const eventiDelGiorno = g => eventi().filter(x => x.q.slice(0, 10) === g);
@@ -1166,13 +1172,16 @@
   let BASE_MODULI = "../moduli/"; const caricati = {}; let sezAperta = null; let aperture = 0;
   function caricaModulo(mid) {
     if (MODULI[mid]) return Promise.resolve(); if (caricati[mid]) return caricati[mid];
-    return caricati[mid] = new Promise(ok => { const sc = document.createElement("script"); sc.src = BASE_MODULI + encodeURIComponent(mid) + ".js?v=" + encodeURIComponent(window.FM_VER || ""); sc.onload = ok; sc.onerror = () => ok(); document.head.appendChild(sc); });
+    /* un modulo che non arriva (rete lenta, file mancante) non blocca la pagina: dopo 8 secondi si va avanti senza, e la volta dopo si riprova */
+    return caricati[mid] = new Promise(ok => { const sc = document.createElement("script"); let fatto = false, tm = 0;
+      const fine = () => { if (fatto) return; fatto = true; clearTimeout(tm); if (!MODULI[mid]) { delete caricati[mid]; sc.remove(); } ok(); };
+      tm = setTimeout(fine, 8000); sc.src = BASE_MODULI + encodeURIComponent(mid) + ".js?v=" + encodeURIComponent(window.FM_VER || ""); sc.onload = fine; sc.onerror = fine; document.head.appendChild(sc); });
   }
   /* un modulo aperto si ridisegna dopo una sincronizzazione solo se sono cambiati i dati degli altri (es. la lista condivisa) */
   let firmaModulo = "";
   const firmaDelModulo = id => { try { return id + "|" + JSON.stringify(datiModuloTutti(id)); } catch (e) { return id; } };
   const rinfrescaDisegno = () => { try { if (typeof window.FM_DIS_RINFRESCA === "function") window.FM_DIS_RINFRESCA(); } catch (e) {} }; /* il disegno in alto dipende dall'ampliamento aperto */
-  const moduloDaRidisegnare = () => !!(sezAperta && MODULI[sezAperta] && firmaModulo && firmaModulo !== firmaDelModulo(sezAperta));
+  const moduloDaRidisegnare = () => !!(sezAperta && MODULI[sezAperta] && (!idsSezione(sezioneDi(sezAperta)).includes(sezAperta) /* Regia l'ha spento mentre era aperto */ || (firmaModulo && firmaModulo !== firmaDelModulo(sezAperta))));
   /* pagine con cose scritte e non ancora salvate che un ridisegno farebbe perdere: il modulo «＋ Nuovo» del calendario, le bozze incollate */
   const occupato = () => { try { const b = document.getElementById("fmBozze"); return (calPag === 1 && !!document.getElementById("fmEn")) || !!(b && b.value.trim()) || (!!formApri && !!document.querySelector(".prform")); } catch (e) { return false; } };
   /* tendine (details con data-k) dei moduli: restano aperte anche quando l'app ridisegna la pagina (catalogo arrivato, dati nuovi
@@ -1198,23 +1207,35 @@
     if (!err && a.status === "rejected") err = (a.reason && a.reason.message) || "ampliamento non aggiornato";
     if (!err && v.status === "rejected" && o.url) err = "non riesco a controllare la versione: " + ((v.reason && v.reason.message) || "senza rete");
     return { nuova: nv, err, ok: !err }; }
+  /* un ridisegno del modulo non fa perdere quello che si sta scrivendo (i campi di testo tornano com'erano); dopo «Aggiungi» si svuotano apposta */
+  function tieniCampi(el, fn) { const v = {}; el.querySelectorAll("input[id],textarea[id]").forEach(i => { if (i.type !== "checkbox" && i.type !== "radio") v[i.id] = i.value; });
+    const f = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : ""; fn();
+    Object.entries(v).forEach(([id, x]) => { const i = el.querySelector("#" + CSS.escape(id)); if (i && x && i.value !== x) i.value = x; });
+    if (f) { const i = el.querySelector("#" + CSS.escape(f)); if (i && document.activeElement !== i) try { i.focus({ preventScroll: true }); } catch (e) {} } }
+  const svuotaCampi = el => el.querySelectorAll("input,textarea").forEach(i => { if (i.type !== "checkbox" && i.type !== "radio") i.value = ""; });
+  /* doppio tocco: il primo tocco ridisegna e sotto il dito arriva un altro tasto (la riga dopo): il secondo tocco entro 400 ms si ignora */
+  function guardiaTocchi(mod) { let u = 0, n = null, x0 = 0, y0 = 0; mod.addEventListener("click", e => { if (!e.isTrusted || !e.detail) return; /* solo i tocchi veri (non i click da tastiera o dal codice) */ const b = e.target.closest("button,input,label,[data-chi],[data-s],[role=button]"); if (!b) return; const t = Date.now();
+    if (t - u < 400 && n && !n.isConnected && Math.abs(e.clientX - x0) < 24 && Math.abs(e.clientY - y0) < 24) { e.preventDefault(); e.stopPropagation(); return; } /* stesso punto, subito dopo: è il secondo colpo del doppio tocco */
+    u = t; n = b; x0 = e.clientX; y0 = e.clientY; }, true); }
   function uiSezione(el, sez, titolo) {
     stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
     const giro = el.dataset.giro;
+    if (ids.some(mid => !MODULI[mid])) { el.onclick = null; el.onchange = null; el.innerHTML = `<div class="card"><p class="mut">Carico…</p></div>`; } /* niente pagina vecchia «morta» mentre arrivano i moduli */
     Promise.all(ids.map(caricaModulo)).then(() => { if (el.dataset.giro !== giro) return;
       if (sezAperta && MODULI[sezAperta] && ids.includes(sezAperta)) {
         el.onclick = null; el.onchange = null; // i click dentro l'ampliamento sono suoi
-        el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(nomeSezione(sez))}</button><div id="fmMod"></div>`;
+        el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(nomeSezione(sez))}</button>${STATO.altroTelefono && io() !== "r" ? `<div class="card" role="alert"><p style="margin:0;color:inherit">⚠️ <b>Questo telefono non è riconosciuto</b>: quello che scrivi qui resta solo qui e gli altri non lo vedono. In Oggi trovi come sistemare.</p></div>` : ""}<div id="fmMod"></div>`; /* due telefoni con la stessa lettera: l'avviso anche dentro i moduli, dove si scrive */
         el.querySelector('[data-a="indietro"]').onclick = () => { sezAperta = null; uiSezione(el, sez, titolo); rinfrescaDisegno(); };
         firmaModulo = firmaDelModulo(sezAperta);
-        tit(MODULI[sezAperta].nome); try { MODULI[sezAperta].pagina(el.querySelector("#fmMod")); riapriTendine(el.querySelector("#fmMod"), sezAperta); } catch (e) { el.querySelector("#fmMod").innerHTML = `<div class="card"><p class="mut">Questo modulo ha dati che non riesce a leggere.</p></div>`; } return;
+        tit(MODULI[sezAperta].nome); guardiaTocchi(el.querySelector("#fmMod")); try { MODULI[sezAperta].pagina(el.querySelector("#fmMod")); riapriTendine(el.querySelector("#fmMod"), sezAperta); } catch (e) { el.querySelector("#fmMod").innerHTML = `<div class="card"><p class="mut">Questo modulo ha dati che non riesce a leggere.</p></div>`; } return;
       }
       sezAperta = null; tit(nomeSezione(sez));
       const prop = proprietario(sez), chiVede = sez === "angolo" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== "r") : [];
       const altri = sez === "noi" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== io() && c !== "r") : [];
       el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop || (io() !== "r" && !condivisoCon(prop)) ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop || (io() !== "r" && !condivisoCon(prop)) ? (chiVede.filter(c => c !== io()).length ? "Qui ci sono le tue cose: le condividi con " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(" e ") + "." : "Qui ci sono le tue cose.") : io() === "r" ? (chiVede.filter(c => c !== "r").length ? "Lo vedono " + chiVede.filter(c => c !== "r").map(c => esc(nome(c))).join(" e ") + " (e tu, da Regia)." : "") : (chiVede.filter(c => c !== io()).length ? "Lo condividi con " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + "." : "")}</p></div>` : "") + (sez === "noi" && altri.length ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Tu e ${esc(altri.map(nome).join(", "))}</b><small>in Family lo vedete solo voi</small></div></div></div>` : "") +
-        (ids.length ? ids.map(mid => { const m = MODULI[mid]; return m ? `<div class="card" data-sezmod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>` : ""; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
-      el.onclick = e => { const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uiSezione(el, sez, titolo); rinfrescaDisegno(); SUONI.suona(sezAperta); } };
+        (ids.length ? ids.map(mid => { const m = MODULI[mid]; if (!m) { const c = CATALOGO.find(x => x.id === mid) || {}; return `<div class="card"><h3>${esc(c.icona || "🧩")} ${esc(c.nome || mid)}</h3><p class="mut">Non riesco a caricarlo adesso: forse manca la rete.</p><button class="w" data-riprova>Riprova</button></div>`; }
+          return `<div class="card" data-sezmod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>`; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
+      el.onclick = e => { if (e.target.closest("[data-riprova]")) { uiSezione(el, sez, titolo); return; } const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uiSezione(el, sez, titolo); rinfrescaDisegno(); SUONI.suona(sezAperta); } };
     });
   }
 
@@ -1823,7 +1844,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     apriModulo: mid => { if (mid !== sezAperta) aperture++; sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, CK, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, sosAttivi, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
-    aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare,
+    aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
     chiudiChat: () => { chatAperta = false; msgTutti = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();
 

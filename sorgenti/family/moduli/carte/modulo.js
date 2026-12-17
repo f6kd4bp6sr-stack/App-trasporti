@@ -156,7 +156,7 @@
     if (k === "v") { const n = Math.max(-99, Math.min(999, g.v + d)); d = n - g.v; g.v = n; } else if (k === "ve") { const n = Math.max(0, Math.min(99, g.ve + d)); d = n - g.ve; g.ve = n; }
     else if (k === "cd") { const n = Math.max(0, Math.min(99, g.cd[j] + d)); d = n - g.cd[j]; g.cd[j] = n; g.v = Math.max(-99, g.v - d); } /* il danno da comandante è anche danno: toglie vita */
     if (!d) return; giudica(i); if (vivi().length > 1) { P.vinta = false; P.patta = false; } /* di nuovo in gara in più di uno: a fine partita torna l'avviso del vincitore */ if (!daLog) { P.log.push([i, k, d, j == null ? -1 : j, v0]); if (P.log.length > 200) P.log.shift();
-      (P.ev = Array.isArray(P.ev) ? P.ev : []).push([Date.now() - P.t0, P.turno, i, k, d, j == null ? -1 : j]); if (P.ev.length > 1500) P.ev.shift(); } /* P.ev: tutti i tocchi, per la statistica di fine partita */
+      (P.ev = Array.isArray(P.ev) ? P.ev : []).push([Date.now() - P.t0, P.turno, i, k, d, j == null ? -1 : j]); if (P.ev.length > 20000) P.ev.shift(); } /* P.ev: tutti i tocchi, per la statistica di fine partita (20000: una partita vera non ci arriva; prima a 1500 la statistica diventava falsa) */
     if (k !== "ve") { const dv = k === "cd" ? -d : d; delta[i] = (delta[i] || 0) + dv; clearTimeout(tDelta[i]); tDelta[i] = setTimeout(() => { delete delta[i]; disTavolo(); }, 1600); }
     scriviPartita(P); }
   const annulla = () => { const u = P.log.pop(); if (!u) return; if (Array.isArray(P.ev)) P.ev.pop(); applica(u[0], u[1], -u[2], u[3] < 0 ? null : u[3], true);

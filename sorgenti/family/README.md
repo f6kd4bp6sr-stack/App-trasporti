@@ -952,3 +952,34 @@ familiari collegati. Corretto:
 - Muoviti al buio: la riga dei link GTT ha un fondo, la città disegnata non passa più dietro le scritte.
 Prova: `sorgenti/prove/regia_uso_t.py`. Non fatto: modificare un appuntamento già creato (oggi si annulla e si rifà) e cancellare
 il vecchio spazio solo quando tutti si sono ricollegati.
+
+## Stress dei moduli (17/12/2026)
+
+Quattro collaudatori hanno messo sotto sforzo i moduli (caricamento, Lista e Regali, Turni, moduli personali).
+- **Caricamento**: un modulo che non arriva non blocca più la sezione: compare subito «Carico…», dopo 8 secondi la scheda
+  «Non riesco a caricarlo» con «Riprova»; gli altri moduli restano usabili e quello mancante si riprova da solo dopo un minuto.
+  Il service worker, se il sito risponde con un errore (404, 500), usa l'ultima copia buona del modulo. Un catalogo vuoto
+  o rotto non cancella più la copia buona; senza rete si riprova quando torna. Prova: `moduli_carico_t`.
+- **Regia spegne un modulo aperto**: alla sincronizzazione il modulo si chiude (non mentre si scrive).
+- **Lista e Regali**: la lista scelta e l'occasione scelta restano dopo una sincronizzazione; un'occasione non di testo non
+  mostra più «[object Object]».
+- **Doppio tocco** (Lista, Note, Regali, Agenda): il secondo colpo nello stesso punto entro 400 ms, quando il primo ha già
+  ridisegnato la pagina, si ignora: niente più due voci cancellate o spuntate, stato del regalo avanti di due passi.
+- **Testo che si sta scrivendo**: un ridisegno del modulo (una spunta, un tocco su «chi») non svuota più i campi; si svuotano
+  solo dopo «Aggiungi».
+- **Lista, tetti**: non si tagliano più le voci delle liste vive o messe da parte (prima 300 voci, 40 liste, 500 spunte per
+  persona, e le voci vecchie sparivano in silenzio); si puliscono solo voci di liste tolte o svuotate e spunte di voci che
+  non ci sono più. Una voce tolta con ✕ resta tolta anche se un altro aveva scritto lo stesso doppione.
+- **Riservatezza**: i dati dei moduli «Noi due» di cui un telefono non fa parte non restano né in memoria né salvati.
+- **Agenda**: con molti impegni il disegno non rilegge più tutti i dati per ogni riga.
+- **Calcio**: la squadra appena scelta si aggiorna subito anche se un altro aggiornamento era in corso; una risposta vuota
+  o strana non cancella la copia buona; dopo un errore si aspetta di più (1, 2, 5, 15 minuti) invece di riprovare ogni
+  30 secondi; una partita «in corso» in una copia di più di 30 minuti fa non fa più richieste ogni minuto; l'errore è
+  scritto in italiano («il servizio dei risultati non risponde»), leggibile sul campo verde.
+- **Carte**: la statistica resta giusta fino a 20000 tocchi (prima diventava falsa oltre 1500).
+- **Turni**: gli impegni oltre il tetto (ora 2000) si tolgono dai più vecchi già passati, mai quelli futuri; tocchi rapidi
+  su ‹ › nel Mese non riportano più a «Turni»; con il contratto cambiato a metà mese la riga dice «paga da … a …»;
+  un turno spezzato 18–23 e 00:30–03 conta la seconda fascia dopo mezzanotte (anche per «sei di turno»); «24:00» vale
+  come fine; avviso per i turni oltre le 13 ore; «29/02» senza anno va al prossimo bisestile; in Regia, settimana vuota
+  senza il disegno d'esempio.
+- **Due telefoni con la stessa lettera**: l'avviso «Questo telefono non è riconosciuto» compare anche dentro i moduli.

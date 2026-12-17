@@ -65,11 +65,13 @@
       gioc: (r.roster || []).map(p => ({ nome: String(((p.athlete || {}).displayName) || "").slice(0, 40), n: String(p.jersey || "").slice(0, 3), r: String(((p.position || {}).abbreviation) || "").slice(0, 4), tit: !!p.starter, entrato: !!p.subbedIn, uscito: !!p.subbedOut })).filter(p => p.nome) })).filter(r => r.sq && r.gioc.length); }
 
   const AAAAMMGG = d => d.getFullYear() + due(d.getMonth() + 1) + due(d.getDate());
-  const inCorso = () => { const s = scelte().squadre, ora = Date.now(); return [].concat(M.giornata || [], ...s.map(id => ((M.squadre[id] || {}).prossime || []).slice(0, 1)))
-    .some(p => (s.includes(p.casa.id) || s.includes(p.fuori.id)) && (p.stato === "in" || (p.stato === "pre" && Math.abs(new Date(p.q).getTime() - ora) < 3 * 3600000 && new Date(p.q).getTime() < ora + 5 * 60000))); };
+  const inCorso = () => { const s = scelte().squadre, ora = Date.now(), vecchia = ora - ((M.t || {}).giornata || 0) > 30 * 60000; /* una copia di più di 30 minuti fa non dice più se si sta giocando */ return [].concat(M.giornata || [], ...s.map(id => ((M.squadre[id] || {}).prossime || []).slice(0, 1)))
+    .some(p => (s.includes(p.casa.id) || s.includes(p.fuori.id)) && ((p.stato === "in" && !vecchia) || (p.stato === "pre" && Math.abs(new Date(p.q).getTime() - ora) < 3 * 3600000 && new Date(p.q).getTime() < ora + 5 * 60000))); };
   /* aggiornamento: classifica, giornata (da 4 giorni fa a 8 giorni avanti), e per ogni squadra seguita le partite fatte e le prossime.
      Le rose (pesanti) solo se hanno più di 12 ore, o se le si chiede. Niente richieste a raffica: una alla volta ogni 5 minuti, 1 se si gioca. */
-  let giro = null;
+  let giro = null, ancora = null; /* ancora: un aggiornamento chiesto mentre un altro era in corso (squadra appena scelta) */
+  const PAUSE = [60000, 2 * 60000, 5 * 60000, 15 * 60000]; /* dopo un giro andato male si aspetta sempre di più */
+  const capito = e => { const m = String(e && e.message || e); return /fetch|network|load failed|abort/i.test(m) ? "senza rete" : /risposta 429/.test(m) ? "troppe richieste, riprovo più tardi" : /risposta \d/.test(m) ? "il servizio dei risultati non risponde" : "dati non validi dal servizio dei risultati"; };
   /* il fischio: se la squadra del cuore segna mentre l'app è aperta (confronto con il risultato letto meno di 5 minuti prima), fischio e boato;
      fischio anche al calcio d'inizio e alla fine. A telefono spento o app chiusa non si può: l'app non riceve niente quando non è aperta. */
   const mieGol = (p, id) => p.casa.id === id ? p.casa.gol : p.fuori.gol;
@@ -78,27 +80,30 @@
       if ((p.stato === "in" || p.stato === "post") && v.stato !== "post" && g1 > g0) { STATO.gol = { t: Date.now(), testo: "GOL " + nomeSq(id).toUpperCase() + "!  " + p.casa.sigla + " " + risultato(p) + " " + p.fuori.sigla }; if (suoni) suoni.suona("gol", { sempre: true }); }
       else if (v.stato === "pre" && p.stato === "in") { if (suoni) suoni.suona("calcio", { sempre: true }); }
       else if (v.stato === "in" && p.stato === "post") { if (suoni) suoni.suona("fine", { sempre: true }); } }); }
-  function aggiorna(forza, conRose) { if (giro) return giro; const ora = Date.now(), attesa = inCorso() ? 60000 : 5 * 60000;
+  function aggiorna(forza, conRose) { if (giro) { if (forza) ancora = { rose: !!conRose || !!(ancora && ancora.rose) }; return giro; } const ora = Date.now(), attesa = inCorso() ? 60000 : 5 * 60000;
     if (!forza && ora - (M.t.tutto || 0) < attesa) return Promise.resolve(false);
+    if (!forza && M.t.falliti && ora - (M.t.fallito || 0) < PAUSE[Math.min(M.t.falliti, PAUSE.length) - 1]) return Promise.resolve(false);
     STATO.inCorso = true; STATO.err = ""; avvisa();
     giro = (async () => { const s = scelte().squadre, da = new Date(ora - 4 * 864e5), a = new Date(ora + 8 * 864e5); let riusciti = 0;
       const prima = {}, tPrima = M.t.giornata || 0; (M.giornata || []).forEach(p => { prima[p.id] = { stato: p.stato, casa: { id: p.casa.id, gol: p.casa.gol }, fuori: { id: p.fuori.id, gol: p.fuori.gol } }; });
-      const prova = async f => { try { await f(); riusciti++; } catch (e) { STATO.err = /fetch|network|load failed/i.test(String(e && e.message || e)) ? "senza rete" : String(e && e.message || e).slice(0, 80); } };
+      const prova = async f => { try { await f(); riusciti++; } catch (e) { STATO.err = capito(e); } };
+      const partite = j => { if (!j || !Array.isArray(j.events)) throw new Error("dati non validi"); return leggiPartite(j); }; /* una risposta vuota o strana non cancella la copia buona */
       await Promise.all([
         prova(async () => { M.classifica = leggiClassifica(await prendi("/v2/sports/" + LEGA + "/standings")); M.t.classifica = Date.now(); }),
         prova(async () => { /* prima tutte le partite dei giorni intorno a oggi; se il servizio non accetta l'intervallo, quelle del giorno (e per un giorno non si riprova) */
           let j = null; if (Date.now() - (M.t.senzaIntervallo || 0) > 864e5) { try { j = await prendi("/site/v2/sports/" + LEGA + "/scoreboard?dates=" + AAAAMMGG(da) + "-" + AAAAMMGG(a)); M.t.senzaIntervallo = 0; } catch (e) { M.t.senzaIntervallo = Date.now(); } }
           if (!j) j = await prendi("/site/v2/sports/" + LEGA + "/scoreboard");
-          M.giornata = leggiPartite(j).sort((x, y) => x.q < y.q ? -1 : 1); M.t.giornata = Date.now(); try { fischi(prima, tPrima); } catch (e) {} })
+          M.giornata = partite(j).sort((x, y) => x.q < y.q ? -1 : 1); M.t.giornata = Date.now(); try { fischi(prima, tPrima); } catch (e) {} })
       ].concat(s.map(id => prova(async () => { const [f, p] = await Promise.all([prendi("/site/v2/sports/" + LEGA + "/teams/" + id + "/schedule"), prendi("/site/v2/sports/" + LEGA + "/teams/" + id + "/schedule?fixture=true").catch(() => ({ events: [] }))]);
-        const fatte = leggiPartite(f).filter(x => x.stato === "post").sort((x, y) => x.q < y.q ? 1 : -1).slice(0, 8), viste = new Set(fatte.map(x => x.id));
+        partite(f); partite(p); const fatte = leggiPartite(f).filter(x => x.stato === "post").sort((x, y) => x.q < y.q ? 1 : -1).slice(0, 8), viste = new Set(fatte.map(x => x.id));
         const prossime = leggiPartite(p).concat(leggiPartite(f)).filter(x => x.stato !== "post" && !viste.has(x.id) && (x.stato === "in" || new Date(x.q).getTime() > Date.now() - 4 * 3600000)).filter((x, i, v) => v.findIndex(y => y.id === x.id) === i).sort((x, y) => x.q < y.q ? -1 : 1).slice(0, 5);
         M.squadre[id] = { fatte, prossime, t: Date.now() }; }))));
       if (conRose || s.some(id => Date.now() - ((M.rose[id] || {}).t || 0) > 12 * 3600000)) await Promise.all(s.map(id => (conRose || Date.now() - ((M.rose[id] || {}).t || 0) > 12 * 3600000) ? prova(async () => { M.rose[id] = { v: leggiRosa(await prendi("/site/v2/sports/" + LEGA + "/teams/" + id + "/roster")), t: Date.now() }; }) : null));
-      Object.keys(M.squadre).forEach(k => { if (!s.includes(k)) delete M.squadre[k]; }); Object.keys(M.rose).forEach(k => { if (!s.includes(k)) delete M.rose[k]; });
+      { const s2 = scelte().squadre; Object.keys(M.squadre).forEach(k => { if (!s2.includes(k)) delete M.squadre[k]; }); Object.keys(M.rose).forEach(k => { if (!s2.includes(k)) delete M.rose[k]; }); } /* le squadre scelte adesso, non quelle di inizio giro */
       const tieni = Object.entries(M.formazioni || {}).sort((x, y) => (y[1].t || 0) - (x[1].t || 0)).slice(0, 6); M.formazioni = Object.fromEntries(tieni);
-      if (riusciti) { M.t.tutto = Date.now(); STATO.err = riusciti < 2 ? STATO.err : ""; salva(); } else if (!STATO.err) STATO.err = "nessuna risposta";
-      return riusciti > 0; })().finally(() => { giro = null; STATO.inCorso = false; avvisa(); });
+      if (riusciti) { M.t.tutto = Date.now(); STATO.err = riusciti < 2 ? STATO.err : ""; } else if (!STATO.err) STATO.err = "il servizio dei risultati non risponde";
+      if (riusciti >= 2 || !STATO.err) { M.t.falliti = 0; M.t.fallito = 0; } else { M.t.falliti = (M.t.falliti || 0) + 1; M.t.fallito = Date.now(); } salva();
+      return riusciti > 0; })().finally(() => { giro = null; STATO.inCorso = false; avvisa(); if (ancora) { const a = ancora; ancora = null; setTimeout(() => aggiorna(true, a.rose).catch(() => {}), 0); } });
     return giro; }
   async function formazioni(pid) { const c = (M.formazioni || {})[pid], viva = (M.giornata || []).some(p => p.id === pid && p.stato === "in"); if (c && Date.now() - c.t < (viva ? 4 * 60000 : 6 * 3600000)) return c.v;
     const v = leggiFormazioni(await prendi("/site/v2/sports/" + LEGA + "/summary?event=" + encodeURIComponent(pid))); M.formazioni = M.formazioni || {}; M.formazioni[pid] = { v, t: Date.now() }; salva(); return v; }
@@ -129,6 +134,7 @@
     ossCampo = new MutationObserver(() => { if (!el.isConnected) togliCampo(); }); ossCampo.observe(document.body, { childList: true, subtree: true }); }
   function stile() { if (document.getElementById("caStile")) return; const st = document.createElement("style"); st.id = "caStile"; st.textContent = `
 .fm .ca .ca-su{display:flex;align-items:center;gap:8px;margin:0 0 8px}.fm .ca .ca-su .mut{flex:1;min-width:0;font-size:12.5px;line-height:1.25}.fm .ca .ca-su button{flex:none;padding:8px 12px;font-size:14px;border-radius:10px}
+.fm .ca .ca-err,:is(html,#fmRegia).ca-campo .fm .ca .ca-su .ca-err{display:inline;background:#fff;color:#9f1d15;border-radius:6px;padding:0 5px;font-weight:700;text-shadow:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .fm .ca .ca-tabs{display:flex;gap:6px;margin:0 0 8px;overflow-x:auto;scrollbar-width:none}.fm .ca .ca-tabs::-webkit-scrollbar{display:none}
 .fm .ca .ca-tabs button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:12px;background:var(--fm-line);color:var(--fm-ink);font-size:14px;font-weight:700;white-space:nowrap}
 .fm .ca .ca-tabs button.on{background:var(--a);color:#fff}.fm .ca .ca-tabs img{width:20px;height:20px;object-fit:contain}
@@ -273,7 +279,7 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
         const n = mie.length + 1; if (pag >= n) pag = 0;
         const quandoAgg = M.t.tutto ? "aggiornato " + giorno(new Date(M.t.tutto)) + " alle " + oraHM(M.t.tutto) : "mai aggiornato";
         const scroll = (el.querySelector(".ca-pag") || {}).scrollLeft; el.style.minHeight = el.offsetHeight + "px"; /* la pagina non «salta» mentre si ridisegna */
-        el.innerHTML = `<div class="ca">${STATO.gol && Date.now() - STATO.gol.t < 150000 ? `<div class="ca-gol" role="status">⚽ ${esc(STATO.gol.testo)}</div>` : ""}<div class="ca-su"><p class="mut">${STATO.inCorso ? "Aggiorno…" : esc(quandoAgg)}${STATO.err && !STATO.inCorso ? ` · <span style="color:#b3261e">non riuscito del tutto (${esc(STATO.err)})</span>` : ""}${inCorso() ? " · si gioca: ogni minuto" : ""}</p><button type="button" data-a="aggiorna"${STATO.inCorso ? " disabled" : ""}>🔄 Aggiorna</button></div>
+        el.innerHTML = `<div class="ca">${STATO.gol && Date.now() - STATO.gol.t < 150000 ? `<div class="ca-gol" role="status">⚽ ${esc(STATO.gol.testo)}</div>` : ""}<div class="ca-su"><p class="mut">${STATO.inCorso ? "Aggiorno…" : esc(quandoAgg)}${STATO.err && !STATO.inCorso ? ` · <span class="ca-err">non riuscito del tutto: ${esc(STATO.err)}</span>` : ""}${inCorso() ? " · si gioca: ogni minuto" : ""}</p><button type="button" data-a="aggiorna"${STATO.inCorso ? " disabled" : ""}>🔄 Aggiorna</button></div>
           <div class="ca-tabs" role="tablist">${mie.map((id, i) => `<button type="button" role="tab" data-pag="${i}" class="${pag === i ? "on" : ""}" aria-selected="${pag === i}">${img(logoSq(id))}${esc(nomeSq(id))}</button>`).join("")}<button type="button" role="tab" data-pag="${n - 1}" class="${pag === n - 1 ? "on" : ""}" aria-selected="${pag === n - 1}">🏆 Serie A</button></div>
           <div class="calp ca-pag">${mie.map(id => `<div class="calpg">${paginaSquadra(id, mie)}</div>`).join("")}<div class="calpg">${paginaSerie(mie)}</div></div>
           <div class="ca-nota"><span>Tifi <b>${esc(nomeSq(s.tifo || mie[0]))}</b>${mie.length > 1 ? " · segui anche " + mie.slice(1).map(id => esc(nomeSq(id))).join(", ") : ""}</span><div class="riga"><button type="button" data-a="cuore">⚽ Cambia squadra</button>${mie.length < MAXSQ ? `<button type="button" data-a="altra">➕ Segui un'altra</button>` : ""}${mie.slice(1).map(id => `<button type="button" data-togli="${esc(id)}" aria-label="Non seguire più ${esc(nomeSq(id))}">✕ ${esc(nomeSq(id))}</button>`).join("")}</div>
