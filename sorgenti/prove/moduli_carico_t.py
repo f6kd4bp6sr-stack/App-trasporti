@@ -31,7 +31,7 @@ async def main():
         for r in appeso:
             try: await r.abort()
             except Exception: pass
-        await B.evaluate("document.querySelector('#main [data-riprova]').click()"); await B.wait_for_timeout(1500)
+        await B.evaluate("(document.querySelector('#main [data-riprova]')||{click(){}}).click()"); await B.wait_for_timeout(1500)  # se un ridisegno l'ha già ricaricato da solo, il tasto non c'è più
         atteso(await B.locator('#main [data-sezmod=barzellette]').count() == 1, '«Riprova» con la rete tornata: il modulo compare')
         await B.click('#main [data-sezmod=barzellette]'); await B.wait_for_timeout(900)
         atteso(await B.evaluate("FM.sezioneAperta()") == 'barzellette', 'e si apre')

@@ -1220,8 +1220,10 @@
   function uiSezione(el, sez, titolo) {
     stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
     const giro = el.dataset.giro;
-    if (ids.some(mid => !MODULI[mid])) { el.onclick = null; el.onchange = null; el.innerHTML = `<div class="card"><p class="mut">Carico…</p></div>`; } /* niente pagina vecchia «morta» mentre arrivano i moduli */
-    Promise.all(ids.map(caricaModulo)).then(() => { if (el.dataset.giro !== giro) return;
+    /* moduli ancora in arrivo: subito l'elenco con quelli che ci sono (e «Carico…» per gli altri), mai una pagina vecchia «morta» */
+    const serve = sezAperta && ids.includes(sezAperta) ? [sezAperta] : ids; /* un modulo aperto aspetta solo sé stesso */
+    if (serve.some(mid => !MODULI[mid])) { if (serve.length === 1 && serve[0] === sezAperta) { el.onclick = null; el.onchange = null; el.innerHTML = `<div class="card"><p class="mut">Carico…</p></div>`; } else elenco(true); }
+    Promise.all(serve.map(caricaModulo)).then(() => { if (el.dataset.giro !== giro) return;
       if (sezAperta && MODULI[sezAperta] && ids.includes(sezAperta)) {
         el.onclick = null; el.onchange = null; // i click dentro l'ampliamento sono suoi
         el.innerHTML = `<button class="back" data-a="indietro">‹ ${esc(nomeSezione(sez))}</button>${STATO.altroTelefono && io() !== "r" ? `<div class="card" role="alert"><p style="margin:0;color:inherit">⚠️ <b>Questo telefono non è riconosciuto</b>: quello che scrivi qui resta solo qui e gli altri non lo vedono. In Oggi trovi come sistemare.</p></div>` : ""}<div id="fmMod"></div>`; /* due telefoni con la stessa lettera: l'avviso anche dentro i moduli, dove si scrive */
@@ -1229,14 +1231,16 @@
         firmaModulo = firmaDelModulo(sezAperta);
         tit(MODULI[sezAperta].nome); guardiaTocchi(el.querySelector("#fmMod")); try { MODULI[sezAperta].pagina(el.querySelector("#fmMod")); riapriTendine(el.querySelector("#fmMod"), sezAperta); } catch (e) { el.querySelector("#fmMod").innerHTML = `<div class="card"><p class="mut">Questo modulo ha dati che non riesce a leggere.</p></div>`; } return;
       }
+      elenco(false); });
+    function elenco(caricando) {
       sezAperta = null; tit(nomeSezione(sez));
       const prop = proprietario(sez), chiVede = sez === "angolo" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== "r") : [];
       const altri = sez === "noi" ? [...new Set(ids.flatMap(partecipanti))].filter(c => c !== io() && c !== "r") : [];
       el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop || (io() !== "r" && !condivisoCon(prop)) ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop || (io() !== "r" && !condivisoCon(prop)) ? (chiVede.filter(c => c !== io()).length ? "Qui ci sono le tue cose: le condividi con " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(" e ") + "." : "Qui ci sono le tue cose.") : io() === "r" ? (chiVede.filter(c => c !== "r").length ? "Lo vedono " + chiVede.filter(c => c !== "r").map(c => esc(nome(c))).join(" e ") + " (e tu, da Regia)." : "") : (chiVede.filter(c => c !== io()).length ? "Lo condividi con " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + "." : "")}</p></div>` : "") + (sez === "noi" && altri.length ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Tu e ${esc(altri.map(nome).join(", "))}</b><small>in Family lo vedete solo voi</small></div></div></div>` : "") +
-        (ids.length ? ids.map(mid => { const m = MODULI[mid]; if (!m) { const c = CATALOGO.find(x => x.id === mid) || {}; return `<div class="card"><h3>${esc(c.icona || "🧩")} ${esc(c.nome || mid)}</h3><p class="mut">Non riesco a caricarlo adesso: forse manca la rete.</p><button class="w" data-riprova>Riprova</button></div>`; }
+        (ids.length ? ids.map(mid => { const m = MODULI[mid]; if (!m) { const c = CATALOGO.find(x => x.id === mid) || {}; return `<div class="card"><h3>${esc(c.icona || "🧩")} ${esc(c.nome || mid)}</h3>${caricando ? `<p class="mut">Carico…</p>` : `<p class="mut">Non riesco a caricarlo adesso: forse manca la rete.</p><button class="w" data-riprova>Riprova</button>`}</div>`; }
           return `<div class="card" data-sezmod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>`; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
       el.onclick = e => { if (e.target.closest("[data-riprova]")) { uiSezione(el, sez, titolo); return; } const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uiSezione(el, sez, titolo); rinfrescaDisegno(); SUONI.suona(sezAperta); } };
-    });
+    }
   }
 
   function uiAmpliamenti(el, catalogo) {
