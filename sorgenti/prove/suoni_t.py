@@ -38,6 +38,10 @@ async def main():
         atteso(await E.evaluate("FM.suoni.acceso()") and 'prova' in await E.evaluate(REG), '«accendi i suoni» li riaccende e ne fa sentire uno')
         r0=await E.evaluate("FM.suoni.rifatti()"); await E.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await E.mouse.click(5,5); await E.wait_for_timeout(300); r1=await E.evaluate("FM.suoni.rifatti()"); await E.mouse.click(5,5); await E.wait_for_timeout(200)
         atteso(r1==r0+1 and await E.evaluate("FM.suoni.rifatti()")==r1 and await E.evaluate("FM.suoni.suona('prova',{sempre:true})"), 'tornando nell\'app, al primo tocco l\'audio si rifà da capo (una volta sola) e i suoni ripartono: %d → %d'%(r0,r1))
+        await E.evaluate("()=>{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'hidden'});document.dispatchEvent(new Event('visibilitychange'))}"); await E.wait_for_timeout(200); st_n=await E.evaluate("FM.suoni.stato()")
+        await E.evaluate("()=>{delete document.visibilityState;document.dispatchEvent(new Event('visibilitychange'))}"); await E.mouse.click(5,5); await E.wait_for_timeout(300)
+        atteso(st_n=='' and await E.evaluate("FM.suoni.stato()")=='running' and await E.evaluate("FM.suoni.suona('prova',{sempre:true})"), 'schermo bloccato o app in secondo piano: l\'audio si chiude (niente riquadro «in riproduzione» sulla schermata di blocco) e al primo tocco riparte: «%s»'%st_n)
+        r1=await E.evaluate("FM.suoni.rifatti()")
         await E.evaluate("document.querySelector('#impSuoni [data-a=\"suonoprova\"]').click()"); await E.wait_for_timeout(700); atteso(await E.evaluate("FM.suoni.rifatti()")==r1+1 and await E.evaluate("FM.suoni.stato()")=='running' and 'partito' in await E.inner_text('#impSuoniEsito'), '«Prova» rifà l\'audio e dice che il suono è partito: '+await E.inner_text('#impSuoniEsito'))
         for W in (390,320):
             await E.set_viewport_size({'width':W,'height':844 if W>380 else 568}); await E.wait_for_timeout(300); pr=await E.evaluate(CHK); atteso(not pr, f'Impostazioni a {W} punti: {pr}')

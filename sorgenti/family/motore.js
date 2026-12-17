@@ -1613,7 +1613,10 @@
     const sveglia = () => { if (!acceso()) return; if (ac && (sospetto || ac.state === "interrupted" || ac.state === "closed")) rifai(); sospetto = false; const a = ctx(); if (!a) return; sessione();
       if (a.state !== "running") { try { a.resume().catch(() => {}); } catch (e) {} }
       if (sbloccato !== a) { try { const b = a.createBufferSource(); b.buffer = a.createBuffer(1, 1, a.sampleRate); b.connect(a.destination); b.start(0); sbloccato = a; } catch (e) {} } };
-    try { document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sospetto = true; }); window.addEventListener("pageshow", e => { if (e.persisted) sospetto = true; }); } catch (e) {}
+    /* quando l'app va in secondo piano o si blocca lo schermo l'audio si chiude: se restasse aperto l'iPhone lo tratterebbe come un lettore e
+       mostrerebbe sulla schermata di blocco il riquadro con l'indirizzo del sito e il tasto pausa. Al primo tocco dopo il ritorno si rifà da capo. */
+    const chiudi = () => { if (ac) rifai(); sospetto = true; };
+    try { document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sospetto = true; else chiudi(); }); window.addEventListener("pagehide", chiudi); window.addEventListener("pageshow", e => { if (e.persisted) sospetto = true; }); } catch (e) {}
     try { ["pointerdown", "touchend", "click", "keydown"].forEach(ev => window.addEventListener(ev, sveglia, { capture: true, passive: true })); } catch (e) {}
     const esci = (n, pan) => { if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); n.connect(p); p.connect(usc); } else n.connect(usc); };
     const inv = (g, t, a, d, v) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
