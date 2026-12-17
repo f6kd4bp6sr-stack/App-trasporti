@@ -759,7 +759,7 @@
       `<button type="button" data-a="rispondi" aria-label="Rispondi">↩︎</button><button type="button" data-a="fissa" aria-label="${fis && fis.id === m.id ? "Togli dall'alto" : "Fissa in alto"}">${fis && fis.id === m.id ? "📍" : "📌"}</button>` +
       (m.da === me ? (m.ev || m.sd ? "" : `<button type="button" data-a="modifica" aria-label="Modifica">✏️</button>`) + `<button type="button" data-a="elimina" aria-label="Elimina per tutti">🗑</button>` : "") + `</div>`;
     const daMsg = msgTutti ? 0 : Math.max(0, lista.length - MOSTRA_MSG);
-    let corpo = daMsg ? `<button type="button" class="pr-d" data-a="precedenti" style="align-self:center;margin:4px 0 8px">Mostra i ${daMsg} messaggi precedenti</button>` : "", gg = ""; lista.slice(daMsg).forEach(m => { const g = giornoSep(m.t); if (g !== gg) { gg = g; corpo += `<div class="giorno"><span>${esc(g)}</span></div>`; } corpo += bolla(m); if (azioniDi === m.id) corpo += azioni(m); });
+    let corpo = daMsg ? `<button type="button" class="pr-d" data-a="precedenti" style="align-self:center;margin:4px 0 8px">${daMsg === 1 ? "Mostra il messaggio precedente" : "Mostra i " + daMsg + " messaggi precedenti"}</button>` : "", gg = ""; lista.slice(daMsg).forEach(m => { const g = giornoSep(m.t); if (g !== gg) { gg = g; corpo += `<div class="giorno"><span>${esc(g)}</span></div>`; } corpo += bolla(m); if (azioniDi === m.id) corpo += azioni(m); });
     const vuota = `<p class="mut" style="text-align:center">Ancora nessun messaggio. Scrivi tu il primo: lo leggono tutti.</p>`;
     const testo = inModifica ? mm.x : bozza();
     const fisTesto = f => { const d = f.sd && decisoDi(f.id), x = f.ev && evs.find(e => e.id === f.ev);
@@ -981,7 +981,7 @@
     const n = o.nomi.length, tot = Math.max(1, o.off[n - 1] || 1), alto = Math.max(140, Math.min(n, 14) * 36 + (n > 14 ? (n - 14) * 18 : 0));
     const fermate = o.nomi.map((x, k) => { const top = (o.off[k] / tot) * 100, capo = k === 0 || k === n - 1;
       return `<div class="vg-f${capo ? " capo" : ""}" style="top:${top.toFixed(2)}%"><span class="vg-o">${o.dep == null ? (k ? "+" + Math.round(o.off[k]) + "′" : "") : hhmm(o.dep + o.off[k])}</span><i></i><span class="vg-n">${esc(x)}${k === 0 ? " · salita" : k === n - 1 ? " · discesa" : ""}</span></div>`; }).join("");
-    if (o.dep == null) return `<div class="viaggio-fermo"><p class="vg-testa mut">${n - 1} fermate · circa ${Math.round(tot)} minuti${o.verso ? " · " + esc(o.verso) : ""}</p><div class="vg-linea" style="height:${alto}px"><div class="vg-binario"></div>${fermate}</div></div>`;
+    if (o.dep == null) return `<div class="viaggio-fermo"><p class="vg-testa mut">${n - 1} ${n - 1 === 1 ? "fermata" : "fermate"} · circa ${Math.round(tot)} ${Math.round(tot) === 1 ? "minuto" : "minuti"}${o.verso ? " · " + esc(o.verso) : ""}</p><div class="vg-linea" style="height:${alto}px"><div class="vg-binario"></div>${fermate}</div></div>`;
     return `<div class="viaggio" data-dep="${o.dep}" data-tot="${tot}"><p class="vg-testa">Partenza <b>${hhmm(o.dep)}</b> → arrivo <b>${hhmm(o.dep + tot)}</b> <span class="mut">· indicativi${o.verso ? " · " + esc(o.verso) : ""}</span></p><p class="vg-stato mut"></p>
       <div class="vg-linea" style="height:${alto}px"><div class="vg-binario"></div><div class="vg-fatto"></div>${fermate}<div class="vg-mezzo" aria-hidden="true">${esc(o.ico || "🚋")}</div></div></div>`;
   }
@@ -1250,8 +1250,8 @@
     if (!c || !c.gist) { el.innerHTML = `<div class="card"><h3>Family non è ancora attiva</h3><p>Vai in «Collegamenti» per creare lo spazio di famiglia con la chiave dell'account GitHub dedicato.</p></div>`; return; }
     const ultCk = {}; ultimiCheckin(200).forEach(x => { if (!ultCk[x.da]) ultCk[x.da] = x; });
     el.innerHTML = statoHtml() + `<div class="card">` + CODICI.filter(k => k !== "r").map(k => { const d = dati[k], ck = ultCk[k], rqN = d ? (d.rq || []).filter(r => !risDi(r.id)).length : 0;
-      return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${d ? "visto " + ora(d.at) + (ck ? " · " + esc(CK[ck.k] || ck.k) + " " + ora(ck.t) : "") : "non collegato"}</small></div>${rqN ? `<span class="tag acc">${rqN} idee</span>` : d ? `<span class="tag ok">attivo</span>` : `<span class="tag">—</span>`}</div>`; }).join("") + `</div>` +
-      (prossimaCena() ? `<h2>Prossima cena</h2><div class="card cena"><h3>🍝 ${quandoTxt(prossimaCena().q)}</h3><p>${presenti(prossimaCena())} presenti</p></div>` : "") +
+      return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${d ? "visto " + ora(d.at) + (ck ? " · " + esc(CK[ck.k] || ck.k) + " " + ora(ck.t) : "") : "non collegato"}</small></div>${rqN ? `<span class="tag acc">${rqN} ${rqN === 1 ? "idea" : "idee"}</span>` : d ? `<span class="tag ok">attivo</span>` : `<span class="tag">—</span>`}</div>`; }).join("") + `</div>` +
+      (prossimaCena() ? `<h2>Prossima cena</h2><div class="card cena"><h3>🍝 ${quandoTxt(prossimaCena().q)}</h3><p>${presenti(prossimaCena())} ${presenti(prossimaCena()) === 1 ? "presente" : "presenti"}</p></div>` : "") +
       `<h2>Check-in</h2><div id="fmCkBox"></div>`;
     const box = el.querySelector("#fmCkBox"); uiCheckin(box); box.classList.remove("fm");
   }
