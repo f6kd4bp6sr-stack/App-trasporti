@@ -70,7 +70,7 @@ button.tasto{min-height:46px;padding:0 20px;border:1px solid rgba(255,255,255,.2
 button.tasto:active{background:rgba(255,255,255,.3)}
 #suono,#salta{position:absolute;top:max(12px,env(safe-area-inset-top));z-index:5;min-height:40px;min-width:40px;padding:0 12px;border:0;border-radius:20px;background:rgba(255,255,255,.12);color:#fff;font:700 15px -apple-system,system-ui,sans-serif}
 #suono{right:max(12px,env(safe-area-inset-right))}#salta{left:max(12px,env(safe-area-inset-left))}
-#slitta{position:absolute;left:0;top:0;width:min(94vw,460px);pointer-events:none;will-change:transform;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
+#slitta{position:absolute;left:0;top:0;width:min(94vw,460px);pointer-events:none;will-change:transform} /* senza «filter»: con le zampe che galoppano faceva ridisegnare l'ombra a ogni fotogramma */
 #slitta svg{display:block;width:100%;height:auto;overflow:visible}
 #slitta .zampa{transform-origin:0 0;animation:galoppo .5s ease-in-out infinite alternate}
 #slitta .braccio{transform-origin:162px 90px;animation:saluto .5s ease-in-out infinite alternate}
@@ -78,25 +78,38 @@ button.tasto:active{background:rgba(255,255,255,.3)}
 #slitta.parla .ohoh{opacity:1;transform:none}
 @keyframes galoppo{from{transform:rotate(34deg)}to{transform:rotate(-36deg)}}
 @keyframes saluto{from{transform:rotate(-10deg)}to{transform:rotate(16deg)}}
-/* l'albero di Natale che si costruisce: base, quattro palchi di rami, fili di luci, palline, stella in punta */
-#albero{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;filter:drop-shadow(0 10px 12px rgba(0,0,0,.45))}
+/* l'albero di Natale che si costruisce (rifatto il 17/12/2026): base, cinque palchi di rami che si aprono dall'alto come un ombrello,
+   fili di luci e di perline, palline, bastoncini e fiocchi, la stella in punta. Movimento morbido: niente rimbalzi secchi, e niente
+   «filter» sul contenitore (su iPhone faceva ridisegnare tutto a ogni fotogramma): l'ombra è disegnata sulla neve. Finito, l'albero
+   ondeggia appena (si muove tutto il riquadro: lo fa la scheda grafica) e le palline dondolano sul loro gancio. */
+#albero{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+#albero .vento{width:100%;height:100%;transform-origin:50% 95%;will-change:transform}
+#albero.accesa .vento{animation:alVento 7s ease-in-out infinite alternate}@keyframes alVento{from{transform:rotate(-.55deg)}to{transform:rotate(.55deg)}}
 #albero svg{display:block;width:100%;height:100%;overflow:visible}
-#albero .base{opacity:0;transform:scaleY(.05);transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .25s}
-#albero .palco{opacity:0;transform:scale(.05);transform-box:fill-box;transform-origin:50% 100%;transition:transform .62s cubic-bezier(.2,1.55,.35,1),opacity .2s}
-#albero.s0 .base,#albero.s1 .p0,#albero.s2 .p1,#albero.s3 .p2,#albero.s4 .p3{opacity:1;transform:none}
-#albero .filo{fill:none;stroke:#e9c46a;stroke-width:1.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .8s ease-out;transition-delay:var(--d)}
+#albero .base{opacity:0;transform:translateY(14px) scaleY(.2);transform-box:fill-box;transform-origin:50% 100%;transition:transform .8s cubic-bezier(.22,1,.36,1),opacity .35s ease-out}
+#albero .palco{opacity:0;transform:translateY(-10px) scale(.16,.42);transform-box:fill-box;transform-origin:50% 0;transition:transform 1.05s cubic-bezier(.24,1.1,.36,1),opacity .45s ease-out}
+#albero .p4{transition-delay:.32s}
+#albero.s0 .base,#albero.s1 .p0,#albero.s2 .p1,#albero.s3 .p2,#albero.s4 .p3,#albero.s4 .p4{opacity:1;transform:none}
+#albero .filo{fill:none;stroke:#3d2c12;stroke-width:1;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1s cubic-bezier(.4,0,.2,1);transition-delay:var(--d)}
 #albero.luci .filo{stroke-dashoffset:0}
+#albero .perle{fill:none;stroke:#f0cf7a;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:0 6.2;opacity:0;transition:opacity .9s ease-out;transition-delay:var(--d)}
+#albero.luci .perle{opacity:.95}
 #albero .luce{opacity:0}
-#albero.luci .luce{animation:alAccendi .3s both,alBrilla 1.5s ease-in-out infinite alternate;animation-delay:var(--d),calc(var(--d) + .3s)}
-@keyframes alAccendi{from{opacity:0}to{opacity:1}}@keyframes alBrilla{from{opacity:1}to{opacity:.4}}
-#albero .palla{transform:scale(0);transform-box:fill-box;transform-origin:50% 50%;transition:transform .45s cubic-bezier(.2,1.8,.4,1);transition-delay:var(--d)}
-#albero.palle .palla{transform:none}
-#albero .punta{opacity:0;transform:translate(-190px,-330px) scale(.3) rotate(-250deg);transform-box:fill-box;transform-origin:50% 50%;transition:transform 1.25s cubic-bezier(.35,.05,.3,1),opacity .15s}
+#albero.luci .luce{animation:alAccendi .45s ease-out both,alBrilla 1.9s ease-in-out infinite alternate;animation-delay:var(--d),calc(var(--d) + .45s)}
+@keyframes alAccendi{from{opacity:0}to{opacity:1}}@keyframes alBrilla{from{opacity:1}to{opacity:.42}}
+#albero .palla{opacity:0;transform:translateY(-7px) scale(.3);transform-box:fill-box;transform-origin:50% 0;transition:transform .7s cubic-bezier(.3,1.3,.4,1),opacity .3s ease-out;transition-delay:var(--d)}
+#albero.palle .palla{opacity:1;transform:none}
+#albero .dond{transform-box:fill-box;transform-origin:50% 0}
+#albero.accesa .dond{animation:alDondola 3.4s ease-in-out infinite alternate;animation-delay:calc(var(--d) * -3)}@keyframes alDondola{from{transform:rotate(-3.2deg)}to{transform:rotate(3.2deg)}}
+#albero .punta{opacity:0;transform:translate(-190px,-330px) scale(.3) rotate(-250deg);transform-box:fill-box;transform-origin:50% 50%;transition:transform 1.35s cubic-bezier(.3,.1,.25,1),opacity .2s}
 #albero.punta .punta{opacity:1;transform:none}
-#albero .alone{opacity:0;transition:opacity .5s}
-#albero.accesa .alone{opacity:1;animation:alPulsa 1.7s ease-in-out infinite alternate}@keyframes alPulsa{from{opacity:.55}to{opacity:1}}
-#albero.accesa .luce{animation-duration:.3s,.9s}
-@media (prefers-reduced-motion:reduce){#albero .luce,#albero .alone{animation-iteration-count:1,1!important}}
+#albero .alone,#albero .chiarore{opacity:0;transition:opacity .8s}
+#albero.luci .chiarore{opacity:.55}#albero.accesa .chiarore{opacity:1}
+#albero.accesa .alone{opacity:1;animation:alPulsa 2.2s ease-in-out infinite alternate}@keyframes alPulsa{from{opacity:.5}to{opacity:1}}
+#albero .raggi{opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+#albero.accesa .raggi{opacity:.85;animation:alRaggi 26s linear infinite;transition:opacity 1s}@keyframes alRaggi{to{transform:rotate(360deg)}}
+#albero.accesa .luce{animation-duration:.45s,1.15s}
+@media (prefers-reduced-motion:reduce){#albero .luce,#albero .alone{animation-iteration-count:1,1!important}#albero .vento,#albero .dond,#albero .raggi{animation:none!important}}
 #dono{position:absolute;left:0;top:0;width:92px;height:92px;margin:-62px 0 0 -46px;pointer-events:none;will-change:transform;filter:drop-shadow(0 0 16px rgba(255,205,110,.8))}
 #dono svg{width:100%;height:100%;overflow:visible}#dono .coperchio{transform-box:fill-box;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.2,.9,.3,1),opacity .6s}
 #dono.aperto .coperchio{transform:translateY(-120%) rotate(-24deg);opacity:0}#dono.aperto{transition:opacity .8s .5s;opacity:0}
@@ -149,10 +162,29 @@ const PIANO = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- chi arriva: nome, firma e lettera dal «#» dell'indirizzo (mai spedito in rete) ---------- */
 let DATI = { n: "", f: "", x: "" };
+/* decompressione «deflate» scritta a mano (RFC 1951), per i telefoni senza DecompressionStream: blocchi non compressi, tabelle fisse e dinamiche */
+function gonfia(src) { let pos = 0, bit = 0, nb = 0; const out = [];
+  const leggiBit = n => { while (nb < n) { if (pos >= src.length) throw new Error("dati finiti"); bit |= src[pos++] << nb; nb += 8; } const v = bit & ((1 << n) - 1); bit >>>= n; nb -= n; return v; };
+  const tabella = lung => { const conta = new Uint16Array(16), inizio = new Uint16Array(16), sim = new Uint16Array(lung.length); lung.forEach(l => conta[l]++); conta[0] = 0; for (let i = 1; i < 16; i++) inizio[i] = inizio[i - 1] + conta[i - 1]; lung.forEach((l, i) => { if (l) sim[inizio[l]++] = i; }); return { conta, sim }; };
+  const simbolo = t => { let cod = 0, primo = 0, ind = 0; for (let l = 1; l < 16; l++) { cod |= leggiBit(1); const c = t.conta[l]; if (cod - c < primo) return t.sim[ind + (cod - primo)]; ind += c; primo += c; primo <<= 1; cod <<= 1; } throw new Error("codice sbagliato"); };
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0],
+    DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577], DE = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13], ORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  for (let ultimo = 0; !ultimo;) { ultimo = leggiBit(1); const tipo = leggiBit(2);
+    if (tipo === 0) { bit = 0; nb = 0; const n = src[pos] | src[pos + 1] << 8; pos += 4; for (let i = 0; i < n; i++) out.push(src[pos++]); continue; }
+    if (tipo === 3) throw new Error("blocco sbagliato"); let tl, td;
+    if (tipo === 1) { const l = new Uint8Array(288); l.fill(8, 0, 144); l.fill(9, 144, 256); l.fill(7, 256, 280); l.fill(8, 280, 288); tl = tabella(l); td = tabella(new Uint8Array(30).fill(5)); }
+    else { const hl = leggiBit(5) + 257, hd = leggiBit(5) + 1, hc = leggiBit(4) + 4, cl = new Uint8Array(19); for (let i = 0; i < hc; i++) cl[ORD[i]] = leggiBit(3); const tc = tabella(cl), l = new Uint8Array(hl + hd);
+      for (let i = 0; i < hl + hd;) { const y = simbolo(tc); if (y < 16) l[i++] = y; else { let v = 0, n; if (y === 16) { v = l[i - 1]; n = 3 + leggiBit(2); } else if (y === 17) n = 3 + leggiBit(3); else n = 11 + leggiBit(7); while (n--) l[i++] = v; } }
+      tl = tabella(l.subarray(0, hl)); td = tabella(l.subarray(hl)); }
+    for (;;) { const y = simbolo(tl); if (y < 256) out.push(y); else if (y === 256) break; else { const len = LB[y - 257] + leggiBit(LE[y - 257]), ds = simbolo(td), dist = DB[ds] + leggiBit(DE[ds]); if (dist > out.length) throw new Error("distanza sbagliata"); for (let i = 0; i < len; i++) out.push(out[out.length - dist]); }
+      if (out.length > 60000) throw new Error("troppo lunga"); } }
+  return Uint8Array.from(out); }
 async function leggi() {
   const m = /^N([01])\.([A-Za-z0-9_-]+)$/.exec(location.hash.slice(1)); if (!m) return;
   let b = Uint8Array.from(atob(m[2].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
-  if (m[1] === "1") { if (typeof DecompressionStream === "undefined") return; b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()); }
+  if (m[1] === "1") { /* lettera compressa: il telefono la apre da sé; sugli iPhone più vecchi (prima di iOS 16.4) non sa farlo, e allora la apre «gonfia» qui sotto */
+    let fatto = null; try { if (typeof DecompressionStream !== "undefined") fatto = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()); } catch (e) { fatto = null; }
+    b = fatto || gonfia(b); }
   const o = JSON.parse(new TextDecoder().decode(b)), t = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
   DATI = { n: t(o.n, 40), f: t(o.f, 40), x: t(o.x, 3000) }; if (Number.isInteger(o.m) && CANZONI[o.m]) quale = o.m; /* la canzone scelta per questa persona */
 }
@@ -315,7 +347,7 @@ function paesaggio() {
     <path d="M-20 218C60 198 140 214 210 210 290 205 340 196 420 208" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.600"/>
     <path d="M120 232q30-8 60 0M230 240q34-9 70-2M40 246q26-6 50 0" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.200" stroke-linecap="round"/>
     ${pino(34, 226, .95)}${pino(372, 214, .85)}${pino(8, 236, .7)}${pino(396, 226, .62)}
-    ${pupazzo(308, 220, 1.050)}`; /* l'albero addobbato non è più nel paesaggio: è quello grande, che si costruisce davanti (alberoSvg) */
+    <g id="pup" transform="translate(308 220)">${pupazzo(0, 0, 1.050)}</g>`; /* l'albero addobbato non è più nel paesaggio: è quello grande, che si costruisce davanti (alberoSvg) */
 }
 /* una renna: f = scurezza (0 vicina, 1 lontana), r = ritardo del galoppo */
 const RENNA = (x, y, f, r) => { const c1 = f ? "#6e4a25" : "#9c6b3a", c2 = f ? "#553718" : "#7a5028", zampa = (hx, d, sc) => `<g transform="translate(${hx} 72)"><g class="zampa" style="animation-delay:-${(r + d).toFixed(2)}s"><path d="M0 0 5 19 0 38" fill="none" stroke="${sc}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-3.6 36h7.4l1 6.5h-9.6z" fill="#23150b"/></g></g>`;
@@ -365,37 +397,76 @@ function slittaSvg() { return `<svg viewBox="-8 -4 452 214"><defs>
   <!-- il braccio che saluta -->
   <g class="braccio"><path d="M162 90C176 82 186 68 190 50" fill="none" stroke="#d42a2a" stroke-width="15" stroke-linecap="round"/><ellipse cx="190" cy="51" rx="10" ry="6.500" fill="#fff" transform="rotate(12 190 51)"/><path d="M182 46q-2-15 10-16 11 3 7 18z" fill="#1f6b3a"/><path d="M183 36q-7-3-7 5l7 3z" fill="#1f6b3a"/></g></svg>`; }
 
-/* ---------- l'albero di Natale grande (SVG 200×320): si monta un pezzo alla volta con le classi s0…s4, luci, palle, punta, accesa ---------- */
+/* ---------- l'albero di Natale grande (SVG 220×400, terra a y=380): si monta un pezzo alla volta con le classi s0…s4, luci, palle, punta, accesa ----------
+   Ogni palco è un gruppo che porta con sé il suo filo di luci, le perline e i suoi addobbi; dentro: l'ombra dei rami sotto, il verde,
+   i ciuffi di aghi, la neve sull'orlo e in punta. */
+const AL_T = [[228, 344, 100, 7], [176, 286, 85, 6], [126, 228, 69, 5], [82, 172, 53, 4], [44, 118, 37, 3]]; /* punta, orlo, mezza larghezza, frange */
 function alberoSvg() {
-  const ax = 100, P = [[150, 268, 84, 6], [108, 212, 68, 5], [70, 158, 52, 4], [36, 106, 36, 3]]; /* punta, orlo, mezza larghezza, frange */
-  const palco = (i, ay, by, hw, n) => { const w = 2 * hw / n; let orlo = ""; for (let k = 0; k < n; k++) orlo += `q${(w / 2).toFixed(1)} ${(-w * .4).toFixed(1)} ${w.toFixed(1)} 0`;
-    const d = `M${ax} ${ay}Q${ax - hw * .32} ${ay + (by - ay) * .64} ${ax - hw} ${by}${orlo}Q${ax + hw * .32} ${ay + (by - ay) * .64} ${ax} ${ay}Z`;
-    return `<g class="palco p${i}"><path d="${d}" fill="url(#alV)"/><path d="${d}" fill="url(#alO)"/><path d="M${ax - hw} ${by}${orlo}" fill="none" stroke="#f4f8ff" stroke-width="4.2" stroke-linecap="round" opacity=".92"/><path d="M${ax - 5} ${ay + 9}Q${ax} ${ay - 2} ${ax + 5} ${ay + 9}" fill="none" stroke="#f4f8ff" stroke-width="3.4" stroke-linecap="round" opacity=".8"/></g>`; };
+  const ax = 110, f1 = v => (+v).toFixed(1), TINTE = ["#ff5252", "#ffd23f", "#4fc3ff", "#7be07b", "#ff8fd8"]; let nl = 0;
   const bez = (a, b, c, t) => [(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * b[0] + t * t * c[0], (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * b[1] + t * t * c[1]];
-  const FILI = [[[40, 240], [100, 266], [160, 234], 7], [[52, 188], [100, 212], [148, 182], 6], [[64, 136], [100, 156], [136, 130], 5], [[76, 88], [100, 102], [124, 82], 3]], TINTE = ["#ff5252", "#ffd23f", "#4fc3ff", "#7be07b", "#ff8fd8"];
-  let fili = "", luci = "", n = 0; FILI.forEach(([a, b, c, q], f) => { fili += `<path class="filo" pathLength="1" style="--d:${(f * .55).toFixed(2)}s" d="M${a[0]} ${a[1]}Q${b[0]} ${b[1]} ${c[0]} ${c[1]}"/>`;
-    for (let k = 0; k < q; k++) { const [x, y] = bez(a, b, c, (k + .5) / q), col = TINTE[n % TINTE.length]; luci += `<g class="luce" style="--d:${(f * .55 + .12 + k * .09).toFixed(2)}s"><circle cx="${x.toFixed(1)}" cy="${(y + 2.5).toFixed(1)}" r="7.5" fill="${col}" opacity=".28"/><circle cx="${x.toFixed(1)}" cy="${(y + 2.5).toFixed(1)}" r="3.3" fill="${col}"/><circle cx="${(x - 1).toFixed(1)}" cy="${(y + 1.4).toFixed(1)}" r="1" fill="#fff" opacity=".85"/></g>`; n++; } });
-  const PALLE = [[64, 254, "R"], [102, 246, "O"], [138, 256, "B"], [78, 202, "O"], [124, 204, "R"], [100, 176, "B"], [86, 148, "R"], [116, 146, "O"], [100, 118, "B"], [100, 66, "R"]];
-  const palle = PALLE.map(([x, y, c], i) => `<g class="palla" style="--d:${(i * .13).toFixed(2)}s"><rect x="${x - 1.6}" y="${y - 10.5}" width="3.2" height="3.4" rx=".8" fill="#d8b24a"/><circle cx="${x}" cy="${y}" r="7.6" fill="url(#alP${c})"/><ellipse cx="${x - 2.6}" cy="${y - 2.8}" rx="2.2" ry="1.5" fill="#fff" opacity=".7"/></g>`).join("");
-  const punte = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 8.2 : 19; punte.push((100 + Math.cos(a) * r).toFixed(1) + " " + (26 + Math.sin(a) * r).toFixed(1)); }
-  return `<svg viewBox="0 0 200 320"><defs>
-    <linearGradient id="alV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa35c"/><stop offset=".55" stop-color="#1f7a43"/><stop offset="1" stop-color="#0f5530"/></linearGradient>
-    <linearGradient id="alO" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#021a10" stop-opacity=".42"/></linearGradient>
-    <radialGradient id="alPR" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8a80"/><stop offset=".5" stop-color="#e53935"/><stop offset="1" stop-color="#8e1414"/></radialGradient>
+  const sagoma = (ay, by, hw, n, giu) => { const w = 2 * hw / n; let orlo = ""; for (let k = 0; k < n; k++) orlo += `q${f1(w / 2)} ${f1(-w * .42)} ${f1(w)} 0`;
+    return { d: `M${ax} ${ay}Q${f1(ax - hw * .3)} ${f1(ay + (by - ay) * .66)} ${f1(ax - hw)} ${by + giu}${orlo}Q${f1(ax + hw * .3)} ${f1(ay + (by - ay) * .66)} ${ax} ${ay}Z`, orlo: `M${f1(ax - hw)} ${by + giu}${orlo}` }; };
+  /* addobbi: [x, y, tipo]; tipi: R O B V palline, r o righe d'oro, c bastoncino, f fiocco, s stellina */
+  const ADD = [[[42, 322, "R"], [74, 334, "o"], [110, 326, "B"], [146, 334, "R"], [178, 322, "O"], [92, 300, "c"], [130, 298, "s"]],
+    [[52, 268, "O"], [84, 278, "B"], [118, 270, "r"], [152, 276, "V"], [100, 248, "f"], [136, 250, "c"]],
+    [[66, 212, "R"], [98, 220, "O"], [132, 214, "B"], [112, 192, "s"]],
+    [[78, 158, "V"], [110, 164, "R"], [140, 156, "o"]],
+    [[96, 104, "B"], [124, 106, "O"]]]; let na = 0;
+  const addobbo = ([x, y, t]) => { const d = (na++ * .11).toFixed(2); let g;
+    if (t === "c") g = `<path d="M${x} ${y + 15}V${y + 2}a4.4 4.4 0 0 1 8.8 0v1.6" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M${x} ${y + 15}V${y + 2}a4.4 4.4 0 0 1 8.8 0v1.6" fill="none" stroke="#e02b2b" stroke-width="3.4" stroke-dasharray="2.6 3.4"/>`;
+    else if (t === "f") g = `<path d="M${x} ${y + 5}q-11-9-11 1 0 8 11-1zm0 0q11-9 11 1 0 8-11-1z" fill="#d62828"/><path d="M${x} ${y + 5}l-5 11 5-3 5 3z" fill="#b01e1e"/><circle cx="${x}" cy="${y + 5}" r="2.6" fill="#ffd166"/>`;
+    else if (t === "s") { const pt = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 3 : 7; pt.push(f1(x + Math.cos(a) * q) + " " + f1(y + 9 + Math.sin(a) * q)); } g = `<path d="M${x} ${y}v3" stroke="#d8b24a" stroke-width="1"/><polygon points="${pt.join(" ")}" fill="url(#alS)" stroke="#fff3b0" stroke-width=".6" stroke-linejoin="round"/>`; }
+    else { const c = t.toUpperCase(), cy = y + 11.5, R = 7.8; g = `<path d="M${x} ${y}v2.4" stroke="#d8b24a" stroke-width="1"/><rect x="${x - 2}" y="${y + 2}" width="4" height="3.2" rx=".9" fill="#e2c15a"/><circle cx="${x}" cy="${cy}" r="${R}" fill="url(#alP${c})"/>${t !== c ? `<path d="M${f1(x - R * .98)} ${f1(cy - 1.2)}q${R} 3.4 ${f1(R * 1.96)} 0M${f1(x - R * .9)} ${f1(cy + 2.6)}q${f1(R * .9)} 3 ${f1(R * 1.8)} 0" fill="none" stroke="#ffe9a6" stroke-width="1.1" opacity=".9"/>` : ""}<ellipse cx="${f1(x - 2.7)}" cy="${f1(cy - 3)}" rx="2.3" ry="1.5" fill="#fff" opacity=".75" transform="rotate(-28 ${f1(x - 2.7)} ${f1(cy - 3)})"/><circle cx="${f1(x + 3)}" cy="${f1(cy + 3.4)}" r="1" fill="#fff" opacity=".28"/>`; }
+    return `<g class="palla" style="--d:${d}s"><g class="dond" style="--d:${d}s">${g}</g></g>`; };
+  const palco = (i, [ay, by, hw, n]) => { const S0 = sagoma(ay, by, hw, n, 0), S1 = sagoma(ay + 10, by, hw * .94, n, 9), H = by - ay;
+    /* ciuffi di aghi: tratti chiari e scuri a ventaglio dalla punta */
+    let aghi = ""; for (let k = 0; k < n * 2 + 1; k++) { const u = (k + .5) / (n * 2 + 1) * 2 - 1, x1 = ax + u * hw * .15, y1 = ay + H * .38, x2 = ax + u * hw * .6, y2 = by - H * (.12 + .07 * (k % 2)); aghi += `M${f1(x1)} ${f1(y1)}Q${f1((x1 + x2) / 2 - u * hw * .07)} ${f1((y1 + y2) / 2)} ${f1(x2)} ${f1(y2)}`; } /* dentro la sagoma, che è incavata */
+    /* il filo di luci (pende da sinistra a destra) e le perline (al contrario, più in alto) */
+    const a = [ax - hw * .86, by - H * .2], b = [ax, by - H * .04], c = [ax + hw * .8, by - H * .3], q = n + 1; let luci = "";
+    for (let k = 0; k < q; k++) { const [x, y] = bez(a, b, c, (k + .5) / q), col = TINTE[nl % TINTE.length], d = (i * .5 + .15 + k * .08).toFixed(2); nl++;
+      luci += `<g class="luce" style="--d:${d}s"><circle cx="${f1(x)}" cy="${f1(y + 3)}" r="8.5" fill="${col}" opacity=".26"/><rect x="${f1(x - 1.3)}" y="${f1(y - .6)}" width="2.6" height="2.4" rx=".6" fill="#2c2416"/><ellipse cx="${f1(x)}" cy="${f1(y + 4)}" rx="2.9" ry="3.7" fill="${col}"/><ellipse cx="${f1(x - .9)}" cy="${f1(y + 2.8)}" rx=".9" ry="1.3" fill="#fff" opacity=".85"/></g>`; }
+    const p1 = [ax - hw * .62, by - H * .52], p2 = [ax + 4, by - H * .3], p3 = [ax + hw * .66, by - H * .56];
+    return `<g class="palco p${i}"><path d="${S1.d}" fill="#083a22"/><path d="${S0.d}" fill="url(#alV)"/><path d="${S0.d}" fill="url(#alO)"/>
+      <path d="${aghi}" fill="none" stroke="#7fd69a" stroke-width="1.1" stroke-linecap="round" opacity=".2"/>
+      <path d="${S0.orlo}" fill="none" stroke="#a9bbe6" stroke-width="5.6" stroke-linecap="round" opacity=".55" transform="translate(0 1.6)"/><path d="${S0.orlo}" fill="none" stroke="#f6f9ff" stroke-width="4.8" stroke-linecap="round"/>
+      <path d="M${ax - 6} ${ay + 11}Q${ax} ${ay - 3} ${ax + 6} ${ay + 11}q-3-3-6 0-3-3-6 0z" fill="#f6f9ff" opacity=".92"/>
+      <path d="M${f1(ax - hw * .5)} ${f1(by - H * .32)}q${f1(hw * .11)} -4 ${f1(hw * .22)} 0M${f1(ax + hw * .2)} ${f1(by - H * .5)}q${f1(hw * .08)} -3.4 ${f1(hw * .16)} 0" fill="none" stroke="#f6f9ff" stroke-width="2.8" stroke-linecap="round" opacity=".6"/>
+      ${i < 4 ? `<path class="perle" style="--d:${(i * .5 + .25).toFixed(2)}s" d="M${f1(p1[0])} ${f1(p1[1])}Q${f1(p2[0])} ${f1(p2[1])} ${f1(p3[0])} ${f1(p3[1])}"/>` : ""}
+      <path class="filo" pathLength="1" style="--d:${(i * .5).toFixed(2)}s" d="M${f1(a[0])} ${f1(a[1])}Q${f1(b[0])} ${f1(b[1])} ${f1(c[0])} ${f1(c[1])}"/>${luci}${ADD[i].map(addobbo).join("")}</g>`; };
+  const punte = [], facce = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 8.6 : 20; punte.push(f1(110 + Math.cos(a) * q) + " " + f1(30 + Math.sin(a) * q)); }
+  for (let i = 0; i < 10; i += 2) facce.push(`<path d="M110 30L${punte[i]}L${punte[(i + 9) % 10]}z" fill="#c98a10" opacity=".42"/>`);
+  let raggi = ""; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r0 = 25, r1 = i % 2 ? 36 : 46; raggi += `M${f1(110 + Math.cos(a) * r0)} ${f1(30 + Math.sin(a) * r0)}L${f1(110 + Math.cos(a) * r1)} ${f1(30 + Math.sin(a) * r1)}`; }
+  const pacco = (x, y, w, h, c1, c2, n) => `<g><rect x="${x}" y="${y - h}" width="${w}" height="${h}" rx="1.6" fill="${c1}"/><rect x="${x}" y="${y - h}" width="${w * .34}" height="${h}" rx="1.6" fill="#fff" opacity=".12"/><rect x="${x + w / 2 - 2}" y="${y - h}" width="4" height="${h}" fill="${n}"/><rect x="${x - 1.2}" y="${y - h - 3.4}" width="${w + 2.4}" height="4.6" rx="1.4" fill="${c2}"/><path d="M${x + w / 2} ${y - h - 3}q-7-8-8-1 2 4 8 1zm0 0q7-8 8-1-2 4-8 1z" fill="${n}"/></g>`;
+  return `<div class="vento"><svg viewBox="0 0 220 400"><defs>
+    <linearGradient id="alV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46b06a"/><stop offset=".5" stop-color="#22804a"/><stop offset="1" stop-color="#0f5a33"/></linearGradient>
+    <linearGradient id="alO" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#021a10" stop-opacity=".46"/></linearGradient>
+    <linearGradient id="alT" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a34"/><stop offset=".45" stop-color="#6b4426"/><stop offset="1" stop-color="#3f2615"/></linearGradient>
+    <radialGradient id="alPR" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff9d94"/><stop offset=".5" stop-color="#e53935"/><stop offset="1" stop-color="#8e1414"/></radialGradient>
     <radialGradient id="alPO" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#9c6a0c"/></radialGradient>
     <radialGradient id="alPB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b3e5ff"/><stop offset=".5" stop-color="#3d8bfd"/><stop offset="1" stop-color="#173c8f"/></radialGradient>
-    <radialGradient id="alN" cx=".5" cy=".4" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#eef4ff" stop-opacity=".7"/><stop offset="1" stop-color="#e3ecff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="alPV" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e3c8ff"/><stop offset=".5" stop-color="#9b5de5"/><stop offset="1" stop-color="#4a1f8f"/></radialGradient>
+    <radialGradient id="alN" cx=".5" cy=".4" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".96"/><stop offset=".6" stop-color="#eef4ff" stop-opacity=".75"/><stop offset="1" stop-color="#e3ecff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="alM" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#050a24" stop-opacity=".55"/><stop offset="1" stop-color="#050a24" stop-opacity="0"/></radialGradient>
+    <radialGradient id="alC" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe9a6" stop-opacity=".5"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></radialGradient>
     <radialGradient id="alS" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd54a"/><stop offset="1" stop-color="#e59a12"/></radialGradient>
     <radialGradient id="alA" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset=".35" stop-color="#ffd54a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></radialGradient></defs>
-    <g class="base"><rect x="90" y="258" width="20" height="42" rx="2" fill="#6b4426"/><rect x="90" y="258" width="7" height="42" fill="#845632"/><ellipse cx="100" cy="301" rx="78" ry="12" fill="url(#alN)"/></g>
-    ${P.map((q, i) => palco(i, q[0], q[1], q[2], q[3])).join("")}
-    ${fili}${luci}${palle}
-    <g class="punta"><circle class="alone" cx="100" cy="26" r="46" fill="url(#alA)"/><polygon points="${punte.join(" ")}" fill="url(#alS)" stroke="#fff3b0" stroke-width="1.2" stroke-linejoin="round"/><circle cx="96" cy="21" r="3" fill="#fff" opacity=".75"/></g></svg>`; }
+    <g class="base"><ellipse cx="118" cy="383" rx="104" ry="13" fill="url(#alM)"/><ellipse class="chiarore" cx="110" cy="380" rx="112" ry="16" fill="url(#alC)"/>
+      <rect x="100" y="330" width="20" height="50" rx="2" fill="url(#alT)"/><path d="M104 336v38M111 334v42M116 340v30" stroke="#3a2212" stroke-width=".8" opacity=".5"/>
+      <ellipse cx="110" cy="381" rx="84" ry="11" fill="url(#alN)"/>
+      ${pacco(54, 381, 26, 20, "#d62828", "#b01e1e", "#ffd166")}${pacco(76, 382, 18, 13, "#2a6fdb", "#1f55ad", "#f6f9ff")}${pacco(140, 382, 22, 16, "#2e9d5b", "#237a46", "#ffd166")}
+      <path d="M48 381q14-5 30 0M134 382q16-5 34 0" fill="none" stroke="#f6f9ff" stroke-width="3" stroke-linecap="round" opacity=".9"/></g>
+    ${AL_T.map((q, i) => palco(i, q)).join("")}
+    <g class="punta"><circle class="alone" cx="110" cy="30" r="50" fill="url(#alA)"/><path class="raggi" d="${raggi}" stroke="#fff3b0" stroke-width="1.3" stroke-linecap="round"/><rect x="108" y="44" width="4" height="8" rx="1" fill="#d8b24a"/>
+      <polygon points="${punte.join(" ")}" fill="url(#alS)" stroke="#fff3b0" stroke-width="1.2" stroke-linejoin="round"/>${facce.join("")}<circle cx="105.5" cy="24.5" r="3" fill="#fff" opacity=".8"/></g></svg></div>`; }
 /* ---------- cielo: stelle che tremolano e neve leggera ---------- */
 const cielo = $("cielo"), gc = cielo.getContext("2d"), tela = $("fuochi"), g = tela.getContext("2d"), bagl = $("bagliore"), alone = $("alone"), ga = alone.getContext("2d"), rifl = $("riflesso");
 let W = 0, H = 0, DPR = 1, S = 1, TERRA = 0, SUOLO = 250, ALB = { cx: 0, base: 0, w: 0, h: 0 }; const astri = [], fiocchi = [];
 function misura() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; S = Math.max(.75, Math.min(1.7, Math.min(W, H) / 390)); SUOLO = Math.max(250, H * .4); TERRA = H - SUOLO * .4;
-  { const h = Math.min(H * .41, W), w = h * 200 / 320, cx = Math.max(w * .5 + 2, W * .26), base = H - SUOLO * .1; ALB = { cx, base, w, h }; const a = $("albero"); a.style.width = w.toFixed(1) + "px"; a.style.height = h.toFixed(1) + "px"; a.style.transform = `translate3d(${(cx - w / 2).toFixed(1)}px,${(base - h * 304 / 320).toFixed(1)}px,0)`; }
+  /* l'albero è grande (17/12/2026): più di metà schermo in altezza, a sinistra; la cima resta sotto il 43% dello schermo, così il cielo è libero per la scritta */
+  { const h = Math.min(H * .545, W * 1.3), w = h * 220 / 400, cx = Math.max(w * .5 + 2, W * .3), base = H - SUOLO * .1; ALB = { cx, base, w, h, y: v => base - (380 - v) / 400 * h, x: v => cx + (v - 110) / 400 * h }; const a = $("albero"); a.style.width = w.toFixed(1) + "px"; a.style.height = h.toFixed(1) + "px"; a.style.transform = `translate3d(${(cx - w / 2).toFixed(1)}px,${(base - h * 380 / 400).toFixed(1)}px,0)`;
+    /* il paesaggio è tagliato ai lati (riempie in altezza): lo si fa scorrere verso destra di quel che avanza, così la Mole esce da dietro l'albero; il pupazzo va sempre a destra */
+    const sc = Math.max(W / 400, SUOLO / 260), avanza = Math.max(0, (400 * sc - W) / 2) / sc, dx = Math.min(avanza, Math.max(0, (cx + w * .36 - W / 2 + 30 * sc) / sc)); $("suolo").setAttribute("viewBox", `${(-dx).toFixed(1)} 0 400 260`);
+    const pu = document.getElementById("pup"); if (pu) pu.setAttribute("transform", `translate(${(200 - dx + (Math.max(cx + w * .5 + 34, W * .87) - W / 2) / sc).toFixed(1)} 221)`); }
   [cielo, tela].forEach(c => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }); alone.width = Math.max(2, Math.round(W / 5)); alone.height = Math.max(2, Math.round(H / 5)); gc.setTransform(DPR, 0, 0, DPR, 0, 0); g.setTransform(DPR, 0, 0, DPR, 0, 0);
   astri.length = 0; for (let i = 0; i < 130; i++) astri.push({ x: Math.random() * W, y: Math.random() * H * .72, r: rnd(.4, 1.25), f: rnd(.6, 2.4), p: rnd(0, TAU), c: scegli(["#fff", "#fff", "#dfe8ff", "#fff3d6", "#cfe0ff"]), croce: Math.random() < .08 });
   fiocchi.length = 0; for (let i = 0; i < (PIANO ? 0 : 54); i++) { const vicino = i % 3 === 0; fiocchi.push({ x: Math.random() * W, y: Math.random() * H, r: vicino ? rnd(2, 3.4) : rnd(.8, 1.9), v: vicino ? rnd(34, 58) : rnd(14, 30), o: rnd(0, TAU), a: vicino ? .55 : .75 }); } }
@@ -454,11 +525,11 @@ const nota = (m, v, d, c) => { if (AC && !muto) campanella(m, AC.currentTime + (
 function alberoIntero() { cometa = false; AL.hidden = false; AL.classList.add("s0", "s1", "s2", "s3", "s4", "luci", "palle", "punta", "accesa"); }
 function alberoCostruisci() { AL.className = ""; AL.hidden = false; cometa = false;
   tra(TA, () => AL.classList.add("s0"));
-  [72, 76, 79, 84].forEach((m, i) => tra(TA + .6 + i * .7, () => { AL.classList.add("s" + (i + 1)); nota(m, .11); const y = ALB.base - ALB.h * [.16, .34, .5, .67][i], hw = ALB.w * [.42, .34, .26, .18][i]; for (let k = 0; k < (PIANO ? 5 : 14); k++) oro(ALB.cx + rnd(-hw, hw), y + rnd(-6, 6), rnd(-40, 40), rnd(-70, -10)); }));
-  tra(TA + 3.7, () => { AL.classList.add("luci"); sonagli(0, 2.4); const N = PIANO ? 24 : 70; for (let k = 0; k < N; k++) tra(k * 2.5 / N, () => { const u = k / N, y = ALB.base - ALB.h * (.1 + u * .78), hw = ALB.w * .46 * (1 - u * .86); oro(ALB.cx + Math.sin(u * TAU * 3.3) * hw, y, rnd(-14, 14), rnd(-26, 6)); }); });
+  [72, 76, 79, 84].forEach((m, i) => tra(TA + .6 + i * .7, () => { AL.classList.add("s" + (i + 1)); nota(m, .11); (i === 3 ? [3, 4] : [i]).forEach(q => { const y = ALB.y(AL_T[q][1]), hw = AL_T[q][2] / 400 * ALB.h; for (let k = 0; k < (PIANO ? 4 : 12); k++) tra(.25 + k * .03, () => oro(ALB.cx + rnd(-hw, hw), y + rnd(-6, 6), rnd(-34, 34), rnd(-60, -8))); }); }));
+  tra(TA + 3.7, () => { AL.classList.add("luci"); sonagli(0, 2.4); const N = PIANO ? 24 : 70; for (let k = 0; k < N; k++) tra(k * 2.5 / N, () => { const u = k / N, y = ALB.y(340 - u * 290), hw = ALB.w * .46 * (1 - u * .86); oro(ALB.cx + Math.sin(u * TAU * 3.3) * hw, y, rnd(-14, 14), rnd(-26, 6)); }); });
   tra(TA + 6.6, () => { AL.classList.add("palle"); [91, 88, 93, 86, 95, 90].forEach((m, i) => nota(m, .055, .08 + i * .22, .45)); });
   tra(TA + 8.4, () => { AL.classList.add("punta"); cometa = true; nota(96, .05, .02, 1.2); });
-  tra(T_ALBERO, () => { cometa = false; AL.classList.add("accesa"); const x = ALB.cx, y = ALB.base - ALB.h * .955; for (let k = 0; k < (PIANO ? 16 : 54); k++) { const a = rnd(0, TAU), v = rnd(60, 250) * S; oro(x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(.6, 1.3)); }
+  tra(T_ALBERO, () => { cometa = false; AL.classList.add("accesa"); const x = ALB.cx, y = ALB.y(30); for (let k = 0; k < (PIANO ? 16 : 54); k++) { const a = rnd(0, TAU), v = rnd(60, 250) * S; oro(x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(.6, 1.3)); }
     lampi.push({ x, y, tinta: 46, eta: 0, vita: .7, r: 230 * S, f: .9 }); [84, 88, 91, 96].forEach((m, i) => nota(m, .1, .02 + i * .07, 1.6)); }); }
 function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.05, (ora - prima) / 1000 || 0); prima = ora; if (document.hidden) return; orologio += dt;
   /* telefono in affanno (o risparmio energetico, che dimezza i fotogrammi): meno scintille, niente teste luminose */
@@ -490,7 +561,7 @@ function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.0
   if (cometa) { const p = AL.querySelector(".punta polygon"); if (p) { const r = p.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (y > -30) for (let k = 0; k < (PIANO ? 1 : 2); k++) oro(x + rnd(-4, 4), y + rnd(-4, 4), rnd(-45, 10), rnd(-50, 20), rnd(.35, .75)); } }
   /* Babbo Natale: entra da sinistra, si ferma a salutare, lascia cadere il dono (sotto l'albero), riparte verso l'alto a destra */
   if (bn) { bn.t += dt; const D = 7.6, w = SL.offsetWidth || 300, h = w * .47, u = bn.t / D, ea = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x;
-    const xc = W / 2 - w * .5, yc = H * .47 - h / 2; let x, y, rot;
+    const xc = W / 2 - w * .5, yc = Math.max(H * .12, Math.min(H * .47 - h / 2, ALB.y(8) - h * .95)); let x, y, rot; /* si ferma sopra la stella dell'albero, non davanti */
     if (u < .4) { const k = ea(u / .4); x = -w * 1.05 + (xc + w * 1.05) * k; y = H * .3 + (yc - H * .3) * k; rot = 9 * (1 - k); }
     else if (u < .6) { x = xc + Math.sin((u - .4) * 31) * 3; y = yc + Math.sin(bn.t * 4.2) * 5; rot = 0; }
     else { const k = ei((u - .6) / .4); x = xc + (W + w * .3 - xc) * k; y = yc + (H * .06 - yc) * k; rot = -13 * k; }
@@ -540,7 +611,7 @@ addEventListener("resize", () => { const w = innerWidth, h = innerHeight; if (Ma
 document.addEventListener("visibilitychange", () => { if (AC) { try { if (document.hidden) AC.suspend(); else if (attiva || musica) AC.resume(); } catch (e) {} } prima = performance.now(); });
 /* iPhone: dopo una chiamata o il blocco schermo l'audio può restare fermo; il primo tocco sulla pagina lo fa ripartire */
 document.addEventListener("touchend", () => { if (AC && AC.state !== "running" && (attiva || musica)) { try { AC.resume(); } catch (e) {} } }, { passive: true });
-window.__festa = { stato: () => ({ attiva, stelle: stelle.length, razzi: razzi.length, scritte: scritte.length, orologio, dati: DATI, audio: AC ? AC.state : "no", max: MAX, albero: AL.hidden ? "" : AL.className, tempi: { albero: T_ALBERO, babbo: T_BABBO }, babbo: !!bn, dono: !!dono, busta: !BU.hidden && BU.className, lettera: !$("lettera").hidden, canzone: musica ? musica.c.t : "", note: musica ? musica.i : 0 }), canzoni: CANZONI, avanti: sec => { orologio += sec; }, canale: () => canale, ac: () => AC };
+window.__festa = { gonfia, stato: () => ({ attiva, stelle: stelle.length, razzi: razzi.length, scritte: scritte.length, orologio, dati: DATI, audio: AC ? AC.state : "no", max: MAX, albero: AL.hidden ? "" : AL.className, tempi: { albero: T_ALBERO, babbo: T_BABBO }, babbo: !!bn, dono: !!dono, busta: !BU.hidden && BU.className, lettera: !$("lettera").hidden, canzone: musica ? musica.c.t : "", note: musica ? musica.i : 0 }), canzoni: CANZONI, avanti: sec => { orologio += sec; }, canale: () => canale, ac: () => AC };
 paesaggio(); AL.innerHTML = alberoSvg(); $("regalo").insertAdjacentHTML("afterbegin", REGALO("r")); DN.innerHTML = REGALO("d"); SL.insertAdjacentHTML("beforeend", slittaSvg());
 misura(); leggi().catch(() => {}).then(() => { scrivi(); prima = performance.now(); raf = requestAnimationFrame(passo); });
 })();
