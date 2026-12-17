@@ -177,7 +177,7 @@
 .fm .tu .tu-nota{margin:6px 2px 0;font-size:12px;color:var(--fm-mut,#6e6e73)}.fm .tu .tu-nota-in{margin-top:6px;min-height:36px;padding:6px 10px}
 .fm .tu .tu-chi{display:flex;gap:6px;flex-wrap:wrap}.fm .tu .opz{gap:4px}.fm .tu .opz button{min-width:36px;min-height:36px;min-height:32px;padding:4px 9px;font-size:14px;border-radius:10px}
 .fm .tu .tu-gh{margin:0 0 6px;font-weight:800;font-size:15px;color:inherit}.fm .tu .tu-sez{margin:10px 0 2px;font-weight:800;font-size:14px;color:inherit}
-.fm .tu .tu-str{color:color-mix(in srgb,#c2410c 72%,var(--fm-ink));font-weight:700;font-size:13px}.fm .tu .tu-ok{color:var(--fm-mut,#6e6e73);font-size:13px}.fm .tu .tu-paga{margin-left:auto;font-weight:800;color:var(--at,var(--a));font-size:14px}
+.fm .tu .tu-str{color:color-mix(in srgb,#c2410c 72%,var(--fm-ink));font-weight:700;font-size:13px}.fm .tu .fm .tu .tu-paga{margin-left:auto;font-weight:800;color:var(--at,var(--a));font-size:14px}
 .fm .tu .tu-paga small{font-weight:600;font-size:11px}.fm .tu .w{min-height:40px;padding:8px 12px;font-size:15px}.fm .tu .row{padding:5px 0}
 .fm .tu .tu-mese{display:flex;align-items:center;gap:6px;margin-bottom:4px}.fm .tu .tu-mese b{flex:1;text-align:center;font-size:16px}.fm .tu .tu-mese button{min-width:34px;min-height:30px;padding:0}
 .fm .tu .tu-tabs{grid-template-columns:repeat(3,1fr);margin:0 0 8px}.fm .tu .tu-tabs button{min-height:40px;font-size:14px;padding:6px 2px}

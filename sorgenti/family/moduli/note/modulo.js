@@ -17,7 +17,7 @@
       return n ? n + (n === 1 ? " nota per oggi" : " note per oggi") : aperte ? aperte + " note aperte" : "nessuna nota"; },
     pagina(el) {
       const disegna = () => {
-        const ora = new Date().toISOString().slice(0, 16), fine = new Date(); fine.setHours(23, 59, 0, 0); const fineOggi = new Date(fine.getTime() - fine.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+        const fine = new Date(); fine.setHours(23, 59, 0, 0); const fineOggi = new Date(fine.getTime() - fine.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
         const loc = d => new Date(new Date(d).getTime() - new Date(d).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
         const tv = tutte(), aperte = tv.filter(x => !x.fatta).sort((a, b) => (a.q || "9999") < (b.q || "9999") ? -1 : (a.q || "9999") > (b.q || "9999") ? 1 : b.t - a.t), fatte = tv.filter(x => x.fatta).sort((a, b) => b.t - a.t).slice(0, 10);
         const nowLoc = loc(Date.now());

@@ -581,7 +581,7 @@
 .fm .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--fm-line,#e3e0da)}.fm .row:first-child{border-top:0}
 .fm .dot{width:12px;height:12px;border-radius:50%;flex:none}.fm .fm-av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font:700 15px -apple-system,system-ui,sans-serif}
 .fm .t{flex:1;min-width:0}.fm .t small{display:block;color:var(--fm-mut,#6e6e73);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fm .bdg{min-width:22px;height:22px;border-radius:11px;background:var(--a);color:#fff;font:700 13px/22px -apple-system,system-ui,sans-serif;text-align:center;padding:0 6px}
+.fm 
 .fm .tag{font:600 12px -apple-system,system-ui,sans-serif;padding:3px 8px;border-radius:99px;background:var(--fm-line,#e3e0da);color:var(--fm-mut,#6e6e73);white-space:nowrap}
 .fm .tag.ok{background:rgba(52,199,89,.2);color:color-mix(in srgb,#1b7f37 74%,var(--fm-ink))}.fm .tag.ko{background:rgba(255,59,48,.18);color:#ff453a}.fm .tag.acc{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--at,var(--a))}.fm a.tag{display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;text-decoration:none}
 .fm button,.fm .btn{font:600 16px -apple-system,system-ui,sans-serif;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--a);color:#fff;text-decoration:none;display:inline-block;text-align:center}
@@ -908,7 +908,7 @@
   let calMod = null; /* id dell'appuntamento che si sta modificando (17/12/2026): prima si poteva solo annullare e rifare, perdendo le risposte */
   let calMese = null, calGiorno = null, calPag = 0, calChi = "tutti"; /* calChi: chi vedrà il nuovo appuntamento («tutti» o le lettere scelte) */
   function schedaEvento(x, vecchio) {
-    const t = tipoDi(x), r = risposteCena(x.id), mia = r[io()] || {}, risp = CON_RISPOSTA.includes(t), npres = presenti(x);
+    const t = tipoDi(x), r = risposteCena(x.id), mia = r[io()] || {}, risp = CON_RISPOSTA.includes(t);
     const chi = invitati(x).filter(c => c === "r" || tutto()[c]);
     const puoRisp = risp && !vecchio && !(io() === "r" && VISTA === "regia" && !(perDi(x) === "tutti" || x.da === "r" || perDi(x).includes("r")));
     return `<div class="ev ev-${t}"><div class="ev-t"><b>${/^\p{Extended_Pictographic}/u.test(titoloEv(x)) ? "" : esc(TIPI_CAL[t].slice(0, 2)) + " "}${esc(titoloEv(x))}</b>${x.da === io() && !vecchio ? `<span style="display:flex;gap:4px;flex:none"><button class="ev-x" data-modev="${esc(x.id)}" aria-label="Modifica">✏️</button><button class="ev-x" data-ann="${esc(x.id)}" aria-label="Annulla">✕</button></span>` : ""}</div>
@@ -1219,7 +1219,7 @@
     if (t - u < 400 && n && !n.isConnected && Math.abs(e.clientX - x0) < 24 && Math.abs(e.clientY - y0) < 24) { e.preventDefault(); e.stopPropagation(); return; } /* stesso punto, subito dopo: è il secondo colpo del doppio tocco */
     u = t; n = b; x0 = e.clientX; y0 = e.clientY; }, true); }
   function uiSezione(el, sez, titolo) {
-    stile(); el.classList.add("fm"); const S = SEZIONI[sez] || SEZIONI.altro, ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
+    stile(); el.classList.add("fm"); const ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
     const giro = el.dataset.giro;
     /* moduli ancora in arrivo: subito l'elenco con quelli che ci sono (e «Carico…» per gli altri), mai una pagina vecchia «morta» */
     const serve = sezAperta && ids.includes(sezAperta) ? [sezAperta] : ids; /* un modulo aperto aspetta solo sé stesso */

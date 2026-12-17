@@ -2,7 +2,7 @@
    Per ogni impegno si sceglie chi se ne occupa (lo può cambiare chiunque dei due, vale il più recente);
    gli impegni settimanali si ripetono da soli per le prossime 4 settimane. */
 (function () {
-  const ID = "agenda", GG = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"], GGL = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+  const ID = "agenda", GGL = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
   const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   const mie = () => Object.assign({ voci: [], chi: {} }, FM.datiModulo(ID));
   const iso = FM.iso || (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));

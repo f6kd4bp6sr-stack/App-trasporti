@@ -983,3 +983,24 @@ Quattro collaudatori hanno messo sotto sforzo i moduli (caricamento, Lista e Reg
   come fine; avviso per i turni oltre le 13 ore; «29/02» senza anno va al prossimo bisestile; in Regia, settimana vuota
   senza il disegno d'esempio.
 - **Due telefoni con la stessa lettera**: l'avviso «Questo telefono non è riconosciuto» compare anche dentro i moduli.
+
+## Rilascio finale (17/12/2026): codice morto, compressione, rete di sicurezza
+
+- **Codice morto**: controllato con eslint (variabili e funzioni mai usate) e con una ricerca dei nomi e delle classi di stile in tutti i
+  file di Family, Regia e moduli. Tolti: `moduloChe` e tre variabili inutili in `app.html`, `npres` e `S` in `motore.js`, `lq` in
+  `vicino.js`, `num` nei Regali, `ora` nelle Note, `GG` nell'Agenda, e gli stili mai usati `.bdg`, `.ferm`, `.oggi-tram` (in `app.html`;
+  in Regia resta) e `.tu-ok`. Il resto del codice è tutto usato.
+- **Rami di git**: `claude/relaxed-euler-pefdk4` è già tutto in main: si può cancellare (da GitHub, «Branches»; da qui non è permesso). `storie-raccontami` resta: ha una storia
+  separata e lavoro non pubblicato («Raccontami una storia», da rivedere).
+- **Compressione**: `pubblica.py` passa i file JavaScript pubblicati (motore, vicino, percorso, disegni, festa, avvisi, jsqr, i moduli)
+  e gli script dentro `index.html` da **terser** (commenti e spazi via, nomi locali accorciati; i nomi globali restano). Il motore passa
+  da 280 a 189 kB (gzip da 90 a 65 kB), jsQR da 257 a 130 kB. terser è fissato in `sorgenti/package.json` e `package-lock.json`;
+  `node_modules` non sta nella repository: se manca, `pubblica.py` lancia da solo `npm ci --prefix sorgenti`, e se non riesce si ferma.
+  Le sorgenti restano leggibili, con i commenti. Regia (`muoviti/family-motore.js`) non è compressa.
+- **Rete di sicurezza** (primo script di `app.html`, prima di tutto il resto): ogni errore non previsto va nel registro del telefono
+  (`localStorage` «fm-errori», gli ultimi 20; in console `FM_ERRORI()`) e fa comparire per 7 secondi un avviso discreto con «Ricarica»
+  (al massimo uno ogni due minuti). Una pagina che si rompe non lascia lo schermo vuoto: al suo posto «Questa pagina ha avuto un
+  problema» con «Riprova» e «Torna a Oggi» (la barra in basso resta). Se il motore non arriva, o il primo disegno non riesce, o dopo 8
+  secondi la pagina è ancora vuota: la schermata di soccorso «Family non è partita» con «Riprova» e «Riparti pulita» (toglie solo il
+  service worker e le copie dell'app salvate, mai i dati). I moduli avevano già il loro riquadro di errore.
+- Prova: `sorgenti/prove/sicurezza_t.py`.

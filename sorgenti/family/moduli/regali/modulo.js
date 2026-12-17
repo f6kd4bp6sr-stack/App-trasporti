@@ -4,7 +4,6 @@
 (function () {
   const memoria = {};
   const ID = "regali", STATI = { idea: "💡 idea", comprato: "🛍️ comprato", incartato: "🎁 incartato" };
-  const num = v => { const n = parseFloat(String(v || "").replace(/[^\d,.-]/g, "").replace(",", ".")); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
   const mie = () => Object.assign({ voci: [], st: {} }, FM.datiModulo(ID));
   function tutte() {
     const amm = FM.partecipanti(ID), T = FM.datiModuloTutti(ID), v = [], st = {};

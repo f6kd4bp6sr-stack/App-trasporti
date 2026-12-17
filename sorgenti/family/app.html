@@ -67,7 +67,6 @@ nav[hidden]{display:none}
 .pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:flex-start}.pager::-webkit-scrollbar{display:none}
 .pager>.pg{flex:0 0 100%;scroll-snap-align:start;min-width:0;padding:0 1px}
 .linea{display:inline-grid;place-items:center;min-width:44px;height:36px;padding:0 8px;border-radius:8px;background:var(--fm-acc-p,var(--c));color:#fff;font:700 20px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}
-.ferm{border-top:1px solid var(--fm-line);padding-top:10px;margin-top:10px}.ferm:first-of-type{border-top:0;margin-top:0}
 .prossimo{font:700 44px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c)}
 .sw8{display:flex;flex-wrap:wrap;gap:10px}.fm .sw8 button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0}.fm .sw8 button[aria-pressed=true]{border-color:var(--fm-ink)}
 .opz{display:flex;flex-wrap:wrap;gap:8px}.fm .opz button{background:var(--fm-line);color:var(--fm-ink);padding:10px 14px;font-size:15px}.fm .opz button[aria-pressed=true]{background:var(--fm-acc-p,var(--c));color:#fff}
@@ -88,9 +87,6 @@ html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transpare
 @keyframes appare{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 /* variante B per tutti: Oggi a riquadri, barra in basso, menu che entra da destra */
 .ciao{display:flex;align-items:center;gap:12px;margin:8px 2px 12px}.ciao img{width:48px;height:48px;border-radius:50%;object-fit:cover}.ciao .big{margin:0}
-.fm .oggi-tram{display:flex;align-items:center;gap:14px;width:100%;background:var(--fm-card);color:var(--fm-ink);border:1px solid transparent;border-radius:18px;padding:14px 16px;margin:0 0 12px;text-align:left;font-weight:400}
-.oggi-tram .t{flex:1;min-width:0;display:block}.oggi-tram .t b{display:block;font-size:16px}.oggi-tram .t small{display:block;color:var(--fm-mut);font-size:13px}
-.oggi-tram .num{font:700 52px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c);white-space:nowrap}
 .griglia-oggi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .fm .tile{background:var(--fm-card);color:var(--fm-ink);border:1px solid transparent;border-radius:18px;padding:12px 14px;min-height:104px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;text-align:left;font-weight:400}
 .fm .tile>*{display:block}.tile h3{margin:0;font-size:15px}.tile b{font-size:16px;line-height:1.25}.tile .gr{font:700 38px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c)}.tile small{color:var(--fm-mut);font-size:13px;line-height:1.3}
@@ -151,6 +147,36 @@ a.tag.acc[href*="gtt.to.it"]{display:inline-block;padding:10px 14px;margin-top:4
 <nav id="nav" hidden></nav>
 <div id="menu" aria-hidden="true"><div class="velo"></div><div class="pann" role="dialog" aria-label="Menu"><div class="mtesta"><h2>Family</h2><button type="button" class="mchiudi" aria-label="Chiudi il menu">✕</button></div><div id="menuV"></div></div></div>
 <script>
+/* ---------- rete di sicurezza (rilascio finale, 17/12/2026) ----------
+   Prima di tutto il resto, così vale anche se un file dopo non parte. Ogni errore non previsto finisce in un registro sul telefono
+   (localStorage «fm-errori», gli ultimi 20: ora, messaggio, file:riga) e fa comparire per qualche secondo un avviso discreto con
+   «Ricarica» (al massimo uno ogni due minuti). Se dopo 8 secondi l'app non ha disegnato niente, una schermata di soccorso: «Riprova»
+   e «Riparti pulita», che toglie solo le copie dell'app salvate dal telefono (service worker e cache), mai i dati della famiglia. */
+(function () {
+  "use strict";
+  const LOG = "fm-errori"; let ultimo = 0;
+  function nota(m, dove) { try { const l = JSON.parse(localStorage.getItem(LOG) || "[]"); (Array.isArray(l) ? l : []).push({ t: Date.now(), m: String(m || "errore").slice(0, 200), d: String(dove || "").slice(0, 120) }); localStorage.setItem(LOG, JSON.stringify(l.slice(-20))); } catch (e) {} }
+  function avviso() {
+    if (Date.now() - ultimo < 120000 || !document.body) return; ultimo = Date.now();
+    try { const v = document.createElement("div"); v.id = "fmOps"; v.setAttribute("role", "status");
+      v.setAttribute("style", "position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:9999;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#1c1c1e;color:#fff;font:500 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3)");
+      v.innerHTML = '<span style="flex:1">Qualcosa non è andato. Se la pagina non risponde, ricaricala.</span><button type="button" style="border:0;border-radius:10px;padding:8px 12px;background:#fff;color:#1c1c1e;font:700 14px -apple-system,system-ui,sans-serif">Ricarica</button>';
+      v.querySelector("button").onclick = () => location.reload(); const vec = document.getElementById("fmOps"); if (vec) vec.remove(); document.body.appendChild(v); setTimeout(() => v.remove(), 7000); } catch (e) {} }
+  window.addEventListener("error", e => { if (e.target && e.target !== window) return; /* immagini e script che non arrivano: li gestisce chi li chiede */
+    nota(e.message, String(e.filename || "").split("/").pop().split("?")[0] + ":" + (e.lineno || 0)); avviso(); });
+  window.addEventListener("unhandledrejection", e => { const r = e.reason; nota(r && (r.message || r), "promessa"); });
+  window.FM_NOTA = nota; window.FM_ERRORI = () => { try { return JSON.parse(localStorage.getItem(LOG) || "[]"); } catch (e) { return []; } };
+  window.FM_SOCCORSO = function (perche) {
+    const m = document.getElementById("main"); if (!m) return; nota(perche || "avvio non riuscito", "soccorso");
+    m.innerHTML = '<div class="card" style="margin-top:24px"><h3>😕 Family non è partita</h3><p>Succede di rado, per esempio dopo un aggiornamento a metà. I tuoi dati sono al sicuro: restano su questo telefono e nella famiglia.</p>' +
+      '<p><button type="button" data-s="riprova" style="width:100%;min-height:48px">↻ Riprova</button></p><p><button type="button" data-s="pulita" class="alt" style="width:100%;min-height:48px">🧹 Riparti pulita</button></p><p class="mut">«Riparti pulita» scarica di nuovo l\'app; non cancella messaggi, liste o impostazioni.</p></div>';
+    m.onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; if (b.dataset.s === "riprova") return location.reload();
+      Promise.all([navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : 0, window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0]).catch(() => {}).then(() => location.reload()); };
+  };
+  window.addEventListener("load", () => setTimeout(() => { const m = document.getElementById("main"); if (m && !m.children.length && !m.textContent.trim()) window.FM_SOCCORSO("pagina vuota dopo l'avvio"); }, 8000));
+})();
+</script>
+<script>
 "use strict";
 /* Family — ingresso di un membro. Profilo della cartella da pubblica.py; nessun dato personale nel codice. */
 const VER = "__VER__"; window.FM_VER = VER;
@@ -207,6 +233,7 @@ const Lock = (function () {
 <script src="festa.js?v=__VER__"></script>
 <script>
 "use strict";
+if (typeof FM === "undefined" || !FM.ui) { window.FM_SOCCORSO("il motore non è arrivato"); throw new Error("motore.js non caricato"); } /* senza motore niente app: subito la schermata di soccorso */
 FM.ui.stile();
 const ESC = FM.esc;
 
@@ -387,7 +414,7 @@ function uiTrasporti(el) {
       try { await Promise.all(pp.map(p => loadRT(p, l.lin, true)).concat(window.FM_AVVISI ? [FM_AVVISI.aggiorna(true).catch(() => {})] : [])); } finally { delete chiedoLinea[l.lin]; }
       if (el.isConnected) aggiornaLive(el); return; }
     const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) { const pe = sv.parentNode.querySelector("[data-palerr]"); if (pe) pe.hidden = false; return; } salvaPalina(i, j, v); return; }
-    const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); const L1 = JSON.parse(JSON.stringify(linee())); palCambio = i + "-" + j; uiTrasporti(el); const c = el.querySelector(`[data-palsel="${i}-${j}"]`) || el.querySelector(`[data-pal="${i}-${j}"]`); if (c) try { c.focus({ preventScroll: true }); if (c.select) c.select(); } catch (x) {} return; } /* la palina di prima resta finché non se ne salva un'altra */
+    const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); palCambio = i + "-" + j; uiTrasporti(el); const c = el.querySelector(`[data-palsel="${i}-${j}"]`) || el.querySelector(`[data-pal="${i}-${j}"]`); if (c) try { c.focus({ preventScroll: true }); if (c.select) c.select(); } catch (x) {} return; } /* la palina di prima resta finché non se ne salva un'altra */
     if (e.target.closest("[data-nocambia]")) { palCambio = ""; uiTrasporti(el); return; }
     const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(), via = L1.splice(+tl.dataset.toglilinea, 1)[0]; if (via && via.lin) L.set("aggiunta-" + via.lin, 1); /* tolta a mano: non torna da sola */ L.set("linee-vuote", L1.length ? 0 : 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
     const a = e.target.closest("[data-a]"); if (!a) return;
@@ -526,14 +553,13 @@ function scan(box, usa) {
 const provati = new Set();
 function uiCasa(el) {
   const ev = pref().evidenza || [], f = FM.fotoDi(P.code), nm = FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code);
-  const ck = FM.ultimiCheckin(1)[0], cena = FM.prossimaCena(), pe = FM.prossimoEvento(), l0 = linee().find(l => (l.pal || []).some(Boolean)), n = FM.nonLetti();
+  const ck = FM.ultimiCheckin(1)[0], cena = FM.prossimaCena(), pe = FM.prossimoEvento(), n = FM.nonLetti();
   const tile = (go, tit, big, small, cls) => `<button type="button" class="tile ${cls || ""}" data-go="${go}"><h3>${tit}</h3>${big}${small ? `<small>${small}</small>` : ""}</button>`;
   const riass = ids => ids.map(id => { const m = FM.moduli[id]; try { return m && typeof m.riassunto === "function" ? ESC(m.riassunto()) : ""; } catch (e) { return ""; } }).filter(Boolean);
   /* in alto «I miei mezzi» (le proprie linee con i minuti, letti da soli), poi bus, tram e metro più vicini (vicino.js, come in Oggi di Regia): un tocco apre la linea, Cerca o Metro.
      Ogni cosa una volta sola: niente striscia di tasti in cima, un solo riquadro per il prossimo appuntamento */
   const vicini = ev.includes("mezzi") || !ev.length;
   const pres = cena ? FM.presenti(cena) : 0;
-  const daRispondere = cena && cena.da !== P.code && !(FM.mio().rsvp || {})[cena.id];
   const T = {
     messaggi: tile("messaggi", "💬 Messaggi", `<span class="gr">${n}</span>`, n ? "da leggere" : "nessuno nuovo", n ? "nuovo" : ""),
     /* un solo riquadro per l'appuntamento più vicino. Se è un invito a cui non ho risposto i tre tasti stanno qui dentro, a meno che in cima ci sia già
@@ -712,8 +738,13 @@ function render() {
   FM.sfondi.metti(pagina === "trasporti" || pagina === "messaggi" ? FM.sfondi.di(pagina) : null); /* sfondi di pagina: la città per i trasporti, la carta da lettere per i messaggi */
   disNav();
   disPagina(true);
-  pg.f(el);
-  disNav(); /* la pagina appena disegnata può aver segnato come letti i messaggi: il numero nella barra lo sa subito */
+  /* una pagina che si rompe non lascia lo schermo vuoto: al suo posto un foglio con «Riprova» e «Torna a Oggi» (e l'errore nel registro) */
+  try { pg.f(el); } catch (e) {
+    if (window.FM_NOTA) window.FM_NOTA(e && e.message, "pagina " + pagina);
+    el.innerHTML = `<div class="card" role="alert"><h3>😕 Questa pagina ha avuto un problema</h3><p>I dati sono al sicuro. Riprova, o torna a Oggi.</p><p><button type="button" data-a="riprova" style="width:100%;min-height:48px">↻ Riprova</button></p>${pagina !== "casa" ? `<p><button type="button" class="alt" data-a="aoggi" style="width:100%;min-height:48px">🏠 Torna a Oggi</button></p>` : ""}</div>`;
+    el.onclick = ev => { const b = ev.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "riprova") render(); else apri("casa"); };
+  }
+  try { disNav(); } catch (e) {} /* la pagina appena disegnata può aver segnato come letti i messaggi: il numero nella barra lo sa subito */
 }
 /* il contorno della pagina (barra in basso con i numeri, tasti in alto, menu aperto): si rinfresca sempre, anche quando il
    contenuto non si ridisegna perché si sta scrivendo. Non tocca nessun campo */
@@ -742,7 +773,6 @@ $("menu").addEventListener("click", e => { const m = e.target.closest("[data-m]"
 /* Trasporti: trascinando in basso dalla cima si aggiorna la pagina che stai guardando (linea, Cerca, Percorso, metro): è l'unico gesto manuale.
    Vale solo un gesto chiaramente verticale: se il dito va di lato è lo scorrimento delle pagine e non si aggiorna niente. */
 /* l'ampliamento aperto in questo momento, se ha la funzione chiesta (aggiorna = «trascina per aggiornare») */
-const moduloChe = f => { try { const id = FM.SEZIONI[pagina] && FM.sezioneAperta(), m = id && FM.moduli[id]; return m && typeof m[f] === "function" ? m : null; } catch (e) { return null; } };
 /* all'apertura dell'app (e tornandoci): gli ampliamenti accesi che lo prevedono si aggiornano da soli (Calcio: risultati e classifica) */
 let tApertura = 0; /* non più di una volta al minuto: la chiama anche render(), così parte appena finita la prima configurazione */
 function aperturaModuli() { try { if (L.get("passo", 0) < PASSI.length || !FM.cfg() || Date.now() - tApertura < 60000) return; tApertura = Date.now(); const ids = sezioniAttive().flatMap(k => FM.idsSezione(k)); if (!ids.length) return;
@@ -806,7 +836,7 @@ window.addEventListener("fm-sync", () => { contorno(); if (scrive()) return; con
 FM.orologio("minuti", 30000, () => { if (document.hidden || scrive()) return; if (pagina === "trasporti") aggiornaLive($("main")); else if (pagina === "casa") aggiornaMezzi(); }); // solo il conto dei minuti: nessuna nuova richiesta a GTT
 /* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */
 FM.setCatalogo(L.get("catalogo", []));
-render();
+try { render(); } catch (e) { window.FM_SOCCORSO(e && e.message); } /* il primo disegno: se non riesce, la schermata di soccorso */
 /* una risposta vuota o rotta non cancella la copia buona; senza rete si riprova quando torna */
 let catalogoOk = false;
 const leggiCatalogo = () => { if (catalogoOk) return; fetch("../moduli/catalogo.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(c => { if (!Array.isArray(c) || !c.length) return; catalogoOk = true; L.set("catalogo", c); FM.setCatalogo(c); if (!scrive() && pagina !== "trasporti") render(); }).catch(() => {}); };

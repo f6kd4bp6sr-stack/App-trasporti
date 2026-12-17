@@ -307,7 +307,7 @@
     const html = CORPO[sez](), att = document.activeElement;
     if (att && (att.id === "vcQ" || att.id === "vcLq") && el.contains(att)) { const t = document.createElement("div"); t.innerHTML = html; if (t.querySelector("#" + att.id) && trapianta(el, t, att, att.id)) { legaCerca(el, sez); orariDaSoli(sez); return; } }
     el.innerHTML = html;
-    const q = el.querySelector("#vcQ"), lq = el.querySelector("#vcLq");
+    const q = el.querySelector("#vcQ");
     legaCerca(el, sez);
     if (VIC.cercaApri && !uni() && q && !q.value) q.focus({ preventScroll: true });
     orariDaSoli(sez);

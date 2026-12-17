@@ -74,6 +74,29 @@ def controlla_js(testo, dove):
     if subprocess.run(["node", "--check", t.name]).returncode:
         sys.exit(f"errore di sintassi in {dove}")
 
+# ---------- compressione (rilascio finale, 17/12/2026) ----------
+# I file JavaScript pubblicati (e gli script dentro index.html) passano da terser: via commenti e spazi, nomi locali accorciati.
+# I nomi globali (FM, apri, pagina…) restano uguali. terser è fissato in sorgenti/package.json (package-lock.json): se manca si
+# installa da solo con «npm ci»; se non si può, la costruzione si ferma (niente file pubblicati diversi da una volta all'altra).
+LOCK = R / "sorgenti/package-lock.json"
+TERSER = R / "sorgenti/node_modules/terser/bin/terser"
+def terser():
+    if not TERSER.exists():
+        if subprocess.run(["npm", "ci", "--prefix", str(R / "sorgenti"), "--no-audit", "--no-fund", "--silent"]).returncode or not TERSER.exists():
+            sys.exit("serve terser per comprimere i file: esegui «npm ci --prefix sorgenti»")
+    return str(TERSER)
+_compressi = {}
+def comprimi(js, dove):
+    if js in _compressi: return _compressi[js]
+    r = subprocess.run(["node", terser(), "--compress", "passes=2", "--mangle", "--ecma", "2020", "--comments", "/^!|@license|@preserve/"],
+                       input=js, capture_output=True, text=True, encoding="utf-8")
+    if r.returncode or not r.stdout.strip(): sys.exit(f"compressione non riuscita: {dove}\n{r.stderr[:500]}")
+    _compressi[js] = r.stdout
+    return r.stdout
+def comprimi_html(html, dove):
+    """Gli script dentro la pagina (non quelli con src); i segnaposto (__VER__, __PROFILO__…) restano com'erano."""
+    return re.sub(r"<script>(.*?)</script>", lambda m: "<script>" + comprimi(m.group(1), dove).replace("</", "<\\/") + "</script>", html, flags=re.S)
+
 def main():
     html = (SRC / "app.html").read_text(encoding="utf-8")
     motore = (SRC / "motore.js").read_text(encoding="utf-8")
@@ -90,21 +113,24 @@ def main():
     controlla_js(festa, "festa.js")
     mods = b"".join(f.read_bytes() for f in sorted((SRC / "moduli").rglob("*")) if f.is_file())
     perc = json.loads((SRC / "percorsi.json").read_text(encoding="utf-8"))  # elenchi delle fermate GTT per la simulazione del viaggio
-    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + percorso.encode() + disegni.encode() + festa.encode() + avvisi.encode() + mods + JSQR.read_bytes() + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
+    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + percorso.encode() + disegni.encode() + festa.encode() + avvisi.encode() + mods + JSQR.read_bytes() + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes() + LOCK.read_bytes()).hexdigest()[:10]
+    html_c = comprimi_html(html, "app.html")
+    motore_c, vicino_c, percorso_c, disegni_c, festa_c, avvisi_c, jsqr_c = (comprimi(x, n) for x, n in ((motore, "motore.js"), (vicino, "vicino.js"),
+        (percorso, "percorso.js"), (disegni, "disegni.js"), (festa, "festa.js"), (avvisi, "avvisi.js"), (JSQR.read_text(encoding="utf-8"), "jsqr.js")))
     for m in MEMBRI:
         p = dict(m, ruolo="membro", titolo="Family")
         mie = [l if isinstance(l, str) else l["lin"] for l in m.get("linee", [])]
         p["percorsi"] = {l: perc[l] for l in mie if l in perc}
         d = OUT / m["code"]; d.mkdir(parents=True, exist_ok=True)
-        pagina = html.replace("__VER__", ver).replace("__COLORE__", p["colore"]).replace("__PROFILO__", json.dumps(p, ensure_ascii=False).replace("</", "<\\/"))
+        pagina = html_c.replace("__VER__", ver).replace("__COLORE__", p["colore"]).replace("__PROFILO__", json.dumps(p, ensure_ascii=False).replace("</", "<\\/"))
         (d / "index.html").write_text(pagina, encoding="utf-8")
-        (d / "motore.js").write_text(motore, encoding="utf-8")
-        (d / "vicino.js").write_text(vicino, encoding="utf-8")
-        (d / "percorso.js").write_text(percorso, encoding="utf-8")
-        (d / "disegni.js").write_text(disegni, encoding="utf-8")
-        (d / "festa.js").write_text(festa, encoding="utf-8")
-        (d / "avvisi.js").write_text(avvisi, encoding="utf-8")
-        shutil.copyfile(JSQR, d / "jsqr.js"); shutil.copyfile(R / "licenze/LICENSE-jsQR.txt", d / "LICENSE-jsQR.txt")
+        (d / "motore.js").write_text(motore_c, encoding="utf-8")
+        (d / "vicino.js").write_text(vicino_c, encoding="utf-8")
+        (d / "percorso.js").write_text(percorso_c, encoding="utf-8")
+        (d / "disegni.js").write_text(disegni_c, encoding="utf-8")
+        (d / "festa.js").write_text(festa_c, encoding="utf-8")
+        (d / "avvisi.js").write_text(avvisi_c, encoding="utf-8")
+        (d / "jsqr.js").write_text(jsqr_c, encoding="utf-8"); shutil.copyfile(R / "licenze/LICENSE-jsQR.txt", d / "LICENSE-jsQR.txt")
         (d / "version.json").write_text(json.dumps({"v": ver}), encoding="utf-8")
         (d / "manifest.webmanifest").write_text(json.dumps({
             "name": "Family", "short_name": "Family", "start_url": "./", "scope": "./", "display": "standalone",
@@ -124,7 +150,7 @@ def main():
     for voce in cat:
         f = SRC / "moduli" / voce["id"] / "modulo.js"
         if voce["id"].startswith("_") or not f.exists(): sys.exit(f"ampliamento «{voce['id']}» nel catalogo senza cartella")
-        js = f.read_text(encoding="utf-8"); controlla_js(js, str(f)); (MOD / (voce["id"] + ".js")).write_text(js, encoding="utf-8")
+        js = f.read_text(encoding="utf-8"); controlla_js(js, str(f)); (MOD / (voce["id"] + ".js")).write_text(comprimi(js, str(f)), encoding="utf-8")
     (MOD / "catalogo.json").write_text(json.dumps(cat, ensure_ascii=False, indent=1), encoding="utf-8")
     # dati che un controllo periodico aggiorna senza toccare il codice: sorgenti/family/moduli/<id>/regole.json → family/moduli/<id>-regole.json
     # e i testi che un modulo legge da solo (17/12/2026, il libro delle barzellette, a volumi): <id>/testi.json, testi-2.json… → family/moduli/<id>-testi….json
