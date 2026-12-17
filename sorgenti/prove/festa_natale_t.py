@@ -43,6 +43,12 @@ async def main():
         atteso(all(x in a2 for x in ['palle','punta','accesa']), 'l\'albero finisce con le palline e la stella accesa in punta: '+a2)
         r=await F.evaluate("(()=>{const a=document.getElementById('albero').getBoundingClientRect(),p=document.querySelector('#albero .punta polygon').getBoundingClientRect();return [Math.round(a.left),Math.round(a.right),Math.round(a.bottom),Math.round(p.top),innerWidth,innerHeight]})()"); print('albero sullo schermo:', r)
         atteso(r[0]>=0 and r[1]<=r[4] and r[2]<=r[5] and r[3]>r[5]*.4, 'l\'albero sta tutto nello schermo, in basso, e lascia libero il cielo per la scritta: '+str(r))
+        # 17/12/2026: albero più grande e più ricco (cinque palchi, perline, addobbi vari), senza «filter» che su iPhone lo faceva scattare; la Mole resta visibile
+        g=await F.evaluate("(()=>{const A=document.getElementById('albero'),a=A.getBoundingClientRect(),q=s=>A.querySelectorAll(s).length;const m=[...document.querySelectorAll('#suolo .lucina')].map(x=>x.getBoundingClientRect()).filter(x=>x.width>4).sort((x,y)=>x.top-y.top)[0];return {h:a.height/innerHeight,palchi:q('.palco'),luci:q('.luce'),addobbi:q('.palla'),perle:q('.perle'),filtro:getComputedStyle(A).filter,vento:getComputedStyle(A.querySelector('.vento')).animationName,dond:getComputedStyle(A.querySelector('.dond')).animationName,pup:document.getElementById('pup').getBoundingClientRect().right<=innerWidth+2&&document.getElementById('pup').getBoundingClientRect().left>a.left+a.width*.6,sl:getComputedStyle(document.getElementById('slitta')).filter}})()"); print('albero nuovo:', g)
+        atteso(g['h']>=.5 and g['palchi']==5 and g['luci']>=24 and g['addobbi']>=20 and g['perle']==4, 'albero grande (più di metà schermo), cinque palchi, luci, perline e addobbi')
+        atteso(g['filtro']=='none' and g['sl']=='none' and g['vento']=='alVento' and g['dond']=='alDondola' and g['pup'], 'niente «filter» su albero e slitta; finito, l\'albero ondeggia e le palline dondolano; il pupazzo resta a destra, sullo schermo')
+        mole=await F.evaluate("(()=>{const sv=document.getElementById('suolo'),pt=sv.createSVGPoint();pt.x=200;pt.y=100;const q=pt.matrixTransform(sv.getScreenCTM());const e=document.elementFromPoint(q.x,q.y);const a=document.getElementById('albero').getBoundingClientRect();return [Math.round(q.x),Math.round(a.left+a.width/2),sv.getAttribute('viewBox')]})()"); print('Mole a x =', mole)
+        atteso(mole[0]-mole[1]>=90, 'la Mole sta a destra dell\'albero, non dietro: '+str(mole))
         atteso(tp['babbo']-tp['albero']<10, 'dopo l\'albero i fuochi durano pochi secondi: Babbo Natale arriva a %.1f s'%tp['babbo'])
         await F.screenshot(path=os.path.join(TMP,'fn_albero.png'))
         await F.screenshot(path=os.path.join(TMP,'fn_1.png'))
@@ -76,6 +82,9 @@ async def main():
         atteso('accesa' in await F.evaluate("__festa.stato().albero"), 'saltando, dietro la lettera l\'albero è già tutto addobbato')
         nr=await R.evaluate("FM.nome('r')"); atteso(('Buon Natale da '+nr) in await F.inner_text('#lettera'), 'con l\'altra firma: «Buon Natale da <nome>»')
         await F.wait_for_timeout(900); atteso((await F.evaluate("__festa.stato()"))['canzone']=='Astro del ciel', 'la canzone scelta per quella persona è quella che parte')
+        # iPhone vecchi (prima di iOS 16.4) non hanno DecompressionStream: la lettera compressa si apre lo stesso, con la decompressione scritta nella pagina
+        V=await c.new_page(); await V.add_init_script("delete window.DecompressionStream"); await V.goto(link); await V.wait_for_timeout(700)
+        atteso('/festa/#N1.' in link and await V.evaluate("typeof DecompressionStream")=='undefined' and 'Bice' in await V.inner_text('#intro') and 'accenti: è, à, ù' in await V.evaluate("document.getElementById('testo').textContent"), 'senza DecompressionStream la lettera compressa si legge lo stesso'); await V.close()
         # senza dati, con dati rovinati, con testo «pericoloso»
         for coda,cosa in [('', 'senza «#»'), ('#N1.questononvale', 'dati rovinati'), ('#N0.'+__import__('base64').urlsafe_b64encode(__import__('json').dumps({'n':'<img src=x onerror="window._x=1">','f':'<b>x</b>','x':'<script>window._x=1</script>'}).encode()).decode().rstrip('='), 'testo con codice')]:
             await F.goto('about:blank'); await F.goto('http://localhost:8766/festa/'+coda); await F.wait_for_timeout(600)
