@@ -76,6 +76,21 @@ async def main():
         await menu(R, 'regia', 'calendario'); await R.wait_for_timeout(500)
         sch = await R.evaluate("(()=>{const e=[...document.querySelectorAll('#fmCorpo .ev')].find(x=>x.innerText.includes('Festa a sorpresa'));return e?e.innerText:''})()")
         atteso('non sei tra gli invitati' in sch and 'Marco' not in sch.split('da Bice')[-1], 'Calendario di tutti: la festa di Bice per Carlo dice che Marco non è invitato e non lo mette tra le risposte: ' + sch.replace('\n', ' | ')[:200])
+        # ---- 3b. modificare un appuntamento: stesso id, le risposte restano ----
+        q0 = await R.evaluate("(()=>{const d=new Date(Date.now()+5*864e5);return FM.iso(d)+'T20:00'})()")
+        cid = await R.evaluate(f"FM.nuovoEvento({{q:'{q0}',k:'cena',n:'Pizza tutti insieme'}}).id"); await giro(R, A)
+        await A.evaluate(f"FM.rispondiCena('{cid}','si','le birre')"); await giro(A, R)
+        await menu(R, 'calendario', 'calendario'); await R.wait_for_timeout(500)
+        await R.evaluate("(c)=>document.querySelector('[data-modev=\"'+c+'\"]').click()", cid); await R.wait_for_timeout(500)
+        atteso(await R.input_value('#fmEn') == 'Pizza tutti insieme' and await R.input_value('#fmCq') == q0, 'Modifica: il modulo si apre già compilato')
+        q1 = q0[:11] + '21:30'
+        await R.fill('#fmCq', q1); await R.evaluate("document.querySelector('[data-a=nuovo]').click()"); await R.wait_for_timeout(600)
+        evs = await R.evaluate(f"FM.eventi().filter(x=>x.n==='Pizza tutti insieme').map(x=>[x.id,x.q,!!x.m])")
+        atteso(evs == [[cid, q1, True]], 'Modifica: stesso appuntamento con l\'ora nuova, niente doppioni: ' + str(evs))
+        await giro(R, A); await A.evaluate("apri('calendario')"); await A.wait_for_timeout(700)
+        sch = await A.evaluate("(()=>{const e=[...document.querySelectorAll('.ev')].find(x=>x.innerText.includes('Pizza tutti insieme'));return e?e.innerText:''})()")
+        atteso('21:30' in sch and 'Cambiato' in sch and 'le birre' in sch, 'Anna: vede l\'ora nuova, «Cambiato», e la sua risposta è rimasta: ' + sch.replace('\n', ' | ')[:200])
+        atteso(await A.evaluate("novita()") >= 1, 'Anna: l\'invito cambiato dopo la sua risposta conta come novità')
         # ---- 4. Turni: il disegno segue la persona scelta ----
         oggi = await D.evaluate("FM.iso(new Date())")
         await D.evaluate(f"FM.salvaModulo('turni',{{turni:{{'{oggi}':{{tipo:'lavoro',da:'22:00',a:'06:00'}}}},eventi:[]}})"); await giro(D, R)
