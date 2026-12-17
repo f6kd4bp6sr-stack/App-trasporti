@@ -22,10 +22,10 @@ async def main():
         for _ in range(2):
             for X in list(app.values())+[R]: await X.evaluate("FM.sync()"); await X.wait_for_timeout(500)
         problemi=[]
-        # c aveva acceso da sé la lista (sezione «Noi due», per lui «Condivisi») quando c'era la pagina Moduli: la scelta resta nei dati, ma per ora non si mostra
+        # c aveva acceso da sé la lista quando c'era la pagina Moduli: dal 16/12/2026 decide solo Regia, quella scelta non conta più
         await app['c'].evaluate("(()=>{const d=document.createElement('div');d.id='provaMod';d.hidden=true;document.body.appendChild(d);FM.ui.mieiModuli(d)})()"); await app['c'].wait_for_timeout(500)
         await app['c'].evaluate("(document.querySelector('#provaMod [data-on=lista]')||{click(){}}).click()"); await app['c'].wait_for_timeout(500); await app['c'].evaluate("document.getElementById('provaMod').remove()")
-        if 'lista' not in await app['c'].evaluate("FM.moduliAttivi('c').join(',')"): problemi.append(('c','la lista accesa da c non risulta',''))
+        if 'lista' in await app['c'].evaluate("FM.moduliAttivi('c').join(',')"): problemi.append(('c','la lista accesa da sé da c non deve contare: decide solo Regia',''))
         for k,X in app.items():
             await X.evaluate("apri('casa')"); await X.wait_for_timeout(1500)
             t=await X.inner_text('#main'); nav=(await X.inner_text('#nav')).replace('\n',' ')
@@ -84,8 +84,20 @@ async def main():
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=ampliamenti]'); await R.wait_for_timeout(1000)
         noi=await R.evaluate("[...document.querySelectorAll('[data-mod=lista]')].map(b=>b.textContent).join(',')"); tu=await R.evaluate("[...document.querySelectorAll('[data-mod=turni]')].map(b=>b.textContent).join(',')")
         print('Regia Oggi:',rt[:160].replace('\n',' | ')); print('Regia menu:',rm); print('Regia moduli lista:',noi,'| turni:',tu)
-        if noi!='Anna': problemi.append(('r','lista chips',noi))
-        if tu!='Dario,Elena': problemi.append(('r','turni chips',tu))
+        TUTTI='Anna,Bice,Carlo,Dario,Elena,Franco,tutti'
+        if noi!=TUTTI: problemi.append(('r','lista: si può dare a tutti',noi))
+        if tu!=TUTTI: problemi.append(('r','turni: si può dare a tutti',tu))
+        cc=(await R.inner_text('#fmCorpo')).replace('\n',' ')
+        if 'Chi ha cosa' not in cc or 'Copia per Claude' in cc or 'Zaino' in cc or '☰ → Moduli' in cc: problemi.append(('r','pagina Moduli: riepilogo in cima, niente frasi vecchie né moduli tolti',cc[:200]))
+        # Regia dà la lista a c: c la trova nella sezione «Condivisi»; e l'avviso sotto la lista
+        await R.click('[data-mod=lista][data-per=c]'); await R.wait_for_timeout(600)
+        if '⚠️' not in await R.inner_text('#fmCorpo'): problemi.append(('r','avviso sotto la lista data a qualcun altro',''))
+        for _ in range(2):
+            for X in [R,app['c']]: await X.evaluate("FM.sync()"); await X.wait_for_timeout(600)
+        sc=await app['c'].evaluate("sezioniAttive().map(s=>FM.nomeSezione(s)+':'+FM.idsSezione(s).join('+')).join(' | ')")
+        print('c dopo la lista da Regia:', sc)
+        if 'Condivisi:lista' not in sc: problemi.append(('c','la lista data da Regia compare in «Condivisi»',sc))
+        await R.click('[data-mod=lista][data-per=c]'); await R.wait_for_timeout(600)
         print('PROBLEMI:',problemi)
         print('errori', eR, err); await b.close()
 asyncio.run(main())
