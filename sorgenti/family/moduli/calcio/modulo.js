@@ -91,7 +91,7 @@
       await Promise.all([
         prova(async () => { M.classifica = leggiClassifica(await prendi("/v2/sports/" + LEGA + "/standings")); M.t.classifica = Date.now(); }),
         prova(async () => { /* prima tutte le partite dei giorni intorno a oggi; se il servizio non accetta l'intervallo, quelle del giorno (e per un giorno non si riprova) */
-          let j = null; if (Date.now() - (M.t.senzaIntervallo || 0) > 864e5) { try { j = await prendi("/site/v2/sports/" + LEGA + "/scoreboard?dates=" + AAAAMMGG(da) + "-" + AAAAMMGG(a)); M.t.senzaIntervallo = 0; } catch (e) { M.t.senzaIntervallo = Date.now(); } }
+          let j = null; if (Date.now() - (M.t.senzaIntervallo || 0) > 864e5) { try { j = await prendi("/site/v2/sports/" + LEGA + "/scoreboard?dates=" + AAAAMMGG(da) + "-" + AAAAMMGG(a)); M.t.senzaIntervallo = 0; } catch (e) { if (/risposta 4/.test(String(e && e.message))) M.t.senzaIntervallo = Date.now(); } } /* solo se il servizio rifiuta l'intervallo, non se manca la rete */
           if (!j) j = await prendi("/site/v2/sports/" + LEGA + "/scoreboard");
           M.giornata = partite(j).sort((x, y) => x.q < y.q ? -1 : 1); M.t.giornata = Date.now(); try { fischi(prima, tPrima); } catch (e) {} })
       ].concat(s.map(id => prova(async () => { const [f, p] = await Promise.all([prendi("/site/v2/sports/" + LEGA + "/teams/" + id + "/schedule"), prendi("/site/v2/sports/" + LEGA + "/teams/" + id + "/schedule?fixture=true").catch(() => ({ events: [] }))]);
@@ -102,7 +102,7 @@
       { const s2 = scelte().squadre; Object.keys(M.squadre).forEach(k => { if (!s2.includes(k)) delete M.squadre[k]; }); Object.keys(M.rose).forEach(k => { if (!s2.includes(k)) delete M.rose[k]; }); } /* le squadre scelte adesso, non quelle di inizio giro */
       const tieni = Object.entries(M.formazioni || {}).sort((x, y) => (y[1].t || 0) - (x[1].t || 0)).slice(0, 6); M.formazioni = Object.fromEntries(tieni);
       if (riusciti) { M.t.tutto = Date.now(); STATO.err = riusciti < 2 ? STATO.err : ""; } else if (!STATO.err) STATO.err = "il servizio dei risultati non risponde";
-      if (riusciti >= 2 || !STATO.err) { M.t.falliti = 0; M.t.fallito = 0; } else { M.t.falliti = (M.t.falliti || 0) + 1; M.t.fallito = Date.now(); } salva();
+      if (riusciti >= 2 || !STATO.err) { M.t.falliti = 0; M.t.fallito = 0; } else if (!forza) { M.t.falliti = (M.t.falliti || 0) + 1; M.t.fallito = Date.now(); } salva(); /* la pausa vale per i tentativi automatici: «Aggiorna» toccato a mano non la allunga */
       return riusciti > 0; })().finally(() => { giro = null; STATO.inCorso = false; avvisa(); if (ancora) { const a = ancora; ancora = null; setTimeout(() => aggiorna(true, a.rose).catch(() => {}), 0); } });
     return giro; }
   async function formazioni(pid) { const c = (M.formazioni || {})[pid], viva = (M.giornata || []).some(p => p.id === pid && p.stato === "in"); if (c && Date.now() - c.t < (viva ? 4 * 60000 : 6 * 3600000)) return c.v;
