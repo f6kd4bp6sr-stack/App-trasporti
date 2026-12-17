@@ -926,4 +926,29 @@ Prova: `sorgenti/prove/stress_t.py`.
 `sorgenti/prove/analisi_regia.py`: come `analisi.py`, ma per la Regia dentro Muoviti. Crea una famiglia finta con messaggi, check-in e idee,
 apre ogni voce del menu ☰ e ogni linguetta a 320, 375, 393 e 430 punti, in chiaro e in scuro, prima e dopo aver creato lo spazio.
 Esito: nessun errore in pagina, nessuna violazione CSP, nessun tasto sotto i 30 punti, nessuna immagine rotta né id doppio.
-Restano da decidere: «1 idee» nella Bacheca; scritte bianche su arancio/giallo (#ff7a33, #d99a00) sotto il contrasto consigliato.
+Corretti il 17/12: «1 idee» (e «1 presente», «Mostra il messaggio precedente», «1 fermata»); tasti e scritte colorate della Regia
+nella versione che si legge (`FM.accento` anche per i tasti: arancio #ba5925, oro #986c00 con la scritta bianca).
+
+## Uso reale della Regia (17/12/2026)
+Tre collaudatori hanno usato la Regia come Marco (collegare e gestire, ascoltare e rispondere, organizzare), con i telefoni dei
+familiari collegati. Corretto:
+- **Idee**: la risposta di Marco si legge intera (prima tagliata su una riga); il membro vede «Marco ti ha risposto» in Oggi e nel
+  pallino finché non apre «Le mie idee»; il numero sulla linguetta «Richieste» si spegne subito; la risposta scritta si salva uscendo
+  dal campo; il numero c'è anche nel menu ☰.
+- **🆘 Chiamami**: in cima alla Bacheca (con la nota) e prima del conto di Natale in Oggi di Regia; conta nel pallino dell'icona.
+- **Bacheca**: la prossima cena con titolo, luogo e chi c'è; «attivo» solo per chi si è visto negli ultimi 2 giorni, altrimenti «fermo».
+- **Calendario**: Marco non è più aggiunto da solo agli invitati di un appuntamento che non lo riguarda; da Regia c'è scritto «Lo vedi
+  da Regia: non sei tra gli invitati»; niente doppio simbolo («🍝 🎄 Cena di Natale»); il disegno mostra «ci sono / no / porto io»
+  solo per cene e feste.
+- **Turni in Regia**: il disegno in alto è la settimana della persona scelta («la settimana di Dario»), non quella di Marco.
+- **Compleanni**: il giorno della festa Oggi di Regia ha «Rivedi la festa». **Biglietti**: la firma scelta compare anche nella
+  lettera dentro l'app; «[A] … [F]».
+- **Collegamenti**: un nome già usato da un altro non si salva (prima il membro perdeva il suo); l'iPad di Regia rimasto sullo spazio
+  vecchio può incollare il nuovo codice di riserva; dopo il rinnovo il membro rimasto fuori ha un avviso in Oggi e l'avviso di Regia
+  dice di ricollegarsi dall'app esistente (un'icona nuova riparte vuota); «Account .» vuoto tolto; «1 ingresso».
+- **Moduli**: i moduli nascosti (Zaino) non compaiono; un modulo dell'angolo acceso a chi non lo condivide con la proprietaria è
+  «Il mio angolo»; «Interessi e tratte» in parole («si apre su», un quadratino per il colore).
+- Liste e regali vuoti: «lista vuota», «nessun regalo segnato» (prima «tutto preso», «tutto comprato»).
+- Muoviti al buio: la riga dei link GTT ha un fondo, la città disegnata non passa più dietro le scritte.
+Prova: `sorgenti/prove/regia_uso_t.py`. Non fatto: modificare un appuntamento già creato (oggi si annulla e si rifà) e cancellare
+il vecchio spazio solo quando tutti si sono ricollegati.
