@@ -544,7 +544,7 @@ function uiCasa(el) {
       const t = tile("calendario", "🗓️ Calendario", pe ? `<b>${ESC(FM.titoloEv(pe))}</b>` : "<b>Niente in programma</b>", sotto, mio || altro ? "nuovo" : "");
       return tasti ? `<div class="tile tilew nuovo">${t.replace('class="tile nuovo"', 'class="tile"')}<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${ESC(pe.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>` : t; })(),
     checkin: tile("checkin", "📍 Check-in", ck ? `<b>${ESC(FM.nome(ck.da))}</b>` : "<b>Nessuno</b>", ck ? FM.ora(ck.t) + (FM.CK && FM.CK[ck.k] ? " · " + ESC(FM.CK[ck.k]) : "") : "fai sapere come stai"),
-    idee: tile("idee", "💡 Le mie idee", "", "chiedi una funzione nuova")
+    idee: (() => { const n = FM.risposteNuove ? FM.risposteNuove() : 0; return n ? tile("idee", "💡 Le mie idee", `<b>Marco ti ha risposto</b>`, n === 1 ? "tocca per leggere" : n + " risposte nuove", "nuovo") : tile("idee", "💡 Le mie idee", "", "chiedi una funzione nuova"); })()
   };
   if (SENZA_CK) delete T.checkin;
   const spesa = conLista() ? tile("spesa", "🛒 Lista della spesa", "", riass(["lista"]).join("") || "apri la lista") : "";
@@ -793,7 +793,7 @@ const scrive = () => { const a = document.activeElement; if (a && /TEXTAREA|INPU
   return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.dataset.sp && x.value.trim() !== "" && !x.matches("#fmTxt, #fmCerca, #vcQ, [data-porto]")); };
 $("main").addEventListener("input", e => { const x = e.target; if (x && x.matches && x.matches("textarea, input")) { if (x.value.trim() !== "") x.dataset.sp = "1"; else delete x.dataset.sp; } }, true);
 /* pallino sull'icona: messaggi da leggere + cene future senza la mia risposta */
-function novita() { const io = P.code, c = FM.cene().filter(x => new Date(x.q).getTime() > Date.now() && x.da !== io && !(FM.mio().rsvp || {})[x.id]).length; return FM.nonLetti() + c; }
+function novita() { const io = P.code, c = FM.cene().filter(x => new Date(x.q).getTime() > Date.now() && x.da !== io && !(FM.mio().rsvp || {})[x.id]).length; return FM.nonLetti() + c + (FM.risposteNuove ? FM.risposteNuove() : 0); }
 function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
 window.addEventListener("fm-sync", aggiornaPallino);
 document.addEventListener("visibilitychange", aggiornaPallino);

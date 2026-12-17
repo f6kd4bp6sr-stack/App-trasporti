@@ -135,7 +135,7 @@
           T(x + 22, 51, 14, d.getDate(), { b: 800, c: c0, op: passato && !on ? .5 : 1 }) +
           (e && t ? E(x + 11, 68, 9.5, X(String(e.e || "•").slice(0, 4))) + T(x + 29, 68, /\d/.test(tt) ? 8.5 : 9.5, tt, { b: 800, c: c0 }) : e ? E(x + 22, 68, 10, X(String(e.e || "•").slice(0, 4))) : t ? T(x + 22, 68, /\d/.test(tt) ? 9.5 : 10, tt, { b: 800, c: c0, op: on ? 1 : .8 }) : ""); }).join("") +
       (pr ? T(14, 94, 11, X(cut(`${String(pr.e || "🗓️").slice(0, 4)} ${pr.t} · ${pr.q}`, 46)), { a: "start", b: 800 }) +
-        [["✓ ci sono", "#16a34a", 14, 66], ["✗ no", "#64748b", 86, 40], ["🍰 porto io", AC, 132, 72]].map(([t, c, x, w]) => `<rect x="${x}" y="100" width="${w}" height="19" rx="9.5" fill="${c}" fill-opacity=".20"/>${T(x + w / 2, 113.5, 10.5, t, { b: 800, c })}`).join("") +
+        (pr.n === null ? [] : [["✓ ci sono", "#16a34a", 14, 66], ["✗ no", "#64748b", 86, 40], ["🍰 porto io", AC, 132, 72]]).map(([t, c, x, w]) => `<rect x="${x}" y="100" width="${w}" height="19" rx="9.5" fill="${c}" fill-opacity=".20"/>${T(x + w / 2, 113.5, 10.5, t, { b: 800, c })}`).join("") +
         A(`<circle cx="45" cy="109.5" r="3" fill="#16a34a" opacity="0">${ciclo("r", "3;3;14;14", "0;.3;.45;1", dur)}${ciclo("opacity", "0;0;.5;0;0", "0;.3;.32;.45;1", dur)}</circle>`) +
         (typeof pr.n === "number" ? T(346, 114, 11.5, pr.n + (pr.n === 1 ? " presente" : " presenti"), { a: "end", b: 800, c: AC }) : "")
         : T(14, 100, 11, "niente in programma: aggiungi un appuntamento", { a: "start", op: .75 })), 120);
@@ -193,9 +193,10 @@
   D.turni = (o) => {
     const dur = 8, gg = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], tu = ["M", "M", "P", "P", "N", "R", "R"], col = { M: "#f59e0b", P: "#2563eb", N: "#7c3aed", R: "#16a34a", F: "#0891b2", X: "#8e8e93", S: "#e11d48" }; /* ferie azzurro mare: non si confondono con la mattina */
     const ve = o && Array.isArray(o.settimana) && o.settimana.length === 7 && o.settimana.some(x => x && (x.l || x.e)) ? o.settimana : null;
+    if (!ve && o && o.vuoto) return S("Turni: " + (o.titolo || "la settimana") + ". " + o.vuoto, T(180, 15, 14, o.titolo || "la settimana", { b: 800 }) + T(180, 68, 13, o.vuoto, { op: .75, b: 600 }));
     if (ve) { const IC = { R: "😴", F: "🏖️", X: "📝", S: "🤒" };
-      return S("Turni: la tua settimana, con i turni di lavoro, i riposi e gli appuntamenti di famiglia",
-        T(180, 15, 14, "la tua settimana: turni e famiglia", { b: 800 }) +
+      return S("Turni: " + (o.titolo || "la tua settimana, con i turni di lavoro, i riposi e gli appuntamenti di famiglia"),
+        T(180, 15, 14, o.titolo || "la tua settimana: turni e famiglia", { b: 800 }) +
         ve.map((g, i) => { const x = 14 + i * 48, c = col[g.l];
           return `${T(x + 22, 34, 9.5, gg[i], { op: g.oggi ? 1 : .7, b: g.oggi ? 900 : 600 })}<rect x="${x}" y="40" width="44" height="54" rx="9" fill="currentColor" fill-opacity=".07"${g.oggi ? ` stroke="${AC}" stroke-width="2"` : ""}/>` +
             (c ? `<rect x="${x + 4}" y="44" width="36" height="46" rx="7" fill="${c}" fill-opacity=".85"/>` + (IC[g.l] ? E(x + 22, 72, 17, IC[g.l]) : T(x + 22, 68, 17, g.l, { b: 900, c: "#fff" }) + (g.h ? T(x + 22, 84, 9.5, X(g.h), { b: 800, c: "#fff" }) : "")) : "") +
@@ -254,8 +255,14 @@
     return { turni, eventi: ev.map(x => ({ d: x.q.slice(0, 10), e: emo(x) })), prossimo: pe ? { e: emo(pe), t: FM.titoloEv(pe).replace(EMO, ""), q: quando(pe.q), n: ["cena", "festa"].includes(pe.k || "cena") ? FM.presenti(pe) : null } : null };
   }
   /* dati del disegno dei Turni: la settimana vera (turni dal proprio file, appuntamenti di famiglia) */
-  function datiTurni(FM) {
-    if (!FM.turnoDel) return {}; const n = new Date(), lun = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7)), oggi = FM.iso(n);
+  function datiTurni(FM, chi) {
+    if (!FM.turnoDel) return {};
+    if (chi && chi !== "r" && FM.datiModuloTutti) { /* Regia che guarda i turni di un altro: la sua settimana, senza gli appuntamenti di Marco */
+      const n = new Date(), lun = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7)), oggi = FM.iso(n), tt = ((FM.datiModuloTutti("turni") || {})[chi] || {}).turni || {};
+      return { titolo: "la settimana di " + String(FM.nome(chi)).replace(/[<>&"]/g, ""), vuoto: "Nessun turno segnato questa settimana", settimana: Array.from({ length: 7 }, (_, i) => { const k = FM.iso(new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + i)), t = tt[k] && typeof tt[k] === "object" ? tt[k] : null;
+        let l = ""; if (t) { if (t.tipo === "lavoro") { const h = parseInt(String(t.da || "").slice(0, 2), 10); l = isNaN(h) ? "M" : h >= 19 || h < 4 ? "N" : h >= 12 ? "P" : "M"; } else l = { riposo: "R", ferie: "F", permesso: "X", malattia: "S" }[t.tipo] || ""; }
+        return { l, h: t && t.tipo === "lavoro" ? t.da || "" : "", e: "", oggi: k === oggi }; }) };
+    } const n = new Date(), lun = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7)), oggi = FM.iso(n);
     const emo = x => { const m = EMO.exec(FM.titoloEv(x)); return m ? m[1] : String(((FM.TIPI_CAL || {})[x.k] || "🍝 ")).split(" ")[0]; };
     return { settimana: Array.from({ length: 7 }, (_, i) => { const d = new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + i), k = FM.iso(d), t = FM.turnoDel(k), ev = FM.eventiDelGiorno(k);
       let l = ""; if (t) { if (t.tipo === "lavoro") { const h = parseInt(String(t.da || "").slice(0, 2), 10); l = isNaN(h) ? "M" : h >= 19 || h < 4 ? "N" : h >= 12 ? "P" : "M"; } else l = { riposo: "R", ferie: "F", permesso: "X", malattia: "S" }[t.tipo] || ""; }

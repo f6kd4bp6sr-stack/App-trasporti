@@ -188,6 +188,7 @@
 
   FM.registra({
     id: ID, nome: "Calendario e turni", icona: "🗓️",
+    chiScelto: () => { if (!REGIA()) return null; dati(); return chi; }, /* Regia: di chi sono i turni mostrati (il disegno in alto segue la scelta) */
     prova: { dati: () => dati(), calcola, durata, durataVera, legale, uguali, avvisiDi }, /* per le prove */
     pagina(el) {
       const oggi = new Date(); if (!mese) mese = new Date(oggi.getFullYear(), oggi.getMonth(), 1); if (!sel) sel = iso(oggi); /* restano anche quando la pagina si ridisegna */
@@ -325,7 +326,7 @@
       const conIn = (d, crea) => { let c = (conSel && d.contratti.find(x => x.dal === conSel)) || contrattoDel(d, iso(new Date())); if (!c && crea) { c = nuovoContratto(crea, { dal: "2000-01-01" }); d.contratti.push(c); } return c; };
       el.onclick = e => { if (allinea()) { disegna(); return; } /* primo tocco dopo la mezzanotte: si mostra il nuovo oggi, niente si salva sul giorno di ieri */
         const pgB = e.target.closest("[data-pag]"); if (pgB && el._vai) { el._vai(+pgB.dataset.pag, true); return; }
-        const ch = e.target.closest("[data-chi]"); if (ch) { chi = ch.dataset.chi; disegna(); return; }
+        const ch = e.target.closest("[data-chi]"); if (ch) { chi = ch.dataset.chi; disegna(); try { if (window.FM_DIS_RINFRESCA) window.FM_DIS_RINFRESCA(); } catch (q) {} return; }
         const g = e.target.closest("[data-g]"); if (g) { sel = g.dataset.g; const dg = new Date(sel + "T12:00"); mese = new Date(dg.getFullYear(), dg.getMonth(), 1); if (pag !== 0) pag = 0; disegna(); if (el._vai) el._vai(0, false); return; }
         if (LEGGO() && !e.target.closest("[data-a=prima],[data-a=dopo]")) return;
         const tp = e.target.closest("[data-tipo]"); if (tp) { aggiorna(d => { if (!tp.dataset.tipo) delete d.turni[sel]; else { const old = d.turni[sel] || {}, mo = d.imp.da && d.imp.a ? d.imp : d.modelli[0]; d.turni[sel] = Object.assign({}, old, { tipo: tp.dataset.tipo }, tp.dataset.tipo === "lavoro" && !old.da ? { da: mo.da, a: mo.a, p: +mo.p || 0 } : {}); } }); return; }

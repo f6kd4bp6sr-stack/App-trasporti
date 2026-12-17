@@ -15,7 +15,7 @@
   const destinatari = () => FM.CODICI.filter(c => !FM.partecipanti(ID).includes(c)).map(FM.nome).concat(["Altro"]);
   FM.registra({
     id: ID, nome: "Regali", icona: "🎁",
-    riassunto() { const n = tutte().filter(x => x.s === "idea").length; return n ? "regali: " + n + " da comprare" : "regali: tutto comprato"; },
+    riassunto() { const n = tutte().filter(x => x.s === "idea").length; return n ? "regali: " + n + " da comprare" : tutte().length ? "regali: tutto comprato" : "nessun regalo segnato"; },
     pagina(el) {
       let filtro = "Natale " + new Date().getFullYear();
       const disegna = () => {

@@ -51,9 +51,9 @@
   FM.registra({
     id: ID, nome: "Lista condivisa", icona: "🛒",
     riassunto() {
-      const at = stato().liste.filter(x => !x.arch), n = at.reduce((s, x) => s + x.voci.filter(v => !v.fatto).length, 0);
+      const at = stato().liste.filter(x => !x.arch), n = at.reduce((s, x) => s + x.voci.filter(v => !v.fatto).length, 0); const tot = at.reduce((s, x) => s + x.voci.length, 0), fatto = tot ? "tutto preso" : "lista vuota";
       if (!at.length) return "nessuna lista aperta";
-      return at.length === 1 ? `${at[0].e} ${at[0].n}: ${n ? cose(n) + " da prendere" : "tutto preso"}` : `${at.length} liste · ${n ? cose(n) + " da prendere" : "tutto preso"}`;
+      return at.length === 1 ? `${at[0].e} ${at[0].n}: ${n ? cose(n) + " da prendere" : fatto}` : `${at.length} liste · ${n ? cose(n) + " da prendere" : fatto}`;
     },
     pagina(el) {
       const idsDi = id => { const v = stato().liste.flatMap(l => l.voci).find(x => x.id === id); return v && v.ids ? v.ids : [id]; }; /* la riga e i suoi doppioni */

@@ -48,7 +48,7 @@ body.nodir .top .sw,.sw[hidden]{display:none}
 .p10 .tra{margin-top:2px;font:800 24px/1.1 var(--ui);font-variant-numeric:tabular-nums}.p10 .tra small{font:600 13px var(--ui);color:var(--mut)}
 .p10 .poi{font:600 14px/1.35 var(--ui);font-variant-numeric:tabular-nums;color:var(--mut)}.p10 .rtd{margin-left:3px;color:var(--ok);font-style:normal}.p10 .prg{margin-left:3px;font:600 11px var(--ui);font-style:normal;color:var(--mut)}
 .p10 .fr{margin-top:auto;font:600 12px/1.2 var(--ui);color:var(--mut)}.p10 .fr.ok{color:var(--ok)}
-.due10n{margin:0 4px 8px;font:500 12.5px/1.7 var(--ui);color:var(--mut)}.due10n a{color:var(--or);font-weight:700;text-decoration:none;white-space:nowrap}
+.due10n{margin:0 0 8px;padding:2px 6px;border-radius:8px;background:color-mix(in srgb,var(--bg,#000) 78%,transparent);font:500 12.5px/1.7 var(--ui);color:var(--mut)}html.mv-chiaro .due10n{background:rgba(255,255,255,.8)}/* la città disegnata sotto non passa dietro le scritte */.due10n a{color:var(--or);font-weight:700;text-decoration:none;white-space:nowrap}
 .duo.solo{grid-template-columns:minmax(0,1fr)}.colL[hidden]{display:none}
 html.mv-chiaro .p10{background:#f5f5f7;border-color:transparent}html.mv-chiaro .p10[aria-pressed=true]{background:#fff3ea;border-color:var(--or)}
 .pgt button{display:flex;flex:1 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:42px;min-height:50px;padding:3px 4px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--mut);font:600 12.5px/1.1 var(--ui);cursor:pointer;text-align:center;white-space:nowrap}
@@ -308,6 +308,7 @@ html[data-tema=scuro] .natale-c b{color:#ff6b5e}
 /* col tema chiaro le scritte piccole arancioni su fondo chiaro si leggevano poco (contrasto 2): un arancio più scuro, solo per il testo */
 html.mv-chiaro .palv,html.mv-chiaro .gtt,html.mv-chiaro .due10n a,html.mv-chiaro .p10 .k{color:#b8460b}html.mv-chiaro #fmMenu .pann button.on:not(.regia){color:#c2500f}
 .mtesta{display:flex;align-items:center;justify-content:space-between;gap:8px}.mtesta h2{margin:0}.mchiudi{flex:none;width:44px;height:44px;border:0;border-radius:22px;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font-size:18px;line-height:44px;padding:0;cursor:pointer}
+#fmMenu .pann button .mnum{margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:#ff3b30;color:#fff;font:700 12px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;padding:0 6px}
 </style></head><body>
 <div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">
  <h1>Muoviti</h1><p id="lkMsg">Sblocca con Face ID per continuare.</p>
@@ -1140,7 +1141,8 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   FM.setVista("marco");
   const pres=c?FM.presenti(c):0;
   /* la prossima festa (24 dicembre o un compleanno) quando mancano 10 giorni o meno: lo stesso riquadrino delle app di famiglia */
-  let h=(window.FM_FESTA?FM_FESTA.conto(FM,"r"):"")+(FM.promemoriaHtml?FM.promemoriaHtml():"")+`<div id="fmVic"></div><div class="oggi-griglia">`+
+  let fe=null;try{fe=window.FM_FESTA&&FM.cfg()?FM_FESTA.oggi(FM,"r"):null}catch(x){}
+  let h=(FM.promemoriaHtml?FM.promemoriaHtml():"")+(fe?`<button type="button" class="card" data-rivedi style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;font:700 16px -apple-system,system-ui,sans-serif;color:inherit;border:2px solid #ff9f0a;cursor:pointer">🎆 ${E(fe.titolo)} <span style="font-weight:600;font-size:14px;white-space:nowrap">Rivedi la festa ›</span></button>`:(window.FM_FESTA?FM_FESTA.conto(FM,"r"):""))+/* il giorno della festa, come nelle app di tutti: «Rivedi la festa» al posto del conto *//* avvisi (🆘, telefono nuovo, risposte attese) prima del conto di Natale */`<div id="fmVic"></div><div class="oggi-griglia">`+
    tile("messaggi","💬 Messaggi",`<span class="gr">${n}</span>`,n?(n===1?"da leggere":"da leggere"):"nessuno nuovo",n?"nuovo":"")+
    tile("calendario","🗓️ Calendario",ev?`<b>${E(FM.titoloEv(ev))}</b>`:"<b>Niente in programma</b>",ev?E(FM.quandoTxt(ev.q)):"aggiungi un appuntamento")+
    (c&&(!ev||c.id!==ev.id)?tile("calendario","🍝 Cena",`<b>${E(FM.quandoTxt(c.q))}</b>`,pres?pres+(pres===1?" presente":" presenti"):"nessuna risposta"):"")+
@@ -1155,14 +1157,14 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   if(window.VICINO)VICINO.pagina("oggi",$f("fmVic"),Object.assign(window.mvOpzVic?mvOpzVic():{dati:"fermate.json",strade:"strade.json"},{apri:dove=>{vaiTab("muoviti");setTimeout(()=>{if(dove==="metro"&&$f("metroBox"))FM.ui.metro($f("metroBox"));const b=document.querySelector('.pgt [data-g="'+(dove==="metro"?"m":"v")+'"]');if(b)b.click()},60)}}));
   /* i riassunti dei moduli arrivano appena caricati */
   const manca=noi.concat(ang).filter(id=>!FM.moduli[id]&&!provati.has(id));if(manca.length){manca.forEach(id=>provati.add(id));const prima=Object.keys(FM.moduli).length;FM.caricaModuli(manca).then(()=>{if(Object.keys(FM.moduli).length>prima&&tab==="oggi"&&sub==="oggi"&&!scrive())disegna()})}
-  el.onclick=async e=>{const t=e.target.closest("[data-t]");if(t){vaiTab(t.dataset.t);return}const g=e.target.closest("[data-go]");if(!g)return;const k=g.dataset.go;
+  el.onclick=async e=>{const t=e.target.closest("[data-t]");if(t){vaiTab(t.dataset.t);return}if(e.target.closest("[data-rivedi]")&&fe&&!document.querySelector(".fm-festa")){FM_FESTA.mostra(fe);return}const g=e.target.closest("[data-go]");if(!g)return;const k=g.dataset.go;
    if(k==="regia"){vaiTab("regia");return}if(k==="calendario"){vaiTab("calendario");return}if(k==="messaggi"){vaiTab("messaggi");return}
    if(k==="spesa"){sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();FM.apriModulo("lista");disegna();R.scrollTop=0;return}if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
  const PAG={
   oggi:{oggi:["🏠 Oggi",oggi],checkin:["📍 Check-in",el=>FM.ui.checkin(el)],imp:["⚙️ Impostazioni",impostazioni]},
   messaggi:{messaggi:["💬 Famiglia",el=>FM.ui.messaggi(el)]},/* una sola chat, quella di famiglia */
   calendario:{calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)]},
-  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{el.classList.add("fm");el.onclick=null;el.onchange=null;const g=el.dataset.giro;FM.caricaModuli(["turni"]).then(()=>{if(el.dataset.giro!==g)return;const m=FM.moduli.turni;if(!m){el.innerHTML='<div class="card"><p>Non riesco a caricare il modulo dei turni: controlla la connessione e riprova.</p></div>';return}el.innerHTML='<div id="fmMod"></div>';try{m.pagina(el.querySelector("#fmMod"))}catch(e){el.innerHTML='<div class="card"><p>Il modulo dei turni ha dati che non riesce a leggere.</p></div>'}})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{/* il catalogo si scarica una volta per apertura dell'app; a ogni ridisegno si usa quello già letto (niente «Carico…» né salto in cima); se nel frattempo si è cambiata pagina non si disegna */
+  regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{el.classList.add("fm");el.onclick=null;el.onchange=null;const g=el.dataset.giro;FM.caricaModuli(["turni"]).then(()=>{if(el.dataset.giro!==g)return;const m=FM.moduli.turni;if(!m){el.innerHTML='<div class="card"><p>Non riesco a caricare il modulo dei turni: controlla la connessione e riprova.</p></div>';return}el.innerHTML='<div id="fmMod"></div>';try{m.pagina(el.querySelector("#fmMod"))}catch(e){el.innerHTML='<div class="card"><p>Il modulo dei turni ha dati che non riesce a leggere.</p></div>'}disFam()})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>FM.ui.statistiche(el)],ampliamenti:["🧩 Moduli",el=>{/* il catalogo si scarica una volta per apertura dell'app; a ogni ridisegno si usa quello già letto (niente «Carico…» né salto in cima); se nel frattempo si è cambiata pagina non si disegna */
    const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",collegamenti],biglietti:["🎄 Biglietti",el=>FM.ui.biglietti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
  /* 🔗 Collegamenti (12/12/2026). Due difetti del beta test, corretti qui senza toccare il motore:
     1. la pagina aperta non si aggiornava quando un membro si collegava (i nomi scritti a mano contavano come «sta scrivendo» e fermavano il ridisegno):
@@ -1181,7 +1183,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  function ritocca(el){if(!el.querySelector("[data-qr]"))return;const da=mvDaRicollegare();
   FM.CODICI.forEach(k=>{if(k==="r")return;const c=cartaDi(el,k),sm=c&&c.querySelector(".row .t small");if(!sm)return;const si=da.includes(k);
    if(si&&!sm.classList.contains("ricoll")){sm.textContent="da ricollegare: manda il nuovo invito";sm.classList.add("ricoll")}});
-  let av=el.querySelector("#mvRicoll");const t=da.length?"🔁 Lo spazio è stato rinnovato alle "+FM.ora(spazio().t)+". Da ricollegare: "+da.map(FM.nome).join(", ")+". Chi è da ricollegare non riceve più niente finché non apre il nuovo invito: tocca il suo «Mostra il link di installazione» e mandaglielo.":"";
+  let av=el.querySelector("#mvRicoll");const t=da.length?"🔁 Lo spazio è stato rinnovato alle "+FM.ora(spazio().t)+". Da ricollegare: "+da.map(FM.nome).join(", ")+". Chi è da ricollegare non riceve più niente finché non apre il nuovo invito: tocca il suo «Mostra il link di installazione» e mandaglielo. Digli di aprire il link dalla sua app di Family (☰ → Impostazioni → «Ricollega con un nuovo codice»), non di aggiungere un'icona nuova: un'icona nuova riparte vuota e i suoi appuntamenti si perderebbero.":"";
   if(!t){if(av)av.remove()}else{if(!av){av=document.createElement("div");av.id="mvRicoll";av.className="card";av.setAttribute("role","status");const h=el.querySelector("h2");if(h&&h.parentNode===el)el.insertBefore(av,h);else el.prepend(av)}
    if(av.dataset.t!==t){av.dataset.t=t;av.innerHTML="<p></p>";av.firstChild.textContent=t}}
   ossColl.takeRecords()}
@@ -1214,7 +1216,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  R.addEventListener("input",e=>{const x=e.target;if(x&&x.matches&&x.matches("textarea,input")){if(x.value.trim()!=="")x.dataset.sp="1";else delete x.dataset.sp}},true);
  window.FM_SCRIVE=()=>!R.hidden&&scrive();window.FM_TAB=()=>tab;
  function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);const r=FM.richieste().filter(x=>!x.ris).length;
-  const a=$f("fmN"),b=$f("fmNr");a.hidden=!n;a.textContent=n>99?"99+":String(n);b.hidden=!r;b.textContent=r>99?"99+":String(r);if(FM.badgeOk())FM.pallino(n+r);return n}
+  const a=$f("fmN"),b=$f("fmNr");a.hidden=!n;a.textContent=n>99?"99+":String(n);b.hidden=!r;b.textContent=r>99?"99+":String(r);const ch=$f("fmChips").querySelector('[data-k="richieste"]');if(ch){let em=ch.querySelector("em");if(r){if(!em){em=document.createElement("em");ch.appendChild(em)}em.textContent=b.textContent}else if(em)em.remove()}/* il numero sulla linguetta segue subito la risposta, anche se la pagina non si ridisegna */if(FM.badgeOk())FM.pallino(n+r+(FM.sosAttivi?FM.sosAttivi():0));return n}
  function disegna(){T.hidden=false;root.classList.add("con-tab");
   T.querySelectorAll("button").forEach(b=>{const on=b.dataset.t===tab&&(!b.dataset.k||b.dataset.k===sub);b.classList.toggle("on",on);b.setAttribute("aria-current",on?"page":"false")});
   if(tab==="muoviti"){R.hidden=true;root.classList.remove("fm-aperta");FM.chiudiChat();disFam();return badge()}
@@ -1238,7 +1240,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   const ids=FM.idsSezione(k).slice(0,4),cat=FM.catalogo()||[];if(ids.length<2)return null;
   return{lab:FM.nomeSezione(k)+": un tasto per ogni cosa che c'è",titolo:FM.nomeSezione(k)+": che cosa apri?",tes:ids.map((id,i)=>{const c=cat.find(x=>x.id===id)||{},mo=FM.moduli[id];let r="";try{r=mo&&mo.riassunto?String(mo.riassunto()||""):""}catch(e){}
    return[c.icona||"🧩",c.breve||c.nome||id,r.replace(/^[^:]{1,12}:\s*/,"")||"apri","mod:"+k+":"+id,GESTI_T[i%4]]})}}
- function disFam(){const d=$f("fmDis");if(!d||!window.FM_DISEGNI)return;const k=tab==="muoviti"?"":((DIS[tab]||{})[sub]||"");let o;try{o=k==="calendario"?datiCal():k==="turni"?FM_DISEGNI.datiTurni(FM):undefined}catch(x){o=undefined}
+ function disFam(){const d=$f("fmDis");if(!d||!window.FM_DISEGNI)return;const k=tab==="muoviti"?"":((DIS[tab]||{})[sub]||"");let o;try{o=k==="calendario"?datiCal():k==="turni"?FM_DISEGNI.datiTurni(FM,tab==="regia"&&FM.moduli&&FM.moduli.turni&&FM.moduli.turni.chiScelto?FM.moduli.turni.chiScelto():null):undefined}catch(x){o=undefined}
   let t=null;if((k==="angolo"||k==="noi")&&FM_DISEGNI.tasti){try{t=tastiFam(k)}catch(x){t=null}}
   const firma=t?JSON.stringify(t):k==="angolo"?"":k+"|"+new Date().toDateString()+"|"+(o?JSON.stringify(o):"");if(d.dataset.ora!==firma){d.dataset.ora=firma;d.innerHTML=t?FM_DISEGNI.tasti(t.lab,t.titolo,t.tes):k&&k!=="angolo"?FM_DISEGNI.svg(k,o):""}
   /* Oggi: i riquadri del disegno sono scorciatoie */
@@ -1265,7 +1267,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   const prove=daVerificare().filter(x=>x.id!=="turni")/* «Turni» c'è già sopra: è lo stesso del quinto tasto in basso */.map(x=>voce("oggi","prova-"+x.id,x.icona+" "+E(x.breve||x.nome))).join("");
   $f("fmMenuV").innerHTML=voce("oggi","oggi","🏠 Oggi")+voce("muoviti","","🚋 Muoviti")+voce("messaggi","messaggi","💬 Messaggi")+voce("calendario","calendario","🗓️ Calendario")+voce("regia","turni",PAG.regia.turni[0],"regia")/* «Turni» una volta sola, nell'ordine della barra in basso: non più anche in «Le mie app» e in Regia */+voce("oggi","checkin","📍 Check-in")+
    (sez?`<p>👨‍👩‍👧 Le sezioni</p>`+sez:"")+(evid||prove?`<p>🧩 Le mie app</p>`+evid+prove:"")+`<p>⚙️ La mia app</p>`+voce("oggi","imp","⚙️ Impostazioni")+
-   `<p>🧭 Regia</p>`+Object.keys(PAG.regia).filter(k=>k!=="turni").map(k=>voce("regia",k,PAG.regia[k][0],"regia")).join("");
+   `<p>🧭 Regia</p>`+Object.keys(PAG.regia).filter(k=>k!=="turni").map(k=>{const v=voce("regia",k,PAG.regia[k][0],"regia"),n=k==="richieste"?FM.richieste().filter(x=>!x.ris).length:0;return n?v.replace("</button>",`<em class="mnum">${n>99?"99+":n}</em></button>`):v}).join("");
   M.classList.add("aperto");M.setAttribute("aria-hidden","false");$f("fmMenuBtn").setAttribute("aria-expanded","true");const pn=M.querySelector(".pann");if(pn)pn.scrollTop=0/* riaperto, il menu riparte dall'alto */}
  function chiudiMenu(){M.classList.remove("aperto");M.setAttribute("aria-hidden","true");$f("fmMenuBtn").setAttribute("aria-expanded","false")}
  $f("fmMenuBtn").onclick=()=>M.classList.contains("aperto")?chiudiMenu():apriMenu();
