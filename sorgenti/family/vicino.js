@@ -153,8 +153,12 @@
       <div class="vc-f">${daSoli() ? rigaStato("data-agg", [cod]) : `<button class="mini ${a ? "alt" : ""}" data-agg="${esc(cod)}">🔄 Aggiorna orario</button><span class="mut">${a && !a.err ? "aggiornato " + ora2(a.ts) + (a.src ? " · " + a.src : "") + (fino > Date.now() ? " · ancora " + Math.ceil((fino - Date.now()) / 60000) + "′ automatico" : "") : ""}</span>`}</div></div>`;
   }
   const ora2 = ts => { const d = new Date(ts); return hhmm(d.getHours() * 60 + d.getMinutes()); };
+  /* la mappa vera (mappa.js: tutte le vie con i nomi, a riquadri che si scaricano una volta sola): qui si lascia solo il posto, la mette montaMappa()
+     dopo ogni disegno della pagina, sempre la stessa (così resta dove l'hai trascinata). Se i suoi dati non arrivano si torna alla mappa tonda di prima. */
   function mappaHtml(lista, centro) {
     if (!centro || !lista.length) return "";
+    if (window.FM_MAPPA && VIC.opz.mappa && !VIC.mappaKo) { VIC.mappaDati = { lista, centro };
+      return `<div class="vc-mappa2"></div><p class="mut" style="font-size:12px;text-align:center;margin:2px 0 8px">Tu sei il punto blu. Trascina la mappa, allargala con due dita, tocca una fermata.</p>`; }
     const R0 = Math.max(150, ...lista.map(x => x.d || 0)) * 1.15, S = 160 / R0, k = Math.cos(centro[0] * Math.PI / 180);
     const xy = f => { const la = f[2] / 1e5, lo = f[3] / 1e5; return [170 + (lo - centro[1]) * 111320 * k * S, 170 - (la - centro[0]) * 110540 * S]; };
     let vie = ""; const st = VIC.strade;
@@ -295,6 +299,16 @@
   const SEZ = [["fermate", "📍", "Fermate vicine"], ["linee", "🚌", "Linee"], ["agenzie", "🏢", "Agenzie"], ["gestione", "⚙️", "Gestione"]];
   const CORPO = { cerca: () => sezCerca(), fermate: () => sezFermate(), linee: () => sezLinee(), agenzie: () => sezAgenzie(), gestione: () => sezGestione(), oggi: () => sezOggi() };
   const vivo = sez => { const el = VIC.els[sez]; return el && el.isConnected ? el : null; };
+  function montaMappa(el, sez) {
+    const ph = el.querySelector(".vc-mappa2"); if (!ph || !VIC.mappaDati || !window.FM_MAPPA) return;
+    const M = VIC.mappe || (VIC.mappe = {}); let m = M[sez];
+    if (!m) m = M[sez] = FM_MAPPA.crea({ base: VIC.opz.mappa,
+      tocco: cod => { VIC.sel = String(cod); rendi(sez); const c = vivo(sez) && vivo(sez).querySelector(`.vc-card[data-cod="${CSS.escape(VIC.sel)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); },
+      ko: () => { VIC.mappaKo = true; delete M[sez]; if (vivo(sez)) rendi(sez); } });
+    ph.replaceWith(m.el); const { lista, centro } = VIC.mappaDati;
+    m.vista(centro[0], centro[1], Math.max(150, ...lista.map(x => x.d || 0)) * 1.15);
+    m.segni(lista.map(x => ({ id: x.f[0], lat: x.f[2] / 1e5, lon: x.f[3] / 1e5, testo: x.f[0], sel: VIC.sel === x.f[0] })), centro);
+  }
   function rendi(sez) {
     const el = vivo(sez); if (!el) return;
     if (!VIC.dati && sez !== "agenzie") {
@@ -305,13 +319,13 @@
     if (sez === "oggi") posizioneSePermessa();
     /* se si sta scrivendo nella ricerca la casella resta la stessa anche quando la pagina si rifà da sola (orari arrivati): su iPhone ricrearla chiude la tastiera */
     const html = CORPO[sez](), att = document.activeElement;
-    if (att && (att.id === "vcQ" || att.id === "vcLq") && el.contains(att)) { const t = document.createElement("div"); t.innerHTML = html; if (t.querySelector("#" + att.id) && trapianta(el, t, att, att.id)) { legaCerca(el, sez); orariDaSoli(sez); return; } }
-    el.innerHTML = html;
+    if (att && (att.id === "vcQ" || att.id === "vcLq") && el.contains(att)) { const t = document.createElement("div"); t.innerHTML = html; if (t.querySelector("#" + att.id) && trapianta(el, t, att, att.id)) { montaMappa(el, sez); legaCerca(el, sez); orariDaSoli(sez); return; } }
+    el.innerHTML = html; montaMappa(el, sez);
     const q = el.querySelector("#vcQ");
     legaCerca(el, sez);
     if (VIC.cercaApri && !uni() && q && !q.value) q.focus({ preventScroll: true });
     orariDaSoli(sez);
-    if (sez === "fermate" && VIC.mappa && VIC.pos && !VIC.strade && !VIC.stradeKo && !VIC.stradeIn && VIC.opz.strade) vStrade().then(() => rendi("fermate")).catch(() => { VIC.stradeKo = true; rendi("fermate"); });
+    if (sez === "fermate" && VIC.mappa && VIC.pos && !(window.FM_MAPPA && VIC.opz.mappa && !VIC.mappaKo) && !VIC.strade && !VIC.stradeKo && !VIC.stradeIn && VIC.opz.strade) vStrade().then(() => rendi("fermate")).catch(() => { VIC.stradeKo = true; rendi("fermate"); });
   }
   /* app personali: gli orari si chiedono da soli, senza tasti. Aprendo «Cerca» quelli delle fermate in elenco (le prime 6 vicine o preferite; mentre si
      cerca le prime 3, a scrittura ferma), aprendo il percorso di una linea quelli della fermata dove si sale, in Oggi quelli delle fermate vicine.

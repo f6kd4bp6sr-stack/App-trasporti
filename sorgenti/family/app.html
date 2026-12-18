@@ -228,6 +228,7 @@ const Lock = (function () {
 <script src="motore.js?v=__VER__"></script>
 <script src="avvisi.js?v=__VER__"></script>
 <script src="vicino.js?v=__VER__"></script>
+<script src="mappa.js?v=__VER__"></script>
 <script src="percorso.js?v=__VER__"></script>
 <script src="disegni.js?v=__VER__"></script>
 <script src="festa.js?v=__VER__"></script>
@@ -368,7 +369,7 @@ const nomePalina = (lin, pal) => { const ro = rotta(lin, pal); return ro ? ro.v.
 function riempiFermate(el) { el.querySelectorAll("[data-palbox]").forEach(b => { if (b.firstChild) return; const [i, j] = b.dataset.palbox.split("-").map(Number), l = linee()[i]; if (!l) return; const h = sceltaFermata(l.lin, i, j, (l.pal || [])[j] || ""); if (!h) return;
     b.innerHTML = h; const d = b.parentNode.querySelector(".palnum"), a = document.activeElement; if (d && !(a && d.contains(a))) d.open = false; });
   el.querySelectorAll("[data-nomepal]").forEach(x => { if (x.textContent) return; const [lin, pal] = x.dataset.nomepal.split("|"), n = nomePalina(lin, pal); if (n) x.textContent = " · " + n; }); }
-const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, attiva: () => pagina === "trasporti" && pgT === linee().length });
+const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", mappa: "../../muoviti/mappa/", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, attiva: () => pagina === "trasporti" && pgT === linee().length });
 function uiTrasporti(el) {
   const L0 = linee(), iC = L0.length, iR = iC + 1, iM = iC + NP + 1, iA = iM + 1, pagine = iA + 1; // le mie linee, 🔍 Cerca (fermate vicine e linee insieme), (Percorso), Metro, ⋯ (aggiungi una linea, gestione, agenzie)
   pgT = Math.max(0, Math.min(pgT, pagine - 1));

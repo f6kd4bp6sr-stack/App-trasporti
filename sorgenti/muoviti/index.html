@@ -865,7 +865,7 @@ sfondoMv();sfCard();
 // «🔍 Cerca» (fermate vicine, preferite, vie e linee in una casella sola) e, in «⋯», Gestione e Agenzie: vicino.js con le stesse opzioni delle app personali
 // (unica: una sola casella; daSoli: gli orari si chiedono da soli, con la riga di stato al posto di «Aggiorna orario»). Si disegnano quando apri la pagina.
 const inMuoviti=()=>!(window.FM_TAB&&FM_TAB()!=="muoviti");
-const OPZ_VIC=()=>({dati:"fermate.json",strade:"strade.json",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),unica:true,daSoli:true,attiva:()=>inMuoviti()&&pagina()===PG.cerca,vai:()=>{const b=document.querySelector('.pgt [data-p="'+PG.cerca+'"]');if(b&&pagina()!==PG.cerca)b.click()}});
+const OPZ_VIC=()=>({dati:"fermate.json",strade:"strade.json",mappa:"mappa/",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),unica:true,daSoli:true,attiva:()=>inMuoviti()&&pagina()===PG.cerca,vai:()=>{const b=document.querySelector('.pgt [data-p="'+PG.cerca+'"]');if(b&&pagina()!==PG.cerca)b.click()}});
 window.mvOpzVic=OPZ_VIC;// le stesse opzioni per il riquadro «Fermate vicine» di Oggi
 function vicine(i){if(!window.VICINO)return;if(i===PG.cerca)VICINO.pagina("cerca",$("vic-fermate"),OPZ_VIC());if(i===PG.altro){VICINO.pagina("gestione",$("vic-gestione"),OPZ_VIC());VICINO.pagina("agenzie",$("vic-agenzie"),OPZ_VIC())}}
 // la metro: aprendo la sua pagina gli orari si chiedono da soli (linea aperta e lettura più vecchia di un minuto: lo dice data-auto)
@@ -1076,6 +1076,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
 <script>window.FM_NS="r"</script>
 <script src="family-motore.js?v=__VER__"></script>
 <script src="vicino.js?v=__VER__"></script>
+<script src="mappa.js?v=__VER__"></script>
 <script src="percorso.js?v=__VER__"></script>
 <script>if(window.mvPercorso)mvPercorso();if(window.mvSfondo)mvSfondo()</script>
 <script src="disegni.js?v=__VER__"></script>
@@ -1154,7 +1155,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    (FM.puoPallino()&&!FM.badgeOk()?tile("pallino","🔴 Pallino","","attiva il numero delle novità sull'icona"):"")+`</div>`;
   el.innerHTML=h;
   /* in alto: bus, tram e metro più vicini (vicino.js); un tocco apre Fermate vicine o Metro in Muoviti */
-  if(window.VICINO)VICINO.pagina("oggi",$f("fmVic"),Object.assign(window.mvOpzVic?mvOpzVic():{dati:"fermate.json",strade:"strade.json"},{apri:dove=>{vaiTab("muoviti");setTimeout(()=>{if(dove==="metro"&&$f("metroBox"))FM.ui.metro($f("metroBox"));const b=document.querySelector('.pgt [data-g="'+(dove==="metro"?"m":"v")+'"]');if(b)b.click()},60)}}));
+  if(window.VICINO)VICINO.pagina("oggi",$f("fmVic"),Object.assign(window.mvOpzVic?mvOpzVic():{dati:"fermate.json",strade:"strade.json",mappa:"mappa/"},{apri:dove=>{vaiTab("muoviti");setTimeout(()=>{if(dove==="metro"&&$f("metroBox"))FM.ui.metro($f("metroBox"));const b=document.querySelector('.pgt [data-g="'+(dove==="metro"?"m":"v")+'"]');if(b)b.click()},60)}}));
   /* i riassunti dei moduli arrivano appena caricati */
   const manca=noi.concat(ang).filter(id=>!FM.moduli[id]&&!provati.has(id));if(manca.length){manca.forEach(id=>provati.add(id));const prima=Object.keys(FM.moduli).length;FM.caricaModuli(manca).then(()=>{if(Object.keys(FM.moduli).length>prima&&tab==="oggi"&&sub==="oggi"&&!scrive())disegna()})}
   el.onclick=async e=>{const t=e.target.closest("[data-t]");if(t){vaiTab(t.dataset.t);return}if(e.target.closest("[data-rivedi]")&&fe&&!document.querySelector(".fm-festa")){FM_FESTA.mostra(fe);return}const g=e.target.closest("[data-go]");if(!g)return;const k=g.dataset.go;

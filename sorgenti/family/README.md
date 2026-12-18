@@ -1017,3 +1017,18 @@ Gli avvisi (scioperi, deviazioni, fermate sospese) arrivano dal feed ufficiale G
   Stesse regole di sempre: una volta al giorno all'apertura e al tocco di «Aggiorna orario». Il service worker non lo tiene in memoria.
 - **Prova:** `avvisi_feed_t.py`. Nelle altre prove il file «non c'è» (base.py risponde 404), così non dipendono dall'età del file vero.
 - **Non verificabile da qui:** che i computer di GitHub raggiungano il feed GTT. Si vede alla prima esecuzione dell'azione dopo la pubblicazione.
+
+## La mappa di «📍 Vicine»: tutte le vie con i nomi (18/12/2026)
+
+Al posto della mappa tonda (solo strade principali) c'è una mappa vera, disegnata dall'app: tutte le vie con i nomi, fiumi, parchi, ferrovie.
+- **Dati:** `muoviti/mappa/` — `indice.json`, `citta.json` (vista da lontano, strade principali) e 238 riquadri di 2 km (`i_j.json`).
+  Li prepara `sorgenti/mappa/costruisci.py` da Overture Maps (dati OpenStreetMap, licenza ODbL: la scritta «© OpenStreetMap» resta sulla mappa).
+  Tutta l'area (27×30 km) pesa circa 1 MB compressa; un riquadro in media 2 kB, il più grande 18 kB. Si rifà a mano, quando serve.
+- **Si scarica solo il pezzo che si guarda** (da 1 a 4 riquadri); spostandosi arrivano i riquadri nuovi. Ogni riquadro scaricato resta sul
+  telefono (memoria «fm-mappa», separata da quella dell'app: sopravvive agli aggiornamenti) e non si richiede più; senza rete si vede la parte
+  già scaricata. Cambiando `v` nell'indice la memoria si svuota. Alla rete si chiedono solo i riquadri: nessuna posizione viene inviata o salvata.
+- **Codice:** `mappa.js` (`FM_MAPPA.crea`), usato da `vicino.js` (`montaMappa`): la mappa è sempre la stessa anche quando la pagina si ridisegna,
+  così resta dove l'hai trascinata. Un dito trascina, due dita (o + e −) ingrandiscono, ◎ riporta su di te, un tocco su una fermata la sceglie.
+  I nomi: le vie nei dati sono spezzate a ogni incrocio, quindi i pezzi con lo stesso nome in fila si uniscono prima di scrivere.
+- **Riserva:** se i dati della mappa non arrivano (telefono nuovo senza rete) resta la mappa tonda di prima (`strade.json`).
+- **Prova:** `mappa_t.py`.
