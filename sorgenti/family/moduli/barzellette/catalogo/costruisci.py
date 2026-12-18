@@ -15,6 +15,7 @@ LIBRO = os.path.dirname(QUI)
 
 # ---------- le raccolte, nell'ordine di precedenza per i doppioni (vince la prima) ----------
 RACCOLTE = [
+    ("proietti", "200 battute nello stile di Gigi Proietti (200)"),  # 18/12/2026: chieste dalla famiglia, entrano tutte (tolti solo i doppioni)
     ("colmi1", "Barzellette, colmi e freddure (2028)"),
     ("colmi2", "Barzellette, colmi e freddure · volume 2 (918)"),
     ("b2000", "Barzellette con spiegazioni (2000)"),
@@ -27,12 +28,13 @@ RACCOLTE = [
 ]
 LUNGA = 260  # come le classiche: domanda + risposta al massimo 260 caratteri
 # ---------- la seconda selezione (17/12/2026, sera): un voto a ogni voce, nel libro solo da SOGLIA in su ----------
-SOGLIA = 3
-BASE = {"colmi1": 3, "colmi2": 3, "grande": 3, "anto": 3, "coll": 2, "b2000": 1, "attori": 2, "contB": -9, "contA": -9}  # i comici contemporanei: deboli, restano nel catalogo
+SOGLIA = 5   # 18/12/2026: libro alleggerito ancora, restano solo quelle col gioco di parole spiegato e la battuta breve (prima 3)
+BASE = {"proietti": 9, "colmi1": 3, "colmi2": 3, "grande": 3, "anto": 3, "coll": 2, "b2000": 1, "attori": 2, "contB": -9, "contA": -9}  # i comici contemporanei: deboli, restano nel catalogo
 GIOCO = re.compile(r"gioco|doppi[oa] sens|significa|vuol dire|modo di dire|espressione|assonanza|suona come|somiglia a|alla lettera|letteralmente|«", re.I)
 STESSA_DOMANDA = 2   # lo stesso colmo con risposte diverse: al massimo due
+MIN_CAP = 25         # ogni capitolo ha almeno 25 testi delle raccolte
 COMICI = 150         # «Come i comici»: solo le più brevi tra quelle col voto buono
-VOLUME = 400         # i testi si scaricano a volumi di 400, mentre si legge (il primo all'apertura)
+VOLUME = 250         # i testi si scaricano a volumi di 400, mentre si legge (il primo all'apertura)
 def voto(v):
     """Più alto = più sicura: raccolta affidabile, gioco di parole spiegato, battuta finale breve da scoprire, testo corto."""
     s = BASE[v["raccolta"]]; t = len(v["d"]) + len(v.get("r", ""))
@@ -170,6 +172,7 @@ def main():
             if s: v["spiegazione"] = s
             stile = re.match(r"Nello stile di (.+)", sez)
             if stile: v["stile"] = stile.group(1); v["sezione"] = ""
+            if rac == "proietti": stile = True; v["stile"] = "Gigi Proietti"
             # il capitolo
             cap = "comici" if stile else SEZIONI.get(rac, {}).get(sez)
             if cap is None:
@@ -182,6 +185,7 @@ def main():
             n = " " + re.sub(r"[^\w]+", " ", t.lower()) + " "  # con gli accenti: «papà» non è «papa»
             per = [m for rx, m in GRANDI if re.search(rx, n)]
             if re.search(PERSONE, n): per.append("nomina una persona vera")
+            if rac == "proietti": per = []  # raccolta «da leggere in famiglia», scelta dalla famiglia: non si filtra
             v["eta"] = "grandi" if per else "tutti"
             if per: motivi.append("per grandi: " + ", ".join(dict.fromkeys(per)))
             d, r = dividi(t, rac, sez); v["d"] = d
@@ -197,7 +201,7 @@ def main():
             gs = {x for x in (tuple(w[i:i + 4]) for i in range(len(w) - 3)) if sum(1 for p in x if p not in VUOTE and len(p) > 2) >= 3}
             grammi[v["id"]] = gs; conta.update(gs)
         for v in voci:
-            if v["raccolta"] == rac and any(conta[x] >= 6 for x in grammi[v["id"]]):
+            if rac != "proietti" and v["raccolta"] == rac and any(conta[x] >= 6 for x in grammi[v["id"]]):
                 v["_motivi"].append("fatta con lo stampino (frasi ripetute uguali in molte voci della raccolta)")
     # spiegazioni con la grammatica rotta (stampino): non si mostrano
     for v in voci:
@@ -241,11 +245,16 @@ def main():
     for v in buone:
         v["voto"] = voto(v)
         if v["voto"] < SOGLIA: v["_scarto"] = f"voto {v['voto']} sotto la soglia {SOGLIA}"
+    # nessun capitolo resta troppo corto: sotto MIN_CAP si ripescano le migliori tra le scartate per il voto (da 3 in su), le più brevi prima
+    for c in set(v["capitolo"] for v in buone):
+        dentro = sum(1 for v in buone if v["capitolo"] == c and "_scarto" not in v)
+        for v in sorted((v for v in buone if v["capitolo"] == c and "_scarto" in v and v["voto"] >= 3 and BASE[v["raccolta"]] >= 3), key=lambda v: (-v["voto"], len(v["testo"]), v["id"]))[:max(0, MIN_CAP - dentro)]: del v["_scarto"]
     quante = collections.Counter()
     for v in sorted((v for v in buone if "_scarto" not in v and v.get("r")), key=lambda v: -v["voto"]):
         quante[norma(v["d"])] += 1
         if quante[norma(v["d"])] > STESSA_DOMANDA: v["_scarto"] = f"la stessa domanda c'è già {STESSA_DOMANDA} volte"
     com = sorted((v for v in buone if "_scarto" not in v and v["capitolo"] == "comici"), key=lambda v: (-v["voto"], len(v["testo"]), v["id"]))
+    com = [v for v in com if v["raccolta"] != "proietti"]  # le 200 «nello stile di Proietti» restano tutte, fuori dal conto
     for v in com[COMICI:]: v["_scarto"] = f"«Come i comici»: oltre le {COMICI} migliori"
     # 4) lo stato e i file
     libro = collections.OrderedDict()

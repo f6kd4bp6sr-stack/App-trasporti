@@ -37,7 +37,7 @@ def tabella(path, S):
                 txt=' '.join(w['text'] for w in ws).strip()
                 if any(w['text']=='Spiegazione' for w in ws) and any(w['text'] in ('Barzelletta','Battuta') for w in ws): conf=[w for w in ws if w['text']=='Spiegazione'][0]['x0']-4; continue
                 if conf is None: continue
-                if txt in nomi or re.match(r'^Pagina \d+$',txt) or re.match(r'^(2\.000|1\.000) (barzellette|battute)|^Comici italiani contemporanei|^Barzellette, colmi e freddure',txt): continue
+                if txt in nomi or re.match(r'^Pagina \d+$',txt) or re.match(r'^(2\.000|1\.000|200) (barzellette|battute)|^Comici italiani contemporanei|^Barzellette, colmi e freddure',txt): continue
                 left=[w for w in ws if w['x0']<conf]; right=[w for w in ws if w['x0']>=conf]
                 lt=' '.join(w['text'] for w in left).strip(); rt=' '.join(w['text'] for w in right).strip()
                 m=re.match(r'^(\d+)\.?(?:\s+(.*))?$',lt)
@@ -73,7 +73,8 @@ F={'colmi1':('30461f78-Barzellette_colmi_e_freddure','T'),'colmi2':('f3a2c8c5-Ba
    'b2000':('1fb9a68b-barzellette-2000-con-spiegazioni','T'),'attori':('0b71c60b-barzellette-attori-comici-2000','T'),
    'contA':('e2e57ffa-comici-contemporanei-A-2000','T'),'contB':('b9105cb8-comici-contemporanei-B-1000','T'),
    'coll':('825504b3-Collezione_Barzellette_Italiane_Uniche_2','L'),'grande':('ed838ec7-Grande_Antologia_dell_Umorismo_Italiano','L'),
-   'anto':('96739399-antologia_barzellette_verificata_senza_doppioni','L')}
+   'anto':('96739399-antologia_barzellette_verificata_senza_doppioni','L'),
+   'proietti':('2c3727c5-200_battute_nello_stile_di_Gigi_Proietti','T')}
 try: ris=json.load(open(QUI+'grezzo.json'))
 except Exception: ris={}
 for k,(f,t) in F.items():

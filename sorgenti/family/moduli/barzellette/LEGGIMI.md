@@ -157,3 +157,15 @@ maniera» di attori e comici) sono entrate nel libro, attraverso un **catalogo**
 - **La barzelletta del giorno** si sceglie tra le classiche e il primo volume (così non cambia mentre arrivano gli altri), mai tra
   quelle «come i comici».
 - Per correggerne una: si cambia la regola o la voce in `grezzo.json` e si rilancia `costruisci.py`; poi `pubblica.py`.
+
+## 18/12/2026: libro alleggerito ancora, e le 200 «nello stile di Gigi Proietti»
+
+**Vale questo paragrafo dove quelli sopra dicono altri numeri.**
+- **Nuova raccolta** (`proietti` in `estrai.py` e in `RACCOLTE`, la prima): 200 battute originali «nello stile di» Gigi Proietti (non sono
+  sue citazioni), chieste dalla famiglia. Entrano tutte nel capitolo 🎭 Come i comici: niente filtri d'età né limite delle 150, tolti solo
+  gli eventuali doppioni (nessuno). Come per le altre «alla maniera di», la spiegazione resta nel catalogo e non compare nel libro.
+- **Selezione più stretta**: `SOGLIA` da 3 a 5. Restano le voci col gioco di parole spiegato e la battuta finale breve. Perché nessun
+  capitolo resti vuoto, sotto i 25 testi (`MIN_CAP`) si ripescano le migliori tra le scartate (voto da 3, raccolte più curate).
+- **Numeri**: 1.215 testi delle raccolte (erano 3.263) più le 260 classiche: 1.475 in tutto. Volumi da 250 (`VOLUME`, erano 400): cinque
+  file da 25–35 kB l'uno (prima nove da circa 50 kB); all'apertura se ne scarica uno solo.
+- Chi aveva tra le preferite una barzelletta tolta dal libro la perde dalle preferite (succede solo a libro scaricato per intero).

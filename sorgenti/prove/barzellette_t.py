@@ -40,15 +40,15 @@ async def main():
         MOD=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','family','moduli')
         fv=[json.load(open(os.path.join(MOD,'barzellette-testi.json' if n==1 else f'barzellette-testi-{n}.json'),encoding='utf-8')) for n in range(1,vol['volumi']+1)]
         nv=[sum(len(v) for v in f['capitoli'].values()) for f in fv]
-        atteso(vol['scaricati']==1 and n1-ncl==nv[0]==400 and vol['totale']==ncl+sum(nv)==ncl+fv[0]['totale'], f'all\'apertura solo il primo volume delle raccolte (400 testi su {sum(nv)}, in {len(nv)} volumi): {vol}')
-        atteso(len(nv)>=5 and all(x==400 for x in nv[:-1]) and 0<nv[-1]<=400 and not os.path.exists(os.path.join(MOD,f'barzellette-testi-{len(nv)+1}.json')), f'i volumi pubblicati: {nv}')
+        atteso(vol['scaricati']==1 and n1-ncl==nv[0]==250 and vol['totale']==ncl+sum(nv)==ncl+fv[0]['totale'], f'all\'apertura solo il primo volume delle raccolte (250 testi su {sum(nv)}, in {len(nv)} volumi): {vol}')
+        atteso(len(nv)>=4 and all(x==250 for x in nv[:-1]) and 0<nv[-1]<=250 and not os.path.exists(os.path.join(MOD,f'barzellette-testi-{len(nv)+1}.json')), f'i volumi pubblicati: {nv}')
         atteso(all(len(f['capitoli'])>=12 for f in fv[:-1]), 'ogni volume ha un po\' di tutti i capitoli: %s' % [len(f['capitoli']) for f in fv])
         # ---- si scarica mentre si legge: in un capitolo con poche pagine arrivano subito altri volumi, senza cambiare pagina ----
-        await capitolo(E,'tecnologia'); await E.wait_for_timeout(1500)
-        t0=await testo(E); v2=await E.evaluate(M+".volumi()"); nt=len(await E.evaluate(M+".ordine('tecnologia')"))
-        atteso(v2['scaricati']>1 and nt>=16 and await num(E)==f'1 di {nt}', f'aprendo «Tecnologia» (poche pagine nel primo volume) arrivano altri volumi: {v2}, {nt} pagine, {await num(E)}')
+        await capitolo(E,'animali'); await E.wait_for_timeout(1500)
+        t0=await testo(E); v2=await E.evaluate(M+".volumi()"); nt=len(await E.evaluate(M+".ordine('animali')"))
+        atteso(v2['scaricati']>1 and nt>=16 and await num(E)==f'1 di {nt}', f'aprendo «Animali» (poche pagine nel primo volume) arrivano altri volumi: {v2}, {nt} pagine, {await num(E)}')
         for _ in range(nt-3): await E.click('[data-bz=av]')
-        await E.wait_for_timeout(1500); v3=await E.evaluate(M+".volumi()"); nt3=len(await E.evaluate(M+".ordine('tecnologia')"))
+        await E.wait_for_timeout(1500); v3=await E.evaluate(M+".volumi()"); nt3=len(await E.evaluate(M+".ordine('animali')"))
         atteso(v3['scaricati']>v2['scaricati'] and nt3>nt and await num(E)==f'{nt-2} di {nt3}', f'arrivati in fondo ne arrivano altri, e si resta sulla stessa pagina: {v3}, {await num(E)}')
         # preferita di un volume non ancora scaricato: non si perde, e le Preferite scaricano quello che manca
         ultimo=fv[-1]['capitoli']; cu=next(iter(ultimo)); x=ultimo[cu][0]; lontana={'c':cu,'d':x[0],'x':1}
@@ -66,17 +66,17 @@ async def main():
         capi=await E.evaluate(M+".capitoli"); CAPI=[c['id'] for c in capi]
         cla=el[:ncl]
         atteso(200<=ncl<=300 and not any(x.get('x') for x in cla) and all(x.get('x') for x in el[ncl:]), f'prima le classiche (tra 200 e 300: {ncl}), poi le raccolte di casa')
-        atteso(len(el)-ncl==sum(nv) and 2500<=sum(nv)<=4000, f'dalle raccolte di casa una scelta di qualche migliaio, senza doppioni ({len(el)-ncl})')
+        atteso(len(el)-ncl==sum(nv) and 900<=sum(nv)<=1500, f'dalle raccolte di casa una scelta di un migliaio (alleggerita il 18/12/2026), senza doppioni ({len(el)-ncl})')
         atteso(CAPI==['colmi','freddure','battute','indovinelli','pierino','famiglia','animali','dottore','lavoro','tecnologia','sport','feste','storielle','comici','palco','scioglilingua'] and cat.get('colmi',0)>=60, f"sedici capitoli chiari, nell'ordine dell'indice: {CAPI}")
         # catalogo e testi pubblicati: il file nel sito è quello costruito dal catalogo
         atteso(all(set(f['capitoli'])<=set(CAPI)-{'palco','scioglilingua'} for f in fv), 'nei volumi solo capitoli del libro')
         catal=[json.loads(r) for r in open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','family','moduli','barzellette','catalogo','catalogo.jsonl'),encoding='utf-8')]
-        atteso(len(catal)==11490 and sum(v['stato']=='nel libro' for v in catal)==len(el)-ncl and all(v['stato'] in ('nel libro','doppione','escluso','scartata') for v in catal)
+        atteso(len(catal)==11690 and sum(v['stato']=='nel libro' for v in catal)==len(el)-ncl and all(v['stato'] in ('nel libro','doppione','escluso','scartata') for v in catal)
                and all(v.get('doppione_di') for v in catal if v['stato']=='doppione') and all(v.get('motivo') for v in catal if v['stato'] in ('escluso','scartata'))
-               and all(v.get('volume') and v.get('voto',0)>=3 for v in catal if v['stato']=='nel libro'), 'il catalogo: 11490 voci, ognuna nel libro (con voto e volume), doppione (di quale), esclusa o scartata (perché)')
-        atteso(not any(v['stato']=='nel libro' and v['raccolta'] in ('contA','contB') for v in catal) and cat.get('comici',0)<=150, 'seconda selezione: niente comici contemporanei, «Come i comici» al massimo 150')
+               and all(v.get('volume') and v.get('voto',0)>=3 for v in catal if v['stato']=='nel libro'), 'il catalogo: 11690 voci, ognuna nel libro (con voto e volume), doppione (di quale), esclusa o scartata (perché)')
+        atteso(not any(v['stato']=='nel libro' and v['raccolta'] in ('contA','contB') for v in catal) and sum(v['stato']=='nel libro' and v['raccolta']=='attori' for v in catal)<=150 and sum(v['stato']=='nel libro' for v in catal if v['raccolta']=='proietti')==200 and cat.get('comici',0)>=200, 'seconda selezione: niente comici contemporanei, degli attori al massimo 150; le 200 «nello stile di Proietti» ci sono tutte')
         atteso(not any(v['stato']=='nel libro' and (v['eta']!='tutti' or re.search(r'carabinier|totti', v['testo'], re.I)) for v in catal), 'nel libro solo voci adatte a tutti: niente carabinieri, niente Totti')
-        sp=[x for x in el if x.get('s')]; atteso(len(sp)>=1500 and not any(x['c']=='comici' for x in sp), f'le spiegazioni ci sono ({len(sp)}), ma non per le battute «alla maniera dei comici»')
+        sp=[x for x in el if x.get('s')]; atteso(len(sp)>=600 and not any(x['c']=='comici' for x in sp), f'le spiegazioni ci sono ({len(sp)}), ma non per le battute «alla maniera dei comici»')
         # le prime 50 lette (10/12/2026) sono state tolte tutte, e i testi inventati o riscritti non ci sono più: ne controllo alcuni (tra le classiche)
         tutto=' | '.join(x['d']+' '+(x.get('r') or '') for x in cla)
         for via in ['Tuffarsi nello studio','Bella cintura','Più è nera','prendiamo un cane','Caro conte','poco pepe','piovono domande','Toc toc','chiedere scusa a tutti','al biliardo','Sette slitte','Chi sono?\n']:
