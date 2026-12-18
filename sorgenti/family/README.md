@@ -37,7 +37,7 @@ Finché non viene usato, il link apre la famiglia: va dato solo alla persona. Il
 Ogni app registra nel proprio file aperture per giorno e sezioni visitate (ultimi 90 giorni). Regia mostra per ciascuno: attività degli ultimi 14 giorni, aperture a 7 e 30 giorni, giorni attivi, messaggi e check-in della settimana, idee, sezioni più usate, versione. Il benvenuto lo dichiara.
 
 ## Sfondo
-Come Muoviti: pagina bianca e riquadri grigio chiarissimo (tema chiaro di base; nel questionario restano «come l'iPhone» e «scuro»).
+Pagina bianca e riquadri grigio chiarissimo. Dal 18/12/2026 il tema di base è «come l'iPhone» (chiaro di giorno, scuro se il telefono è scuro); chi aveva già scelto chiaro o scuro nel questionario lo tiene. Si cambia in Impostazioni → Aspetto.
 Nel questionario e in Impostazioni → Aspetto si sceglie Bianco o un colore tenue (Sabbia, Pesca, Rosa, Lavanda, Cielo, Menta) oppure una foto
 (ridotta e salvata solo sul telefono). Chiavi `fm-<lettera>-tinta` e `fm-<lettera>-sfondo`; col tema scuro i colori tenui non si usano.
 
@@ -1043,3 +1043,27 @@ Al posto della mappa tonda (solo strade principali) c'è una mappa vera, disegna
 - **Tutte le fermate GTT sulla mappa:** oltre a quelle dell'elenco (cerchio pieno col numero) si vedono, da vicino, tutte le altre (pallino
   vuoto, col numero quando si ingrandisce). Toccandone una, la sua carta con gli orari compare in cima all'elenco. Nessun dato in più: è `fermate.json`.
 - **Nomi:** una scritta si mette solo se sta tutta dentro la mappa e non finisce sotto i tasti.
+
+## Rifinitura grafica e di programmazione (18/12/2026)
+- **Script fuori dalla pagina.** `pubblica.py` toglie i tre script dalla pagina e li scrive come `avvio.js`, `profilo.js`, `app.js` accanto a
+  `index.html` (con `?v=` della versione). Così la regola di sicurezza della pagina non permette più script scritti dentro la pagina
+  (`script-src 'self'`): un testo cattivo arrivato da fuori non può farsi eseguire. Prova `sicurezza_t` e `testi_sicuri_t` (un messaggio,
+  un evento, un'idea e un profilo con `<img onerror>` restano testo in tutte le pagine, anche in Regia).
+- **Registro degli errori.** Gli errori che l'app supera da sola (inviti scaduti, copia del giorno) finiscono nel registro del telefono:
+  Impostazioni → in fondo «Registro degli errori (n)», con «Svuota il registro». Se è vuoto non compare.
+- **Lettore di QR** (`jsqr.js`) non più scaricato all'installazione: arriva la prima volta che si apre la fotocamera.
+- **Movimento.** Con «Riduci movimento» dell'iPhone si fermano tutte le animazioni dell'app, anche quelle dei moduli. I tasti non
+  rimbalzano più oltre la misura quando si toccano (curva morbida senza rimbalzo); restano i rimbalzi della festa e dei giochi.
+- **Fuoco visibile** con tastiera o lettore vocale (contorno del colore della persona). Il menu e le pagine che scorrono di lato non
+  trascinano più la pagina sotto quando arrivano in fondo.
+- **Testo più leggibile.** Niente più mezze misure (12,5 → 13 ecc.); le note piccole da 12 a 13, le piccolissime da 11 a 12 (restano 10
+  solo i numerini del calendario).
+- **Oggi.** Se l'ultimo riquadro resta da solo nella riga, prende tutta la riga.
+- **Cifre allineate** (stessa larghezza) nei minuti e negli orari.
+- **Tasti secondari** (`button.alt`: Annulla, Più tardi…) chiari con la scritta del colore della persona; il colore pieno resta al tasto
+  principale.
+- **Misure comuni.** Angoli: `--r-s` 10, `--r-m` 14, `--r-l` 20 (prima 17 misure diverse); ombre: `--om-1` leggera, `--om-2` per ciò che
+  galleggia. Chi aggiunge stile usa questi nomi.
+- **Tema di base** «come l'iPhone» (vedi Sfondo).
+- **Regola per il codice nuovo:** una funzione nuova va in un file suo (come `vicino.js`, `mappa.js`, i moduli), non dentro `motore.js`,
+  che è già grande.

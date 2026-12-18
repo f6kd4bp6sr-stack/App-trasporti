@@ -40,7 +40,7 @@ def sw(cache):
     return f"""// Family: funziona anche senza internet. Cache {cache}
 const CACHE = '{cache}';
 const PREF = CACHE.replace(/-[0-9a-f]+$/, '-');
-const FILES = ['./', './index.html', './motore.js', './vicino.js', './mappa.js', './percorso.js', './disegni.js', './festa.js', './avvisi.js', './jsqr.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './avvio.js', './profilo.js', './app.js', './motore.js', './vicino.js', './mappa.js', './percorso.js', './disegni.js', './festa.js', './avvisi.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {{ cache: 'reload' }})))).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREF) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 const SCOPE = new URL(self.registration.scope).pathname;
@@ -93,6 +93,7 @@ def comprimi(js, dove):
     if r.returncode or not r.stdout.strip(): sys.exit(f"compressione non riuscita: {dove}\n{r.stderr[:500]}")
     _compressi[js] = r.stdout
     return r.stdout
+INTERNI = ["avvio.js", "profilo.js", "app.js"]  # i tre <script> di app.html, in ordine
 def comprimi_html(html, dove):
     """Gli script dentro la pagina (non quelli con src); i segnaposto (__VER__, __PROFILO__…) restano com'erano."""
     return re.sub(r"<script>(.*?)</script>", lambda m: "<script>" + comprimi(m.group(1), dove).replace("</", "<\\/") + "</script>", html, flags=re.S)
@@ -125,6 +126,14 @@ def main():
         p["percorsi"] = {l: perc[l] for l in mie if l in perc}
         d = OUT / m["code"]; d.mkdir(parents=True, exist_ok=True)
         pagina = html_c.replace("__VER__", ver).replace("__COLORE__", p["colore"]).replace("__PROFILO__", json.dumps(p, ensure_ascii=False).replace("</", "<\\/"))
+        # (19/12/2026) i tre script della pagina vanno in file a parte (avvio.js, profilo.js, app.js), nello stesso ordine: così la pagina può
+        # vietare ogni script scritto dentro l'HTML (niente 'unsafe-inline' in script-src) e un testo che arrivasse come codice non partirebbe
+        interni = re.findall(r"<script>(.*?)</script>", pagina, re.S)
+        assert len(interni) == len(INTERNI), f"script dentro app.html: {len(interni)}, attesi {len(INTERNI)}"
+        for nome, js in zip(INTERNI, interni):
+            (d / nome).write_text(js, encoding="utf-8"); controlla_js(js, f"family/{m['code']}/{nome}")
+            pagina = pagina.replace("<script>" + js + "</script>", f'<script src="{nome}?v={ver}"></script>', 1)
+        assert "<script>" not in pagina and "'unsafe-inline'; style-src" not in pagina
         (d / "index.html").write_text(pagina, encoding="utf-8")
         (d / "motore.js").write_text(motore_c, encoding="utf-8")
         (d / "vicino.js").write_text(vicino_c, encoding="utf-8")
@@ -143,8 +152,6 @@ def main():
         }, ensure_ascii=False, indent=1), encoding="utf-8")
         (d / "sw.js").write_text(sw(f"family-{m['code']}-{ver}"), encoding="utf-8")
         icone(d, p["colore"])
-        for i, js in enumerate(re.findall(r"<script>(.*?)</script>", pagina, re.S)):
-            controlla_js(js, f"family/{m['code']}/index.html (script {i + 1})")
         controlla_js((d / "sw.js").read_text(), f"family/{m['code']}/sw.js")
         print(f"ok  family/{m['code']}/  ({p['colore']}{', semplificata' if m.get('semplice') else ''})")
     # ampliamenti: sorgenti/family/moduli/<id>/modulo.js → family/moduli/<id>.js (le cartelle «_…» sono modelli)

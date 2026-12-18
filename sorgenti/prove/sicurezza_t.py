@@ -3,7 +3,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), e
 # Prova della rete di sicurezza di Family (rilascio finale, 17/12/2026): una pagina che si rompe mostra «Riprova» / «Torna a Oggi»
 # invece dello schermo vuoto; un errore improvviso finisce nel registro del telefono e fa comparire l'avviso «Ricarica»;
 # se il motore non arriva c'è subito la schermata di soccorso. E i file pubblicati sono compressi.
-import asyncio, glob
+import asyncio, glob, re
 async def main():
     async with async_playwright() as pw:
         b=await pw.chromium.launch(); R,eR=await ctx3(b)
@@ -52,6 +52,10 @@ async def main():
             s=open(os.path.join(F,f),encoding='utf-8').read(); src=os.path.join(F,'..','sorgenti','family',f.split('/')[-1] if f.startswith('a/') else 'moduli/'+f.split('/')[-1][:-3]+'/modulo.js')
             atteso(len(s)<0.85*os.path.getsize(src) and s.count('\n')<0.2*open(src,encoding='utf-8').read().count('\n'), f'{f} è compresso: {len(s)} contro {os.path.getsize(src)}')
         ih=open(os.path.join(F,'a','index.html'),encoding='utf-8').read()
-        atteso('rete di sicurezza' not in ih and 'FM_SOCCORSO' in ih, 'anche gli script dentro index.html sono compressi (senza commenti)')
+        av=open(os.path.join(F,'a','avvio.js'),encoding='utf-8').read()
+        atteso('rete di sicurezza' not in av and 'FM_SOCCORSO' in av, 'anche gli script della pagina (avvio.js, profilo.js, app.js) sono compressi (senza commenti)')
+        # (19/12/2026) nella pagina nessuno script scritto dentro l'HTML, e la regola di sicurezza non li permette
+        csp=re.search(r'Content-Security-Policy" content="([^"]*)"',ih).group(1); sc=re.search(r"script-src ([^;]*)",csp).group(1)
+        atteso('<script>' not in ih and 'unsafe-inline' not in sc and all(os.path.exists(os.path.join(F,'a',n)) for n in ('avvio.js','profilo.js','app.js')), f'la pagina non ha script dentro l\'HTML e li vieta: script-src {sc}')
         print('errori',eR,eE); await b.close()
 asyncio.run(main())

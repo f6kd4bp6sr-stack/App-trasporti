@@ -16,19 +16,19 @@
   const adessoM = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
   const hhmm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
   const VC_CSS = `
-.fm .vc-seg button,.fm .vc-ico button,.fm .vc-adesso button{border:1px solid transparent;background:var(--fm-card);color:var(--fm-mut);border-radius:20px;padding:8px 12px;font:600 14px/1.1 system-ui,-apple-system,sans-serif;white-space:nowrap;cursor:pointer;min-height:40px}
+.fm .vc-seg button,.fm .vc-ico button,.fm .vc-adesso button{border:1px solid transparent;background:var(--fm-card);color:var(--fm-mut);border-radius:var(--r-l,20px);padding:8px 12px;font:600 14px/1.1 system-ui,-apple-system,sans-serif;white-space:nowrap;cursor:pointer;min-height:40px}
 .fm .vc-seg button.on,.fm .vc-ico button.on{background:var(--a);border-color:var(--a);color:#fff}
 .fm .vc-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
-.fm .vc-seg{display:flex;gap:3px;flex-wrap:wrap;background:var(--fm-card);border:1px solid transparent;border-radius:22px;padding:3px}.fm .vc-seg button{border:0;min-height:36px}
+.fm .vc-seg{display:flex;gap:3px;flex-wrap:wrap;background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-l,20px);padding:3px}.fm .vc-seg button{border:0;min-height:36px}
 .fm .vc-ico{display:flex;gap:4px}
 .fm .vc-ico button{font-size:18px;padding:6px 12px;min-height:44px}
 .fm .vc-adesso{display:flex;gap:6px;align-items:center;margin:0 0 10px}
 .fm .vc-adesso>button:first-child{flex:1}.fm .vc-adesso .vc-pos{flex:none;font-weight:500;font-size:13px}
 .fm .vc-adesso input{flex:1;width:auto;min-width:0;margin:0}
-.fm .vc-card{background:var(--fm-card);border:1px solid transparent;border-radius:16px;margin:0 0 12px;overflow:hidden}
+.fm .vc-card{background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-m,14px);margin:0 0 12px;overflow:hidden}
 .fm .vc-card.sel{border-color:var(--a)}
 .fm .vc-h{display:flex;align-items:center;gap:10px;padding:12px}
-.fm .vc-cod{background:var(--a);color:#fff;font-weight:800;border-radius:10px;padding:6px 9px;font-size:17px;flex:none}
+.fm .vc-cod{background:var(--a);color:#fff;font-weight:800;border-radius:var(--r-s,10px);padding:6px 9px;font-size:17px;flex:none}
 .fm .vc-t{flex:1;min-width:0}
 .fm .vc-t b{display:block;font-size:17px;line-height:1.2}
 .fm .vc-t small{color:var(--fm-mut);font-size:13px}
@@ -48,21 +48,21 @@
 .fm .vc-d em.p{color:var(--fm-ink);font-weight:700}
 .fm .vc-g{color:var(--fm-mut);font-size:20px}
 .fm .vc-linee{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 4px}
-.fm .vc-linee span{border:1px solid transparent;background:var(--fm-line);border-radius:8px;padding:3px 8px;font-size:14px;font-weight:700}
+.fm .vc-linee span{border:1px solid transparent;background:var(--fm-line);border-radius:var(--r-s,10px);padding:3px 8px;font-size:14px;font-weight:700}
 .fm .vc-f{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px 12px}
-.fm .vc-f .mut{font-size:12px}
+.fm .vc-f .mut{font-size:13px}
 .fm .vc-n{font-size:14px;margin:6px 4px 12px}
 .fm .vc-mappa{display:block;width:100%;max-width:340px;margin:0 auto;background:var(--fm-card);border-radius:50%}
 .fm .vc-lgr{display:flex;flex-wrap:wrap;gap:6px}
-.fm .vc-lgr button{min-width:52px;min-height:44px;border-radius:10px;border:1px solid transparent;background:var(--fm-card);color:var(--fm-ink);font:700 16px system-ui,-apple-system,sans-serif;cursor:pointer}
-.fm .vc-ag{padding:9px 12px 10px;background:var(--fm-card);border:1px solid transparent;border-radius:14px;margin:0 0 8px;color:var(--fm-ink)}
-.fm .vc-ag>a{display:flex;align-items:center;gap:8px;color:var(--fm-ink);text-decoration:none;min-height:36px}.fm .vc-ag>a span{font-size:21px}.fm .vc-ag>a b{flex:1;font-size:15.5px}.fm .vc-ag>a i{font-style:normal;color:var(--a);font-size:21px;font-weight:800}
-.fm .vc-ag p{margin:2px 0 0;font-size:13.5px;line-height:1.35;color:var(--fm-mut)}.fm .vc-ag em{font-style:normal;font-weight:800;color:var(--fm-ink)}
-.fm .vc-ag2{display:inline-block;margin-top:6px;padding:5px 11px;border-radius:14px;border:1px solid transparent;background:color-mix(in srgb,var(--a) 17%,transparent);color:var(--a);font-size:13px;font-weight:700;text-decoration:none}
-.fm .vc-via{margin:0 0 8px;padding:8px 11px;border-radius:12px;background:color-mix(in srgb,var(--a) 10%,transparent);font-size:14.5px;line-height:1.35}.fm .vc-via span{display:block;font-size:12.5px;color:var(--fm-mut)}
-.fm .vc-oggi{background:var(--fm-card);border:1px solid transparent;border-radius:18px;padding:12px 14px;margin:0 0 12px}
+.fm .vc-lgr button{min-width:52px;min-height:44px;border-radius:var(--r-s,10px);border:1px solid transparent;background:var(--fm-card);color:var(--fm-ink);font:700 16px system-ui,-apple-system,sans-serif;cursor:pointer}
+.fm .vc-ag{padding:9px 12px 10px;background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-m,14px);margin:0 0 8px;color:var(--fm-ink)}
+.fm .vc-ag>a{display:flex;align-items:center;gap:8px;color:var(--fm-ink);text-decoration:none;min-height:36px}.fm .vc-ag>a span{font-size:21px}.fm .vc-ag>a b{flex:1;font-size:16px}.fm .vc-ag>a i{font-style:normal;color:var(--a);font-size:21px;font-weight:800}
+.fm .vc-ag p{margin:2px 0 0;font-size:14px;line-height:1.35;color:var(--fm-mut)}.fm .vc-ag em{font-style:normal;font-weight:800;color:var(--fm-ink)}
+.fm .vc-ag2{display:inline-block;margin-top:6px;padding:5px 11px;border-radius:var(--r-m,14px);border:1px solid transparent;background:color-mix(in srgb,var(--a) 17%,transparent);color:var(--a);font-size:13px;font-weight:700;text-decoration:none}
+.fm .vc-via{margin:0 0 8px;padding:8px 11px;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 10%,transparent);font-size:15px;line-height:1.35}.fm .vc-via span{display:block;font-size:13px;color:var(--fm-mut)}
+.fm .vc-oggi{background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-l,20px);padding:12px 14px;margin:0 0 12px}
 .fm .vc-oh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.fm .vc-oh b{font-size:17px}
-.fm .vc-oh .vc-pos{border:1px solid transparent;background:var(--fm-bg);color:var(--fm-mut);border-radius:20px;padding:6px 10px;min-height:36px;font-size:13px;font-weight:500}
+.fm .vc-oh .vc-pos{border:1px solid transparent;background:var(--fm-bg);color:var(--fm-mut);border-radius:var(--r-l,20px);padding:6px 10px;min-height:36px;font-size:13px;font-weight:500}
 .fm .vc-or{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--fm-line);border-radius:0;padding:10px 0;text-align:left;color:var(--fm-ink);font:inherit;cursor:pointer}
 .fm .vc-or .vc-cod{min-width:46px;text-align:center;font-size:15px}.fm .vc-ot{flex:1;min-width:0}.fm .vc-ot b{display:block;font-size:16px;line-height:1.2}
 .fm .vc-ot small{display:block;color:var(--fm-mut);font-size:13px}.fm .vc-otm{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:3px;font-size:15px}.fm .vc-otm b{display:inline;color:var(--at,var(--a));font-size:15px}
@@ -158,7 +158,7 @@
   function mappaHtml(lista, centro) {
     if (!centro || !lista.length) return "";
     if (window.FM_MAPPA && VIC.opz.mappa && !VIC.mappaKo) { VIC.mappaDati = { lista, centro };
-      return `<div class="vc-mappa2"></div><p class="mut" style="font-size:12px;text-align:center;margin:2px 0 8px">Tu sei il punto blu. Trascina la mappa, allargala con due dita, tocca una fermata (anche lontana) per vederne gli orari.</p>`; }
+      return `<div class="vc-mappa2"></div><p class="mut" style="font-size:13px;text-align:center;margin:2px 0 8px">Tu sei il punto blu. Trascina la mappa, allargala con due dita, tocca una fermata (anche lontana) per vederne gli orari.</p>`; }
     const R0 = Math.max(150, ...lista.map(x => x.d || 0)) * 1.15, S = 160 / R0, k = Math.cos(centro[0] * Math.PI / 180);
     const xy = f => { const la = f[2] / 1e5, lo = f[3] / 1e5; return [170 + (lo - centro[1]) * 111320 * k * S, 170 - (la - centro[0]) * 110540 * S]; };
     let vie = ""; const st = VIC.strade;
@@ -166,7 +166,7 @@
       vie = st.T.filter(t => t.bb[2] >= cx - Rm && t.bb[0] <= cx + Rm && t.bb[3] >= cy - Rm && t.bb[1] <= cy + Rm).map(t => { let p = ""; for (let i = 0; i < t.P.length; i += 2) p += (i ? "L" : "M") + (170 + (t.P[i] - cx) * S).toFixed(1) + " " + (170 - (t.P[i + 1] - cy) * S).toFixed(1); return p; }).join(""); }
     return `<svg class="vc-mappa" viewBox="0 0 340 340" role="img" aria-label="Mappa delle fermate vicine"><defs><clipPath id="vcTondo"><circle cx="170" cy="170" r="162"/></clipPath></defs>${vie ? `<path d="${vie}" clip-path="url(#vcTondo)" fill="none" stroke="var(--fm-mut,#888)" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` : ""}<circle cx="170" cy="170" r="160" fill="none" stroke="var(--fm-line,#ccc)" stroke-dasharray="4 4"/><circle cx="170" cy="170" r="80" fill="none" stroke="var(--fm-line,#ccc)" stroke-dasharray="2 4"/>
       <text x="172" y="${170 - 82}" font-size="10" fill="var(--fm-mut,#888)">${metri(R0 / 2)}</text>${lista.map(x => { const [X, Y] = xy(x.f); return `<g data-mappa="${esc(x.f[0])}" style="cursor:pointer"><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="11" fill="var(--a)"/><text x="${X.toFixed(1)}" y="${(Y + 3.5).toFixed(1)}" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="700">${esc(String(x.f[0]).slice(0, 4))}</text></g>`; }).join("")}
-      <circle cx="170" cy="170" r="7" fill="#0a84ff" stroke="#fff" stroke-width="2.5"/></svg><p class="mut" style="font-size:12px;text-align:center;margin:2px 0 8px">Tu sei al centro (punto blu)${st ? "; in grigio le vie dove passano bus e tram" : VIC.opz.strade && !VIC.stradeKo ? "; carico le vie…" : ""}. Tocca una fermata.</p>`;
+      <circle cx="170" cy="170" r="7" fill="#0a84ff" stroke="#fff" stroke-width="2.5"/></svg><p class="mut" style="font-size:13px;text-align:center;margin:2px 0 8px">Tu sei al centro (punto blu)${st ? "; in grigio le vie dove passano bus e tram" : VIC.opz.strade && !VIC.stradeKo ? "; carico le vie…" : ""}. Tocca una fermata.</p>`;
   }
   /* due parole uguali a meno di una lettera (cambiata, in più o in meno) */
   function unaLettera(a, b) { if (a === b) return true; if (a.length < b.length) [a, b] = [b, a]; let i = 0; while (i < b.length && a[i] === b[i]) i++;
@@ -249,8 +249,8 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><label class="mut" style="font-size:13px">Salgo a<select id="vcSal">${seq.map((s, k) => k < seq.length - 1 ? `<option value="${esc(s[0])}" ${k === iS ? "selected" : ""}>${esc(nome(s[0]))}</option>` : "").join("")}</select></label>
         <label class="mut" style="font-size:13px">Scendo a<select id="vcDis">${seq.map((s, k) => k > iS ? `<option value="${esc(s[0])}" ${k === fine ? "selected" : ""}>${esc(nome(s[0]))} · ${Math.round(s[1] - seq[iS][1])}′</option>` : "").join("")}</select></label></div>
       <div class="vc-f" style="margin:8px 0;padding:0">${daSoli() ? rigaStato("data-agg", [seq[iS][0]], " · " + esc(nome(seq[iS][0]))) : `<button class="mini ${a ? "alt" : ""}" data-agg="${esc(seq[iS][0])}">🔄 Aggiorna orario a ${esc(nome(seq[iS][0]))}</button><span class="mut">${a && !a.err ? "aggiornato " + ora2(a.ts) : a && a.err ? esc(a.err) : ""}</span>`}</div>
-      <div class="card">${viaggioHtml({ ico: ICO[l[1]] || "🚌", nomi: tratto.map(s => nome(s[0])), off: tratto.map(s => Math.max(0, s[1] - seq[iS][1])), dep, verso: "verso " + (dir[0] || nome(seq[seq.length - 1][0])) })}${dep == null ? `<p class="mut" style="font-size:12px;margin:0">${a && a.err && daSoli() ? "Senza gli orari di GTT qui sopra ci sono solo le fermate e i minuti tra una e l'altra." : a ? "Nessun passaggio di questa linea nelle prossime ore." : daSoli() ? "Appena arrivano gli orari compaiono partenza, arrivo e il mezzo che si muove." : "Con «Aggiorna orario» compaiono partenza, arrivo e il mezzo che si muove."}</p>` : ""}</div>
-      <p class="mut" style="font-size:12px">Minuti tra le fermate dall'orario GTT (corsa più completa della linea).</p>`;
+      <div class="card">${viaggioHtml({ ico: ICO[l[1]] || "🚌", nomi: tratto.map(s => nome(s[0])), off: tratto.map(s => Math.max(0, s[1] - seq[iS][1])), dep, verso: "verso " + (dir[0] || nome(seq[seq.length - 1][0])) })}${dep == null ? `<p class="mut" style="font-size:13px;margin:0">${a && a.err && daSoli() ? "Senza gli orari di GTT qui sopra ci sono solo le fermate e i minuti tra una e l'altra." : a ? "Nessun passaggio di questa linea nelle prossime ore." : daSoli() ? "Appena arrivano gli orari compaiono partenza, arrivo e il mezzo che si muove." : "Con «Aggiorna orario» compaiono partenza, arrivo e il mezzo che si muove."}</p>` : ""}</div>
+      <p class="mut" style="font-size:13px">Minuti tra le fermate dall'orario GTT (corsa più completa della linea).</p>`;
   }
   function sezAgenzie() {
     /* le agenzie GTT che servono in famiglia (urbano ed extraurbano; indirizzi, tariffe e numero verde da agency.txt del GTFS), più gli avvisi; per ognuna a che cosa serve e che cosa trovi. Servizio Ferroviario e Servizi Turistici tolti l'8/12/2026: non servivano */

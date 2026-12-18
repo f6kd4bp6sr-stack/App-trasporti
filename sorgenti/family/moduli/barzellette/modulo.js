@@ -457,7 +457,7 @@
 .fm .bz-fonte{margin:14px 0 0;font:500 12.5px/1.35 -apple-system,system-ui,sans-serif;color:var(--bz-ink);opacity:.65}
 .fm .bz-da{margin:8px 8px 0 0;font:500 13px/1.4 -apple-system,system-ui,sans-serif;color:var(--bz-ink);opacity:.75}
 .fm .bz-indice button.bz-vaisiti{min-height:36px;margin-left:4px;padding:4px 10px;border:1px solid var(--bz-riga);border-radius:10px;background:none;color:var(--bz-ink);font:700 13.5px -apple-system,system-ui,sans-serif}
-.fm .bz-siti{margin-top:14px}.fm .bz-siti h3{margin:0 0 4px}.fm .bz-siti p.mut{margin:0 0 6px;font-size:13px}.fm .bz-siti .bz-sg{margin:12px 0 5px;font-size:12.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--fm-mut)}
+.fm .bz-siti{margin-top:14px}.fm .bz-siti h3{margin:0 0 4px}.fm .bz-siti p.mut{margin:0 0 6px;font-size:13px}.fm .bz-siti .bz-sg{margin:12px 0 5px;font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--fm-mut)}
 .fm .bz-siti a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;margin:0 0 6px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--a) 9%,transparent);color:var(--fm-ink);font-weight:700;font-size:15px;line-height:1.25;text-decoration:none}
 .fm .bz-siti a small{flex:none;font-weight:600;font-size:12px;color:var(--fm-mut)}.fm .bz-siti a:active{filter:brightness(.95)}
 .fm .bz-indice button.bz-cap[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}

@@ -181,12 +181,12 @@
 .fm .tu .tu-paga small{font-weight:600;font-size:11px}.fm .tu .w{min-height:40px;padding:8px 12px;font-size:15px}.fm .tu .row{padding:5px 0}
 .fm .tu .tu-mese{display:flex;align-items:center;gap:6px;margin-bottom:4px}.fm .tu .tu-mese b{flex:1;text-align:center;font-size:16px}.fm .tu .tu-mese button{min-width:34px;min-height:30px;padding:0}
 .fm .tu .tu-tabs{grid-template-columns:repeat(3,1fr);margin:0 0 8px}.fm .tu .tu-tabs button{min-height:40px;font-size:14px;padding:6px 2px}
-.fm .tu .tu-leg{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 2px 0;font-size:11.5px;color:var(--fm-mut,#6e6e73)}.fm .tu .tu-leg b{color:color-mix(in srgb,#c2410c 72%,var(--fm-ink))}
+.fm .tu .tu-leg{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 2px 0;font-size:12px;color:var(--fm-mut,#6e6e73)}.fm .tu .tu-leg b{color:color-mix(in srgb,#c2410c 72%,var(--fm-ink))}
 .fm .tu .tu-voci{margin:4px 0 0}.fm .tu .tu-voci div{display:flex;gap:8px;padding:4px 0;font-size:14px;border-bottom:1px solid var(--fm-line,#e3e3e8)}.fm .tu .tu-voci div:last-child{border:0}
 .fm .tu .tu-voci span{flex:1;min-width:0}.fm .tu .tu-voci b{white-space:nowrap}.fm .tu .tu-legv span{flex:none}.fm .tu .tu-legv b{flex:1;min-width:0;white-space:normal;text-align:right;font-weight:600}.fm .tu .tu-voci .tot{font-weight:800;color:var(--at,var(--a))}
 .fm .tu .tu-av{margin:4px 0 0;padding:6px 8px;border-radius:9px;background:color-mix(in srgb,#f59e0b 16%,transparent);font-size:13px;font-weight:600}
-.fm .tu .tu-norma{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.4}.fm .tu .tu-norma li{margin:2px 0}
-.fm .tu .tu-perc{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:13.5px}
+.fm .tu .tu-norma{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.4}.fm .tu .tu-norma li{margin:2px 0}
+.fm .tu .tu-perc{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:14px}
 .fm .tu .tu-perc input{width:62px;min-height:34px;margin:0;padding:3px 6px;font-size:16px;text-align:center;border-radius:9px}.fm .tu .tu-perc .doppio{display:flex;gap:4px;align-items:center}
 .fm .tu .tu-cc{display:flex;align-items:center;gap:8px}.fm .tu .tu-cc>div{min-width:0}.fm .tu .tu-cc .ic{font-size:26px}.fm .tu .tu-cc b{display:block;font-size:16px}.fm .tu .tu-cc small{color:var(--fm-mut,#6e6e73)}`; document.head.appendChild(st); };
 
@@ -245,7 +245,7 @@
                   : `<button class="mini alt" data-a="fascia2" title="Turno spezzato">＋ fascia</button>`}</div>
               <div class="tu-riga"><span class="mut">pausa</span><input id="tuP" class="n" data-k="min" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="min" value="${esc(t.p || "")}" aria-label="Pausa in minuti">
                 ${cS.base === "giorno" ? `<span class="mut">previste</span><input id="tuPr" class="n" data-k="ore" inputmode="decimal" maxlength="5" autocomplete="off" value="${previste(t, d.imp) != null ? oreIt(previste(t, d.imp)) : ""}" placeholder="6" aria-label="Ore previste"><span class="mut">h</span>` : ""}</div>
-              <p style="margin:6px 0 0;font-size:13.5px;color:inherit" data-vivo>${dettaglio || hh(durataVera(t, sel))}${vedePaga && rs && pagaDi(d, cS) ? `<span class="tu-paga" style="float:right">💶 ${euro(rs.base + rs.magg)}${rs.magg ? ` <small>(+${euro(rs.magg)})</small>` : ""}</span>` : ""}</p>
+              <p style="margin:6px 0 0;font-size:14px;color:inherit" data-vivo>${dettaglio || hh(durataVera(t, sel))}${vedePaga && rs && pagaDi(d, cS) ? `<span class="tu-paga" style="float:right">💶 ${euro(rs.base + rs.magg)}${rs.magg ? ` <small>(+${euro(rs.magg)})</small>` : ""}</span>` : ""}</p>
               ${(AV[sel] || []).map(x => `<p class="tu-av">${esc(x)}</p>`).join("")}${NO[sel] ? `<p class="tu-nota tu-legale">${esc(NO[sel])}</p>` : ""}${PA.includes(sel) ? `<p class="tu-nota">☕ Più di 6 ore di fila: se fai una pausa, scrivila in «pausa».</p>` : ""}
               ${vedePaga ? `<div class="tu-riga"><span class="mut">mance €</span><input id="tuMan" class="n2" data-k="euro" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="0" value="${t.mance ? (+t.mance).toFixed(2).replace(".", ",") : ""}" aria-label="Mance in euro">
                 <button type="button" class="mini ${t.bp ? "" : "alt"}" data-a="bp" aria-pressed="${!!t.bp}">🍽 buono pasto</button></div>` : ""}` : ""}
