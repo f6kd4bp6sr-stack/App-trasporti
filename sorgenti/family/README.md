@@ -1032,3 +1032,14 @@ Al posto della mappa tonda (solo strade principali) c'è una mappa vera, disegna
   I nomi: le vie nei dati sono spezzate a ogni incrocio, quindi i pezzi con lo stesso nome in fila si uniscono prima di scrivere.
 - **Riserva:** se i dati della mappa non arrivano (telefono nuovo senza rete) resta la mappa tonda di prima (`strade.json`).
 - **Prova:** `mappa_t.py`.
+
+### Più dettaglio e area più larga (18/12/2026, sera)
+
+- **Area:** Torino con la prima cintura (da Rivoli a Settimo, da Caselle a Vinovo e Chieri) più la fascia lungo la ferrovia
+  Settimo–Chivasso–Montanaro–Caluso (`ZONE` in `costruisci.py`): 375 riquadri, circa 1,6 MB compressi in tutto, il più grande 25 kB.
+- **Vialetti e strade di servizio:** classi «sent» (tratteggio, da vicino) e «serv» (bianco sottile). Niente edifici né numeri civici.
+- **Luoghi** (`p` nei riquadri): comuni (anche nella vista da lontano), quartieri, stazioni dei treni 🚆, metro Ⓜ️, ospedali 🏥, università 🎓,
+  stadi 🏟️, parchi 🌳. Hanno la precedenza sui nomi delle vie. Vengono da Overture (infrastructure, divisions, land_use).
+- **Tutte le fermate GTT sulla mappa:** oltre a quelle dell'elenco (cerchio pieno col numero) si vedono, da vicino, tutte le altre (pallino
+  vuoto, col numero quando si ingrandisce). Toccandone una, la sua carta con gli orari compare in cima all'elenco. Nessun dato in più: è `fermate.json`.
+- **Nomi:** una scritta si mette solo se sta tutta dentro la mappa e non finisce sotto i tasti.

@@ -9,6 +9,8 @@ Coordinate in unità da «u» metri dall'origine «o» (x verso est, y verso nor
 «e» sono le scritte: dove mettere il nome di una via, con che inclinazione e quanta via c'è per farcelo stare (calcolato qui, sulla via
 intera, perché nei dati le vie sono spezzate a ogni incrocio).
 Classi: le strade col loro tipo (primary, residential, …), «f» ferrovia e tram, «acqua» e «parco» (aree), «rio» (corso d'acqua a linea).
+«serv» strade di servizio, «sent» vialetti e passaggi a piedi. «p» nei riquadri sono i luoghi: [tipo, nome, x, y, (peso)] con tipo
+T stazione, M metro, H ospedale, U università, S stadio, P parco, C comune (peso = abitanti), Q quartiere.
 Uso: python3 sorgenti/mappa/costruisci.py [cartella con seg.parquet, acqua.parquet, uso.parquet]
   senza cartella scarica i dati da Overture (serve la rete verso overturemaps-us-west-2.s3.amazonaws.com) nella cartella temporanea.
 Servono: pip install pyarrow shapely fsspec aiohttp. Si lancia a mano quando si vuole rinfrescare la mappa (le vie cambiano di rado)."""
@@ -16,11 +18,14 @@ import collections, datetime, json, math, pathlib, re, shutil, sys, tempfile, ur
 R = pathlib.Path(__file__).resolve().parents[2]
 OUT = R / "muoviti" / "mappa"
 O = (45.07, 7.68); U = 2; KM = 2
-ZONA = (7.495, 44.922, 7.845, 45.189)  # dove passano i mezzi GTT urbani (da muoviti/strade.json)
+# le zone coperte: Torino con la prima cintura (da Rivoli a Settimo, da Caselle a Vinovo) e la fascia lungo la ferrovia fino a Caluso
+ZONE = [(7.46, 44.90, 7.845, 45.20), (7.74, 45.12, 7.95, 45.33)]
+ZONA = (min(z[0] for z in ZONE), min(z[1] for z in ZONE), max(z[2] for z in ZONE), max(z[3] for z in ZONE))
 KX = 111320 * math.cos(math.radians(O[0])); KY = 110540
 S3 = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 PRINC = {"motorway", "trunk", "primary", "secondary", "tertiary"}
 VIE = PRINC | {"residential", "unclassified", "living_street", "pedestrian"}
+SENTIERI = {"footway", "path", "steps", "cycleway", "track"}  # classe «sent» (vialetti e passaggi a piedi); «service» → «serv» (cortili, controviali, parcheggi)
 
 def scarica(dove):
     """Le righe di Overture dentro la zona, lette a pezzi (solo i gruppi di righe che la toccano)."""
@@ -35,7 +40,8 @@ def scarica(dove):
             out += re.findall(r"<Key>([^<]+)</Key>", x); m = re.search(r"<NextContinuationToken>([^<]+)<", x)
             if not m: return out
             tok = m.group(1)
-    for tema, tipo, nome in (("transportation", "segment", "seg"), ("base", "water", "acqua"), ("base", "land_use", "uso")):
+    for tema, tipo, nome in (("transportation", "segment", "seg"), ("base", "water", "acqua"), ("base", "land_use", "uso"), ("base", "infrastructure", "infra"), ("divisions", "division", "div"), ("places", "place", "luoghi")):
+        if (dove / f"{nome}.parquet").exists(): continue
         tabs = []
         for k in elenco(f"{rel}theme={tema}/type={tipo}/"):
             f = fs.open(S3 + k, block_size=2 ** 20, cache_type="readahead"); pf = pq.ParquetFile(f); md = pf.metadata
@@ -45,7 +51,7 @@ def scarica(dove):
                 s = {n: md.row_group(g).column(i).statistics for n, i in ix.items()}
                 if any(v is None or not v.has_min_max for v in s.values()) or (s["bbox.xmin"].min < B[2] and s["bbox.xmax"].max > B[0] and s["bbox.ymin"].min < B[3] and s["bbox.ymax"].max > B[1]): rg.append(g)
             if rg:
-                tb = pf.read_row_groups(rg, columns=["id", "subtype", "class", "names", "bbox", "geometry"]); bb = tb["bbox"].combine_chunks()
+                tb = pf.read_row_groups(rg, columns=[c for c in ("id", "subtype", "class", "names", "bbox", "geometry", "categories", "confidence", "population") if c in pf.schema_arrow.names]); bb = tb["bbox"].combine_chunks()
                 tb = tb.filter(pc.and_(pc.and_(pc.less(pc.struct_field(bb, "xmin"), B[2]), pc.greater(pc.struct_field(bb, "xmax"), B[0])), pc.and_(pc.less(pc.struct_field(bb, "ymin"), B[3]), pc.greater(pc.struct_field(bb, "ymax"), B[1]))))
                 if tb.num_rows: tabs.append(tb)
             f.close()
@@ -55,10 +61,12 @@ def main():
     import pyarrow.parquet as pq, shapely
     from shapely import wkb, box
     from shapely.ops import linemerge, unary_union
-    if len(sys.argv) > 1: dati = pathlib.Path(sys.argv[1])
-    else: dati = pathlib.Path(tempfile.mkdtemp(prefix="mappa-")); scarica(dati)
+    if len(sys.argv) > 1: dati = pathlib.Path(sys.argv[1]); dati.mkdir(parents=True, exist_ok=True)
+    else: dati = pathlib.Path(tempfile.mkdtemp(prefix="mappa-"))
+    scarica(dati)
+    if "--solo-dati" in sys.argv: return
     metri = lambda g: shapely.transform(g, lambda c: (c - [O[1], O[0]]) * [KX, KY])
-    AREA = box((ZONA[0] - O[1]) * KX, (ZONA[1] - O[0]) * KY, (ZONA[2] - O[1]) * KX, (ZONA[3] - O[0]) * KY)
+    AREA = unary_union([box((z[0] - O[1]) * KX, (z[1] - O[0]) * KY, (z[2] - O[1]) * KX, (z[3] - O[0]) * KY) for z in ZONE])
     nome = lambda r: ((r["names"] or {}).get("primary") or "").strip()
     def parti(g):
         if g.is_empty: return []
@@ -77,17 +85,39 @@ def main():
         return out if len(out) >= 4 else None
     vie, aree = [], []  # (classe, nome, geometria in metri)
     for r in pq.read_table(dati / "seg.parquet").to_pylist():
-        strada = r["subtype"] == "road" and r["class"] in VIE
-        if not (strada or (r["subtype"] == "rail" and r["class"] in ("standard_gauge", "tram"))): continue
-        g = metri(wkb.loads(r["geometry"])).simplify(3).intersection(AREA)
-        if not g.is_empty: vie.append((r["class"] if strada else "f", nome(r) if strada else "", g))
+        strada = r["subtype"] == "road" and r["class"] in VIE; minore = r["subtype"] == "road" and (r["class"] == "service" or r["class"] in SENTIERI)
+        if not (strada or minore or (r["subtype"] == "rail" and r["class"] in ("standard_gauge", "tram"))): continue
+        g = metri(wkb.loads(r["geometry"]))
+        if minore and g.length < 12: continue
+        g = g.simplify(4 if minore else 3).intersection(AREA)
+        if not g.is_empty: vie.append((r["class"] if strada else ("serv" if r["class"] == "service" else "sent") if minore else "f", nome(r) if strada else "", g))
     for r in pq.read_table(dati / "acqua.parquet").to_pylist():
         if not (r["subtype"] in ("river", "lake", "water", "reservoir") or (r["subtype"] == "canal" and r["class"] == "canal")): continue
         g = metri(wkb.loads(r["geometry"])); area = g.geom_type in ("Polygon", "MultiPolygon")
         if area and g.area < 2000: continue
         g = (g.simplify(5).buffer(0) if area else g.simplify(5)).intersection(AREA)
         if not g.is_empty: aree.append(("acqua" if area else "rio", "", g))
+    # i luoghi di riferimento: (tipo, nome, x, y, peso). T stazione, M metro, A aeroporto, H ospedale, U università, S stadio, P parco, C comune, Q quartiere
+    luoghi = []
+    def luogo(t, n, g, peso=0):
+        n = (n or "").strip()
+        if not n or n == "None" or len(n) > 42: return
+        q = g if g.geom_type == "Point" else g.representative_point()
+        if not AREA.contains(q): return
+        if any(a[0] == t and (a[1] == n or t in "HU") and math.hypot(a[2] - q.x, a[3] - q.y) < (250 if t in "HU" else 400) for a in luoghi): return
+        luoghi.append((t, n, q.x, q.y, peso))
+    for r in pq.read_table(dati / "infra.parquet", columns=["subtype", "class", "names", "geometry"]).to_pylist():
+        t = {"railway_station": "T", "railway_halt": "T", "subway_station": "M", "airport": "A"}.get(r["class"])
+        if t == "A" and "eroporto" not in nome(r): continue
+        if t: luogo(t, re.sub(r"^Torino (?=Porta|Lingotto|Stura|Dora|Grosseto|Rebaudengo)", "", nome(r)), metri(wkb.loads(r["geometry"])))
+    for r in sorted(pq.read_table(dati / "div.parquet", columns=["subtype", "names", "population", "geometry"]).to_pylist(), key=lambda r: -(r.get("population") or 0)):
+        if r["subtype"] == "locality" and (r.get("population") or 0) >= 1000: luogo("C", nome(r), metri(wkb.loads(r["geometry"])), r["population"])
+        elif r["subtype"] in ("macrohood", "neighborhood") and not nome(r).startswith("Circoscrizione"): luogo("Q", nome(r), metri(wkb.loads(r["geometry"])), 1 if r["subtype"] == "macrohood" else 0)
     for r in pq.read_table(dati / "uso.parquet").to_pylist():
+        t = {"hospital": "H", "university": "U", "stadium": "S", "park": "P"}.get(r["class"])
+        if t and nome(r):
+            g = metri(wkb.loads(r["geometry"]))
+            if g.geom_type in ("Polygon", "MultiPolygon") and g.area >= {"H": 4000, "U": 6000, "S": 8000, "P": 25000}[t]: luogo(t, nome(r), g, round(g.area))
         if r["class"] not in ("park", "cemetery"): continue
         g = metri(wkb.loads(r["geometry"]))
         if g.area < 3000: continue
@@ -115,7 +145,7 @@ def main():
                     if scarto > 12: break
                     lun = 2 * mezzo
                 scritte.append((n, p.x, p.y, round(math.degrees(ang)), min(lun, round(l.length)), princ))
-    def pacco(lista, etichette=()):
+    def pacco(lista, etichette=(), posti=()):
         nomi, ni, cl, ci, out = [], {}, [], {}, []
         def idx(tab, lista_, v):
             if v not in tab: tab[v] = len(lista_); lista_.append(v)
@@ -125,7 +155,9 @@ def main():
                 k = cod(p)
                 if k: out.append([idx(ci, cl, c), idx(ni, nomi, n)] + k)
         e = [[idx(ni, nomi, n), round(x / U), round(y / U), a, l] + ([1] if pr else []) for n, x, y, a, l, pr in etichette]
-        return {"c": cl, "n": nomi, "s": out, "e": e}
+        d = {"c": cl, "n": nomi, "s": out, "e": e}
+        if posti: d["p"] = [[t, n, round(x / U), round(y / U)] + ([w] if t in "CQ" and w else []) for t, n, x, y, w in posti]
+        return d
     lato = KM * 1000; celle = collections.defaultdict(list)
     for c, n, g in aree + vie:
         a, b, cc, d = g.bounds
@@ -135,20 +167,25 @@ def main():
                 if not x.is_empty: celle[(i, j)].append((c, n, x))
     etic = collections.defaultdict(list)
     for s in scritte: etic[(int(s[1] // lato), int(s[2] // lato))].append(s)
+    posti = collections.defaultdict(list)
+    for l in luoghi:
+        k = (int(l[2] // lato), int(l[3] // lato)); posti[k].append(l)
+        if k not in celle: celle[k] = []
     if OUT.exists(): shutil.rmtree(OUT)
     OUT.mkdir(parents=True); scrivi = lambda p, d: p.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tot = 0
     for (i, j), lista in sorted(celle.items()):
-        scrivi(OUT / f"{i}_{j}.json", pacco(lista, etic.get((i, j), ()))); tot += (OUT / f"{i}_{j}.json").stat().st_size
+        scrivi(OUT / f"{i}_{j}.json", pacco(lista, etic.get((i, j), ()), posti.get((i, j), ()))); tot += (OUT / f"{i}_{j}.json").stat().st_size
     # la città da lontano: strade principali più semplici, acque e parchi grandi
     grandi = {}
     for c, n, g in vie:
         if c in PRINC: grandi.setdefault("primary" if c in ("motorway", "trunk", "primary") else "secondary", []).append(g)
     lontano = [(c, "", (linemerge(u) if (u := unary_union(gg)).geom_type == "MultiLineString" else u).simplify(20)) for c, gg in grandi.items()] + [(c, "", g.simplify(20)) for c, n, g in aree if c != "rio" and g.area > (15000 if c == "acqua" else 40000)]
-    scrivi(OUT / "citta.json", pacco([x for x in lontano if not x[2].is_empty]))
+    scrivi(OUT / "citta.json", pacco([x for x in lontano if not x[2].is_empty], (), [l for l in luoghi if l[0] == "C" and l[4] >= 2500]))
     scrivi(OUT / "indice.json", {"v": datetime.date.today().isoformat(), "o": list(O), "u": U, "km": KM, "celle": [f"{i}_{j}" for i, j in sorted(celle)],
-        "zona": [round((ZONA[0] - O[1]) * KX), round((ZONA[1] - O[0]) * KY), round((ZONA[2] - O[1]) * KX), round((ZONA[3] - O[0]) * KY)],
+        "luoghi": collections.Counter(l[0] for l in luoghi), "zona": [round((ZONA[0] - O[1]) * KX), round((ZONA[1] - O[0]) * KY), round((ZONA[2] - O[1]) * KX), round((ZONA[3] - O[0]) * KY)],
         "fonte": "© OpenStreetMap contributors (ODbL), via Overture Maps"})
+    print("luoghi", dict(collections.Counter(l[0] for l in luoghi)))
     print(f"{len(celle)} riquadri, {tot // 1024} KB; città {(OUT / 'citta.json').stat().st_size // 1024} KB; {len(scritte)} scritte, {len(per_nome)} vie con nome")
 
 if __name__ == "__main__": main()

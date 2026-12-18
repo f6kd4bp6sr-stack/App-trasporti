@@ -158,7 +158,7 @@
   function mappaHtml(lista, centro) {
     if (!centro || !lista.length) return "";
     if (window.FM_MAPPA && VIC.opz.mappa && !VIC.mappaKo) { VIC.mappaDati = { lista, centro };
-      return `<div class="vc-mappa2"></div><p class="mut" style="font-size:12px;text-align:center;margin:2px 0 8px">Tu sei il punto blu. Trascina la mappa, allargala con due dita, tocca una fermata.</p>`; }
+      return `<div class="vc-mappa2"></div><p class="mut" style="font-size:12px;text-align:center;margin:2px 0 8px">Tu sei il punto blu. Trascina la mappa, allargala con due dita, tocca una fermata (anche lontana) per vederne gli orari.</p>`; }
     const R0 = Math.max(150, ...lista.map(x => x.d || 0)) * 1.15, S = 160 / R0, k = Math.cos(centro[0] * Math.PI / 180);
     const xy = f => { const la = f[2] / 1e5, lo = f[3] / 1e5; return [170 + (lo - centro[1]) * 111320 * k * S, 170 - (la - centro[0]) * 110540 * S]; };
     let vie = ""; const st = VIC.strade;
@@ -171,7 +171,10 @@
   /* due parole uguali a meno di una lettera (cambiata, in più o in meno) */
   function unaLettera(a, b) { if (a === b) return true; if (a.length < b.length) [a, b] = [b, a]; let i = 0; while (i < b.length && a[i] === b[i]) i++;
     return a.length === b.length ? a.slice(i + 1) === b.slice(i + 1) : a.slice(i + 1) === b.slice(i); }
-  function listaFermate() {
+  /* una fermata toccata sulla mappa che non è tra quelle in elenco: la sua carta va in cima */
+  function listaFermate() { const L = listaFermate0(), d = VIC.dati, f = VIC.extra && VIC.mappa && !(inCerca() && VIC.cerca.trim()) ? d.perCod[VIC.extra] : null;
+    return f && !L.some(x => x.f[0] === f[0]) ? [{ f, d: VIC.pos ? distanza(VIC.pos, [f[2] / 1e5, f[3] / 1e5]) : null, extra: true }].concat(L) : L; }
+  function listaFermate0() {
     const d = VIC.dati, imp = vImp();
     if (inCerca() && VIC.cerca.trim()) { const q = VIC.cerca.trim().toUpperCase(); /* prima il numero o il nome esatto, poi i nomi che cominciano così, poi le più vicine: la fermata giusta non finisce in fondo né fuori dalle prime 30 */
       const voto = f => { const n = f[1].toUpperCase(); return f[0] === q || n === q ? 0 : n.startsWith(q + " ") || f[0].startsWith(q) ? 1 : n.startsWith(q) ? 2 : new RegExp("(^|[^A-Z0-9])" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^A-Z0-9]|$)").test(n) ? 3 : 4; },
@@ -303,10 +306,11 @@
     const ph = el.querySelector(".vc-mappa2"); if (!ph || !VIC.mappaDati || !window.FM_MAPPA) return;
     const M = VIC.mappe || (VIC.mappe = {}); let m = M[sez];
     if (!m) m = M[sez] = FM_MAPPA.crea({ base: VIC.opz.mappa,
-      tocco: cod => { VIC.sel = String(cod); rendi(sez); const c = vivo(sez) && vivo(sez).querySelector(`.vc-card[data-cod="${CSS.escape(VIC.sel)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); },
+      tocco: cod => { VIC.sel = String(cod); VIC.extra = VIC.sel; rendi(sez); const c = vivo(sez) && vivo(sez).querySelector(`.vc-card[data-cod="${CSS.escape(VIC.sel)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); },
       ko: () => { VIC.mappaKo = true; delete M[sez]; if (vivo(sez)) rendi(sez); } });
     ph.replaceWith(m.el); const { lista, centro } = VIC.mappaDati;
-    m.vista(centro[0], centro[1], Math.max(150, ...lista.map(x => x.d || 0)) * 1.15);
+    m.vista(centro[0], centro[1], Math.min(1500, Math.max(150, ...lista.filter(x => !x.extra).map(x => x.d || 0)) * 1.15));
+    if (VIC.dati && m.dati !== VIC.dati) { m.dati = VIC.dati; m.tutte(VIC.dati.fermate.map(f => ({ id: f[0], lat: f[2] / 1e5, lon: f[3] / 1e5 }))); }
     m.segni(lista.map(x => ({ id: x.f[0], lat: x.f[2] / 1e5, lon: x.f[3] / 1e5, testo: x.f[0], sel: VIC.sel === x.f[0] })), centro);
   }
   function rendi(sez) {
@@ -377,7 +381,7 @@
   document.addEventListener("click", async e => {
     const t = e.target, sez = sezDi(t); if (!sez) return;
     const b = x => t.closest(x); let n;
-    if ((n = b("[data-modo]"))) { VIC.modo = n.dataset.modo; VIC.cercaApri = false; VIC.cerca = ""; rendi(sez); return; }
+    if ((n = b("[data-modo]"))) { VIC.modo = n.dataset.modo; VIC.extra = null; VIC.cercaApri = false; VIC.cerca = ""; rendi(sez); return; }
     if ((n = b("[data-star]"))) { const p = vPref(), c = n.dataset.star; jset(K("preferite"), p.includes(c) ? p.filter(x => x !== c) : p.concat([c])); rendiTutto(); return; }
     if ((n = b("[data-avv]"))) { VIC.avvAperti[n.dataset.avv] = !VIC.avvAperti[n.dataset.avv]; rendi(sez); return; }
     if ((n = b("[data-agg]"))) { n.textContent = daSoli() ? "aggiorno…" : "Chiedo a GTT…"; if (daSoli()) n.className = "stato att"; n.disabled = true; await vAggiorna([n.dataset.agg], true); return; }

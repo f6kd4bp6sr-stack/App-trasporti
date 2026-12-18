@@ -6,7 +6,7 @@
    Uso: const m = FM_MAPPA.crea({ base: "mappa/", tocco: id => …, ko: () => … }); contenitore.appendChild(m.el);
         m.vista(lat, lon, raggioInMetri); m.segni([{ id, lat, lon, testo, sel }], [lat, lon] dove sono io); m.stato() per le prove. */
 (function () {
-  const CACHE = "fm-mappa", LONTANO = 0.09, S_MIN = 0.012, S_MAX = 3, MAX_RIQUADRI = 16;
+  const CACHE = "fm-mappa", LONTANO = 0.09, S_MIN = 0.007, S_MAX = 3, S_ALTRE = 0.3, MAX_RIQUADRI = 16;
   const TESS = {}; let IND = null, indIn = null, CITTA = null, cittaIn = null, BASE = "", scaricati = 0, daMemoria = 0;
   const conTempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("tempo scaduto")), ms))]);
   /* un file della mappa: prima la copia sul telefono, poi la rete (e la copia si conserva) */
@@ -34,11 +34,12 @@
     (d.s || []).forEach(a => { const n = (a.length - 2) >> 1; if (n < 2) return; const P = new Float32Array(n * 2); let x = a[2], y = a[3]; P[0] = x * u; P[1] = y * u;
       for (let k = 1; k < n; k++) { x += a[2 + 2 * k]; y += a[3 + 2 * k]; P[2 * k] = x * u; P[2 * k + 1] = y * u; } const c = d.c[a[0]]; P.n = d.n[a[1]] || ""; P.g = GRANDI.indexOf(c) >= 0 || MEDIE.indexOf(c) >= 0; (per[c] || (per[c] = [])).push(P); });
     (d.e || []).forEach(e => { const n = d.n[e[0]]; if (n) E.push({ n, x: e[1] * u, y: e[2] * u, a: e[3], l: e[4], p: !!e[5] }); });
-    return { per, E };
+    const L = (d.p || []).map(q => ({ t: q[0], n: q[1], x: q[2] * u, y: q[3] * u, w: q[4] || 0 }));
+    return { per, E, L };
   }
   const MINORI = ["residential", "unclassified", "living_street", "pedestrian"], MEDIE = ["tertiary", "tertiary_link"], GRANDI = ["secondary", "secondary_link", "primary", "primary_link", "trunk", "trunk_link", "motorway", "motorway_link"];
-  const TINTE = { chiaro: { fondo: "#eeece6", parco: "#cfe8c4", acqua: "#a9d3f0", ferro: "#9a9a9a", via: "#ffffff", grande: "#f6d98a", testo: "#3a3a3c", alone: "rgba(255,255,255,.9)" },
-    scuro: { fondo: "#1b1d20", parco: "#22352a", acqua: "#1d3b55", ferro: "#5c5c60", via: "#3b3e44", grande: "#6e5d2c", testo: "#d6d6da", alone: "rgba(0,0,0,.75)" } };
+  const TINTE = { chiaro: { fondo: "#eeece6", parco: "#cfe8c4", acqua: "#a9d3f0", ferro: "#9a9a9a", sent: "#c9b99a", luogo: "#5b4a8a", via: "#ffffff", grande: "#f6d98a", testo: "#3a3a3c", alone: "rgba(255,255,255,.9)" },
+    scuro: { fondo: "#1b1d20", parco: "#22352a", acqua: "#1d3b55", ferro: "#5c5c60", sent: "#6b6252", luogo: "#b9a8f0", via: "#3b3e44", grande: "#6e5d2c", testo: "#d6d6da", alone: "rgba(0,0,0,.75)" } };
 
   function crea(opz) {
     opz = opz || {};
@@ -75,14 +76,28 @@
       const pezzi = lontano ? (CITTA ? [CITTA] : []) : vicini.length ? vicini : (CITTA ? [CITTA] : []), s = V.s;
       aree(pezzi, "parco", T.parco); aree(pezzi, "acqua", T.acqua); linee(pezzi, ["rio"], T.acqua, Math.max(1.5, 6 * s));
       linee(pezzi, ["f"], T.ferro, 1.2, [5, 3]);
+      if (!lontano && s >= 0.45) linee(pezzi, ["sent"], T.sent, 1.1, [3, 3]);
+      if (!lontano && s >= 0.22) linee(pezzi, ["serv"], T.via, Math.max(0.8, 3.5 * s));
       if (!lontano) { linee(pezzi, MINORI, T.via, Math.max(1, 7 * s)); linee(pezzi, MEDIE, T.via, Math.max(1.6, 10 * s)); }
       else linee(pezzi, MEDIE, T.via, 1);
       linee(pezzi, GRANDI, T.grande, lontano ? Math.max(1, Math.min(3, 40 * s)) : Math.max(2, 13 * s));
       /* i nomi delle vie: prima le principali; una scritta sta solo dove la via è abbastanza lunga e non ne copre un'altra */
-      let scritte = 0;
+      let scritte = 0, luoghi = 0; const messe = [];
       /* una scritta si mette solo se sta tutta dentro la mappa e non finisce sotto i tasti */
       const sta = (x, y, a, w) => [-1, 0, 1].every(k => { const px = x + Math.cos(a) * k * w / 2, py = y + Math.sin(a) * k * w / 2; return px > 5 && px < W - 5 && py > 7 && py < H - 7 && !(px > W - 58 && py < 152) && !(px < 130 && py > H - 24); });
-      if (!lontano && s >= 0.11) { const messe = []; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3; ctx.strokeStyle = T.alone; ctx.fillStyle = T.testo;
+      /* i luoghi: comuni (da lontano), quartieri (a metà), stazioni, metro, ospedali, università, stadi, parchi (da vicino); hanno la precedenza sui nomi delle vie */
+      { const F = "-apple-system,system-ui,sans-serif", SEGNO = { T: "🚆", M: "Ⓜ️", A: "✈️", H: "🏥", U: "🎓", S: "🏟️", P: "🌳" }, DA = { T: 0.07, A: 0.07, H: 0.16, M: 0.22, U: 0.28, S: 0.28, P: 0.3 };
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.strokeStyle = T.alone;
+        const metti = (testo, x, y, font, colore, segno) => { ctx.font = font; const w = ctx.measureText(testo).width, r = w / 2 + 4, yt = segno ? y + 13 : y;
+          if (x - w / 2 < 4 || x + w / 2 > W - 4 || yt < 8 || yt > H - 8 || (x + w / 2 > W - 58 && y < 152) || (x - w / 2 < 130 && yt > H - 24)) return;
+          for (let i = 0; i < messe.length; i++) { const m = messe[i]; if (Math.abs(m.x - x) < (m.r + r) * 0.9 && Math.abs(m.y - yt) < 15) return; }
+          if (segno) { ctx.font = "13px " + F; ctx.fillText(segno, x, y); ctx.font = font; }
+          ctx.lineWidth = 3; ctx.strokeText(testo, x, yt); ctx.fillStyle = colore; ctx.fillText(testo, x, yt); messe.push({ x, y: yt, r, n: testo }); luoghi++; };
+        const tutti = []; pezzi.forEach(t => (t.L || []).forEach(l => tutti.push(l)));
+        tutti.filter(l => l.t === "C").sort((a, b) => b.w - a.w).forEach(l => { if (s >= 0.5 || (s < 0.03 && l.w < 15000) || (s < 0.06 && l.w < 5000)) return; metti(l.n, X(l.x), Y(l.y), "700 " + (l.w > 100000 ? 14 : 12) + "px " + F, T.testo); });
+        if (!lontano) { tutti.filter(l => DA[l.t] != null && s >= DA[l.t]).sort((a, b) => DA[a.t] - DA[b.t]).forEach(l => metti(l.n, X(l.x), Y(l.y), "600 10.5px " + F, T.luogo, SEGNO[l.t]));
+          if (s >= 0.1 && s < 0.7) tutti.filter(l => l.t === "Q" && (l.w || s >= 0.2)).sort((a, b) => b.w - a.w).forEach(l => metti(l.n.toUpperCase(), X(l.x), Y(l.y), "600 10px " + F, scuro ? "#8e8e93" : "#8a8a8e")); } }
+      if (!lontano && s >= 0.11) { ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3; ctx.strokeStyle = T.alone; ctx.fillStyle = T.testo;
         [true, false].forEach(princ => { if (!princ && s < 0.42) return; ctx.font = (princ ? "600 12px " : "11px ") + "-apple-system,system-ui,sans-serif";
           vicini.forEach(t => t.E.forEach(e => { if (e.p !== princ) return; const x = X(e.x), y = Y(e.y); if (x < -40 || x > W + 40 || y < -20 || y > H + 20) return;
             const w = ctx.measureText(e.n).width; if (e.l * s < w + 10) return; const r = w / 2 + 4;
@@ -106,13 +121,15 @@
             for (let i = 0; i < messe.length; i++) { const m = messe[i], d = Math.hypot(m.x - e.x, m.y - e.y); if (d < (m.r + r) * 0.72 || m.n === n) return; }
             let a = e.a; while (a > Math.PI / 2) a -= Math.PI; while (a <= -Math.PI / 2) a += Math.PI; if (!sta(e.x, e.y, a, w)) return;
             ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(a); ctx.strokeText(n, 0, 0); ctx.fillText(n, 0, 0); ctx.restore(); messe.push({ x: e.x, y: e.y, r, n }); scritte++; }); }); }
-      /* le fermate (cerchio col numero) e io (punto blu) */
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      /* le fermate (cerchio col numero) e io (punto blu); da vicino anche tutte le altre fermate, più piccole */
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; let altre = 0;
+      if (s >= S_ALTRE) { const gr = s >= 1.1; ctx.font = "700 8px -apple-system,system-ui,sans-serif"; tutte.forEach(g => { const x = X(g.x), y = Y(g.y); if (x < -12 || x > W + 12 || y < -12 || y > H + 12) return; altre++;
+        ctx.beginPath(); ctx.arc(x, y, gr ? 10 : 4.5, 0, 7); ctx.fillStyle = T.fondo; ctx.fill(); ctx.lineWidth = gr ? 2 : 1.8; ctx.strokeStyle = acc; ctx.stroke(); if (gr) { ctx.fillStyle = T.testo; ctx.fillText(String(g.id).slice(0, 4), x, y + .5); } }); }
       segni.forEach(g => { const x = X(g.x), y = Y(g.y); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return; ctx.beginPath(); ctx.arc(x, y, g.sel ? 14 : 11, 0, 7); ctx.fillStyle = acc; ctx.fill(); ctx.lineWidth = g.sel ? 3 : 1.5; ctx.strokeStyle = "#fff"; ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.font = "700 " + (g.sel ? 10 : 8.5) + "px -apple-system,system-ui,sans-serif"; ctx.fillText(String(g.testo || "").slice(0, 4), x, y + .5); });
       if (io) { const x = X(io[0]), y = Y(io[1]); ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = "#0a84ff"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke(); }
       const testo = errore || (mancano > 0 || (lontano && !CITTA) ? "Carico la mappa…" : ""); if (st.textContent !== testo) st.textContent = testo;
-      el._ultimo = { scritte, pezzi: pezzi.length, lontano };
+      el._ultimo = { scritte, luoghi, pezzi: pezzi.length, lontano, altre };
     }
     /* trascinare con un dito, ingrandire con due (o con la rotella); un tocco fermo su una fermata la sceglie */
     const dita = new Map(); let mossa = 0, prima = null;
@@ -124,7 +141,9 @@
       else if (dita.size === 2) { const altro = [...dita.entries()].find(x => x[0] !== e.pointerId)[1], d0 = Math.hypot(v.x - altro.x, v.y - altro.y), d1 = Math.hypot(n.x - altro.x, n.y - altro.y); mossa += 99; if (d0 > 8) zoom(d1 / d0, (n.x + altro.x) / 2, (n.y + altro.y) / 2); }
       dita.set(e.pointerId, n); });
     const su = e => { const c = dita.size === 1 && dita.has(e.pointerId); dita.delete(e.pointerId);
-      if (c && e.type === "pointerup" && mossa < 8 && prima) { let meglio = null, dm = 24; segni.forEach(g => { const d = Math.hypot(X(g.x) - prima.x, Y(g.y) - prima.y); if (d < dm) { dm = d; meglio = g; } }); if (meglio && typeof opz.tocco === "function") try { opz.tocco(meglio.id); } catch (x) {} } };
+      if (c && e.type === "pointerup" && mossa < 8 && prima) { let meglio = null, dm = 24; segni.forEach(g => { const d = Math.hypot(X(g.x) - prima.x, Y(g.y) - prima.y); if (d < dm) { dm = d; meglio = g; } });
+        if (!meglio && V.s >= S_ALTRE) { dm = 20; tutte.forEach(g => { const d = Math.hypot(X(g.x) - prima.x, Y(g.y) - prima.y); if (d < dm) { dm = d; meglio = g; } }); }
+        if (meglio && typeof opz.tocco === "function") try { opz.tocco(meglio.id); } catch (x) {} } };
     cv.addEventListener("pointerup", su); cv.addEventListener("pointercancel", su);
     cv.addEventListener("wheel", e => { e.preventDefault(); const p = pt(e); zoom(e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y); }, { passive: false });
     /* i gesti restano della mappa: le pagine intorno non devono scorrere di lato né ricaricarsi mentre la si trascina */
@@ -134,14 +153,17 @@
     function torna() { if (!IND || !casa.ll) return; const m = metri(casa.ll); misura(); V.x = m[0]; V.y = m[1]; V.s = Math.min(W || 340, H || 340) / 2 / Math.max(80, casa.r); V.pronta = true; stretta(); chiedi(); }
     let oss = null; try { oss = new ResizeObserver(() => chiedi()); oss.observe(el); } catch (e) {}
     const pronto = indice(opz.base || "mappa/").then(() => { if (casa.ll && !V.pronta) torna(); aggSegni(); chiedi(); }).catch(() => { errore = "La mappa non è disponibile adesso."; st.textContent = errore; if (typeof opz.ko === "function") try { opz.ko(); } catch (e) {} });
-    let grezzi = [], ioLL = null;
-    function aggSegni() { if (!IND) return; segni = grezzi.map(g => { const m = metri([g.lat, g.lon]); return { id: g.id, testo: g.testo, sel: !!g.sel, x: m[0], y: m[1] }; }); io = ioLL ? metri(ioLL) : null; }
+    let grezzi = [], ioLL = null, tutteLL = [], tutte = [];
+    function aggSegni() { if (!IND) return; segni = grezzi.map(g => { const m = metri([g.lat, g.lon]); return { id: g.id, testo: g.testo, sel: !!g.sel, x: m[0], y: m[1] }; }); io = ioLL ? metri(ioLL) : null;
+      const miei = new Set(segni.map(g => String(g.id))); tutte = tutteLL.filter(g => !miei.has(String(g.id))).map(g => { const m = metri([g.lat, g.lon]); return { id: g.id, x: m[0], y: m[1] }; }); }
     return el._mappa = { el, pronto,
       /* dove guardare: la prima volta ci si mette lì; dopo, la vista resta dove l'ha lasciata chi la usa (il tasto ◎ ci torna) */
       vista(lat, lon, raggio, forza) { casa.ll = [lat, lon]; casa.r = raggio || 400; if (IND && (forza || !V.pronta)) torna(); },
       segni(lista, me) { grezzi = lista || []; ioLL = me || null; aggSegni(); chiedi(); },
+      /* tutte le fermate che l'app conosce: da vicino si vedono (pallini piccoli) anche quelle fuori dall'elenco, e si possono toccare */
+      tutte(lista) { tutteLL = lista || []; aggSegni(); chiedi(); },
       ridisegna: chiedi,
-      stato: () => ({ pronta: !!IND && V.pronta, x: V.x, y: V.y, s: V.s, w: W, h: H, riquadri: Object.keys(TESS).filter(k => TESS[k].stato === "ok"), servono: servono(), citta: !!CITTA, scaricati, daMemoria, disegni, segni: segni.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })), errore, ultimo: el._ultimo || null, v: IND && IND.v }),
+      stato: () => ({ pronta: !!IND && V.pronta, x: V.x, y: V.y, s: V.s, w: W, h: H, riquadri: Object.keys(TESS).filter(k => TESS[k].stato === "ok"), servono: servono(), citta: !!CITTA, scaricati, daMemoria, disegni, segni: segni.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })), altre: tutte.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })).filter(g => g.x > 8 && g.x < W - 60 && g.y > 8 && g.y < H - 8).slice(0, 40), errore, ultimo: el._ultimo || null, v: IND && IND.v }),
       chiudi() { vivo = false; try { if (oss) oss.disconnect(); } catch (e) {} }
     };
   }
