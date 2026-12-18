@@ -1,14 +1,18 @@
-/* Family · avvisi GTT: scioperi e interruzioni di linea, letti dalla pagina pubblica degli avvisi GTT («Torino e cintura»).
+/* Family · avvisi GTT: scioperi, deviazioni e fermate sospese.
    Solo quando servono: al tocco di «Aggiorna orario» (o trascinando in basso) e, se in giornata non è ancora stato fatto,
-   una volta al giorno all'apertura dell'app. Niente attività programmate.
-   Prima si prova GTT direttamente; se il sito non lo permette dal telefono si passa dal lettore pubblico r.jina.ai,
-   che vede solo l'indirizzo della pagina GTT (nessun dato della famiglia). Il risultato resta su questo telefono.
+   una volta al giorno all'apertura dell'app. Niente attività programmate sul telefono.
+   Prima il file del nostro sito (muoviti/avvisi-gtt.json): lo prepara ogni ora un'azione GitHub dal feed ufficiale degli avvisi GTT
+   (sorgenti/avvisi/feed.py), con le linee e il periodo dichiarati da GTT. Se il file manca o è fermo da più di 12 ore si torna al metodo
+   di prima: la pagina pubblica degli avvisi GTT («Torino e cintura»), letta direttamente o, se il sito non lo permette dal telefono,
+   dal lettore pubblico r.jina.ai, che vede solo l'indirizzo della pagina GTT (nessun dato della famiglia). Il risultato resta su questo telefono.
    Formato (lo stesso del vecchio avvisi.json): { agg, iso, fonte, via, linee: [{ linee, titolo, quando, url, da, a }] }
    linee ["*"] = tutte (sciopero); da/a "AAAA-MM-GG" o "AAAA-MM-GGTHH:MM", ora di Roma.
    Uso: FM_AVVISI.aggiorna(forza) → Promise(dati); FM_AVVISI.dati(); FM_AVVISI.attivi() (con da/a in millisecondi, scaduti tolti). */
 (function () {
   const FONTE = "https://www.gtt.to.it/cms/avvisi-e-informazioni-di-servizio/torino-e-cintura";
   const LETTORE = "https://r.jina.ai/" + FONTE;
+  /* il file preparato dal feed sta accanto a Muoviti: dalle app di Family (family/a/) è due cartelle più su */
+  const FEED = (/\/family\/[^/]+\/(?:[^/]*)$/.test(location.pathname) ? "../../muoviti/" : "") + "avvisi-gtt.json", FEED_VECCHIO = 12 * 3600000;
   const CHIAVE = "fm-avvisi-gtt";
   const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
   const RE_M = MESI.join("|");
@@ -97,6 +101,12 @@
     if (c && c.ts && (forza ? ora - c.ts < 10 * 60000 : new Date(c.ts).toDateString() === new Date().toDateString())) return Promise.resolve(c);
     if (c && c.prova && c.prova > (c.ts || 0) && ora - c.prova < (forza ? 5 : 30) * 60000) return Promise.resolve(c); /* l'ultimo tentativo è fallito da poco: anche con «forza» si aspettano 5 minuti (prima si riprovava a ogni rinfresco degli orari, una volta al minuto) */
     corsa = (async () => {
+      /* prima il file dal feed ufficiale; valido solo se ben fatto e recente */
+      try { const j = JSON.parse(await testo(FEED, 7000));
+        if (j && Array.isArray(j.linee) && +j.ts > 0 && Date.now() - j.ts < FEED_VECCHIO && j.ts - Date.now() < 3600000) {
+          const d = new Date(), v = { agg: due(d.getDate()) + "/" + due(d.getMonth() + 1) + " " + due(d.getHours()) + ":" + due(d.getMinutes()), iso: d.toISOString(), ts: d.getTime(), fonte: FONTE, via: "feed", feed: j.ts,
+            linee: j.linee.filter(a => a && Array.isArray(a.linee) && a.titolo).slice(0, 400).map(a => ({ linee: a.linee.map(String).slice(0, 20), titolo: String(a.titolo).slice(0, 200), quando: a.quando === "sciopero" ? "sciopero" : "", url: String(a.url || ""), da: a.da || null, a: a.a || null })) };
+          scrivi(v); return v; } } catch (e) {}
       let txt = "", via = "";
       try { txt = daHtml(await testo(FONTE, 7000)); via = "GTT"; } catch (e) {}
       if (!/torino-e-cintura\/\d+-/.test(txt)) { try { txt = await testo(LETTORE, 12000); via = "lettore"; } catch (e) { txt = ""; } }

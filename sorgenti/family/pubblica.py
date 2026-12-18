@@ -57,7 +57,7 @@ self.addEventListener('fetch', e => {{
     e.respondWith(fetch(e.request).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put(chiave, cp)); }} return r; }}).catch(() => caches.open(CACHE).then(c => c.match(chiave)).then(h => h || Response.error())));
     return; }}
   if (u.origin !== self.location.origin || !u.pathname.startsWith(SCOPE)) return; // GitHub, GTT e altre app: sempre dalla rete
-  if (u.pathname.endsWith('version.json')) return; // sempre dalla rete, mai in cache
+  if (u.pathname.endsWith('version.json') || u.pathname.endsWith('/muoviti/avvisi-gtt.json')) return; // sempre dalla rete, mai in cache
   if (e.request.mode === 'navigate') {{ // rete con limite di 3 s, poi copia salvata
     const rete = fetch(e.request, {{ cache: 'no-store' }}).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); }} return r; }});
     const limite = new Promise(ok => setTimeout(ok, 3000)).then(() => caches.open(CACHE).then(c => c.match('./index.html')));

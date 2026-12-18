@@ -10,6 +10,7 @@ Gira ogni settimana con GitHub Actions (.github/workflows/fermate.yml)."""
 import csv, io, json, math, pathlib, re, sys, time, urllib.request, zipfile, datetime
 R = pathlib.Path(__file__).resolve().parents[2]
 OUT = R / "muoviti" / "fermate.json"
+OUT_CODICI = R / "muoviti" / "linee-gtt.json"
 OUT_STRADE = R / "muoviti" / "strade.json"  # le strade dove passano bus e tram, per la mappa di «Fermate vicine»
 URL = "https://www.gtt.to.it/open_data/gtt_gtfs.zip"
 
@@ -35,8 +36,9 @@ def main():
     z = apri()
     agenzie = {a.get("agency_id", ""): a.get("agency_name", "") for a in righe(z, "agency.txt")}
     urbane = {k for k, v in agenzie.items() if "urban" in v.lower() and "extra" not in v.lower()}
-    linee, idx = [], {}
+    linee, idx, codici = [], {}, {}
     for r in righe(z, "routes.txt"):
+        if (r.get("route_short_name") or r.get("route_long_name") or "").strip(): codici[r["route_id"]] = (r.get("route_short_name") or r.get("route_long_name")).strip()
         try: tipo = int(r.get("route_type") or 3)
         except ValueError: tipo = 3
         tipo = "metro" if tipo in (1, 400, 401, 402) else "tram" if tipo == 0 or 900 <= tipo < 1000 else "bus"
@@ -82,6 +84,8 @@ def main():
     if len(sys.argv) == 1 and (len(fermate) < 500 or not linee): sys.exit(f"GTFS strano ({len(fermate)} fermate, {len(linee)} linee): fermate.json resta quello di prima")
     OUT.write_text(json.dumps(dati, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(fermate)} fermate, {len(linee)} linee, {OUT.stat().st_size // 1024} KB")
+    # i codici di linea di GTT («79BU») e il nome che si legge sul mezzo («79/»): servono a sorgenti/avvisi/feed.py per gli avvisi del feed
+    OUT_CODICI.write_text(json.dumps(codici, ensure_ascii=False, separators=(",", ":"), sort_keys=True), encoding="utf-8")
     try: strade(z, forme)
     except Exception as e: print("strade non preparate:", e, file=sys.stderr)
 

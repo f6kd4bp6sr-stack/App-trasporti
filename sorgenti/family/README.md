@@ -1004,3 +1004,16 @@ Quattro collaudatori hanno messo sotto sforzo i moduli (caricamento, Lista e Reg
   secondi la pagina è ancora vuota: la schermata di soccorso «Family non è partita» con «Riprova» e «Riparti pulita» (toglie solo il
   service worker e le copie dell'app salvate, mai i dati). I moduli avevano già il loro riquadro di errore.
 - Prova: `sorgenti/prove/sicurezza_t.py`.
+
+## Avvisi GTT dal feed ufficiale (18/12/2026)
+
+Gli avvisi (scioperi, deviazioni, fermate sospese) arrivano dal feed ufficiale GTT `alerts.aspx` (GTFS-realtime), non più solo dalla pagina web.
+- **Perché un passaggio in mezzo:** il feed è binario e GTT non lo lascia leggere alle pagine web (nessuna intestazione CORS). Lo legge ogni ora
+  l'azione GitHub `.github/workflows/avvisi.yml` con `sorgenti/avvisi/feed.py` (decodifica protobuf scritta lì, nessuna libreria) e scrive
+  `muoviti/avvisi-gtt.json`, nello stesso formato di prima. Il file si riscrive solo se gli avvisi cambiano o dopo 6 ore.
+- **Codici:** il feed chiama le linee «79BU», l'app «79/»: la tabella è `muoviti/linee-gtt.json`, scritta ogni settimana da `sorgenti/vicino/fermate.py`.
+  Restano solo gli avvisi delle linee che l'app conosce (urbane e metro); lo sciopero vale per tutte.
+- **Nell'app** (`avvisi.js`): prima il file del sito; se manca, è rotto o è fermo da più di 12 ore, il metodo di prima (pagina GTT, poi r.jina.ai).
+  Stesse regole di sempre: una volta al giorno all'apertura e al tocco di «Aggiorna orario». Il service worker non lo tiene in memoria.
+- **Prova:** `avvisi_feed_t.py`. Nelle altre prove il file «non c'è» (base.py risponde 404), così non dipendono dall'età del file vero.
+- **Non verificabile da qui:** che i computer di GitHub raggiungano il feed GTT. Si vede alla prima esecuzione dell'azione dopo la pubblicazione.

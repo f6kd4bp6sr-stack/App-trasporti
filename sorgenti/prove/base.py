@@ -30,9 +30,14 @@ async def gtt(route):
     if 'gtt' in route.request.url:
         return await route.fulfill(json=[{'Linea':'10','Passaggi':';'.join(hhmm(x) for x in (4,11,19)),'PassaggiRT':[hhmm(4)]},{'Linea':'60','Passaggi':';'.join(hhmm(x) for x in (7,22)),'PassaggiRT':[]}])
     await route.abort()
+# il file degli avvisi preparato dal feed GTT (muoviti/avvisi-gtt.json) nelle prove non c'è, così il risultato non dipende da quanto è
+# vecchio il file vero: gli avvisi passano dal metodo di riserva. La prova avvisi_feed_t mette al suo posto un file finto.
+SENZA_FEED = re.compile(r'.*/avvisi-gtt\.json(\?.*)?$')
+async def senza_feed(route): await route.fulfill(status=404, body='')
 async def ctx(b):
     c=await b.new_context(viewport={'width':390,'height':800},has_touch=True)
     await c.route('https://api.github.com/**',gh); await c.route(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo).*'),gtt)
+    await c.route(SENZA_FEED, senza_feed)
     p=await c.new_page(); errs=[]; p.on('pageerror',lambda e:errs.append(str(e))); p.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     return p,errs
 async def entra(b, R, k, guida=False):
@@ -55,6 +60,7 @@ async def gtt3(route):
 async def ctx3(b, geo=True):
     c=await b.new_context(viewport={'width':390,'height':844},has_touch=True,**({'geolocation':{'latitude':45.0711,'longitude':7.6857},'permissions':['geolocation']} if geo else {}))
     await c.route('https://api.github.com/**',gh); await c.route(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo).*'),gtt3)
+    await c.route(SENZA_FEED, senza_feed)
     p=await c.new_page(); errs=[]; p.on('pageerror',lambda e:errs.append(str(e))); p.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     p._c=c
     return p,errs
