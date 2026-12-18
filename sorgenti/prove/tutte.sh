@@ -13,6 +13,8 @@ for p in $PROVE; do TOT=$((TOT+1)); OUT=$(timeout 420 python3 "$QUI/$p.py" 2>&1)
   echo "$OUT" | grep -E "errori" | grep -q -E "\[[^]]+\]" && MALE="$MALE errori nella pagina;"
   echo "$OUT" | grep -E "PROBLEMI:" | grep -v -q -E "PROBLEMI: (\[\]|nessuno)$" && echo "$OUT" | grep -q "PROBLEMI:" && MALE="$MALE problemi di impaginazione o di contenuto;"
   if [ -n "$MALE" ]; then ROTTE=$((ROTTE+1)); echo "✗ $p: $MALE"; echo "$OUT" | grep -E "FALLITO|Error|errori|PROBLEMI" | grep -v -E "errori \[\]( \[\])?$|PROBLEMI: (\[\]|nessuno)$" | head -8 | cut -c1-300 | sed 's/^/    /'
+    # se si è fermata con un'eccezione: la riga della prova dove è successo (e l'uscita intera resta in un file, per capire le cadute saltuarie)
+    if [ $COD -ne 0 ]; then echo "$OUT" | grep -A1 -E "_t\.py\", line [0-9]+" | tail -2 | cut -c1-300 | sed 's/^/    /'; mkdir -p "${TMPDIR:-/tmp}/prove-family"; echo "$OUT" > "${TMPDIR:-/tmp}/prove-family/$p.caduta.txt"; echo "    uscita intera: ${TMPDIR:-/tmp}/prove-family/$p.caduta.txt"; fi
   else echo "✓ $p"; fi
 done
 echo "Prove: $TOT · fallite: $ROTTE"; [ $ROTTE -eq 0 ]
