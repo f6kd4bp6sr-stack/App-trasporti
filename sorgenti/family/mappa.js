@@ -80,15 +80,17 @@
       linee(pezzi, GRANDI, T.grande, lontano ? Math.max(1, Math.min(3, 40 * s)) : Math.max(2, 13 * s));
       /* i nomi delle vie: prima le principali; una scritta sta solo dove la via è abbastanza lunga e non ne copre un'altra */
       let scritte = 0;
+      /* una scritta si mette solo se sta tutta dentro la mappa e non finisce sotto i tasti */
+      const sta = (x, y, a, w) => [-1, 0, 1].every(k => { const px = x + Math.cos(a) * k * w / 2, py = y + Math.sin(a) * k * w / 2; return px > 5 && px < W - 5 && py > 7 && py < H - 7 && !(px > W - 58 && py < 152) && !(px < 130 && py > H - 24); });
       if (!lontano && s >= 0.11) { const messe = []; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3; ctx.strokeStyle = T.alone; ctx.fillStyle = T.testo;
         [true, false].forEach(princ => { if (!princ && s < 0.42) return; ctx.font = (princ ? "600 12px " : "11px ") + "-apple-system,system-ui,sans-serif";
           vicini.forEach(t => t.E.forEach(e => { if (e.p !== princ) return; const x = X(e.x), y = Y(e.y); if (x < -40 || x > W + 40 || y < -20 || y > H + 20) return;
             const w = ctx.measureText(e.n).width; if (e.l * s < w + 10) return; const r = w / 2 + 4;
             for (let i = 0; i < messe.length; i++) { const m = messe[i], d = Math.hypot(m.x - x, m.y - y); if (d < (m.r + r) * 0.72 || (m.n === e.n && d < 190)) return; }
-            let a = -e.a; while (a > 90) a -= 180; while (a <= -90) a += 180;
+            let a = -e.a; while (a > 90) a -= 180; while (a <= -90) a += 180; if (!sta(x, y, a * Math.PI / 180, w)) return;
             ctx.save(); ctx.translate(x, y); ctx.rotate(a * Math.PI / 180); ctx.strokeText(e.n, 0, 0); ctx.fillText(e.n, 0, 0); ctx.restore(); messe.push({ x, y, r, n: e.n }); scritte++; })); });
         /* da molto vicino il punto della scritta è spesso fuori dal riquadro: il nome si mette allora sul tratto più lungo che si vede */
-        [true, false].forEach(princ => { if (!princ && s < 0.6) return; ctx.font = (princ ? "600 12px " : "11px ") + "-apple-system,system-ui,sans-serif"; const pezzi_ = {}, meglio = {};
+        [true, false].forEach(princ => { if (!princ && s < 0.42) return; ctx.font = (princ ? "600 12px " : "11px ") + "-apple-system,system-ui,sans-serif"; const pezzi_ = {}, meglio = {};
           vicini.forEach(t => Object.keys(t.per).forEach(c => { if (c === "f" || c === "acqua" || c === "parco" || c === "rio") return; t.per[c].forEach(P => { if (!P.n || P.g !== princ) return;
             for (let i = 0; i + 3 < P.length; i += 2) { const x0 = X(P[i]), y0 = Y(P[i + 1]), dx = X(P[i + 2]) - x0, dy = Y(P[i + 3]) - y0; let a = 0, b = 1, ok = true;
               [[-dx, x0 - 14], [dx, W - 14 - x0], [-dy, y0 - 14], [dy, H - 14 - y0]].forEach(q => { if (!ok) return; if (q[0] === 0) { if (q[1] < 0) ok = false; } else { const r = q[1] / q[0]; if (q[0] < 0) { if (r > b) ok = false; else if (r > a) a = r; } else { if (r < a) ok = false; else if (r < b) b = r; } } });
@@ -102,7 +104,7 @@
             meglio[n] = { l: t1 - t0, x: g[0] + ux * (t0 + t1) / 2, y: g[1] + uy * (t0 + t1) / 2, a: Math.atan2(uy, ux) }; });
           Object.keys(meglio).forEach(n => { const e = meglio[n], w = ctx.measureText(n).width; if (e.l < w + 10) return; const r = w / 2 + 4;
             for (let i = 0; i < messe.length; i++) { const m = messe[i], d = Math.hypot(m.x - e.x, m.y - e.y); if (d < (m.r + r) * 0.72 || m.n === n) return; }
-            let a = e.a; while (a > Math.PI / 2) a -= Math.PI; while (a <= -Math.PI / 2) a += Math.PI;
+            let a = e.a; while (a > Math.PI / 2) a -= Math.PI; while (a <= -Math.PI / 2) a += Math.PI; if (!sta(e.x, e.y, a, w)) return;
             ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(a); ctx.strokeText(n, 0, 0); ctx.fillText(n, 0, 0); ctx.restore(); messe.push({ x: e.x, y: e.y, r, n }); scritte++; }); }); }
       /* le fermate (cerchio col numero) e io (punto blu) */
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
