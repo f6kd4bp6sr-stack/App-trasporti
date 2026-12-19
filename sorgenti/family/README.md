@@ -1067,3 +1067,10 @@ Al posto della mappa tonda (solo strade principali) c'è una mappa vera, disegna
 - **Tema di base** «come l'iPhone» (vedi Sfondo).
 - **Regola per il codice nuovo:** una funzione nuova va in un file suo (come `vicino.js`, `mappa.js`, i moduli), non dentro `motore.js`,
   che è già grande.
+
+## Carte: le schede «sotto il vetro» (19/12/2026)
+Sul tavolo ogni scheda è una vetrina: sopra tutto una lastra (`.cg-ve`) con il riflesso della luce in alto, il bordo che prende luce sopra
+e fa ombra sotto, e un riflesso morbido che vaga piano (11 s). Il medaglione, i tasti + e − e le targhette hanno rilievo e ombra propria;
+la scheda fa ombra sul tavolo. Toccando, il contenuto si inclina verso il dito (al massimo 4°) e il disegno di fondo scivola dall'altra
+parte, il riflesso va dove si tocca. Il segnale «tocca a te» è ora un bagliore sul vetro (si anima solo l'opacità, non più l'ombra).
+Si muovono solo `transform` e `opacity`; con «Riduci movimento» resta il vetro fermo, senza inclinazione.

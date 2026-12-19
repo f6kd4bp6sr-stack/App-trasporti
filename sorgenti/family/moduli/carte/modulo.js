@@ -320,8 +320,30 @@
 html.cg-su,html.cg-su body{background:#06070a!important}
 .cg-p::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(0deg,rgba(0,0,0,.5),rgba(0,0,0,.26) var(--so),transparent calc(var(--so) + 44px)),repeating-linear-gradient(135deg,rgba(255,255,255,.03) 0 2px,transparent 2px 11px),radial-gradient(120% 90% at 50% 50%,transparent 58%,rgba(0,0,0,.4));pointer-events:none;z-index:1}
 .cg-p::after{content:"";position:absolute;inset:4px;border-radius:inherit;border:1px solid rgba(255,236,170,.26);pointer-events:none;z-index:1;-webkit-mask:linear-gradient(0deg,transparent calc(var(--so) * .55),#000 calc(var(--so) + 26px));mask:linear-gradient(0deg,transparent calc(var(--so) * .55),#000 calc(var(--so) + 26px))}
-.cg-p.tocca{animation:cgTurno 2.2s ease-in-out infinite}@keyframes cgTurno{0%,100%{box-shadow:inset 0 0 0 2px #ffe08a,inset 0 0 14px rgba(255,224,138,.4)}50%{box-shadow:inset 0 0 0 4px #fff1b8,inset 0 0 34px rgba(255,224,138,.85)}}
+.cg-p.tocca .cg-ve::after{opacity:1;animation:cgTurno 2.2s ease-in-out infinite}@keyframes cgTurno{50%{opacity:.45}}
 .cg-p.ko{filter:grayscale(.85) brightness(.72)}
+/* ---- sotto il vetro (19/12/2026): la scheda è una vetrina. Sopra tutto una lastra con il riflesso della luce in alto, il bordo che
+   prende luce sopra e fa ombra sotto, e un riflesso morbido che vaga piano. Al tocco il contenuto si inclina verso il dito (prospettiva)
+   e il disegno sotto scivola dall'altra parte: così si vede la profondità. Si muovono solo transform e opacity. ---- */
+.cg-p{box-shadow:0 14px 28px -10px rgba(0,0,0,.75),0 3px 6px rgba(0,0,0,.45)}
+.cg-ve{position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit;overflow:hidden;
+ background:linear-gradient(172deg,rgba(255,255,255,.2),rgba(255,255,255,.06) 22%,transparent 38%),linear-gradient(0deg,rgba(0,0,0,.22),transparent 26%);
+ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.1),inset 0 -3px 8px rgba(0,0,0,.45),inset 0 0 22px rgba(0,0,0,.35)}
+.cg-ve i{position:absolute;left:var(--gx,30%);top:var(--gy,22%);width:120%;aspect-ratio:1;margin:-60% 0 0 -60%;border-radius:50%;
+ background:radial-gradient(closest-side,rgba(255,255,255,.2),rgba(255,255,255,.07) 45%,transparent);mix-blend-mode:soft-light;opacity:.9;
+ transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1);animation:cgRifl 11s ease-in-out infinite;animation-delay:calc(var(--k,0) * -2.6s)}
+@keyframes cgRifl{0%,100%{transform:translate(0,0)}33%{transform:translate(9%,6%)}66%{transform:translate(-7%,10%)}}
+.cg-ve::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:0;box-shadow:inset 0 0 0 3px #ffe8a0,inset 0 0 30px rgba(255,224,138,.7)}
+.cg-in{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(0);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.cg-p.pre .cg-in{transition-duration:.12s}
+.cg-p .cg-em{transform:translate(calc(-50% + var(--px,0px)),calc(-50% + var(--py,0px)));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+/* rilievo: medaglione in rilievo con ombra sul fondo, tasti e targhette come gemme sotto la luce */
+.cg-med::after{content:"";position:absolute;inset:2%;border-radius:50%;pointer-events:none;box-shadow:0 16px 30px -8px rgba(0,0,0,.7),0 4px 8px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 6px rgba(0,0,0,.4)}
+.cg-meno i,.cg-piu i{background:radial-gradient(circle at 38% 26%,rgba(255,255,255,.38),rgba(255,255,255,.06) 38%,rgba(0,0,0,.45) 70%);box-shadow:inset 0 0 0 1.5px rgba(255,236,170,.55),inset 0 -3px 5px rgba(0,0,0,.4),0 5px 10px -2px rgba(0,0,0,.55)}
+.cg-meno:active i,.cg-piu:active i{box-shadow:inset 0 0 0 1.5px rgba(255,236,170,.55),inset 0 2px 6px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.4)}
+.cg-n,.cg .cg-c{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 4px rgba(0,0,0,.35),0 6px 12px -4px rgba(0,0,0,.6)}
+@media (prefers-reduced-motion:reduce){.cg-ve i,.cg-p.tocca .cg-ve::after{animation:none}.cg-in,.cg-em,.cg-ve i{transition:none}.cg-in{transform:none}}
+
 /* l'elemento che vive nella scheda: braci, bolle, foglie, scintille, stelle (solo trasformazioni: leggero per il telefono) */
 .cg-fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}.cg-fx .pt{position:absolute;left:var(--x);width:var(--s);height:var(--s);opacity:0;will-change:transform,opacity}
 .fx-fiamma .pt{bottom:-8%;border-radius:50%;background:radial-gradient(circle,#fff3c4 0 22%,#ffa23c 50%,rgba(255,90,30,0) 72%);animation:cgBrace var(--t) linear var(--d) infinite}
@@ -466,7 +488,7 @@ html.cg-su,html.cg-su body{background:#06070a!important}
     return `<button type="button" class="cg-meno" data-cg="v" data-i="${i}" data-d="-1" aria-label="${esc(g.n)}: meno uno"><i>−</i></button><button type="button" class="cg-piu" data-cg="v" data-i="${i}" data-d="1" aria-label="${esc(g.n)}: più uno"><i>+</i></button>
       <div class="cg-n">${icona(g.c)}${esc(g.n)}</div>${g.m ? `<div class="cg-mz">${esc(g.m)}</div>` : ""}<div class="cg-med">${creatura(g.c, "cg-cr")}${anello}<div class="cg-v${String(g.v).length > 2 ? " tre" : ""}" aria-live="polite">${g.v}</div><span class="cg-pm m" aria-hidden="true">−</span><span class="cg-pm p" aria-hidden="true">+</span></div>${d ? `<div class="cg-d ${d > 0 ? "su" : "giu"}">${d > 0 ? "+" + d : d}</div>` : ""}${chip}
       ${g.ko ? `<div class="cg-ko">${CREPE}<div class="tm">Sconfitto</div><small>${esc(g.n)} · ${PERCHE[g.ko]}</small><button type="button" data-cg="annulla">↶ Non era così</button></div>` : ""}${popH}`; }
-  const pannello = (i, su, largo, col) => { const g = P.g[i], e = EL[g.c] || EL.sole; return `<div class="cg-p${su ? " su" : ""}${largo ? " largo ang-s ang-d" : (su ? col === 0 : col === 1) ? " ang-d" : " ang-s"}" data-p="${i}" data-el="${EL[g.c] ? g.c : "sole"}" style="--a:${e.a};--b:${e.b};--k:${i}">${effetti(g.c, i)}${emblema(g.c)}<div class="cg-lu" style="--ld:-${(i * 1.7).toFixed(1)}s"></div><div class="cg-in"></div></div>`; };
+  const pannello = (i, su, largo, col) => { const g = P.g[i], e = EL[g.c] || EL.sole; return `<div class="cg-p${su ? " su" : ""}${largo ? " largo ang-s ang-d" : (su ? col === 0 : col === 1) ? " ang-d" : " ang-s"}" data-p="${i}" data-el="${EL[g.c] ? g.c : "sole"}" style="--a:${e.a};--b:${e.b};--k:${i}">${effetti(g.c, i)}${emblema(g.c)}<div class="cg-lu" style="--ld:-${(i * 1.7).toFixed(1)}s"></div><div class="cg-in"></div><div class="cg-ve"><i></i></div></div>`; };
   /* il tavolo si costruisce una volta (le schede e i loro effetti restano); a ogni tocco si riscrive solo quello che cambia */
   function disTavolo() { if (!tavolo || !P) return; const n = P.g.length, v = vivi(), vinc = v.length === 1 && n > 1 ? v[0] : -1, di = P.g[P.di];
     const sopra = n === 2 ? [1] : [1, 2], sotto = n === 2 || n === 3 ? [0] : [0, 3], firma = P.t0 + "|" + P.g.map(g => g.c + g.n).join("|");
@@ -490,6 +512,14 @@ html.cg-su,html.cg-su body{background:#06070a!important}
       if (si) { if (temaPrima == null) temaPrima = m.getAttribute("content") || ""; m.setAttribute("content", "#06070a"); } else if (temaPrima != null) { m.setAttribute("content", temaPrima); temaPrima = null; } } catch (e) {} }
   function apriTavolo() { if (!P) return; stile(); chiudiTavolo(true); tavolo = document.createElement("div"); tavolo.className = "cg"; tavolo.setAttribute("role", "application"); tavolo.setAttribute("aria-label", "Segnapunti"); document.body.appendChild(tavolo); scuro(true);
     tavolo.addEventListener("input", suCerca);
+    /* sotto il vetro: il punto toccato, letto nel verso della scheda (chi sta di fronte ha la scheda girata) */
+    const vetro = (e, giu) => { const p = e.target.closest && e.target.closest(".cg-p"); if (!p) return; if (!giu) { p.classList.remove("pre"); ["--rx", "--ry", "--px", "--py"].forEach(k => p.style.removeProperty(k)); return; }
+      const r = p.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (p.classList.contains("su")) { x = 1 - x; y = 1 - y; }
+      const dx = Math.max(-1, Math.min(1, x * 2 - 1)), dy = Math.max(-1, Math.min(1, y * 2 - 1));
+      p.classList.add("pre"); p.style.setProperty("--ry", (dx * 4).toFixed(2) + "deg"); p.style.setProperty("--rx", (-dy * 3).toFixed(2) + "deg");
+      p.style.setProperty("--px", (-dx * 8).toFixed(1) + "px"); p.style.setProperty("--py", (-dy * 6).toFixed(1) + "px");
+      p.style.setProperty("--gx", (x * 100).toFixed(0) + "%"); p.style.setProperty("--gy", (y * 100).toFixed(0) + "%"); };
+    tavolo.addEventListener("pointerdown", e => vetro(e, true)); ["pointerup", "pointercancel", "pointerleave"].forEach(t => tavolo.addEventListener(t, e => vetro(e, false)));
     tavolo.addEventListener("click", e => { const b = e.target.closest("[data-cg]"); if (!b || !P) return; if (b.dataset.chiedi && !confirm(b.dataset.chiedi)) return; const a = b.dataset.cg, i = +b.dataset.i;
       if (a === "chiudifoglio") { if (e.target !== b && !e.target.closest("button")) return; foglio = ""; tiro = null; disTavolo(); return; }
       if (a === "v" || a === "ve" || a === "cd") { applica(i, a, +b.dataset.d, a === "cd" ? +b.dataset.j : null); disTavolo(); return; }
