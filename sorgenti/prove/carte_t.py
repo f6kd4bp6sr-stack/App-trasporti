@@ -33,14 +33,14 @@ async def main():
         # ---- le regole che cambiano: date, novità in cima alla pagina, scelta di casa ----
         atteso('carte' in await E.evaluate("FM.suoni.registro()"), 'aprendo le Carte parte il suono delle carte')
         t=await E.inner_text('#main'); n0=await E.evaluate("FM.moduli.carte.prova.NOVITA().length")
-        atteso('testo del 6 novembre 2026' in t and 'controllate il 9 dicembre 2026' in t and ('14 dicembre 2026' in t) and '5 febbraio 2027' in t, 'regole: data del testo ufficiale, data del controllo e prossimi aggiornamenti attesi')
+        atteso('testo del 6 novembre 2026' in t and 'controllate il 19 dicembre 2026' in t and ('8 marzo 2027' in t) and '5 febbraio 2027' in t, 'regole: data del testo ufficiale, data del controllo e prossimi aggiornamenti attesi')
         atteso(n0>=6 and await E.locator('[data-s="novita"] .cr-nv').count()==n0 and 'Regole cambiate' in t, 'in cima alla pagina le regole cambiate, ancora da scegliere: '+str(n0))
         atteso(await E.evaluate("[...document.querySelectorAll('[data-s=\"novita\"] .cr-nv')].every(x=>x.querySelector('.quando').textContent.startsWith('dal ')&&x.querySelector('.sin').textContent.length>40&&x.querySelector('details summary').textContent==='Spiegami'&&x.querySelector('details p').textContent.length>40&&x.querySelectorAll('.sc button').length>=1)"), 'ogni novità ha la data, la sintesi, «Spiegami» che si apre e si chiude, e la scelta')
         atteso(await E.evaluate("[...document.querySelectorAll('#fmDis [data-vai]')].some(g=>/novità/.test(g.getAttribute('aria-label')))"), 'il tasto «regole» in cima dice che ci sono novità')
         await tocca(E,'[data-s="novita"] [data-a="nv"][data-id="danno24"][data-v="n"]'); await tocca(E,'[data-s="novita"] [data-a="nv"][data-id="ibrido26"][data-v="v"]')
         sc=await E.evaluate(M+".scelte()"); t=await E.inner_text('[data-s="casa"]')
         atteso(sc=={'danno24':'n','ibrido26':'v'} and await E.locator('[data-s="novita"] .cr-nv').count()==n0-2 and 'basta uno dei due colori' in t, 'scelta fatta: la novità esce dalla cima, e la scelta «di casa» compare tra le regole di casa: '+str(sc))
-        await E.evaluate("document.querySelector('details[data-k=\"nov\"]').open=true"); atteso(await E.locator('details[data-k="nov"] .cr-nv').count()==n0 and 'Nuove regole dal 13 novembre 2026' in await E.inner_text('details[data-k="nov"] summary'), 'sezione apri e chiudi «Nuove regole dal …» con tutte le novità')
+        await E.evaluate("document.querySelector('details[data-k=\"nov\"]').open=true"); atteso(await E.locator('details[data-k="nov"] .cr-nv').count()==n0 and 'Nuove regole dal 14 dicembre 2026' in await E.inner_text('details[data-k="nov"] summary'), 'sezione apri e chiudi «Nuove regole dal …» con tutte le novità')
         await tocca(E,'details[data-k="nov"] [data-a="nv"][data-id="ibrido26"][data-v="n"]')
         atteso(await E.evaluate("document.querySelector('details[data-k=\"nov\"]').open") and (await E.evaluate(M+".scelte()"))['ibrido26']=='n' and 'basta uno dei due colori' not in await E.inner_text('[data-s="casa"]') and await E.evaluate("document.querySelector('details[data-k=\"nov\"] [data-id=\"ibrido26\"][data-v=\"n\"]').getAttribute('aria-pressed')")=='true', 'la scelta si può cambiare, e la sezione resta aperta')
         for W in (390,320):
@@ -48,7 +48,7 @@ async def main():
         await E.set_viewport_size({'width':390,'height':844}); await E.screenshot(path=os.path.join(TMP,'carte_novita.png'),full_page=True)
         # ---- una data nuova: il controllo periodico aggiorna «carte-regole.json»; il modulo lo legge e la novità torna in cima, da scegliere ----
         f=await E.evaluate("fetch(new URL('../moduli/carte-regole.json',location.href)).then(r=>r.json())")
-        atteso(f['testo']=='2026-11-06' and len(f['novita'])==n0 and f['novita'][0]['id']=='trk26', 'accanto al modulo c\'è «carte-regole.json» con le stesse date e novità')
+        atteso(f['testo']=='2026-11-06' and len(f['novita'])==n0 and f['novita'][0]['id']=='fasce26', 'accanto al modulo c\'è «carte-regole.json» con le stesse date e novità')
         nuovo=dict(f); nuovo['testo']='2027-01-29'; nuovo['controllo']='2027-02-02'; nuovo['prossime']=[['2027-04-09','nuova espansione']]
         nuovo['novita']=[{'id':'prova27','dal':'2027-02-05','t':'Regola <b>di prova</b>','s':'Una sintesi di prova <img src=x onerror=window._x=1> lunga abbastanza da sembrare vera.','x':'Spiegazione di prova <script>window._x=1</script> lunga abbastanza da sembrare vera, davvero.','n':'Nuova: così','v':'Vecchia: cosà'},{'id':'ROTTA','dal':'ieri','t':'x','s':'y'}]+f['novita']
         atteso(await E.evaluate("(j)=>FM.moduli.carte.prova.applicaRegole(j)", nuovo), 'un file con un controllo più recente viene accolto')

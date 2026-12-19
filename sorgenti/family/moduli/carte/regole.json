@@ -1,17 +1,33 @@
 {
  "testo": "2026-11-06",
- "controllo": "2026-12-09",
+ "controllo": "2026-12-19",
  "prossime": [
-  [
-   "2026-12-14",
-   "aggiornamento di Commander (carte bandite e fasce di gioco)"
-  ],
   [
    "2027-02-05",
    "nuova espansione: il testo delle regole di solito si aggiorna la settimana prima"
+  ],
+  [
+   "2027-03-08",
+   "aggiornamento di Commander (appuntamento annunciato da chi cura il formato)"
   ]
  ],
  "novita": [
+  {
+   "id": "fasce26",
+   "dal": "2026-12-14",
+   "t": "Commander: le cinque fasce cambiano",
+   "s": "Le fasce restano cinque e facoltative, ma con nomi e limiti nuovi: 1 Exhibition, 2 Battlecruiser, 3 Clash, 4 High-Power, 5 Unlimited. Nella 3 non valgono più le combinazioni di due carte né il «mana rapido» dell'elenco delle Carte Decisive; nella 4 fino a sei Carte Decisive, di cui al massimo tre di mana rapido.",
+   "x": "Fasce 1 e 2: nessuna Carta Decisiva. Fascia 3: fino a tre. Fascia 5: nessun limite; comprende il gioco competitivo, ma non solo. Nelle fasce 1, 2 e 3 niente combinazioni di due carte; fino alla 4 niente distruzione di massa delle terre. Sui turni extra la domanda ora è «conto di farne più di uno?»: come regola pratica, non più di una carta che dà un turno extra nel mazzo. Sol Ring resta permesso a tutti. Le Carte Decisive sono divise in cinque gruppi: ne entrano dieci e ne escono quattro. I nomi delle fasce sono quelli inglesi dell'annuncio (la versione italiana non è ancora uscita) e il sistema è ancora in prova.",
+   "n": "Nuove: fasce del 14 dicembre 2026",
+   "v": "Di casa: restiamo alle fasce di prima"
+  },
+  {
+   "id": "sbandite26",
+   "dal": "2026-12-14",
+   "t": "Commander: due carte tornano permesse",
+   "s": "Dal 14 dicembre 2026 Griselbrand e Sylvan Primordial (nomi inglesi) non sono più bandite in Commander. Nessuna carta nuova è stata bandita.",
+   "x": "Tutte e due entrano però nell'elenco delle Carte Decisive: quindi non si usano nelle fasce 1 e 2 e contano nel limite delle fasce 3 e 4. Chi cura il formato ha anche fissato quattro appuntamenti per il 2027: 8 marzo, 21 giugno, 4 ottobre e 13 dicembre."
+  },
   {
    "id": "trk26",
    "dal": "2026-11-13",

@@ -153,3 +153,11 @@ strette (tre e quattro giocatori) prende quasi tutta la larghezza e − e + scen
 restano i tasti veri); il numero è una frazione di `--md`, quindi ci sta sempre, anche a tre cifre. Telefono in orizzontale: il
 medaglione prende l'altezza, nome e segnalini vanno negli angoli. Finché il tavolo è aperto la pagina sotto è scura (`html.cg-su`
 e `theme-color`), perché iPhone colora la fascia dell'ora col colore della pagina; alla chiusura torna com'era.
+
+## Terza verifica delle regole (19/12/2026)
+Letti sul sito ufficiale del gioco i due annunci del 14/12/2026 su Commander: due carte non più bandite (nessuna bandita), fasce con
+nomi e limiti nuovi (3: niente combinazioni di due carte né mana rapido dell'elenco delle Carte Decisive; 4: fino a sei, tre di mana
+rapido; 5: senza limiti), elenco delle Carte Decisive in cinque gruppi (dieci entrate, quattro uscite), domanda nuova sui turni extra.
+Aggiunte due novità (`fasce26`, `sbandite26`) e aggiornato il testo di «regola zero». I nomi delle fasce sono in inglese: la pagina
+italiana dell'annuncio è ancora in inglese. Comprehensive Rules sempre del 6/11/2026. Prossimi appuntamenti di Commander annunciati:
+8/3, 21/6, 4/10 e 13/12/2027.
