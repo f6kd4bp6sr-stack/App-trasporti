@@ -1084,3 +1084,8 @@ Si muovono solo `transform` e `opacity`; con «Riduci movimento» resta il vetro
 - **Carte:** più rilievo (numero con spessore dorato, medaglione incavato, anello e creatura in rilievo, cornice incisa, tasti della
   barra in rilievo); inclinazione al tocco fino a 6°.
 - **Calcio:** stesse regole: schede come lastre di vetro sul prato, linguette e tasti in rilievo, luce dall'alto sul campo.
+
+## Vetro «da orologio» (19/12/2026)
+Dal modello mandato da Marco (quadrante sotto vetro): su ogni scheda un riflesso **netto in diagonale** in alto a sinistra (`--v-r`,
+`--v-r2`) invece della sola sfumatura, una ghiera sottile attorno (`--v-b`), le cifre grandi staccate dal fondo con la loro ombra.
+Nelle Carte il medaglione ha la ghiera di metallo e il vetro passa sopra il numero; nel Calcio lo stesso riflesso sulle schede.

@@ -590,10 +590,11 @@
 .fm button.alt{background:color-mix(in srgb,var(--a) 10%,var(--fm-card,#fff));color:var(--at,var(--a))}.fm button.w{width:100%;margin-top:8px}.fm button.mini{min-width:36px;min-height:36px;padding:7px 10px;font-size:14px;border-radius:var(--r-s,10px)}
 /* ---- sotto il vetro (19/12/2026): ogni scheda è una lastra. Filo di luce sul bordo alto, ombra sul bordo basso, riflesso che scende dall'alto
    e ombra portata sotto: la luce viene sempre da sopra. I tasti principali sono in rilievo e, premuti, scendono. Colori neutri: vale con ogni tema. ---- */
-.fm{--v-l:rgba(255,255,255,.9);--v-o:rgba(0,0,0,.08);--v-g:rgba(255,255,255,.55);--v-d:0 1px 2px rgba(0,0,0,.07),0 14px 26px -16px rgba(0,0,0,.42)}
-:root[data-tema=scuro] .fm{--v-l:rgba(255,255,255,.16);--v-o:rgba(0,0,0,.55);--v-g:rgba(255,255,255,.07);--v-d:0 1px 2px rgba(0,0,0,.6),0 16px 28px -14px #000}
-@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm{--v-l:rgba(255,255,255,.16);--v-o:rgba(0,0,0,.55);--v-g:rgba(255,255,255,.07);--v-d:0 1px 2px rgba(0,0,0,.6),0 16px 28px -14px #000}}
-.fm :is(.card,.tile,.oggi-tram,.vc-oggi,.mezzi){box-shadow:inset 0 1px 0 var(--v-l),inset 0 -1px 0 var(--v-o),inset 0 -10px 14px -12px var(--v-o),var(--v-d);background-image:linear-gradient(180deg,var(--v-g),transparent 36%)}
+.fm{--v-r:rgba(255,255,255,.75);--v-r2:rgba(255,255,255,.3);--v-b:rgba(60,60,67,.16);--v-l:rgba(255,255,255,.9);--v-o:rgba(0,0,0,.08);--v-g:rgba(255,255,255,.55);--v-d:0 1px 2px rgba(0,0,0,.07),0 14px 26px -16px rgba(0,0,0,.42)}
+:root[data-tema=scuro] .fm{--v-r:rgba(255,255,255,.1);--v-r2:rgba(255,255,255,.03);--v-b:rgba(255,255,255,.13);--v-l:rgba(255,255,255,.16);--v-o:rgba(0,0,0,.55);--v-g:rgba(255,255,255,.07);--v-d:0 1px 2px rgba(0,0,0,.6),0 16px 28px -14px #000}
+@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm{--v-r:rgba(255,255,255,.1);--v-r2:rgba(255,255,255,.03);--v-b:rgba(255,255,255,.13);--v-l:rgba(255,255,255,.16);--v-o:rgba(0,0,0,.55);--v-g:rgba(255,255,255,.07);--v-d:0 1px 2px rgba(0,0,0,.6),0 16px 28px -14px #000}}
+.fm :is(.card,.tile,.oggi-tram,.vc-oggi,.mezzi){box-shadow:inset 0 1px 0 var(--v-l),inset 0 -1px 0 var(--v-o),inset 0 -10px 14px -12px var(--v-o),0 0 0 1px var(--v-b),var(--v-d);background-image:linear-gradient(122deg,var(--v-r) 0,var(--v-r2) 26%,transparent 26.4%),linear-gradient(180deg,var(--v-g),transparent 36%)}
+.fm :is(.tile .gr,.prossimo,.linea,.mz-t b){text-shadow:0 1px 0 var(--v-o),0 3px 5px rgba(0,0,0,.22)}
 .fm .tilew .tile{box-shadow:none;background-image:none}
 .fm button.w:not(.alt),.fm .ckveloce button,.fm .ck button{background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.04) 48%,rgba(0,0,0,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.16),0 8px 14px -8px color-mix(in srgb,var(--a) 55%,#000)}
 .fm button.w:not(.alt):active,.fm .ckveloce button:active,.fm .ck button:active{box-shadow:inset 0 2px 5px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2)}

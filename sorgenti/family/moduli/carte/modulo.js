@@ -327,7 +327,7 @@ html.cg-su,html.cg-su body{background:#06070a!important}
    e il disegno sotto scivola dall'altra parte: così si vede la profondità. Si muovono solo transform e opacity. ---- */
 .cg-p{box-shadow:0 18px 30px -10px rgba(0,0,0,.85),0 4px 8px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.6)}
 .cg-ve{position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit;overflow:hidden;
- background:linear-gradient(172deg,rgba(255,255,255,.2),rgba(255,255,255,.06) 22%,transparent 38%),linear-gradient(0deg,rgba(0,0,0,.22),transparent 26%);
+ background:linear-gradient(118deg,rgba(255,255,255,.2) 0,rgba(255,255,255,.06) 21%,transparent 21.4%),linear-gradient(298deg,rgba(255,255,255,.08) 0,transparent 9%),linear-gradient(0deg,rgba(0,0,0,.22),transparent 26%);
  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.1),inset 0 -3px 8px rgba(0,0,0,.45),inset 0 0 22px rgba(0,0,0,.35)}
 .cg-ve i{position:absolute;left:var(--gx,30%);top:var(--gy,22%);width:120%;aspect-ratio:1;margin:-60% 0 0 -60%;border-radius:50%;
  background:radial-gradient(closest-side,rgba(255,255,255,.2),rgba(255,255,255,.07) 45%,transparent);mix-blend-mode:soft-light;opacity:.9;
@@ -338,7 +338,7 @@ html.cg-su,html.cg-su body{background:#06070a!important}
 .cg-p.pre .cg-in{transition-duration:.12s}
 .cg-p .cg-em{transform:translate(calc(-50% + var(--px,0px)),calc(-50% + var(--py,0px)));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 /* rilievo: medaglione in rilievo con ombra sul fondo, tasti e targhette come gemme sotto la luce */
-.cg-med::after{content:"";position:absolute;inset:2%;border-radius:50%;pointer-events:none;box-shadow:0 16px 30px -8px rgba(0,0,0,.7),0 4px 8px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 6px rgba(0,0,0,.4)}
+.cg-med::after{content:"";position:absolute;inset:2%;border-radius:50%;pointer-events:none;z-index:3;background:linear-gradient(128deg,rgba(255,255,255,.3) 0,rgba(255,255,255,.1) 33%,transparent 33.4%),linear-gradient(308deg,rgba(255,255,255,.12) 0,transparent 14%);box-shadow:0 0 0 3px rgba(150,152,160,.85),0 0 0 4px rgba(255,255,255,.5),0 0 0 6px rgba(40,40,46,.8),0 16px 30px -8px rgba(0,0,0,.7),0 4px 8px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 6px rgba(0,0,0,.4)}
 .cg-meno i,.cg-piu i{background:radial-gradient(circle at 38% 26%,rgba(255,255,255,.38),rgba(255,255,255,.06) 38%,rgba(0,0,0,.45) 70%);box-shadow:inset 0 0 0 1.5px rgba(255,236,170,.55),inset 0 -3px 5px rgba(0,0,0,.4),0 5px 10px -2px rgba(0,0,0,.55)}
 .cg-meno:active i,.cg-piu:active i{box-shadow:inset 0 0 0 1.5px rgba(255,236,170,.55),inset 0 2px 6px rgba(0,0,0,.55),0 1px 2px rgba(0,0,0,.4)}
 .cg-n,.cg .cg-c{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -3px 5px rgba(0,0,0,.45),0 8px 14px -4px rgba(0,0,0,.7),0 1px 0 rgba(0,0,0,.6)}.cg-b button{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 5px rgba(0,0,0,.45),0 5px 10px -4px rgba(0,0,0,.7)}
