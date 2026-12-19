@@ -588,6 +588,16 @@
 .fm .tag.ok{background:rgba(52,199,89,.2);color:color-mix(in srgb,#1b7f37 74%,var(--fm-ink))}.fm .tag.ko{background:rgba(255,59,48,.18);color:#ff453a}.fm .tag.acc{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--at,var(--a))}.fm a.tag{display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;text-decoration:none}
 .fm button,.fm .btn{font:600 16px -apple-system,system-ui,sans-serif;border:0;border-radius:var(--r-m,14px);padding:12px 14px;cursor:pointer;background:var(--a);color:#fff;text-decoration:none;display:inline-block;text-align:center}
 .fm button.alt{background:color-mix(in srgb,var(--a) 10%,var(--fm-card,#fff));color:var(--at,var(--a))}.fm button.w{width:100%;margin-top:8px}.fm button.mini{min-width:36px;min-height:36px;padding:7px 10px;font-size:14px;border-radius:var(--r-s,10px)}
+/* ---- sotto il vetro (19/12/2026): ogni scheda è una lastra. Filo di luce sul bordo alto, ombra sul bordo basso, riflesso che scende dall'alto
+   e ombra portata sotto: la luce viene sempre da sopra. I tasti principali sono in rilievo e, premuti, scendono. Colori neutri: vale con ogni tema. ---- */
+.fm{--v-l:rgba(255,255,255,.9);--v-o:rgba(0,0,0,.08);--v-g:rgba(255,255,255,.55);--v-d:0 1px 2px rgba(0,0,0,.07),0 14px 26px -16px rgba(0,0,0,.42)}
+:root[data-tema=scuro] .fm{--v-l:rgba(255,255,255,.16);--v-o:rgba(0,0,0,.55);--v-g:rgba(255,255,255,.07);--v-d:0 1px 2px rgba(0,0,0,.6),0 16px 28px -14px #000}
+@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm{--v-l:rgba(255,255,255,.16);--v-o:rgba(0,0,0,.55);--v-g:rgba(255,255,255,.07);--v-d:0 1px 2px rgba(0,0,0,.6),0 16px 28px -14px #000}}
+.fm :is(.card,.tile,.oggi-tram,.vc-oggi,.mezzi){box-shadow:inset 0 1px 0 var(--v-l),inset 0 -1px 0 var(--v-o),inset 0 -10px 14px -12px var(--v-o),var(--v-d);background-image:linear-gradient(180deg,var(--v-g),transparent 36%)}
+.fm .tilew .tile{box-shadow:none;background-image:none}
+.fm button.w:not(.alt),.fm .ckveloce button,.fm .ck button{background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.04) 48%,rgba(0,0,0,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.16),0 8px 14px -8px color-mix(in srgb,var(--a) 55%,#000)}
+.fm button.w:not(.alt):active,.fm .ckveloce button:active,.fm .ck button:active{box-shadow:inset 0 2px 5px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2)}
+.fm button.alt{box-shadow:inset 0 1px 0 var(--v-l),inset 0 -1px 0 var(--v-o),0 4px 8px -6px rgba(0,0,0,.35)}
 .fm input,.fm textarea,.fm select{width:100%;font:16px -apple-system,system-ui,sans-serif;padding:11px 12px;border-radius:var(--r-m,14px);border:1px solid var(--fm-line,#e3e0da);background:var(--fm-bg,#f6f4f0);color:var(--fm-ink,#1c1c1e);box-sizing:border-box}
 .fm textarea{min-height:84px;resize:vertical}
 .fm .thread{display:flex;flex-direction:column;gap:4px;padding:2px 0 6px}

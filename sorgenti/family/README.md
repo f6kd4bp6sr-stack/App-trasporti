@@ -1074,3 +1074,13 @@ e fa ombra sotto, e un riflesso morbido che vaga piano (11 s). Il medaglione, i 
 la scheda fa ombra sul tavolo. Toccando, il contenuto si inclina verso il dito (al massimo 4°) e il disegno di fondo scivola dall'altra
 parte, il riflesso va dove si tocca. Il segnale «tocca a te» è ora un bagliore sul vetro (si anima solo l'opacità, non più l'ombra).
 Si muovono solo `transform` e `opacity`; con «Riduci movimento» resta il vetro fermo, senza inclinazione.
+
+## Tutta l'app «sotto il vetro» (19/12/2026)
+- **Schede** (`.card`, `.tile`, i riquadri dei mezzi): filo di luce sul bordo alto, ombra sul bordo basso, riflesso che scende dall'alto,
+  ombra portata sotto. Misure in `motore.js` (`--v-l` luce, `--v-o` ombra, `--v-g` riflesso, `--v-d` ombra portata), diverse al chiaro e
+  al buio; valgono anche in Regia. I tasti principali (`button.w`, Parto/Arrivato) sono in rilievo e premuti scendono.
+- **Movimento:** cambiando pagina le schede «si appoggiano» (arrivano leggermente inclinate in prospettiva). La barra in basso ha il suo
+  filo di luce.
+- **Carte:** più rilievo (numero con spessore dorato, medaglione incavato, anello e creatura in rilievo, cornice incisa, tasti della
+  barra in rilievo); inclinazione al tocco fino a 6°.
+- **Calcio:** stesse regole: schede come lastre di vetro sul prato, linguette e tasti in rilievo, luce dall'alto sul campo.
