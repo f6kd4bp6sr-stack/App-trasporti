@@ -585,7 +585,7 @@
 .fm .t{flex:1;min-width:0}.fm .t small{display:block;color:var(--fm-mut,#6e6e73);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm 
 .fm .tag{font:600 12px -apple-system,system-ui,sans-serif;padding:3px 8px;border-radius:99px;background:var(--fm-line,#e3e0da);color:var(--fm-mut,#6e6e73);white-space:nowrap}
-.fm .tag.ok{background:rgba(52,199,89,.2);color:color-mix(in srgb,#1b7f37 74%,var(--fm-ink))}.fm .tag.ko{background:rgba(255,59,48,.18);color:#ff453a}.fm .tag.acc{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--at,var(--a))}.fm a.tag{display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;text-decoration:none}
+.fm .tag.ok{background:rgba(52,199,89,.2);color:color-mix(in srgb,#1b7f37 55%,var(--fm-ink))}.fm .tag.ko{background:rgba(255,59,48,.18);color:#ff453a}.fm .tag.acc{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--at,var(--a))}.fm a.tag{display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;text-decoration:none}
 .fm button,.fm .btn{font:600 16px -apple-system,system-ui,sans-serif;border:0;border-radius:var(--r-m,14px);padding:12px 14px;cursor:pointer;background:var(--a);color:#fff;text-decoration:none;display:inline-block;text-align:center}
 .fm button.alt{background:color-mix(in srgb,var(--a) 10%,var(--fm-card,#fff));color:var(--at,var(--a))}.fm button.w{width:100%;margin-top:8px}.fm button.mini{min-width:36px;min-height:36px;padding:7px 10px;font-size:14px;border-radius:var(--r-s,10px)}
 /* ---- sotto il vetro (19/12/2026): ogni scheda è una lastra. Filo di luce sul bordo alto, ombra sul bordo basso, riflesso che scende dall'alto
@@ -596,7 +596,8 @@
 .fm :is(.card,.tile,.oggi-tram,.vc-oggi,.mezzi){box-shadow:inset 0 1px 0 var(--v-l),inset 0 -1px 0 var(--v-o),inset 0 -10px 14px -12px var(--v-o),0 0 0 1px var(--v-b),var(--v-d);background-image:linear-gradient(122deg,var(--v-r) 0,var(--v-r2) 26%,transparent 26.4%),linear-gradient(180deg,var(--v-g),transparent 36%)}
 .fm :is(.tile .gr,.prossimo,.linea,.mz-t b){text-shadow:0 1px 0 var(--v-o),0 3px 5px rgba(0,0,0,.22)}
 .fm .tilew .tile{box-shadow:none;background-image:none}
-.fm button.w:not(.alt),.fm .ckveloce button,.fm .ck button{background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.04) 48%,rgba(0,0,0,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.16),0 8px 14px -8px color-mix(in srgb,var(--a) 55%,#000)}
+/* la lucentezza dei tasti è fatta solo di ombre interne: così non copre il fondo proprio di un tasto (l'oro delle Carte, il verde del gol…) */
+.fm button.w:not(.alt),.fm .ckveloce button,.fm .ck button{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 16px 14px -12px rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.16),inset 0 -12px 12px -12px rgba(0,0,0,.2),0 8px 14px -8px rgba(0,0,0,.55)}
 .fm button.w:not(.alt):active,.fm .ckveloce button:active,.fm .ck button:active{box-shadow:inset 0 2px 5px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2)}
 .fm button.alt{box-shadow:inset 0 1px 0 var(--v-l),inset 0 -1px 0 var(--v-o),0 4px 8px -6px rgba(0,0,0,.35)}
 .fm input,.fm textarea,.fm select{width:100%;font:16px -apple-system,system-ui,sans-serif;padding:11px 12px;border-radius:var(--r-m,14px);border:1px solid var(--fm-line,#e3e0da);background:var(--v-in);box-shadow:inset 0 2px 4px var(--v-o),0 1px 0 var(--v-ib);color:var(--fm-ink,#1c1c1e);box-sizing:border-box}

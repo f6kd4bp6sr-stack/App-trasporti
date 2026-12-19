@@ -1097,3 +1097,9 @@ sono incavate (`--v-in`, `--v-ib`) e non più buchi neri; la pergamena al buio �
 numero giocatori sono in rilievo e quello scelto ha vetro e alone dorato.
 - **In generale, in tutta l'app al buio:** la pagina non è più un nero piatto (una luce del colore della persona scende dall'alto);
   nei Turni le caselle delle ore sono incavate come le caselle da scrivere. Controllati al buio tutti i moduli (foto).
+
+## Correzione del contrasto dopo il vetro (19/12/2026)
+La lucentezza dei tasti principali era un fondo sfumato che copriva il fondo proprio di alcuni tasti (l'oro di «Inizia» e «Riprendi la
+partita» nelle Carte): scritta scura su fondo scuro. Ora la lucentezza è fatta solo di ombre interne e non tocca il fondo.
+Misurate tutte le pagine e tutti i moduli, al chiaro e al buio, con ogni riquadro aperto: corrette anche le scritte piccole sotto soglia
+(titoletti del regolamento e avviso nelle Carte, giocatore non disponibile e collegamenti «In chiaro?» nel Calcio, «sincronizzato» al buio).
