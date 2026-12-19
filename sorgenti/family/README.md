@@ -1089,3 +1089,9 @@ Si muovono solo `transform` e `opacity`; con «Riduci movimento» resta il vetro
 Dal modello mandato da Marco (quadrante sotto vetro): su ogni scheda un riflesso **netto in diagonale** in alto a sinistra (`--v-r`,
 `--v-r2`) invece della sola sfumatura, una ghiera sottile attorno (`--v-b`), le cifre grandi staccate dal fondo con la loro ombra.
 Nelle Carte il medaglione ha la ghiera di metallo e il vetro passa sopra il numero; nel Calcio lo stesso riflesso sulle schede.
+
+## Versione scura più curata (19/12/2026)
+Al buio il vetro si vedeva poco. Ora: filo di luce, riflesso e ghiera più decisi e un alone tenue del colore della persona sotto le
+schede; le schede sopra uno sfondo (pergamena, città, prato) tengono riflesso e ghiera invece di restare piatte; le caselle da scrivere
+sono incavate (`--v-in`, `--v-ib`) e non più buchi neri; la pergamena al buio è un cuoio scuro e caldo; nelle Carte i tasti di modo e
+numero giocatori sono in rilievo e quello scelto ha vetro e alone dorato.
