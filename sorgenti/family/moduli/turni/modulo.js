@@ -163,7 +163,7 @@
   /* impaginazione compatta (una volta sola) */
   const stileTurni = () => { if (document.getElementById("tuStile2")) return; const st = document.createElement("style"); st.id = "tuStile2"; st.textContent = `
 .fm .tu .card{padding:10px 12px;margin-bottom:8px}.fm .tu .tu-box{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-.fm .tu .tu-t{min-width:0;border-radius:10px;padding:4px 3px 5px;text-align:center;background:var(--fm-bg,#fff)}
+.fm .tu .tu-t{min-width:0;border-radius:10px;padding:4px 3px 5px;text-align:center;background:var(--v-in,var(--fm-bg,#fff));box-shadow:inset 0 2px 4px var(--v-o,rgba(0,0,0,.08)),0 1px 0 var(--v-ib,rgba(255,255,255,.9))}
 .fm .tu .tu-t span,.fm .tu .tu-t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fm-mut,#6e6e73)}
 .fm .tu .tu-t span{font-size:11px;font-weight:600}.fm .tu .tu-t small{font-size:10px}.fm .tu .tu-t b{display:block;font-size:15px;line-height:1.25;white-space:nowrap}
 .fm .tu .tu-t.forte{background:color-mix(in srgb,var(--a) 20%,transparent)}.fm .tu .tu-t.forte b{color:var(--at,var(--a));font-size:16px}

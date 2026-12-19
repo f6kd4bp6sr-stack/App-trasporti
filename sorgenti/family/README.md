@@ -1095,3 +1095,5 @@ Al buio il vetro si vedeva poco. Ora: filo di luce, riflesso e ghiera più decis
 schede; le schede sopra uno sfondo (pergamena, città, prato) tengono riflesso e ghiera invece di restare piatte; le caselle da scrivere
 sono incavate (`--v-in`, `--v-ib`) e non più buchi neri; la pergamena al buio è un cuoio scuro e caldo; nelle Carte i tasti di modo e
 numero giocatori sono in rilievo e quello scelto ha vetro e alone dorato.
+- **In generale, in tutta l'app al buio:** la pagina non è più un nero piatto (una luce del colore della persona scende dall'alto);
+  nei Turni le caselle delle ore sono incavate come le caselle da scrivere. Controllati al buio tutti i moduli (foto).
