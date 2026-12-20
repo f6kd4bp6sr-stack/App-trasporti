@@ -1115,3 +1115,20 @@ Misurate tutte le pagine e tutti i moduli, al chiaro e al buio, con ogni riquadr
 - **Caratteri**: titoli, numeri grandi e scritte dei tasti pieni hanno luce e ombra (`--v-t`, `--v-tn`), in chiaro e in scuro. Solo
   ombre: colori e contrasto non cambiano.
 - Prova: `consegna_t`.
+
+## I telefoni di ogni ingresso (20/12/2026)
+Tutti con iOS 27 o seguenti. L'app sulla schermata Home usa lo schermo intero; misure in punti, dalle pagine ufficiali Apple.
+
+| Ingresso | Telefono | Schermo |
+|---|---|---|
+| A | iPhone 18 Pro | 402×874 |
+| B | non ancora indicato | — |
+| C | iPhone 17 Pro | 402×874 |
+| D | iPhone 17 Pro | 402×874 |
+| E | iPhone 15 | 393×852 |
+| F | iPhone 16 | 393×852 |
+| Regia | iPhone 16 Pro, e iPad (modello non indicato) | 402×874; iPad provato a 820×1180 nei due versi |
+
+Tutti hanno la Dynamic Island e le stesse funzioni web usate dall'app (pallino sull'icona, Wake Lock, suoni): con iOS 27 non serve
+nessuna variante per telefono. I controlli per gli iOS più vecchi di 16.4 restano, ma con questi telefoni non scattano mai.
+Prova: `dispositivi_t` (ogni ingresso sul suo schermo, tutte le pagine e i moduli consigliati, in chiaro e in scuro; Regia su telefono e iPad).
