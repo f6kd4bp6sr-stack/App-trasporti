@@ -1,0 +1,21 @@
+# cartelle pubblicate: le costruisce GitHub
+/family/
+# in muoviti/ restano nel repository solo i dati (fermate, vie, linee, mappa): il resto lo costruisce GitHub
+/muoviti/*
+!/muoviti/fermate.json
+!/muoviti/strade.json
+!/muoviti/linee-gtt.json
+!/muoviti/mappa/
+/festa/
+/stampa/
+/carte/
+/_sito/
+# mai nel repository
+sorgenti/prove/.nomi-privati
+.migra-togli.txt
+*.pyc
+__pycache__/
+node_modules/
+.DS_Store
+*.log
+.env*

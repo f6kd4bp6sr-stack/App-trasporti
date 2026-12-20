@@ -1,0 +1,19 @@
+{
+ "_nota": "Una voce per app. Solo lettere: nomi, fermate e percorsi stanno nei dati cifrati di Regia. Letto dalla costruzione dopo il trasloco.",
+ "ios_minimo": 27,
+ "app": {
+  "regia": { "tipo": "regia", "dentro": "marco", "dispositivi": [["iPhone 16 Pro", 402, 874], ["iPad, modello da indicare", 820, 1180]] },
+  "marco": { "tipo": "muoviti", "pagine": ["muoviti", "marco", "regia"], "dispositivi": [["iPhone 16 Pro", 402, 874], ["iPad, modello da indicare", 820, 1180]] },
+  "a": { "tipo": "ingresso", "colore": "#d9534f", "percorso": true, "dispositivi": [["iPhone 18 Pro", 402, 874]] },
+  "b": { "tipo": "ingresso", "colore": "#2e86de", "dispositivi": [] },
+  "c": { "tipo": "ingresso", "colore": "#1e9e5a", "dispositivi": [["iPhone 17 Pro", 402, 874]] },
+  "d": { "tipo": "ingresso", "colore": "#8e44ad", "percorso": true, "dispositivi": [["iPhone 17 Pro", 402, 874]] },
+  "e": { "tipo": "ingresso", "colore": "#ff5fa2", "dispositivi": [["iPhone 15", 393, 852]] },
+  "f": { "tipo": "ingresso", "colore": "#0e9aa7", "percorso": true, "senza": ["checkin"], "dispositivi": [["iPhone 16", 393, 852]] }
+ },
+ "collegate": {
+  "festa": { "staccata": true },
+  "stampa": { "staccata": true },
+  "carte": { "da": "sorgenti/family/moduli/carte" }
+ }
+}

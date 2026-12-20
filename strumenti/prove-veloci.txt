@@ -1,0 +1,1 @@
+tutte_le_app_t sicurezza_t testi_sicuri_t consegna_t contrasto_t dispositivi_t

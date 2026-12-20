@@ -1,0 +1,59 @@
+# Costruisce le app dai sorgenti, fa le prove e pubblica su GitHub Pages. Gli avvisi GTT si leggono a ogni costruzione,
+# quindi non finiscono più nella storia del repository.
+# SPENTO finché il codice non è traslocato: ora parte solo a mano e, senza sorgenti, non fa niente.
+# Dopo il trasloco (MIGRAZIONE.md, passo 6) si aggiungono sotto «on»:
+#   push: { branches: [main] }        → a ogni modifica su main
+#   schedule: [ { cron: "17 * * * *" } ]   → ogni ora, per gli avvisi GTT (solo costruzione, prove veloci)
+name: Costruisci, prova e pubblica
+on:
+  workflow_dispatch:
+    inputs:
+      prove: { description: "veloci, tutte o nessuna", default: "veloci" }
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  costruisci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        name: C'è il codice?
+        run: if [ -f sorgenti/family/pubblica.py ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "Nessun sorgente: il trasloco non è ancora fatto."; fi
+      - if: steps.c.outputs.ok == 'true'
+        name: Avvisi GTT di adesso
+        run: python3 sorgenti/avvisi/feed.py || echo "avvisi non letti: resta la copia di prima"
+      - if: steps.c.outputs.ok == 'true'
+        name: Costruzione
+        run: |
+          python3 sorgenti/family/pubblica.py
+          python3 sorgenti/muoviti/pubblica.py
+          python3 sorgenti/festa/pubblica.py
+          python3 sorgenti/carte-app/pubblica.py
+      - if: steps.c.outputs.ok == 'true'
+        name: Nessun nome vero
+        env: { NOMI: "${{ secrets.NOMI_PRIVATI }}" }
+        run: |
+          [ -n "$NOMI" ] || { echo "chiave NOMI_PRIVATI non impostata: controllo dei nomi saltato"; exit 0; }
+          printf '%s\n' "$NOMI" > /tmp/nomi
+          if grep -r -n -I -i -w -F -f /tmp/nomi family muoviti festa stampa carte sorgenti configurazione | grep -q .; then echo "✗ un nome vero è nel codice"; exit 1; fi
+      - if: steps.c.outputs.ok == 'true' && (github.event.inputs.prove || 'veloci') != 'nessuna'
+        name: Prove
+        run: |
+          pip install -q playwright && python3 -m playwright install --with-deps chromium
+          if [ "${{ github.event.inputs.prove || 'veloci' }}" = "tutte" ]; then sh sorgenti/prove/tutte.sh; else sh sorgenti/prove/tutte.sh $(cat strumenti/prove-veloci.txt); fi
+      - if: steps.c.outputs.ok == 'true'
+        name: Sito
+        run: |
+          mkdir -p _sito && cp -r family muoviti festa stampa carte _sito/ && cp strumenti/vuota.html _sito/index.html
+      - if: steps.c.outputs.ok == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with: { path: _sito }
+    outputs: { ok: "${{ steps.c.outputs.ok }}" }
+  pubblica:
+    needs: costruisci
+    if: needs.costruisci.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/deploy-pages@v4

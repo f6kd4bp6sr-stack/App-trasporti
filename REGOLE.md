@@ -1,0 +1,30 @@
+# Regole
+
+## Regole fisse
+1. **Stessa app per tutti.** Nessuna versione semplificata o personale. Le differenze tra persone passano solo dai
+   moduli assegnati e da `configurazione/app.json` (colore, icona, sezioni).
+2. **Spazio comune.** Una funzione nuova nasce come modulo comune in `sorgenti/family/moduli/<id>/`; Regia la dà a chi vuole.
+   Nessuna cartella di codice per persona.
+3. **I moduli li assegna solo Regia.** Niente si accende da solo; il catalogo può solo consigliare.
+4. **Stessa grafica ovunque.** Colori e sfondi personali, struttura uguale.
+5. **Una sola implementazione.** Carte da sola usa gli stessi file di Family; niente copie da allineare a mano.
+6. **Installazione solo di persona**, da Regia → Collegamenti. Nessuna pagina pubblica deve rivelare dove girano le app.
+7. **Niente PIN.** Sicurezza da installazione controllata e copia di ripristino.
+8. **Una sola chat di famiglia.**
+9. **Dati esterni solo a richiesta** (orari col tasto, avvisi una volta al giorno), tranne i file preparati dai lavori automatici.
+10. **Contenuti veri.** Da fonte verificabile; se la fonte manca, lo si dice.
+11. **Come viene chiamato.** Nei testi per i figli Marco è «papà»; per A ed E è «Marco»; per F chiedere.
+
+## Dati delle persone
+L'app riguarda familiari reali, tra cui una minore. Nel codice, nei commenti, nei nomi dei file, nei commit e nelle
+configurazioni c'è **solo la lettera**: niente nomi, fermate di casa, percorsi, turni, foto. Quelli stanno solo nei
+dati cifrati, assegnati da Regia. Il controllo dei nomi usa un elenco che non sta mai nel repository
+(`sorgenti/prove/.nomi-privati` sul computer, o la chiave segreta `NOMI_PRIVATI` del repository per le prove su GitHub).
+
+## Modo di lavorare
+- Un ramo per ogni lavoro; su `main` entra solo ciò che passa le prove. Su `main` scrivono anche i lavori automatici dei dati.
+- Si modificano solo i sorgenti: le cartelle pubblicate le costruisce GitHub.
+- Un cambio al motore o alla struttura comune fa girare le prove di tutte le app.
+- Ogni modifica dichiara: quali app tocca, se cambia i dati salvati, come provarla sul telefono.
+- Pubblicazione solo quando Marco lo dice.
+- Telefoni di riferimento: vedi `configurazione/app.json` (tutti con iOS 27 o seguenti); Regia anche su iPad.

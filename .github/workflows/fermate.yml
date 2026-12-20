@@ -1,0 +1,25 @@
+# Fermate, vie e linee GTT per «Fermate vicine» e la mappa: ogni lunedì dal GTFS ufficiale, salvate in muoviti/.
+# Dati: GTT S.p.A. – Gruppo Torinese Trasporti, https://www.gtt.to.it (uso non commerciale)
+# SPENTO finché il codice non è traslocato. Dopo (MIGRAZIONE.md, passo 6) si aggiunge sotto «on»:  schedule: [ { cron: "23 4 * * 1" } ]
+# e in mie-app si spegne il lavoro con lo stesso nome.
+name: Fermate GTT
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+concurrency: fermate
+jobs:
+  fermate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica il GTFS e prepara i file
+        run: if [ -f sorgenti/vicino/fermate.py ]; then python3 sorgenti/vicino/fermate.py; else echo "trasloco non ancora fatto"; fi
+      - name: Salva se è cambiato
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898296+github-actions[bot]@users.noreply.github.com"
+          git add muoviti/fermate.json muoviti/strade.json muoviti/linee-gtt.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "nessun cambiamento"; exit 0; fi
+          git commit -m "Muoviti: fermate GTT aggiornate (GTFS)"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 15; done
+          exit 1
