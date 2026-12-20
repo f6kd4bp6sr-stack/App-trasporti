@@ -1103,3 +1103,15 @@ La lucentezza dei tasti principali era un fondo sfumato che copriva il fondo pro
 partita» nelle Carte): scritta scura su fondo scuro. Ora la lucentezza è fatta solo di ombre interne e non tocca il fondo.
 Misurate tutte le pagine e tutti i moduli, al chiaro e al buio, con ogni riquadro aperto: corrette anche le scritte piccole sotto soglia
 (titoletti del regolamento e avviso nelle Carte, giocatore non disponibile e collegamenti «In chiaro?» nel Calcio, «sincronizzato» al buio).
+
+## Consegna diretta, moduli solo da Regia, caratteri in rilievo (20/12/2026)
+- **Primo avvio**: benvenuto (con «Cosa vede Regia» e il consenso) → collegamento → subito nell'app. Tolti dal primo avvio nome e foto,
+  aspetto, interessi, linee e «cosa vorresti»; tolte anche la domanda quotidiana sulle idee e le proposte all'apertura (pallino, foto di
+  sfondo). Nome, foto, aspetto e pallino restano nelle Impostazioni; le richieste passano da «Le mie idee». `PASSI` ha quattro voci:
+  chi aveva già finito (valore salvato 7) resta dentro.
+- **Moduli**: niente si accende da solo. `baseAttivo()` non guarda più «per» del catalogo (solo nella dimostrazione, dove Regia non
+  c'è): vale soltanto la scelta di Regia. Nella pagina «Moduli» di Regia ogni modulo dice per chi è pensato finché non è assegnato.
+  `FM.assegnaModuli(k, ids)` (solo Regia) serve alle prove: `entra()` assegna a chi entra i moduli consigliati dal catalogo.
+- **Caratteri**: titoli, numeri grandi e scritte dei tasti pieni hanno luce e ombra (`--v-t`, `--v-tn`), in chiaro e in scuro. Solo
+  ombre: colori e contrasto non cambiano.
+- Prova: `consegna_t`.

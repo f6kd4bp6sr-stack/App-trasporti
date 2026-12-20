@@ -16,7 +16,7 @@ async def main():
         await M.click('[data-a=ok]'); await M.wait_for_timeout(300); await M.fill('#cod', M.url); await M.click('[data-a=inc]'); await M.wait_for_timeout(1800)
         s = await M.evaluate("({passi:document.querySelectorAll('.passi').length, nav:!!document.querySelector('nav button'), pagina:typeof pagina==='string'?pagina:'', fine:L.get('passo',0)>=PASSI.length, pronto:!!(FM.mio().prof||{}).pronto, t:document.querySelector('#main').innerText})")
         atteso(s['fine'] and s['passi'] == 0 and s['nav'] and s['pronto'], 'dopo il collegamento si è già nell\'app, con la barra in basso: ' + str({k: s[k] for k in ('fine', 'passi', 'nav', 'pronto', 'pagina')}))
-        atteso(not any(x in s['t'] for x in ('I tuoi interessi', 'Com\'è la tua Family', 'Cosa vorresti trovare', 'Nome e foto')), 'nessuna richiesta di preferenze alla consegna')
+        atteso(not any(x in s['t'] for x in ('I tuoi interessi', 'Com\'è la tua Family', 'Cosa vorresti trovare', 'Il tuo nome')), 'nessuna richiesta di preferenze alla consegna')
         await M.wait_for_timeout(5500); await M.evaluate("document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())"); await M.wait_for_timeout(800)
         atteso(await M.locator('.foglio').count() == 0, 'nessun foglio di domande all\'apertura (idee, pallino, foto di sfondo)')
         # le Impostazioni offrono ancora aspetto e nome: si aprono e si chiudono tornando nell'app
