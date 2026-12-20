@@ -2,8 +2,7 @@
 
 Casa nuova di **Family**, di **Muoviti** (con le pagine Marco e Regia) e delle app collegate (Festa, Stampa, Carte).
 
-> **Stato: codice traslocato, non ancora pubblicato da qui.** Il codice e la sua storia sono qui (20/12/2026); le app
-> restano pubblicate da `mie-app` finché non si accende la pubblicazione (passi 6–8 di [MIGRAZIONE.md](MIGRAZIONE.md)).
+> **Stato: pubblicato da qui dal 20/12/2026.** Le copie vecchie in `mie-app` si spengono con il passo 8 di [MIGRAZIONE.md](MIGRAZIONE.md).
 
 ## Le app
 
@@ -26,7 +25,7 @@ configurazione/
   app.json           una voce per app: Regia, Marco, A–F (colore, voci del profilo, telefono e schermo). Solo lettere.
 muoviti/             solo i dati GTT (fermate, vie, linee, mappa) e le icone disegnate di Muoviti; il resto lo costruisce GitHub
 strumenti/           migra.sh (il trasloco), prove-veloci.txt, pagina vuota per l'indirizzo di base
-.github/workflows/   costruisci-prova-pubblica, fermate GTT (per ora solo a mano)
+.github/workflows/   costruisci-prova-pubblica (a ogni modifica su main e ogni ora per gli avvisi), fermate GTT (ogni lunedì)
 REGOLE.md            regole fisse e modo di lavorare: da leggere prima di ogni modifica
 ```
 

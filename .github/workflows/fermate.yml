@@ -1,9 +1,10 @@
 # Fermate, vie e linee GTT per «Fermate vicine» e la mappa: ogni lunedì dal GTFS ufficiale, salvate in muoviti/.
 # Dati: GTT S.p.A. – Gruppo Torinese Trasporti, https://www.gtt.to.it (uso non commerciale)
-# SPENTO finché il codice non è traslocato. Dopo (MIGRAZIONE.md, passo 6) si aggiunge sotto «on»:  schedule: [ { cron: "23 4 * * 1" } ]
-# e in mie-app si spegne il lavoro con lo stesso nome.
+# Acceso il 20/12/2026: ogni lunedì alle 4:23 (UTC), o a mano. In mie-app il lavoro con lo stesso nome si spegne al passo 8.
 name: Fermate GTT
-on: { workflow_dispatch: {} }
+on:
+  schedule: [ { cron: "23 4 * * 1" } ]
+  workflow_dispatch: {}
 permissions: { contents: write }
 concurrency: fermate
 jobs:
@@ -13,7 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Scarica il GTFS e prepara i file
-        run: if [ -f sorgenti/vicino/fermate.py ]; then python3 sorgenti/vicino/fermate.py; else echo "trasloco non ancora fatto"; fi
+        run: |
+          if [ -f sorgenti/vicino/fermate.py ]; then python3 sorgenti/vicino/fermate.py; else echo "trasloco non ancora fatto"; fi
       - name: Salva se è cambiato
         run: |
           git config user.name "github-actions[bot]"

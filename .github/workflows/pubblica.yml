@@ -1,11 +1,11 @@
 # Costruisce le app dai sorgenti, fa le prove e pubblica su GitHub Pages. Gli avvisi GTT si leggono a ogni costruzione,
 # quindi non finiscono più nella storia del repository.
-# SPENTO finché il codice non è traslocato: ora parte solo a mano e, senza sorgenti, non fa niente.
-# Dopo il trasloco (MIGRAZIONE.md, passo 6) si aggiungono sotto «on»:
-#   push: { branches: [main] }        → a ogni modifica su main
-#   schedule: [ { cron: "17 * * * *" } ]   → ogni ora, per gli avvisi GTT (solo costruzione, prove veloci)
+# Parte a ogni modifica su main (con le prove veloci), ogni ora per gli avvisi GTT (solo costruzione: il codice è già stato provato)
+# e a mano (Actions → «Costruisci, prova e pubblica» → Run workflow, scegliendo le prove). Acceso il 20/12/2026.
 name: Costruisci, prova e pubblica
 on:
+  push: { branches: [main] }
+  schedule: [ { cron: "17 * * * *" } ]
   workflow_dispatch:
     inputs:
       prove: { description: "veloci, tutte o nessuna", default: "veloci" }
@@ -19,10 +19,12 @@ jobs:
       - uses: actions/checkout@v4
       - id: c
         name: C'è il codice?
-        run: if [ -f sorgenti/family/pubblica.py ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "Nessun sorgente: il trasloco non è ancora fatto."; fi
+        run: |
+          if [ -f sorgenti/family/pubblica.py ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "Nessun sorgente"; fi
       - if: steps.c.outputs.ok == 'true'
         name: Avvisi GTT di adesso
-        run: python3 sorgenti/avvisi/feed.py || echo "avvisi non letti: resta la copia di prima"
+        run: |
+          python3 sorgenti/avvisi/feed.py || echo "avvisi non letti: resta la copia di prima"
       - if: steps.c.outputs.ok == 'true'
         name: Costruzione
         run: |
@@ -38,7 +40,7 @@ jobs:
           [ -n "$NOMI" ] || { echo "chiave NOMI_PRIVATI non impostata: controllo dei nomi saltato"; exit 0; }
           printf '%s\n' "$NOMI" > /tmp/nomi
           if grep -r -n -I -i -w -F -f /tmp/nomi family muoviti festa stampa carte sorgenti configurazione | grep -q .; then echo "✗ un nome vero è nel codice"; exit 1; fi
-      - if: steps.c.outputs.ok == 'true' && (github.event.inputs.prove || 'veloci') != 'nessuna'
+      - if: steps.c.outputs.ok == 'true' && github.event_name != 'schedule' && (github.event.inputs.prove || 'veloci') != 'nessuna'
         name: Prove
         run: |
           pip install -q playwright && python3 -m playwright install --with-deps chromium
