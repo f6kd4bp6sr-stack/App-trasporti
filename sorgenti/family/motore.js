@@ -541,7 +541,10 @@
   /* Regia: per un membro un invito nuovo (async); per Regia stessa resta il codice di riserva completo (non è un link da mandare) */
   const linkInstallazione = async c => new URL("../family/" + c + "/#" + (c === "r" ? codiceCollegamento(c) : await creaInvito(c)), location.href).href;
   function leggiCodice(s) {
-    const m = /FM1:([A-Za-z0-9_-]+)/.exec(String(s || "")); if (!m) throw new Error("codice non riconosciuto");
+    /* (20/12/2026) su iPhone il doppio tocco seleziona il codice senza «FM1:», che poi si riscrive anche in minuscolo, (si ferma ai due punti) e a volte con spazi o a capo:
+       si accetta anche senza il prefisso, purché sia un codice di Family intero */
+    const t = String(s || "").replace(/\s+/g, "");
+    const m = /FM1:([A-Za-z0-9_-]+)/i.exec(t) || (/^[A-Za-z0-9_-]{40,}$/.test(t) ? [t, t] : null); if (!m) throw new Error("codice non riconosciuto: deve cominciare con FM1:");
     let o; try { o = JSON.parse(new TextDecoder().decode(unb64u(m[1]))); } catch (e) { throw new Error("codice non riconosciuto: controlla di averlo copiato tutto"); }
     if (!o || !o.t || !o.g || !o.k || !CODICI.includes(o.c)) throw new Error("codice incompleto");
     return o;
@@ -1526,9 +1529,9 @@
     const c = cfg();
     if (!c || !c.gist) {
       el.innerHTML = `<div class="card"><h3>Crea lo spazio di famiglia</h3><p>1. Su GitHub entra con l'account <b>dedicato a Family</b> (non quello delle tue app).</p><p>2. Tocca qui: la chiave è già impostata con il solo permesso «gist» e senza scadenza da scegliere tu.</p><a class="btn" style="display:block;margin:8px 0" href="https://github.com/settings/tokens/new?scopes=gist&description=Family" target="_blank" rel="noopener">Crea la chiave su GitHub ↗</a><p>3. Copia la chiave (inizia con ghp_) e incollala qui. Al resto pensa Regia: spazio cifrato e codici per tutti.</p><input id="fmTok" type="password" autocomplete="off" placeholder="ghp_… oppure github_pat_…"><button class="w" data-a="crea">Crea lo spazio cifrato</button><p id="fmErr" class="mut"></p></div>
-        <div class="card"><h3>Hai già uno spazio di famiglia?</h3><p>Incolla il codice di riserva di Regia: tutto torna com'era.</p><textarea id="fmRip" placeholder="FM1:…" style="min-height:60px"></textarea><button class="w alt" data-a="ripristina">Ripristina Regia</button></div>`;
+        <div class="card"><h3>Hai già uno spazio di famiglia?</h3><p>Incolla il codice di riserva di Regia: tutto torna com'era.</p><textarea id="fmRip" placeholder="FM1:…" style="min-height:60px"></textarea><button class="w alt" data-a="ripristina">Ripristina Regia</button><p id="fmRipEr" class="mut" role="status" aria-live="polite"></p></div>`;
       el.onclick = async e => { const er = el.querySelector("#fmErr");
-        if (e.target.closest('[data-a="ripristina"]')) { er.textContent = "Ripristino…"; try { await collega(el.querySelector("#fmRip").value, "r"); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } return; }
+        if (e.target.closest('[data-a="ripristina"]')) { const re = el.querySelector("#fmRipEr"); re.textContent = "Ripristino…"; try { await collega(el.querySelector("#fmRip").value, "r"); uiCollegamenti(el, qrcode); } catch (x) { re.textContent = "Non riuscito: " + x.message; } return; } /* il messaggio sotto il suo tasto, non nella scheda di sopra */
         if (!e.target.closest('[data-a="crea"]')) return; er.textContent = "Creo lo spazio…";
         try { await creaSpazio(el.querySelector("#fmTok").value); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
       return;
@@ -1573,7 +1576,8 @@
       const iv = e.target.closest("[data-invia]"); if (iv) { try { await navigator.share({ title: "Family", text: "La tua Family: apri in Safari e aggiungi alla schermata Home 🎁", url: LINK_FATTI[iv.dataset.invia] || await linkInstallazione(iv.dataset.invia) }); } catch (x) {} return; }
       if (e.target.closest('[data-a="copiaOra"]')) { esitoCopie("Salvo…"); try { const x = await faiCopia("a-mano-" + Date.now()); if (!(await copiaSalva(x))) throw new Error("questo telefono non riesce a conservarla"); await uiCopie(el.querySelector("#fmCopie")); esitoCopie("Copia salvata. Con «⬆︎ Esporta» la metti anche in File o in iCloud."); } catch (q) { esitoCopie("Non riuscito: " + (q.message || q)); } return; }
       const cx = e.target.closest("[data-cexp],[data-crip]"); if (cx) { const k = cx.dataset.cexp || cx.dataset.crip, x = (await copieElenco()).find(y => y.k === k); if (!x) return; if (cx.dataset.cexp) { try { await esportaCopia(x); } catch (q) { esitoCopie("Esportazione non riuscita."); } } else await ripristina(x); return; }
-      const ris = e.target.closest('[data-a="riserva"]'); if (ris) { const o = el.querySelector("#fmRis"); o.innerHTML = `<p class="mut">Conservalo nelle Note protette o nel Portachiavi: se l'iPhone perde i dati di Muoviti, lo incolli in Collegamenti e Regia torna com'era, senza ricollegare nessuno. Non mandarlo a nessuno.</p><p class="code">${esc(codiceCollegamento("r"))}</p>`; return; }
+      const ris = e.target.closest('[data-a="riserva"]'); if (ris) { const o = el.querySelector("#fmRis"); o.innerHTML = `<p class="mut">Conservalo nelle Note protette o nel Portachiavi: se l'iPhone perde i dati di Muoviti, lo incolli in Collegamenti e Regia torna com'era, senza ricollegare nessuno. Non mandarlo a nessuno.</p><p class="code">${esc(codiceCollegamento("r"))}</p><button class="w alt" data-a="copiaris">Copia il codice intero</button>`; return; }
+      if (e.target.closest('[data-a="copiaris"]')) { const b = e.target.closest('[data-a="copiaris"]'); try { await navigator.clipboard.writeText(codiceCollegamento("r")); b.textContent = "Copiato ✓ (FM1: compreso)"; } catch (x) { b.textContent = "Non copiato: tieni premuto sul codice e scegli «Seleziona tutto»"; } return; }
       if (e.target.closest('[data-a="rinnova"]')) { if (!confirm("Rinnovare lo spazio? Tutti dovranno ricollegarsi.")) return; const tok = prompt("Chiave GitHub (anche nuova) dell'account dedicato a Family:"); if (!tok) return;
         const er = el.querySelector("#fmErr"); er.textContent = "Rinnovo…"; try { await creaSpazio(tok); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } }
     };
