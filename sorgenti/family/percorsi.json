@@ -1,0 +1,374 @@
+{
+ "_fonte": "Percorsi GTT (gtt.to.it, linee urbane: elenco delle fermate). Minuti tra le fermate indicativi.",
+ "4": {
+  "min": 1.6,
+  "versi": [
+   {
+    "verso": "Falchera",
+    "fermate": [
+     [
+      "285",
+      "Drosso cap."
+     ],
+     [
+      "3359",
+      "Farinelli"
+     ],
+     [
+      "3361",
+      "Pavese"
+     ],
+     [
+      "3363",
+      "Barbera"
+     ],
+     [
+      "3365",
+      "Vigliani"
+     ],
+     [
+      "805",
+      "Caio Mario"
+     ],
+     [
+      "803",
+      "Traiano"
+     ],
+     [
+      "1370",
+      "Park Caio Mario"
+     ],
+     [
+      "2542",
+      "Tazzoli"
+     ],
+     [
+      "2540",
+      "Giambone"
+     ],
+     [
+      "2538",
+      "San Marino"
+     ],
+     [
+      "2536",
+      "Montevideo"
+     ],
+     [
+      "2534",
+      "Filadelfia"
+     ],
+     [
+      "2532",
+      "Sebastopoli"
+     ],
+     [
+      "2530",
+      "Caserma Morelli"
+     ],
+     [
+      "2528",
+      "Lepanto"
+     ],
+     [
+      "2526",
+      "Ospedale Mauriziano"
+     ],
+     [
+      "2527",
+      "Vespucci"
+     ],
+     [
+      "1112",
+      "Sommeiller (via Sacchi)"
+     ],
+     [
+      "1114",
+      "Pastrengo (via Sacchi)"
+     ],
+     [
+      "1916",
+      "Stati Uniti (via Sacchi)"
+     ],
+     [
+      "253",
+      "Porta Nuova (via Sacchi)"
+     ],
+     [
+      "249",
+      "Arcivescovado"
+     ],
+     [
+      "247",
+      "Bertola"
+     ],
+     [
+      "245",
+      "Garibaldi (vicino a via Milano)"
+     ],
+     [
+      "243",
+      "Duomo - Musei Reali"
+     ],
+     [
+      "84",
+      "Porta Palazzo Nord"
+     ],
+     [
+      "241",
+      "Borgo Dora"
+     ],
+     [
+      "236",
+      "Emilia"
+     ],
+     [
+      "238",
+      "Carmagnola"
+     ],
+     [
+      "235",
+      "Novara"
+     ],
+     [
+      "233",
+      "Palermo"
+     ],
+     [
+      "231",
+      "Lauro Rossi"
+     ],
+     [
+      "1285",
+      "Gottardo"
+     ],
+     [
+      "3216",
+      "Derna"
+     ],
+     [
+      "3222",
+      "Oxilia"
+     ],
+     [
+      "3224",
+      "Scotellaro"
+     ],
+     [
+      "3226",
+      "Stura Lazio"
+     ],
+     [
+      "3228",
+      "Cascinette"
+     ],
+     [
+      "3233",
+      "Stazione Stura"
+     ],
+     [
+      "3237",
+      "Ulivi"
+     ],
+     [
+      "3239",
+      "Abeti"
+     ],
+     [
+      "3241",
+      "Tigli"
+     ],
+     [
+      "3219",
+      "Falchera cap."
+     ]
+    ]
+   },
+   {
+    "verso": "Drosso",
+    "fermate": [
+     [
+      "3219",
+      "Falchera cap."
+     ],
+     [
+      "3240",
+      "Abeti"
+     ],
+     [
+      "3238",
+      "Ulivi"
+     ],
+     [
+      "3234",
+      "Stazione Stura"
+     ],
+     [
+      "3229",
+      "Cascinette"
+     ],
+     [
+      "3227",
+      "Ivrea"
+     ],
+     [
+      "3225",
+      "Scotellaro"
+     ],
+     [
+      "3223",
+      "Oxilia"
+     ],
+     [
+      "3217",
+      "Derna"
+     ],
+     [
+      "3218",
+      "Gottardo"
+     ],
+     [
+      "237",
+      "Lauro Rossi"
+     ],
+     [
+      "232",
+      "Palermo"
+     ],
+     [
+      "234",
+      "Novara"
+     ],
+     [
+      "239",
+      "Carmagnola"
+     ],
+     [
+      "1216",
+      "Emilia"
+     ],
+     [
+      "240",
+      "Borgo Dora"
+     ],
+     [
+      "200",
+      "Porta Palazzo Sud (via Milano)"
+     ],
+     [
+      "242",
+      "Corte d'Appello (via Milano)"
+     ],
+     [
+      "244",
+      "Monte di Pietà"
+     ],
+     [
+      "246",
+      "Bertola"
+     ],
+     [
+      "248",
+      "Arcivescovado"
+     ],
+     [
+      "250",
+      "San Quintino"
+     ],
+     [
+      "3492",
+      "Porta Nuova (via Sacchi)"
+     ],
+     [
+      "1915",
+      "Stati Uniti (via Sacchi)"
+     ],
+     [
+      "1220",
+      "Pastrengo (via Sacchi)"
+     ],
+     [
+      "1914",
+      "Sommeiller (via Sacchi)"
+     ],
+     [
+      "1913",
+      "Vespucci"
+     ],
+     [
+      "2523",
+      "Ospedale Mauriziano"
+     ],
+     [
+      "1105",
+      "Lepanto"
+     ],
+     [
+      "272",
+      "Caserma Morelli"
+     ],
+     [
+      "274",
+      "Sebastopoli"
+     ],
+     [
+      "2533",
+      "Filadelfia"
+     ],
+     [
+      "276",
+      "Montevideo"
+     ],
+     [
+      "2537",
+      "San Marino"
+     ],
+     [
+      "278",
+      "Giambone"
+     ],
+     [
+      "280",
+      "Tazzoli Est"
+     ],
+     [
+      "1372",
+      "Park Caio Mario"
+     ],
+     [
+      "282",
+      "Traiano"
+     ],
+     [
+      "3368",
+      "Caio Mario"
+     ],
+     [
+      "3366",
+      "Settembrini"
+     ],
+     [
+      "3364",
+      "Biscaretti"
+     ],
+     [
+      "3362",
+      "Pavese"
+     ],
+     [
+      "3360",
+      "Plava"
+     ],
+     [
+      "3358",
+      "Castello di Mirafiori"
+     ],
+     [
+      "285",
+      "Drosso cap."
+     ]
+    ]
+   }
+  ]
+ }
+}

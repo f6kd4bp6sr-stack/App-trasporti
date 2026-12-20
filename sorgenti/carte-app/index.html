@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Carte">
+<meta name="theme-color" content="#1b1f3a">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Carte</title>
+<style>
+/* «Carte» da sola (18/12/2026): il segnapunti delle carte staccato da Family. Nessun collegamento, nessuna chiave, nessun dato in rete:
+   tutto resta su questo telefono. La pagina del gioco è la stessa di Family (carte.js), montata qui senza il resto dell'app. */
+:root{--c:#b8860b;--fm-acc:#b8860b;--fm-bg:#fff;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#5a5a60;--fm-line:#e3e3e8;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fm-bg);color:var(--fm-ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overscroll-behavior-y:none}
+button,input,select{font:inherit}
+#sfondo{position:fixed;inset:0;z-index:-1;display:none}
+main{padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(16px,env(safe-area-inset-left));max-width:640px;margin:0 auto}
+#imp{margin-top:14px}#imp summary{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--fm-card);font-weight:700;cursor:pointer;list-style:none}#imp summary::-webkit-details-marker{display:none}
+#imp .riga{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#imp input{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--fm-line);background:var(--fm-bg);color:var(--fm-ink)}
+#piede{margin:18px 0 0;text-align:center;font-size:12.5px;color:var(--fm-mut)}
+#guasto{padding:24px 8px;text-align:center}
+</style>
+</head>
+<body>
+<div id="sfondo" aria-hidden="true"></div>
+<main>
+  <div id="gioco" class="fm"><p id="guasto">Apro le carte…</p></div>
+  <details id="imp" class="fm"><summary>⚙️ Impostazioni</summary><div id="impCorpo"></div></details>
+  <p id="piede">Carte · tutto resta su questo telefono · <span id="ver"></span></p>
+</main>
+<script src="avvio.js"></script>
+<script src="motore.js"></script>
+<script src="prima.js"></script>
+<script src="carte.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

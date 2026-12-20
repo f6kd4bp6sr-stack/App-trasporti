@@ -1,0 +1,8 @@
+{
+  "name": "mie-app-costruzione",
+  "private": true,
+  "description": "Strumenti per costruire le app (solo per pubblica.py): terser comprime i file JavaScript pubblicati di Family.",
+  "devDependencies": {
+    "terser": "5.51.4"
+  }
+}

@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Family">
+<meta name="theme-color" content="__COLORE__">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://site.api.espn.com; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Family</title>
+<style>
+/* iOS 26, app sulla schermata Home con barra di stato trasparente (WebKit 301108): la pagina parte più corta dello schermo
+   di quanto è alta la barra dell'ora (59 punti) e sotto resta una striscia vuota. Con la radice alta 100vh (nell'app installata
+   è tutto lo schermo) iOS la porta a piena altezza; nelle schede di Safari non cambia nulla. */
+@media (display-mode:standalone),(display-mode:fullscreen){html{height:100vh}body{min-height:100vh;box-sizing:border-box}}
+:root{--r-s:10px;--r-m:14px;--r-l:20px;--om-1:0 1px 4px rgba(0,0,0,.15);--om-2:0 4px 16px rgba(0,0,0,.28);--fm-sotto:max(60px,calc(env(safe-area-inset-bottom) + 42px));--c:__COLORE__;--fm-acc:__COLORE__;--fm-bg:#fff;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#5a5a60;--fm-line:#e3e3e8}
+@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]){--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}}
+:root[data-tema=scuro]{--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f2f2f7;--fm-mut:#98989f;--fm-line:#2c2c2e}
+:root[data-tema=chiaro]{color-scheme:light}:root[data-tema=scuro]{color-scheme:dark}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]){color-scheme:dark}} /* anche con il tema «come l'iPhone»: tasti e campi del sistema seguono lo scuro */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fm-bg);color:var(--fm-ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;padding:max(24px,env(safe-area-inset-top)) 18px 6px;background:color-mix(in srgb,var(--fm-bg) 84%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;align-items:center;gap:10px}
+header .dot{width:32px;height:32px;border-radius:var(--r-s,10px);background:var(--fm-acc-p,var(--c));color:#fff;display:grid;place-items:center;font:700 16px -apple-system,system-ui,sans-serif}
+header h1{font-size:24px;margin:0;flex:1}
+header h1,nav button.on{text-shadow:0 1px 0 color-mix(in srgb,var(--fm-bg) 70%,#fff),0 2px 4px rgba(0,0,0,.22)}
+:root[data-tema=scuro] :is(header h1,nav button.on){text-shadow:0 -1px 0 rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.16),0 3px 6px rgba(0,0,0,.7)}
+@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) :is(header h1,nav button.on){text-shadow:0 -1px 0 rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.16),0 3px 6px rgba(0,0,0,.7)}}
+header button{border:0;background:none;color:var(--fm-ink);font-size:22px;padding:4px;min-width:44px;min-height:44px;margin:-6px -10px -6px 0}
+main{padding:4px 16px calc(env(safe-area-inset-bottom) + 74px);max-width:640px;margin:0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;padding:4px 4px max(6px,calc(env(safe-area-inset-bottom) - 16px));background:color-mix(in srgb,var(--fm-card) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--fm-line)}
+nav button{position:relative;flex:1;border:0;background:none;color:var(--fm-mut);font:500 11px -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px;padding:1px 0;line-height:1.1}
+nav button span{font-size:29px;line-height:1;padding:2px 14px;border-radius:var(--r-m,14px);filter:saturate(.95);opacity:.95}nav button.on{color:var(--c);font-weight:700}
+nav button.on span{filter:saturate(1.35) contrast(1.06);opacity:1;background:color-mix(in srgb,var(--c) 32%,var(--fm-bg));box-shadow:0 2px 10px color-mix(in srgb,var(--c) 40%,transparent);animation:fmSalto .35s ease-out}
+nav button:not(.on){color:color-mix(in srgb,var(--fm-mut) 70%,var(--fm-ink))}
+@keyframes fmSalto{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){nav button.on span{animation:none}}
+nav.c5 button{min-width:0}nav.c5 button span{padding:2px 9px}
+@media (max-width:340px){nav.c5 button{font-size:10px}nav.c5 button span{font-size:26px;padding:2px 6px}}
+nav button em{position:absolute;top:0;left:55%;min-width:18px;height:18px;border-radius:var(--r-s,10px);background:#ff3b30;color:#fff;font:700 11px/18px -apple-system,system-ui,sans-serif;font-style:normal;padding:0 5px}
+nav[hidden]{display:none}
+.big{font:700 28px/1.15 -apple-system,system-ui,sans-serif;margin:18px 4px 8px}
+.passi{display:flex;gap:6px;margin:10px 4px}.passi i{flex:1;height:4px;border-radius:2px;background:var(--fm-line)}.passi i.on{background:var(--c)}
+.pass{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--fm-line)}.pass:first-child{border-top:0}
+.pass b{font:700 22px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}.rt{color:#2fb350;font-size:13px;vertical-align:super}
+/* trasporti a pagine, come Muoviti */
+.pgt{display:flex;gap:5px;margin:4px 0 8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.pgt::-webkit-scrollbar{display:none}
+.fm .pgt button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:42px;padding:3px 2px;border-radius:var(--r-m,14px);border:1px solid transparent;background:var(--fm-card);color:var(--fm-mut);font:600 12.5px/1.1 -apple-system,system-ui,sans-serif;text-align:center;overflow:hidden}
+.fm .pgt button span{font-size:20px;line-height:1}.fm .pgt button{flex:1 0 auto;min-width:46px;min-height:50px;gap:2px;font-size:14px;padding:3px 8px}.fm .pgt [data-g=l] b{font:800 17px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}@media (max-width:350px){.fm .pgt button{font-size:13px;padding:3px 6px;min-width:44px}}
+.rigalinea{display:flex;align-items:center;gap:8px;margin:0 0 6px}.rigalinea .linea{flex:none}.fm .rigalinea .stato{flex:1;width:auto}.pg>[data-avv]{margin:0 0 10px}.pg>[data-avv] a.avv:first-child,.pg>[data-avv] .avvok:first-child{margin-top:0}
+.fm .palnum{margin-top:8px}.fm .palnum summary{min-height:40px;display:flex;align-items:center;color:var(--fm-mut);font-size:14px;cursor:pointer}
+.fm .mezzi{background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-l,20px);padding:10px 14px 4px;margin:0 0 12px}.mezzi .mz-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mezzi .mz-h b{font-size:17px}.mezzi .mz-h small{font-size:13px;font-weight:600;color:var(--fm-mut)}.mezzi .mz-h small.ok{color:#146c2e}.mezzi .mz-h small.ko{color:#b3261e}
+.fm .mz-r{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:none;border:0;border-top:1px solid var(--fm-line);border-radius:0;padding:8px 0;margin-top:6px;text-align:left;color:var(--fm-ink);font:inherit;font-weight:400}.mz-r .linea{flex:none}.mz-r .mz-t{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:15px}.mz-r .mz-t span{white-space:nowrap}.mz-r .mz-t i{font-style:normal;color:var(--fm-mut);font-size:13px}.mz-r .mz-t b{font:700 19px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}.mz-r .mz-t i.rt{color:#2fb350;font-size:12px;vertical-align:middle}.mz-r>i{font-style:normal;color:var(--fm-mut);font-size:20px}
+:root[data-tema=scuro] .mezzi .mz-h small.ok{color:#4ade80}:root[data-tema=scuro] .mezzi .mz-h small.ko{color:#ffb4ab}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .mezzi .mz-h small.ok{color:#4ade80}:root:not([data-tema=chiaro]) .mezzi .mz-h small.ko{color:#ffb4ab}}
+.fm .tilew{grid-column:1/-1;min-height:0;padding:0;gap:0}.fm .tilew .tile{min-height:0;border:0;background:none;width:100%}.fm .tilew .ev-s{padding:0 12px 12px;margin:0}.fm .tilew .ev-s button{min-height:40px}
+.pgt [data-g=l]{--tb:#ffe0c7;--td:#ff9a5c;--tf:#a83808}.pgt [data-g=m]{--tb:#d6e4fd;--td:#7ea4f3;--tf:#1d4ed8}.pgt [data-g=v]{--tb:#cfeedd;--td:#6cc493;--tf:#126b33}.pgt [data-g=a]{--tb:#e3d8fa;--td:#a993ec;--tf:#6d28d9}.pgt [data-g=p]{--tb:#f2f2f4;--td:#c7c7cc;--tf:#3a3a3c}
+:root[data-tema=scuro] .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root[data-tema=scuro] .pgt [data-g=l]{--tf:#fdba74}:root[data-tema=scuro] .pgt [data-g=m]{--tf:#a5c0fb}:root[data-tema=scuro] .pgt [data-g=v]{--tf:#86efac}:root[data-tema=scuro] .pgt [data-g=a]{--tf:#c4b5fd}:root[data-tema=scuro] .pgt [data-g=p]{--tf:#e5e5ea}
+@media (prefers-color-scheme:dark){:root:not([data-tema]) .pgt button{--tb:color-mix(in srgb,var(--td) 22%,#1c1c1e)}:root:not([data-tema]) .pgt [data-g=l]{--tf:#fdba74}:root:not([data-tema]) .pgt [data-g=m]{--tf:#a5c0fb}:root:not([data-tema]) .pgt [data-g=v]{--tf:#86efac}:root:not([data-tema]) .pgt [data-g=a]{--tf:#c4b5fd}:root:not([data-tema]) .pgt [data-g=p]{--tf:#e5e5ea}}
+/* tasti disegnati (disegni.js) sotto il titolo: restano solo negli ampliamenti che portano tasti propri (Calcio, Carte, Barzellette) */
+.disbox{max-width:640px;margin:0 auto;padding:0 16px}.dis{aspect-ratio:360/108;max-height:128px;margin:2px 0 12px;color:var(--fm-ink);--a:var(--c)}.dis:empty{display:none}.dis svg{display:block;width:100%;height:100%}.dis [data-vai]:active{opacity:.6}
+#fmDis{aspect-ratio:auto;max-height:none}#fmDis svg{height:auto}
+/* 🎨 colori tenui dello sfondo (solo su questo telefono) */
+.sfp{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.fm .sfp button{width:58px;height:58px;min-height:58px;padding:0 0 5px;border-radius:var(--r-m,14px);border:2px solid var(--fm-line);background-size:cover!important;display:flex;align-items:flex-end;justify-content:center;font:600 12px -apple-system,system-ui,sans-serif;color:#5f5f66}
+.fm .sfp button[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-90px);z-index:9;background:var(--fm-ink);color:var(--fm-bg);font:600 14px -apple-system,system-ui,sans-serif;padding:8px 16px;border-radius:var(--r-l,20px);transition:transform .15s;pointer-events:none;box-shadow:var(--om-2,0 4px 16px rgba(0,0,0,.28))}#ptr.on{transform:translate(-50%,0)}
+.fm .pgt button[aria-selected=true]{background:var(--tb,var(--c));border-color:var(--td,var(--c));color:var(--tf,#fff);font-weight:800;box-shadow:var(--om-1,0 1px 4px rgba(0,0,0,.15))}
+.pager{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:flex-start}.pager::-webkit-scrollbar{display:none}
+.pager>.pg{flex:0 0 100%;scroll-snap-align:start;min-width:0;padding:0 1px}
+.linea{display:inline-grid;place-items:center;min-width:44px;height:36px;padding:0 8px;border-radius:var(--r-s,10px);background:var(--fm-acc-p,var(--c));color:#fff;font:700 20px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}
+.prossimo{font:700 44px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c)}
+.sw8{display:flex;flex-wrap:wrap;gap:10px}.fm .sw8 button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0}.fm .sw8 button[aria-pressed=true]{border-color:var(--fm-ink)}
+.opz{display:flex;flex-wrap:wrap;gap:8px}.fm .opz button{background:var(--fm-line);color:var(--fm-ink);padding:10px 14px;font-size:15px}.fm .opz button[aria-pressed=true]{background:var(--fm-acc-p,var(--c));color:#fff}
+.q{margin:14px 0 6px;font-weight:600}
+.foglio{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}
+.foglio>div{width:100%;max-width:640px;margin:0 auto;background:var(--fm-bg);border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 16px);animation:sale .25s ease-out}
+@keyframes sale{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
+#sfondo{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;display:none}
+#sfondo.on{display:block}#sfondo.tinta::after{display:none}#sfondo.on::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--fm-bg) 55%,transparent)}
+html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transparent}html.con-tinta body{background:transparent}html.con-sfondo header{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:color-mix(in srgb,var(--fm-bg) 60%,transparent)}
+.fm .g-voce{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--fm-ink);background:var(--fm-card);padding:12px 14px;margin:0 0 8px;border-radius:var(--r-m,14px)}
+.fm .g-voce .g-i{flex:none;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 14%,transparent);font-size:23px}
+.fm .g-voce .g-t{flex:1;min-width:0}.fm .g-voce b{display:block;font-size:16px}.fm .g-voce small{display:block;margin-top:2px;font-size:13px;font-weight:400;line-height:1.35;color:var(--fm-mut)}.fm .g-voce i{flex:none;font-style:normal;color:var(--fm-mut);font-size:20px}
+.fm .g-carta{margin:4px 0 2px;padding:16px 16px 6px;border-radius:6px;background:#fffaf0;color:#2a2622;font:17px/1.5 "Noteworthy","Bradley Hand","Segoe Print",cursive;box-shadow:inset 0 0 0 1px rgba(176,138,46,.5),0 2px 8px rgba(0,0,0,.12)}.fm .g-carta p{margin:0 0 .8em;color:inherit}
+.benv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--fm-bg) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:appare .3s ease-out}
+.benv.via{opacity:0;transition:opacity .4s}.benv>div{max-width:420px;width:100%}
+.benv .regalo{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:8px 16px;border-radius:999px;background:linear-gradient(90deg,#c62828,#2e7d32);color:#fff;font:800 15px -apple-system,system-ui,sans-serif;letter-spacing:.2px;box-shadow:0 4px 14px rgba(198,40,40,.25)}.benv .regalo span{font-size:20px}
+@keyframes appare{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+/* variante B per tutti: Oggi a riquadri, barra in basso, menu che entra da destra */
+.ciao{display:flex;align-items:center;gap:12px;margin:8px 2px 12px}.ciao img{width:48px;height:48px;border-radius:50%;object-fit:cover}.ciao .big{margin:0}
+.griglia-oggi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.griglia-oggi>.tile.solo{grid-column:1/-1;min-height:0}
+.fm .tile{background:var(--fm-card);color:var(--fm-ink);border:1px solid transparent;border-radius:var(--r-l,20px);padding:12px 14px;min-height:104px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;text-align:left;font-weight:400}
+.fm .tile>*{display:block}.tile h3{margin:0;font-size:15px}.tile b{font-size:16px;line-height:1.25}.tile .gr{font:700 38px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c)}.tile small{color:var(--fm-mut);font-size:13px;line-height:1.3}
+.fm .tile.nuovo{border-color:var(--c)}
+html.con-sfondo .fm .tile,html.con-sfondo .fm .oggi-tram,html.con-sfondo .fm .vc-oggi,html.con-sfondo .fm .mezzi,html.con-sfondo .fm .card{background:color-mix(in srgb,var(--fm-card) 86%,transparent)}
+.fm .rivedi.lett{background:linear-gradient(100deg,#8b1e1e,#4a0f0f)}
+.rivedi{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;width:100%;margin:0 0 12px;padding:12px 16px;border:0;border-radius:var(--r-m,14px);background:linear-gradient(100deg,#1c2766,#0d1336);color:#fff;font:700 16px -apple-system,system-ui,sans-serif;text-align:left}.fm .rivedi span{font-weight:500;font-size:13px;color:#c9d0f5}
+.fm a.avv{display:block;margin:10px 0 0;padding:10px 12px;border-radius:var(--r-m,14px);background:#fff4d6;color:#7a4b00;font-size:15px;text-decoration:none}.fm a.avv span{font-size:13px;opacity:.85}
+:root[data-tema=scuro] .fm a.avv{background:#3a2c0a;color:#ffd98a}.fm .avvok{margin:10px 0 0;font-size:13px}
+.ckveloce{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.fm .ckveloce button{min-height:50px}
+.anello{display:flex;align-items:center;gap:16px}.anello svg{flex:none;width:96px;height:96px}
+#menu{position:fixed;inset:0;z-index:40;display:none}#menu.aperto{display:block}
+#menu .velo{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.mtesta{display:flex;align-items:center;justify-content:space-between;gap:8px}.mtesta h2{margin:0}.mchiudi{flex:none;width:44px;height:44px;border:0;border-radius:var(--r-l,20px);background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font-size:18px;line-height:44px;padding:0;cursor:pointer}
+/* a 320 punti cinque nomi nella barra in basso si toccavano (MessaggiCalendario) */
+@media (max-width:360px){nav{gap:2px;padding-left:2px;padding-right:2px}nav button{min-width:0;font-size:10px;letter-spacing:-.25px}}
+#menu .pann{position:absolute;overscroll-behavior:contain;top:0;right:0;bottom:0;width:min(320px,84vw);background:var(--fm-bg);border-left:1px solid var(--fm-line);padding:calc(env(safe-area-inset-top) + 14px) 10px calc(env(safe-area-inset-bottom) + 14px);overflow-y:auto;animation:daDx .25s ease-out}
+@keyframes daDx{from{transform:translateX(100%)}to{transform:none}}
+#menu h2{margin:4px 10px 10px;font-size:22px}#menu .pann button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--fm-ink);font:500 17px -apple-system,system-ui,sans-serif;padding:12px 10px;border-radius:var(--r-m,14px);text-align:left}
+#menu .pann button.on{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-weight:700}#menu .pann button span{font-size:22px;width:28px;text-align:center}
+#menu hr{border:0;border-top:1px solid var(--fm-line);margin:8px 10px}
+html.locked body>*:not(#lockScr){visibility:hidden!important}
+#lockScr{position:fixed;inset:0;z-index:99;display:none;place-items:center;background:var(--fm-bg);padding:24px}
+html.locked #lockScr{display:grid}
+#lockScr .lk{max-width:340px;width:100%;text-align:center;display:grid;gap:12px}
+#lockScr h1{margin:0;color:var(--c)}#lockScr p{margin:0;color:var(--fm-mut)}
+#lockScr button{min-height:50px;border:0;border-radius:var(--r-m,14px);font:700 17px -apple-system,system-ui,sans-serif;background:var(--fm-acc-p,var(--c));color:#fff}
+#lockScr button.alt{background:var(--fm-line);color:var(--fm-ink)}
+#lockScr input{font:22px -apple-system,system-ui,sans-serif;text-align:center;letter-spacing:6px;border:1px solid var(--fm-line);border-radius:var(--r-m,14px);padding:10px;width:100%;background:var(--fm-card);color:var(--fm-ink)}
+/* ---------- grafica e movimento (9/12/2026): un velo del colore di ognuno in cima alla pagina, schede con un filo di rilievo, le parti della pagina che
+   entrano una dopo l'altra quando si cambia pagina, i tasti che rispondono al tocco, il menu che arriva voce per voce. Con «Riduci movimento» niente di tutto questo. ---------- */
+html:not(.con-sfondo):not(.con-tinta) body{background:radial-gradient(130% 46% at 50% -12%,color-mix(in srgb,var(--c) 13%,var(--fm-bg)),var(--fm-bg) 62%) no-repeat var(--fm-bg);background-attachment:fixed}
+/* al buio la pagina non è un nero piatto: una luce del colore della persona scende dall'alto e ne torna un filo dal basso */
+html:root[data-tema=scuro]:not(.con-sfondo):not(.con-tinta) body{background:radial-gradient(130% 46% at 50% -12%,color-mix(in srgb,var(--c) 34%,#000),transparent 62%),radial-gradient(90% 40% at 50% 112%,color-mix(in srgb,var(--c) 12%,#000),transparent 70%),#000;background-attachment:fixed}@media (prefers-color-scheme:dark){html:root:not([data-tema=chiaro]):not(.con-sfondo):not(.con-tinta) body{background:radial-gradient(130% 46% at 50% -12%,color-mix(in srgb,var(--c) 34%,#000),transparent 62%),radial-gradient(90% 40% at 50% 112%,color-mix(in srgb,var(--c) 12%,#000),transparent 70%),#000;background-attachment:fixed}}
+html:not(.con-sfondo) .fm .card{border-color:color-mix(in srgb,var(--fm-ink) 6%,transparent);background-image:linear-gradient(122deg,var(--v-r) 0,var(--v-r2) 26%,transparent 26.4%),linear-gradient(180deg,var(--v-g),transparent 36%),linear-gradient(180deg,color-mix(in srgb,var(--c) 6%,transparent),transparent 46px)}
+nav{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 40%,transparent),0 -10px 24px -16px rgba(0,0,0,.45)}
+header{transition:box-shadow .25s}header.giu{box-shadow:0 1px 0 var(--fm-line),0 10px 18px -16px rgba(0,0,0,.35)}
+header .dot{transition:transform .3s cubic-bezier(.2,.8,.2,1)}header .dot.gira{transform:rotate(-8deg) scale(1.08)}
+@keyframes fmEntra{from{opacity:0;transform:perspective(900px) translateY(18px) rotateX(7deg) scale(.98)}to{opacity:1;transform:none}}.fm-entra{transform-origin:50% 100%}
+.fm-entra{animation:fmEntra .36s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k,0) * 38ms)}
+.fm button,.pgt button,nav button span,#menu .pann button{transition:transform .14s cubic-bezier(.2,.8,.2,1),filter .14s,background-color .2s,color .2s,box-shadow .2s}
+.fm button:active,.pgt button:active,#menu .pann button:active{transform:scale(.965);filter:brightness(.97)}nav button:active span{transform:scale(.9)}
+.fm .pgt button[aria-selected=true] span{animation:fmSalto .35s ease-out}
+@keyframes fmVoce{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+#menu.aperto .pann button,#menu.aperto .pann h2{animation:fmVoce .3s cubic-bezier(.2,.8,.2,1) both}#menu.aperto .pann button:nth-of-type(1){animation-delay:.03s}#menu.aperto .pann button:nth-of-type(2){animation-delay:.06s}#menu.aperto .pann button:nth-of-type(3){animation-delay:.09s}#menu.aperto .pann button:nth-of-type(4){animation-delay:.12s}#menu.aperto .pann button:nth-of-type(5){animation-delay:.15s}#menu.aperto .pann button:nth-of-type(6){animation-delay:.18s}#menu.aperto .pann button:nth-of-type(n+7){animation-delay:.21s}
+#menu .velo{animation:appare .25s both}
+.fm details.fm-apre[open]>summary~*{animation:fmEntra .26s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.prossimo,.tile .gr,.mz-r .mz-t b,.fm .vc-or,.vc-oggi b,.oggi-tram b{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--fm-acc,var(--c));outline-offset:2px}
+.fm-reg summary{font-weight:600;cursor:pointer}.fm-reg ol{margin:10px 0;padding-left:20px;font-size:13px}.fm-reg li{margin:0 0 8px}.fm-reg li small{display:block;color:var(--fm-mut)}
+@media (prefers-reduced-motion:reduce){.fm-entra,#menu.aperto .pann button,#menu.aperto .pann h2,#menu .velo,.fm details.fm-apre[open]>summary~*,.fm .pgt button[aria-selected=true] span{animation:none}.fm button,.pgt button,nav button span,#menu .pann button,header,header .dot{transition:none}.fm button:active,.pgt button:active,#menu .pann button:active,nav button:active span{transform:none}}
+a.tag.acc[href*="gtt.to.it"]{display:inline-block;padding:10px 14px;margin-top:4px;font-size:13px} /* «Verifica su GTT»: un tasto vero, non una scritta da centrare col dito */
+</style>
+</head>
+<body>
+<div id="sfondo" aria-hidden="true"></div>
+<div id="lockScr"><div class="lk"><h1>Family</h1><p id="lkMsg">Sblocca con Face ID.</p><button id="lkGo">Sblocca con Face ID</button>
+<div id="lkPinBox" hidden><input id="lkPin" type="password" inputmode="numeric" maxlength="8" placeholder="codice"><p id="lkErr"></p><button id="lkPinGo">Entra</button></div><button class="alt" id="lkAlt">Usa il codice</button></div></div>
+<header><div class="dot" id="dot">F</div><h1 id="titolo">Family</h1><button id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button></header>
+<div class="disbox fm"><div class="dis" id="fmDis"></div></div>
+<main id="main" class="fm"></main>
+<div id="ptr" aria-hidden="true">↓ Trascina per aggiornare</div>
+<nav id="nav" hidden></nav>
+<div id="menu" aria-hidden="true"><div class="velo"></div><div class="pann" role="dialog" aria-label="Menu"><div class="mtesta"><h2>Family</h2><button type="button" class="mchiudi" aria-label="Chiudi il menu">✕</button></div><div id="menuV"></div></div></div>
+<script>
+/* ---------- rete di sicurezza (rilascio finale, 17/12/2026) ----------
+   Prima di tutto il resto, così vale anche se un file dopo non parte. Ogni errore non previsto finisce in un registro sul telefono
+   (localStorage «fm-errori», gli ultimi 20: ora, messaggio, file:riga) e fa comparire per qualche secondo un avviso discreto con
+   «Ricarica» (al massimo uno ogni due minuti). Se dopo 8 secondi l'app non ha disegnato niente, una schermata di soccorso: «Riprova»
+   e «Riparti pulita», che toglie solo le copie dell'app salvate dal telefono (service worker e cache), mai i dati della famiglia. */
+(function () {
+  "use strict";
+  const LOG = "fm-errori"; let ultimo = 0;
+  function nota(m, dove) { try { const l = JSON.parse(localStorage.getItem(LOG) || "[]"); (Array.isArray(l) ? l : []).push({ t: Date.now(), m: String(m || "errore").slice(0, 200), d: String(dove || "").slice(0, 120) }); localStorage.setItem(LOG, JSON.stringify(l.slice(-20))); } catch (e) {} }
+  function avviso() {
+    if (Date.now() - ultimo < 120000 || !document.body) return; ultimo = Date.now();
+    try { const v = document.createElement("div"); v.id = "fmOps"; v.setAttribute("role", "status");
+      v.setAttribute("style", "position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:9999;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-m,14px);background:#1c1c1e;color:#fff;font:500 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:var(--om-2,0 4px 16px rgba(0,0,0,.28))");
+      v.innerHTML = '<span style="flex:1">Qualcosa non è andato. Se la pagina non risponde, ricaricala.</span><button type="button" style="border:0;border-radius:var(--r-s,10px);padding:8px 12px;background:#fff;color:#1c1c1e;font:700 14px -apple-system,system-ui,sans-serif">Ricarica</button>';
+      v.querySelector("button").onclick = () => location.reload(); const vec = document.getElementById("fmOps"); if (vec) vec.remove(); document.body.appendChild(v); setTimeout(() => v.remove(), 7000); } catch (e) {} }
+  window.addEventListener("error", e => { if (e.target && e.target !== window) return; /* immagini e script che non arrivano: li gestisce chi li chiede */
+    nota(e.message, String(e.filename || "").split("/").pop().split("?")[0] + ":" + (e.lineno || 0)); avviso(); });
+  window.addEventListener("unhandledrejection", e => { const r = e.reason; nota(r && (r.message || r), "promessa"); });
+  window.FM_NOTA = nota; window.FM_ERRORI = () => { try { return JSON.parse(localStorage.getItem(LOG) || "[]"); } catch (e) { return []; } };
+  window.FM_SOCCORSO = function (perche) {
+    const m = document.getElementById("main"); if (!m) return; nota(perche || "avvio non riuscito", "soccorso");
+    m.innerHTML = '<div class="card" style="margin-top:24px"><h3>😕 Family non è partita</h3><p>Succede di rado, per esempio dopo un aggiornamento a metà. I tuoi dati sono al sicuro: restano su questo telefono e nella famiglia.</p>' +
+      '<p><button type="button" data-s="riprova" style="width:100%;min-height:48px">↻ Riprova</button></p><p><button type="button" data-s="pulita" class="alt" style="width:100%;min-height:48px">🧹 Riparti pulita</button></p><p class="mut">«Riparti pulita» scarica di nuovo l\'app; non cancella messaggi, liste o impostazioni.</p></div>';
+    m.onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; if (b.dataset.s === "riprova") return location.reload();
+      Promise.all([navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : 0, window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0]).catch(() => {}).then(() => location.reload()); };
+  };
+  window.addEventListener("load", () => setTimeout(() => { const m = document.getElementById("main"); if (m && !m.children.length && !m.textContent.trim()) window.FM_SOCCORSO("pagina vuota dopo l'avvio"); }, 8000));
+})();
+</script>
+<script>
+"use strict";
+/* Family — ingresso di un membro. Profilo della cartella da pubblica.py; nessun dato personale nel codice. */
+const VER = "__VER__"; window.FM_VER = VER;
+const P = __PROFILO__;
+/* voci tolte dal profilo (P.senza): per ora solo "checkin" — niente riquadro in Oggi, niente tasti «Parto / Arrivato», niente voce nel menu e nella guida */
+const SENZA_CK = (P.senza || []).includes("checkin");
+window.FM_NS = P.code; // memoria propria di questo ingresso: non tocca le altre app né Regia
+const $ = id => document.getElementById(id);
+/* Dimostrazione (indirizzo che finisce con #demo): l'app di questo ingresso con una famiglia finta, senza collegamento e senza rete.
+   Serve a vedere come funziona. Usa una memoria a parte («fmd-») e non parte se su questo browser l'app vera è già collegata. */
+const DEMO = (() => { try { if (/^#demo\b/i.test(location.hash)) { sessionStorage.setItem("fm-demo-" + P.code, "1"); history.replaceState(null, "", location.pathname); }
+  return sessionStorage.getItem("fm-demo-" + P.code) === "1" && !localStorage.getItem("fm-" + P.code + "-cfg"); } catch (e) { return false; } })();
+window.FM_DEMO = DEMO;
+const PRE = (DEMO ? "fmd-" : "fm-") + P.code + "-";
+const L = { get(k, d) { try { const v = localStorage.getItem(PRE + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+            set(k, v) { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) {} } };
+const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+
+/* ---------- Face ID (dallo stesso schema di Muoviti: passkey del telefono, nessun server) ---------- */
+const Lock = (function () {
+  const KEY = "fm-lock-" + P.code, SES = "fm-unl-" + P.code, IDLE = 5 * 60000, root = document.documentElement;
+  const cfg = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
+  const unl = () => { try { const t = +sessionStorage.getItem(SES) || 0; return t && Date.now() - t < IDLE; } catch (e) { return false; } };
+  const mark = () => { try { sessionStorage.setItem(SES, String(Date.now())); } catch (e) {} };
+  const b64 = b => { let s = ""; const a = new Uint8Array(b); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const un = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const r = atob(s), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const sha = async t => b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+  const done = () => { mark(); root.classList.remove("locked"); };
+  let busy = false;
+  async function face() { const C = cfg(); if (!C || !C.id) return pin(); if (busy) return; busy = true;
+    try { const ch = rnd(32); const a = await navigator.credentials.get({ publicKey: { challenge: ch, rpId: location.hostname, allowCredentials: [{ type: "public-key", id: un(C.id) }], userVerification: "required", timeout: 60000 } });
+      const cj = JSON.parse(new TextDecoder().decode(a.response.clientDataJSON));
+      if (cj.type !== "webauthn.get" || cj.challenge !== b64(ch) || !(new Uint8Array(a.response.authenticatorData)[32] & 4)) throw 0; done();
+    } catch (e) { $("lkMsg").textContent = "Non riuscito: riprova o usa il codice."; } busy = false; }
+  const pin = () => { $("lkPinBox").hidden = false; $("lkPin").focus(); };
+  async function pinGo() { const C = cfg(); if (C && C.pin && await sha("fm-pin:" + $("lkPin").value.trim()) === C.pin) { $("lkPin").value = ""; done(); } else $("lkErr").textContent = "Codice sbagliato"; }
+  $("lkGo").onclick = face; $("lkAlt").onclick = pin; $("lkPinGo").onclick = pinGo;
+  const C0 = cfg(); if (C0 && C0.on && !unl()) { root.classList.add("locked"); face(); }
+  document.addEventListener("visibilitychange", () => { const C = cfg(); if (!C || !C.on) return; if (document.hidden) { if (!root.classList.contains("locked")) mark(); } else if (!unl()) { root.classList.add("locked"); face(); } });
+  setInterval(() => { if (!root.classList.contains("locked") && !document.hidden) mark(); }, 30000);
+  return { cfg,
+    async on(code) { if (!/^\d{4,8}$/.test(code || "")) throw new Error("Il codice deve avere da 4 a 8 cifre");
+      const c = await navigator.credentials.create({ publicKey: { challenge: rnd(32), rp: { name: "Family", id: location.hostname }, user: { id: rnd(16), name: "family-" + P.code, displayName: "Family" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" }, timeout: 60000, attestation: "none" } });
+      localStorage.setItem(KEY, JSON.stringify({ on: true, id: b64(c.rawId), pin: await sha("fm-pin:" + code) })); mark(); },
+    off() { localStorage.removeItem(KEY); } };
+})();
+</script>
+<script src="motore.js?v=__VER__"></script>
+<script src="avvisi.js?v=__VER__"></script>
+<script src="vicino.js?v=__VER__"></script>
+<script src="mappa.js?v=__VER__"></script>
+<script src="percorso.js?v=__VER__"></script>
+<script src="disegni.js?v=__VER__"></script>
+<script src="festa.js?v=__VER__"></script>
+<script>
+"use strict";
+if (typeof FM === "undefined" || !FM.ui) { window.FM_SOCCORSO("il motore non è arrivato"); throw new Error("motore.js non caricato"); } /* senza motore niente app: subito la schermata di soccorso */
+FM.ui.stile();
+const ESC = FM.esc;
+
+/* ---------- link personale di installazione: …/family/<lettera>/#FM2:… ----------
+   In Safari si toglie il manifest, così «Aggiungi alla schermata Home» salva l'indirizzo con l'invito
+   e l'app sulla Home si collega da sola alla prima apertura. Il link porta solo un invito monouso (niente chiavi):
+   usato una volta, sostituito o scaduto non apre più niente, anche se resta nella cronologia o nell'icona.
+   I link «FM1:» delle versioni precedenti funzionano ancora. Quello che segue # non arriva mai al server. */
+(function () {
+  let h = location.hash || ""; try { h = decodeURIComponent(h); } catch (e) {} // un link rovinato non deve bloccare l'avvio
+  const m = /FM[12]:[A-Za-z0-9_-]+/.exec(h); if (!m) return;
+  if (!FM.cfg()) L.set("codice", m[0]); else L.set("codiceNuovo", m[0]);
+  if (standalone) history.replaceState(null, "", location.pathname);
+  else { const mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.remove(); }
+})();
+
+/* ---------- preferenze di aspetto (dalle Impostazioni) ---------- */
+const COLORI8 = [P.colore, "#d9534f", "#ff7a33", "#f5b700", "#1e9e5a", "#2e86de", "#8e44ad", "#ff5fa2", "#555555"].filter((c, i, a) => a.findIndex(x => String(x).toLowerCase() === String(c).toLowerCase()) === i); /* il colore di partenza non compare due volte */
+const pref = () => Object.assign({ tema: "auto", testo: "normale", colore: P.colore, inizio: "casa", evidenza: ["mezzi", "messaggi", "cena", "checkin", "idee"].filter(k => !(SENZA_CK && k === "checkin")) }, (FM.mio().prof || {}).pref || {}, L.get("pref-prova", null) || {});
+/* sfondo: bianco, un colore tenue (come Muoviti) o una foto; resta solo su questo telefono. Col tema scuro i colori tenui non si usano. */
+const TINTE = [["bianco", "Bianco", "#fff"], ["sabbia", "Sabbia", "linear-gradient(180deg,#fbf2e4,#fff 72%)"], ["pesca", "Pesca", "linear-gradient(180deg,#ffece0,#fff 72%)"], ["rosa", "Rosa", "linear-gradient(180deg,#fdebf1,#fff 72%)"],
+  ["lavanda", "Lavanda", "linear-gradient(180deg,#efeafc,#fff 72%)"], ["cielo", "Cielo", "linear-gradient(180deg,#e6f0fd,#fff 72%)"], ["menta", "Menta", "linear-gradient(180deg,#e4f5ec,#fff 72%)"]];
+const scuro = () => { const t = pref().tema; try { return t === "scuro" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches); } catch (e) { return t === "scuro"; } };
+const fotoSfondo = () => { const f = L.get("sfondo", ""); return typeof f === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f) ? f : ""; };
+const tinta = () => { const t = L.get("tinta", ""); return t === "foto" && fotoSfondo() ? "foto" : TINTE.some(x => x[0] === t) ? t : fotoSfondo() ? "foto" : "bianco"; };
+function applicaSfondo() { const f = fotoSfondo(), el = $("sfondo"), t = tinta(), ok = t === "foto", ti = !ok && !scuro() && t !== "bianco" ? TINTE.find(x => x[0] === t) : null;
+  el.style.backgroundImage = ok ? "url(" + f + ")" : ti ? ti[2] : ""; el.classList.toggle("on", !!(ok || ti)); el.classList.toggle("tinta", !!ti);
+  document.documentElement.classList.toggle("con-sfondo", ok); document.documentElement.classList.toggle("con-tinta", !!ti); }
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applicaSfondo); } catch (e) {}
+async function scegliSfondo(file) { const d = await new Promise((ok, no) => { const u = URL.createObjectURL(file), img = new Image(); img.onload = () => { const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.6)); }; img.onerror = no; img.src = u; });
+  L.set("sfondo", d); L.set("tinta", "foto"); applicaSfondo(); }
+function applica(p) {
+  p = p || pref(); const r = document.documentElement;
+  if (p.tema === "auto") delete r.dataset.tema; else r.dataset.tema = p.tema;
+  r.style.setProperty("--c", p.colore || P.colore); r.style.setProperty("--fm-acc", p.colore || P.colore); FM.accento(r, p.colore || P.colore); /* tasti e scritte colorate: la versione che si legge */
+  document.body.style.zoom = p.testo === "molto grande" ? "1.25" : p.testo === "grande" ? "1.12" : "1";
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = p.colore || P.colore;
+  if ($("sfondo")) applicaSfondo();
+}
+applica(); applicaSfondo();
+
+/* ---------- Trasporti: lo stesso motore di Muoviti (tempo reale GTT, ripiego GPA) ---------- */
+const RTS = {}; // involucro sottile sopra FM.orari (motore.js): la memoria vera è una per palina, qui resta la vista «palina|linea» che usano le pagine
+const nowF = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+/* i passaggi sono in minuti del giorno in cui sono stati chiesti: passata la mezzanotte, «adesso» per quei dati è 24 ore più avanti */
+const oraPer = r => nowF() + (r && r.g && r.g !== new Date().toDateString() ? 1440 : 0);
+const m2s = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+/* gli orari li legge il motore (FM.orari: GTT poi GPA, una richiesta sola per palina anche se la chiedono più pagine); qui si tiene la linea che serve */
+async function loadRT(pal, lin, forza) {
+  const k = pal + "|" + (lin || ""), r = RTS[k] || (RTS[k] = { t: [], ts: 0 }), o = await FM.orari(pal, { forza: !!forza });
+  if (o.ts) { r.t = o.t.filter(e => !lin || e.l === String(lin)).slice(0, 60); r.ts = o.ts; r.g = o.g; r.src = o.src; } // l'ultimo dato buono resta anche dopo un errore
+  r.err = o.err || ""; r.next = o.next; return r;
+}
+const lineeDefault = () => (P.linee || []).map(l => typeof l === "string" ? { lin: l, pal: ["", ""] } : { lin: l.lin, pal: (l.pal || []).concat(["", ""]).slice(0, 2) });
+const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) && (p.linee.length || L.get("linee-vuote", 0)) ? p.linee : lineeDefault(); }; /* tolte tutte a mano: resta vuoto */
+const salvaLinee = v => FM.profilo({ linee: v });
+function lineeNuove() { const p = FM.mio().prof || {}; if (!Array.isArray(p.linee) || !p.linee.length || !FM.cfg()) return;
+  const manca = lineeDefault().filter(l => !p.linee.some(x => x && x.lin === l.lin) && !L.get("aggiunta-" + l.lin, 0)); if (!manca.length) return;
+  manca.forEach(l => L.set("aggiunta-" + l.lin, 1)); salvaLinee(p.linee.concat(manca)); }
+window.addEventListener("fm-sync", lineeNuove);
+/* linee tolte dal profilo di partenza (P.tolte): si levano una volta sola anche da quelle già salvate; se poi uno le rimette, restano */
+function lineeTolte() { const p = FM.mio().prof || {}; if (!Array.isArray(p.linee) || !p.linee.length || !FM.cfg()) return;
+  const via = (P.tolte || []).filter(l => p.linee.some(x => x && x.lin === l) && !L.get("tolta-" + l, 0)); if (!via.length) return;
+  via.forEach(l => L.set("tolta-" + l, 1)); salvaLinee(p.linee.filter(x => x && !via.includes(x.lin))); }
+window.addEventListener("fm-sync", lineeTolte);
+/* il suono della pagina dei mezzi che si sta guardando: tram, bus o metro (le altre pagine restano zitte; «Percorso» suona quando si sceglie un percorso) */
+function mezzoPagina(i) { const L0 = linee(); if (i < L0.length) return TRAM.includes(String(L0[i].lin)) ? "tram" : "bus"; return i === L0.length + NP + 1 ? "metro" : ""; } /* pagine: le linee, Cerca, (Percorso), Metro, ⋯ */
+/* «Percorso» (percorso.js): una pagina in più tra le linee e la metro, per chi ce l'ha nel profilo */
+const NP = P.percorso && window.PERCORSO ? 1 : 0;
+const ETI = ["Andata", "Ritorno"];
+const tra = m => { const d = Math.round(m - nowF()); return d <= 0 ? "ora" : d <= 90 ? "tra " + d + "′" : ""; };
+/* orario scelto da ciascuno per ogni fermata (nessuna fascia fissa): vuoto = adesso */
+const oraScelta = (lin, j) => L.get("ora-" + lin + "-" + j, "");
+const daMin = (lin, j) => { const o = oraScelta(lin, j); if (!o) return nowF(); const [h, m] = o.split(":").map(Number); const v = h * 60 + m; return v < nowF() - 180 ? v + 1440 : v; };
+/* dove si scende e quanti minuti dura il viaggio, per ogni linea e direzione (solo su questo telefono) */
+const discesa = (lin, j) => { const d = L.get("disc-" + lin + "-" + j, null) || { p: ((P.discese || {})[lin + "-" + j]) || "" }; return { n: typeof d.n === "string" ? d.n : "", min: Math.min(240, Math.max(0, parseInt(d.min, 10) || 0)), p: typeof d.p === "string" ? d.p : "" }; };
+/* elenchi delle fermate GTT (dal profilo): da dove si sale, le fermate successive fino a dove si scende */
+const PERC = P.percorsi || {};
+function rotta(lin, pal) { const d = PERC[lin]; if (!d || !Array.isArray(d.versi)) return null;
+  for (const v of d.versi) { const i = (v.fermate || []).findIndex(f => f[0] === String(pal)); if (i >= 0) return { v, i, min: +d.min || 1.6 }; } return null; }
+function percorsoFermate(lin, pal, j) { const r = rotta(lin, pal), d = discesa(lin, j); if (!r) return null; const k = r.v.fermate.findIndex((f, x) => x > r.i && f[0] === d.p); if (k < 0) return { r, k: -1 };
+  const tratto = r.v.fermate.slice(r.i, k + 1); return { r, k, nomi: tratto.map(f => f[1]), off: tratto.map((_, x) => x * r.min), verso: "linea " + lin + " verso " + r.v.verso }; }
+function viaggioLinea(pal, lin, j, dep) { const ico = TRAM.includes(String(lin)) ? "🚋" : "🚌", pf = percorsoFermate(lin, pal, j);
+  if (pf && pf.k > 0) return FM.viaggioHtml({ ico, nomi: pf.nomi, off: pf.off, dep, verso: pf.verso });
+  const d = discesa(lin, j); return d.n && d.min ? FM.viaggioHtml({ ico, nomi: ["Palina " + pal, d.n], off: [0, d.min], dep, verso: "linea " + lin }) : ""; }
+const TRAM = ["3", "4", "7", "9", "10", "13", "15", "16"];
+const partenzaScelta = {}, autoFino = {};
+/* aprendo la pagina di una linea gli orari si chiedono da soli se quelli in memoria hanno più di un minuto, e restano vivi finché la pagina è aperta:
+   non c'è più un tasto «Aggiorna orario», ma una riga di stato in cima (statoLinea) che un tocco fa riprovare; l'unico gesto manuale è trascinare in basso */
+const chiedoLinea = {};
+async function orariDaSoli(el, i) { const l = linee()[i]; if (!l || document.hidden) return; const pp = (l.pal || []).filter(Boolean); if (!pp.length) return;
+  if (pp.every(p => { const r = RTS[p + "|" + l.lin]; return r && ((r.ts && Date.now() - r.ts < 60000) || (r.next && Date.now() < r.next)); })) return;
+  if (window.FM_AVVISI) FM_AVVISI.aggiorna(true).then(() => { if (pagina === "trasporti" && el.isConnected) aggiornaLive(el); }).catch(() => {}); /* con gli orari anche scioperi e deviazioni (al massimo ogni 10 minuti: la regola è in avvisi.js) */
+  chiedoLinea[l.lin] = 1; aggiornaStato(el);
+  try { await Promise.all(pp.map(p => loadRT(p, l.lin))); } finally { delete chiedoLinea[l.lin]; } if (pagina === "trasporti" && el.isConnected) aggiornaLive(el); }
+const oraDi = ts => { const d = new Date(ts); return m2s(d.getHours() * 60 + d.getMinutes()); };
+/* la riga di stato degli orari di una linea: [classe, testo]. Verde con l'ora dell'ultima lettura, «aggiorno…», rossa se GTT non risponde o manca la rete */
+function statoLinea(i) { const l = linee()[i], pp = l ? (l.pal || []).filter(Boolean) : []; if (!pp.length) return ["", "○ scegli qui sotto la fermata dove sali"];
+  const R = pp.map(p => RTS[p + "|" + l.lin]), ko = R.find(r => r && r.err), vecchi = R.filter(r => r && r.ts).map(r => r.ts);
+  if (chiedoLinea[l.lin]) return ["att", "aggiorno…"];
+  if (ko) return ["ko", ko.err.charAt(0).toUpperCase() + ko.err.slice(1) + " · tocca per riprovare" + (vecchi.length ? " (orari delle " + oraDi(Math.min(...vecchi)) + ")" : "")];
+  return R.every(r => r && r.ts) ? ["ok", "● aggiornato alle " + oraDi(Math.min(...vecchi))] : ["", "○ tocca per vedere gli orari"]; }
+function aggiornaStato(el) { el.querySelectorAll("[data-gtt]").forEach(b => { const [c, t] = statoLinea(+b.dataset.gtt), cls = "stato " + c; if (b.className !== cls) b.className = cls; if (b.textContent !== t) b.textContent = t; }); }
+/* le linee con almeno una palina salvata: sono «I miei mezzi» di Oggi */
+const lineeConPalina = () => linee().map((l, i) => ({ l, i })).filter(x => x.l && (x.l.pal || []).some(Boolean));
+FM.orologio("orari", 60000, async () => { if (document.hidden) return; const casa = pagina === "casa" && L.get("passo", 0) >= PASSI.length;
+  const att = linee().filter((l, i) => autoFino[l.lin] > Date.now() || ((casa || (pagina === "trasporti" && i === pgT)) && (l.pal || []).some(Boolean))); /* la linea che stai guardando (e in Oggi «I miei mezzi») resta viva finché la pagina è aperta */ if (!att.length) return;
+  await Promise.all(att.flatMap(l => (l.pal || []).filter(Boolean).map(p => loadRT(p, l.lin)))); /* senza «forza»: valgono la memoria di 25 s e l'attesa di 45 s dopo un errore */
+  if (pagina === "trasporti") aggiornaLive($("main")); else if (pagina === "casa") aggiornaMezzi(); });
+function liveHtml(pal, lin, j) {
+  const r = RTS[pal + "|" + lin], fermo = j == null ? "" : viaggioLinea(pal, lin, j, null);
+  if (!r || !r.ts) return fermo + `<p class="mut">${r && r.err ? ESC(r.err.charAt(0).toUpperCase() + r.err.slice(1)) + ": tocca la riga rossa in alto per riprovare." : "Chiedo i passaggi a GTT…"}</p>`;
+  const da = j == null ? oraPer(r) : daMin(lin, j), lista = r.t.filter(e => e.m >= da - 1).slice(0, 5);
+  if (!lista.length) return `<p class="mut">${j != null && oraScelta(lin, j) ? "GTT non ha ancora orari dalle " + ESC(oraScelta(lin, j)) + ": riprova più tardi o verifica su GTT." : "Nessun passaggio nelle prossime ore."}</p>`;
+  const [p1, ...altri] = lista;
+  const ch = lin + "|" + j, dep = j != null && lista.some(e => e.m === partenzaScelta[ch]) ? partenzaScelta[ch] : p1.m, d = j == null ? null : discesa(lin, j);
+  return `<div class="anello" ${j != null ? `data-dep="${ESC(ch)}|${p1.m}" style="cursor:pointer"` : ""}>${anello(p1.m - oraPer(r))}<div class="t"><span class="prossimo">${m2s(p1.m)}</span>${p1.rt ? '<i class="rt">● reale</i>' : '<i class="mut" style="font-style:normal;font-size:13px"> programmato</i>'}<small>${tra(p1.m - oraPer(r) + nowF())}</small></div></div>` +
+    altri.map(e => `<div class="pass" ${j != null ? `data-dep="${ESC(ch)}|${e.m}" style="cursor:pointer${e.m === dep ? ";font-weight:700;color:var(--c)" : ""}"` : ""}><span>${tra(e.m - oraPer(r) + nowF())}</span><b>${m2s(e.m)}${e.rt ? '<i class="rt">●</i>' : ""}</b></div>`).join("") +
+    `<p class="mut" style="font-size:13px">orari ${ESC(r.src)} delle ${oraDi(r.ts)} · ● = in tempo reale</p>` +
+    (d ? (viaggioLinea(pal, lin, j, dep) ? viaggioLinea(pal, lin, j, dep) + (altri.length ? `<p class="mut" style="font-size:13px;margin:0">Tocca un altro passaggio per simulare quello.</p>` : "")
+      : `<p class="mut" style="font-size:13px;margin-top:8px">Scegli sotto dove scendi${rotta(lin, pal) ? "" : " e quanti minuti dura il viaggio"}: vedrai partenza, arrivo e il ${TRAM.includes(String(lin)) ? "tram" : "bus"} lungo il percorso.</p>`) : "");
+}
+/* anello dei minuti al prossimo passaggio (pieno = 30 minuti o più) */
+function anello(min) { const m = Math.max(0, Math.round(min)), r = 42, c = 2 * Math.PI * r, f = Math.min(1, m / 30);
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="${m <= 0 ? "Passa ora" : "Tra " + m + " minuti"}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--fm-line)" stroke-width="9"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--c)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${m >= 60 ? 58 : 60}" text-anchor="middle" font-size="${m >= 60 ? 22 : 32}" font-weight="700" fill="var(--fm-ink)" font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif">${m <= 0 ? "ora" : m >= 60 ? "60′+" : m + "′"}</text></svg>`; }
+let pgT = 0, palCambio = "";
+/* elenco «Scegli la fermata» per la palina di andata o ritorno: le fermate dove passa la linea, divise per direzione (fermate.json, da vicino.js);
+   vuoto finché l'elenco non è caricato o se la linea non è tra quelle di GTT: resta il numero della palina scritto a mano */
+function sceltaFermata(lin, i, j, vecchia) { const D = window.VICINO && VICINO.fermateDi ? VICINO.fermateDi(lin) : null; if (!D || !D.length) return "";
+  return `<select data-palsel="${i}-${j}" aria-label="Scegli la fermata di ${ETI[j].toLowerCase()} della linea ${ESC(lin)}"><option value="">Scegli la fermata…</option>${D.map(x => `<optgroup label="verso ${ESC(x.verso)}">${x.fermate.map(f => `<option value="${ESC(f[0])}" ${f[0] === vecchia ? "selected" : ""}>${ESC(f[1])} · palina ${ESC(f[0])}</option>`).join("")}</optgroup>`).join("")}</select>`; }
+const nomePalina = (lin, pal) => { const ro = rotta(lin, pal); return ro ? ro.v.fermate[ro.i][1] : window.VICINO && VICINO.nomeFermata ? VICINO.nomeFermata(pal) : ""; };
+function riempiFermate(el) { el.querySelectorAll("[data-palbox]").forEach(b => { if (b.firstChild) return; const [i, j] = b.dataset.palbox.split("-").map(Number), l = linee()[i]; if (!l) return; const h = sceltaFermata(l.lin, i, j, (l.pal || [])[j] || ""); if (!h) return;
+    b.innerHTML = h; const d = b.parentNode.querySelector(".palnum"), a = document.activeElement; if (d && !(a && d.contains(a))) d.open = false; });
+  el.querySelectorAll("[data-nomepal]").forEach(x => { if (x.textContent) return; const [lin, pal] = x.dataset.nomepal.split("|"), n = nomePalina(lin, pal); if (n) x.textContent = " · " + n; }); }
+const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", mappa: "../../muoviti/mappa/", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, attiva: () => pagina === "trasporti" && pgT === linee().length });
+function uiTrasporti(el) {
+  const L0 = linee(), iC = L0.length, iR = iC + 1, iM = iC + NP + 1, iA = iM + 1, pagine = iA + 1; // le mie linee, 🔍 Cerca (fermate vicine e linee insieme), (Percorso), Metro, ⋯ (aggiungi una linea, gestione, agenzie)
+  pgT = Math.max(0, Math.min(pgT, pagine - 1));
+  const tab = (i, ico, t, g, voce) => `<button role="tab" data-p="${i}" data-g="${g}" aria-selected="${i === pgT}"${voce ? ` aria-label="${voce}"` : ""}><span aria-hidden="true">${ico}</span>${t}</button>`;
+  el.innerHTML = `<div class="pgt" role="tablist">${L0.map((l, i) => tab(i, TRAM.includes(String(l.lin)) ? "🚋" : "🚌", "<b>" + ESC(l.lin) + "</b>", "l", "Linea " + ESC(l.lin))).join("")}${tab(iC, "🔍", "Cerca", "v")}${NP ? tab(iR, "🧭", "Percorso", "a") : ""}${tab(iM, "Ⓜ️", "Metro", "m")}${tab(iA, "⋯", "Altro", "p", "Altro: aggiungi una linea, gestione, agenzie")}</div>
+  <div class="pager" id="pager">` + L0.map((l, i) => { const [sc, st] = statoLinea(i);
+    return `<div class="pg"><div class="rigalinea"><span class="linea" role="img" aria-label="Linea ${ESC(l.lin)}">${ESC(l.lin)}</span><button type="button" class="stato ${sc}" data-gtt="${i}">${ESC(st)}</button></div><div data-avv="${ESC(l.lin)}">${avvLinea(l.lin)}</div>` +
+    [0, 1].map(j => { const vecchia = (l.pal || [])[j] || "", pal = palCambio === i + "-" + j ? "" : vecchia;
+      return `<div class="card ${j ? "pg-ritorno" : "pg-andata"}">${pal ? `<div class="row"><div class="t"><b>${ETI[j]}</b><small>palina ${ESC(pal)}<span data-nomepal="${ESC(l.lin)}|${ESC(pal)}"></span></small></div><button class="mini alt" data-cambia="${i}-${j}">Cambia</button></div>
+        <div class="row" style="border:0;padding-top:0"><span class="mut">Dalle</span><input type="time" data-ora="${ESC(l.lin)}-${j}" value="${ESC(oraScelta(l.lin, j))}" style="width:auto;flex:1"><button class="mini ${oraScelta(l.lin, j) ? "alt" : ""}" data-adesso="${ESC(l.lin)}-${j}">Adesso</button></div>
+        <div data-live="${ESC(pal)}|${ESC(l.lin)}|${j}">${liveHtml(pal, l.lin, j)}</div><a class="tag acc" href="https://www.gtt.to.it/cms/percorari/arrivi?palina=${encodeURIComponent(pal)}">Verifica su GTT ↗</a>
+        <p class="q" style="margin:12px 0 6px">Percorso</p>${rotta(l.lin, pal) ? (() => { const ro = rotta(l.lin, pal), dp = discesa(l.lin, j).p;
+          return `<p class="mut" style="font-size:13px;margin:0 0 6px">Sali a <b>${ESC(ro.v.fermate[ro.i][1])}</b> · verso ${ESC(ro.v.verso)}</p><select data-discp="${ESC(l.lin)}-${j}" aria-label="Fermata di discesa"><option value="">Scendo a…</option>${ro.v.fermate.slice(ro.i + 1).map((f, x) => `<option value="${ESC(f[0])}" ${f[0] === dp ? "selected" : ""}>${ESC(f[1])} · circa ${Math.round((x + 1) * ro.min)}′</option>`).join("")}</select>`; })()
+          : `<div style="display:grid;grid-template-columns:1fr 96px;gap:8px"><input data-discn="${ESC(l.lin)}-${j}" maxlength="40" placeholder="Scendo a (es. Porta Nuova)" value="${ESC(discesa(l.lin, j).n)}"><input data-discm="${ESC(l.lin)}-${j}" inputmode="numeric" maxlength="3" placeholder="minuti" value="${ESC(discesa(l.lin, j).min || "")}" aria-label="Minuti di viaggio"></div>`}`
+        : `<b>${ETI[j]}</b><p>Dove prendi il ${ESC(l.lin)}? Scegli la fermata: gli orari arrivano da soli.</p><div data-palbox="${i}-${j}"></div>
+          <details class="palnum" open><summary>Oppure scrivi il numero della palina</summary><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951 (è scritto sulla fermata)" value="${ESC(vecchia)}"><button class="w" data-salva="${i}-${j}">Salva la fermata</button><p class="mut" data-palerr hidden style="color:#b3261e;margin:6px 0 0">Scrivi il numero della palina (solo cifre).</p></details>${vecchia ? `<button class="w alt" data-nocambia="1" style="margin-top:6px">Annulla: tieni la ${ESC(vecchia)}</button>` : ""}`}</div>`; }).join("") +
+    `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`; }).join("") +
+  `<div class="pg"><div data-vic="fermate"></div><p class="mut" style="font-size:13px">Trascina in basso per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></div>` +
+  (NP ? `<div class="pg"><div id="pcBox"></div></div>` : "") +
+  `<div class="pg"><div id="metroBox"></div></div>
+  <div class="pg"><div class="card"><h3>＋ Aggiungi una linea</h3><p>Il numero della linea GTT che prendi: avrà la sua linguetta, con andata e ritorno.</p><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div><h2>⚙️ Gestione</h2><div data-vic="gestione"></div><h2>🏢 Agenzie GTT</h2><div data-vic="agenzie"></div></div></div>`;
+  const pg = el.querySelector("#pager"), barra = el.querySelector(".pgt"), tabs = [...el.querySelectorAll(".pgt button")];
+  /* 🔍 Cerca (fermate vicine, preferite, vie e linee) e, in ⋯, Gestione e Agenzie: vicino.js (lo stesso di Muoviti), disegnate quando apri la pagina.
+     Il riquadro di Cerca si chiama ancora data-vic="fermate": dentro ci sono le fermate, come prima */
+  const vic = i => { if (!window.VICINO) return; const O = Object.assign(OPZ_VIC(), { vai: () => { const b = el.querySelector(`.pgt button[data-p="${iC}"]`); if (b && pgT !== iC) b.click(); } });
+    if (i === iC) VICINO.pagina("cerca", el.querySelector('[data-vic="fermate"]'), O);
+    if (i === iA) { VICINO.pagina("gestione", el.querySelector('[data-vic="gestione"]'), O); VICINO.pagina("agenzie", el.querySelector('[data-vic="agenzie"]'), O); } };
+  /* la metro: all'apertura della sua pagina gli orari si chiedono da soli (linea aperta, lettura più vecchia di un minuto) */
+  const metroDaSola = i => { if (i !== iM || document.hidden) return; const b = el.querySelector('#metroBox [data-a="aggiorna"][data-auto]'); if (b) b.click(); };
+  const inVista = i => { const t = tabs[i]; if (t && barra.scrollWidth > barra.clientWidth + 1) barra.scrollLeft = Math.max(0, t.offsetLeft - barra.offsetLeft - (barra.clientWidth - t.offsetWidth) / 2); };
+  const set = i => { const era = pgT; pgT = i; tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i)); L.set("pgT", i); inVista(i); vic(i); orariDaSoli(el, i); metroDaSola(i); if (i !== era) { const sm = mezzoPagina(i); if (sm) FM.suoni.suona(sm); } };
+  riempiFermate(el); if (window.VICINO && VICINO.carica && L0.length && VICINO.fermateDi(L0[0].lin) === null) VICINO.carica(OPZ_VIC()).then(() => { if (el.isConnected && pagina === "trasporti") riempiFermate(el); }).catch(() => {});
+  vic(pgT); orariDaSoli(el, pgT);
+  requestAnimationFrame(() => { pg.scrollLeft = pgT * pg.clientWidth; inVista(pgT); });
+  let tm; pg.addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(() => { const i = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth)); if (i !== pgT) set(i); }, 80); }, { passive: true });
+  const salvaPalina = (i, j, v) => { palCambio = ""; const L1 = JSON.parse(JSON.stringify(linee())); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = v; salvaLinee(L1); uiTrasporti(el); loadRT(v, L1[i].lin).then(() => { if (el.isConnected && pagina === "trasporti") aggiornaLive(el); }); }; /* fermata nuova: una lettura sola (se un'altra pagina l'ha appena letta, si riusa quella) */
+  el.onclick = async e => {
+    const dp = e.target.closest("[data-dep]"); if (dp) { const [lin, j, m] = dp.dataset.dep.split("|"); partenzaScelta[lin + "|" + j] = +m; aggiornaLive(el); return; }
+    const ad = e.target.closest("[data-adesso]"); if (ad) { L.set("ora-" + ad.dataset.adesso, ""); const o = el.querySelector(`[data-ora="${ad.dataset.adesso}"]`); if (o) o.value = ""; ad.className = "mini"; aggiornaLive(el); return; }
+    const t = e.target.closest(".pgt button"); if (t) { const i = +t.dataset.p; pg.scrollTo({ left: i * pg.clientWidth, behavior: "smooth" }); set(i); return; }
+    /* la riga di stato in cima alla linea: un tocco richiede subito gli orari (e gli avvisi) e dice com'è andata davvero */
+    const g = e.target.closest("[data-gtt]"); if (g) { const i = +g.dataset.gtt, l = linee()[i], pp = l ? (l.pal || []).filter(Boolean) : []; if (!pp.length || chiedoLinea[l.lin]) return; chiedoLinea[l.lin] = 1; aggiornaStato(el);
+      try { await Promise.all(pp.map(p => loadRT(p, l.lin, true)).concat(window.FM_AVVISI ? [FM_AVVISI.aggiorna(true).catch(() => {})] : [])); } finally { delete chiedoLinea[l.lin]; }
+      if (el.isConnected) aggiornaLive(el); return; }
+    const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) { const pe = sv.parentNode.querySelector("[data-palerr]"); if (pe) pe.hidden = false; return; } salvaPalina(i, j, v); return; }
+    const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); palCambio = i + "-" + j; uiTrasporti(el); const c = el.querySelector(`[data-palsel="${i}-${j}"]`) || el.querySelector(`[data-pal="${i}-${j}"]`); if (c) try { c.focus({ preventScroll: true }); if (c.select) c.select(); } catch (x) {} return; } /* la palina di prima resta finché non se ne salva un'altra */
+    if (e.target.closest("[data-nocambia]")) { palCambio = ""; uiTrasporti(el); return; }
+    const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(), via = L1.splice(+tl.dataset.toglilinea, 1)[0]; if (via && via.lin) L.set("aggiunta-" + via.lin, 1); /* tolta a mano: non torna da sola */ L.set("linee-vuote", L1.length ? 0 : 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
+    const a = e.target.closest("[data-a]"); if (!a) return;
+    if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/^0+(?=\d)/, ""); if (!v) return alert("Scrivi il numero della linea (es. 15)."); if (!/\d/.test(v)) return alert("«" + v + "» non sembra una linea GTT: scrivi il numero (es. 15, 10N)."); const gia = linee().findIndex(x => x && x.lin === v); if (gia >= 0) { pgT = gia; uiTrasporti(el); return; } /* già tra le tue: si apre quella */ salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
+  };
+  el.onkeydown = null;
+  el.onchange = e => { const ps = e.target.closest("[data-palsel]"); if (ps) { if (ps.value) { const [i, j] = ps.dataset.palsel.split("-").map(Number); salvaPalina(i, j, ps.value); } return; } /* scelta dall'elenco: la palina è salvata subito */
+    const dsel = e.target.closest("[data-discp]"); if (dsel) { const [lin, j] = dsel.dataset.discp.split("-"); L.set("disc-" + lin + "-" + j, Object.assign(discesa(lin, j), { p: dsel.value })); aggiornaLive(el); return; }
+    const dn = e.target.closest("[data-discn],[data-discm]"); if (dn) { const k = dn.dataset.discn || dn.dataset.discm, [lin, j] = k.split("-"), d = discesa(lin, j);
+      if (dn.dataset.discn) d.n = dn.value.trim().slice(0, 40); else d.min = Math.min(240, Math.max(0, parseInt(dn.value, 10) || 0)); L.set("disc-" + lin + "-" + j, d); aggiornaLive(el); return; }
+    const o = e.target.closest("[data-ora]"); if (o) { L.set("ora-" + o.dataset.ora, o.value || ""); const b = el.querySelector(`[data-adesso="${o.dataset.ora}"]`); if (b) b.className = "mini" + (o.value ? " alt" : ""); aggiornaLive(el); } };
+  if (NP) PERCORSO.pagina(el.querySelector("#pcBox"), { dati: "../../muoviti/fermate.json", chiave: PRE, adesso: nowF, viaggio: FM.viaggioHtml, cambiato: () => {},
+    orari: pal => loadRT(pal, "", false).then(r => { if (!r.ts || Date.now() - r.ts > 3 * 60000) throw new Error(r.err || "GTT non risponde"); return r.t; }),
+    suono: tipo => FM.suoni.suona(tipo), orariMetro: (pal, verso) => FM.metroPassaggi(pal, verso), festivo: FM.festivo, orarioMetro: FM.orarioMetro, avvisi: avvPercorso, rinfresca: () => window.FM_AVVISI ? FM_AVVISI.aggiorna(true) : null }); /* gli orari veri: una richiesta a GTT per ogni fermata dove si sale, solo con «Orari veri adesso» */
+  FM.ui.metro(el.querySelector("#metroBox"), { stato: true }); metroDaSola(pgT); // una riga di stato al posto del tasto; gli orari si chiedono da soli aprendo la pagina
+}
+/* messaggi rapidi di Family legati ai propri mezzi: «Prendo il 4 delle 18:12, arrivo verso le 18:30» (dagli orari letti aprendo la pagina della linea o Oggi) */
+window.FM_RAPIDI = () => { const v = [];
+  try { linee().forEach(l => (l.pal || []).forEach((p, j) => { const r = p && RTS[p + "|" + l.lin]; if (!r || !r.ts || Date.now() - r.ts > 15 * 60000) return; const n = oraPer(r), e = r.t.find(x => x.m >= n); if (!e || e.m - n > 90) return;
+    const hm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }, viaggio = +(discesa(l.lin, j) || {}).min || 0;
+    v.push({ m: e.m, t: `${TRAM.includes(String(l.lin)) ? "🚋" : "🚌"} Prendo il ${l.lin} delle ${hm(e.m)}${viaggio ? `, arrivo verso le ${hm(e.m + viaggio)}` : ""}` }); })); } catch (e) {}
+  return v.sort((a, b) => a.m - b.m).slice(0, 2).map(x => x.t); };
+/* (12/12/2026) i disegni con i tasti in cima alle pagine dei mezzi non ci sono più: ripetevano le linguette e i comandi della pagina */
+function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l, j] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l, j === undefined || j === "" ? null : +j); });
+  el.querySelectorAll("[data-avv]").forEach(b => { b.innerHTML = avvLinea(b.dataset.avv); }); aggiornaStato(el); }
+/* avvisi GTT della linea (scioperi per tutte): da avvisi.js, chiesti insieme agli orari e una volta al giorno all'apertura */
+function avvLinea(lin) { if (!window.FM_AVVISI) return ""; const d = FM_AVVISI.dati(), L = FM_AVVISI.attivi().filter(a => a.linee.includes("*") || a.linee.includes(String(lin).toUpperCase()));
+  const quando = a => { if (a.da == null) return ""; const g = new Date(a.da), o = new Date(); o.setHours(0, 0, 0, 0); const k = Math.round((new Date(g).setHours(0, 0, 0, 0) - o) / 864e5);
+    return k === 0 ? "oggi" : k === 1 ? "domani" : ["dom", "lun", "mar", "mer", "gio", "ven", "sab"][g.getDay()] + " " + g.getDate() + "/" + (g.getMonth() + 1); };
+  /* se oggi il controllo non è riuscito lo si dice chiaro (niente «✓ nessun avviso» con dati vecchi) e si manda al sito GTT */
+  const st = FM_AVVISI.stato ? FM_AVVISI.stato() : { oggi: true }, vecchi = !st.oggi && (d.agg || st.fallito) ? `<a class="avv" href="${ESC(FM_AVVISI.FONTE)}">⚠️ <b>Avvisi GTT non verificati oggi</b> <span>${d.agg ? "ultimo controllo " + ESC(d.agg) + " · " : ""}tocca per guardare sul sito GTT</span> ↗</a>` : "";
+  if (vecchi && !L.length) return vecchi;
+  return vecchi + (L.length ? L.map(a => `<a class="avv" href="${ESC(a.url || FM_AVVISI.FONTE)}">⚠️ <b>${ESC(a.titolo)}</b>${a.da != null ? ` <span>${ESC(quando(a))}${a.quando ? " · " + ESC(a.quando) : ""}</span>` : ""} ↗</a>`).join("")
+    : d.agg ? `<p class="mut avvok">✓ Nessun avviso GTT sulla linea ${ESC(lin)} · controllato ${ESC(d.agg)}</p>` : `<p class="mut avvok">Avvisi GTT (scioperi, interruzioni): li controllo insieme agli orari</p>`); }
+
+/* avvisi GTT per «Percorso»: gli scioperi (valgono per tutti) e gli avvisi delle linee del percorso scelto; con l'elenco vuoto solo gli scioperi */
+function avvPercorso(lin) { if (!window.FM_AVVISI) return ""; const vuole = (lin || []).map(x => String(x).toUpperCase()), L = FM_AVVISI.attivi().filter(a => a.linee.includes("*") || a.linee.some(x => vuole.includes(String(x).toUpperCase())));
+  const quando = a => { if (a.da == null) return ""; const g = new Date(a.da), o = new Date(); o.setHours(0, 0, 0, 0); const k = Math.round((new Date(g).setHours(0, 0, 0, 0) - o) / 864e5); return k === 0 ? "oggi" : k === 1 ? "domani" : ["dom", "lun", "mar", "mer", "gio", "ven", "sab"][g.getDay()] + " " + g.getDate() + "/" + (g.getMonth() + 1); };
+  return L.filter(a => vuole.length || a.linee.includes("*")).map(a => `<a class="avv" href="${ESC(a.url || FM_AVVISI.FONTE)}">⚠️ <b>${ESC(a.titolo)}</b>${a.da != null ? ` <span>${ESC(quando(a))}${a.quando ? " · " + ESC(a.quando) : ""}</span>` : ""} ↗</a>`).join(""); }
+
+/* ---------- primo avvio ---------- */
+const TESTO_BENVENUTO = () => ({ titolo: "Benvenuto in Family",
+  testo: "Un regalo di Natale di Marco: la chat di famiglia, il calendario con le cene, i tuoi mezzi GTT in tempo reale e un'app che cresce con le tue idee." });
+/* dal 20/12/2026 niente questionario alla consegna: letto il benvenuto e collegato il telefono si entra subito nell'app.
+   «foto» e «aspetto» restano, ma si aprono solo dalle Impostazioni; le richieste passano da «Le mie idee». */
+const PASSI = ["benvenuto", "collega", "foto", "aspetto"];
+const opz = (nome, valori, scelto, multi, etichette) => `<div class="opz" data-opz="${nome}" data-multi="${multi ? 1 : ""}">${valori.map(v => `<button type="button" data-v="${ESC(v)}" aria-pressed="${multi ? (scelto || []).includes(v) : scelto === v}">${ESC((etichette || {})[v] || v)}</button>`).join("")}</div>`;
+const PAGNOMI = { casa: "Oggi", messaggi: "Messaggi", trasporti: "Muoviti", calendario: "Calendario" };
+const EVID = { mezzi: "Prossimo mezzo", messaggi: "Messaggi", cena: "Calendario e cene", checkin: "Check-in", idee: "Le mie idee" }; if (SENZA_CK) delete EVID.checkin;
+function wizard(el) {
+  const p = L.get("passo", 0), passo = PASSI[p];
+  const barra = p < 2 ? `<div class="passi">${[0, 1].map(i => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>` : ""; /* alla consegna i passi sono due; dalle Impostazioni (foto, aspetto) niente barra */
+  const avanti = () => { L.set("passo", p + 1); render(); scrollTo(0, 0); };
+  const fine = () => { L.set("rifai", 0); L.set("passo", PASSI.length); if (!(FM.mio().prof || {}).pronto) FM.profilo({ pronto: Date.now() }); render(); scrollTo(0, 0); };
+  if (passo === "benvenuto") {
+    el.innerHTML = barra + `<p class="big">${TESTO_BENVENUTO().titolo} 🎁</p>
+      <div class="card"><p style="color:inherit">${TESTO_BENVENUTO().testo}</p></div>
+      <div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, legge come tutti la chat di famiglia (è una sola, per tutti) e vede tutto il calendario, ${SENZA_CK ? "" : "check-in, "}linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili. Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>
+      <button class="w" data-a="ok">Ho letto e accetto, entro</button>`;
+    el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
+  } else if (passo === "collega" && DEMO) { fine(); /* nella dimostrazione non c'è niente da collegare */
+  } else if (passo === "collega") {
+    el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra Marco dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
+      <textarea id="cod" placeholder="FM2:… (o il link intero)" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p>${FM.cfg() ? `<button class="w alt" data-a="annulla">Annulla, resto collegato</button>` : ""}</div>`;
+    const usa = async s => { const er = el.querySelector("#err"); er.textContent = "Mi collego…"; try { await FM.collega(s, P.code); if (FM.stato.fase !== "ok") throw new Error(FM.stato.err || "collegamento non riuscito"); L.set("codice", null); fine(); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
+    el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "annulla") { L.set("passo", PASSI.length); render(); return; } if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
+    if (L.get("codice", null) && standalone) { el.querySelector("#cod").value = L.get("codice"); usa(L.get("codice")); } // solo nell'app sulla Home: Safari non deve diventare un secondo telefono
+  } else if (passo === "foto") {
+    const f = FM.fotoDi(P.code);
+    el.innerHTML = barra + `<p class="big">Nome e foto</p><div class="card"><p class="q" style="margin-top:0">Il tuo nome</p><input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}" placeholder="Come ti chiamano in famiglia"></div><div class="card" style="text-align:center">${f ? `<img src="${ESC(f)}" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">` : `<div style="width:120px;height:120px;border-radius:50%;background:var(--fm-acc-p,var(--c));margin:0 auto;display:grid;place-items:center;color:#fff;font-size:48px">🙂</div>`}
+      <p>${f ? "Te l'ha scelta Marco: puoi tenerla o cambiarla." : "La vedranno gli altri accanto al tuo nome, nei messaggi e nella cena."}</p><label class="btn w file" style="display:block">📷 ${f ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="pf"></label></div><button class="w" data-a="ok">Fatto</button>`;
+    el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { const ff = e.target.files[0], n = el.querySelector("#mioNome").value; try { await fotoProfiloLocale(ff); } catch (x) {} wizard(el); el.querySelector("#mioNome").value = n; } };
+    const salvaNome = () => { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); };
+    el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { salvaNome(); fine(); } };
+  } else if (passo === "aspetto") {
+    const v = Object.assign(pref(), L.get("pref-prova", {}));
+    el.innerHTML = barra + `<p class="big">Com'è la tua Family?</p><p class="mut" style="margin:0 4px">Cambia subito l'aspetto dell'app: lo puoi rifare quando vuoi.</p>
+      <div class="card"><p class="q">Colore</p><div class="sw8">${COLORI8.map(c => `<button type="button" data-col="${c}" style="background:${c}" aria-pressed="${v.colore === c}" aria-label="colore"></button>`).join("")}</div>
+      <p class="q">Sfondo</p>${opz("tema", ["chiaro", "auto", "scuro"], v.tema, false, { auto: "come l'iPhone", chiaro: "chiaro", scuro: "scuro" })}${sceltaTinta()}
+      <p class="q">Foto di sfondo (facoltativa)</p><div style="display:flex;gap:8px"><label class="btn mini file">📷 ${L.get("sfondo", "") ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button type="button" class="mini alt" data-a="sfvia">Togli</button>` : ""}</div>
+      <p class="q">Grandezza del testo</p>${opz("testo", ["normale", "grande", "molto grande"], v.testo)}
+      <p class="q">Quando apro Family voglio vedere</p>${opz("inizio", Object.keys(PAGNOMI), v.inizio, false, PAGNOMI)}
+      <p class="q">In primo piano nella mia home</p>${opz("evidenza", Object.keys(EVID), v.evidenza, true, EVID)}
+      <p class="q">La userò</p>${opz("uso", ["ogni giorno", "qualche volta a settimana", "ogni tanto"], v.uso)}
+      <p class="q">La vorrei</p>${opz("stile", ["semplice", "ordinata", "colorata", "elegante", "divertente"], v.stile, true)}
+      <p class="q">Avvisi</p>${opz("avvisi", ["mi piacerebbero le notifiche", "va bene così"], v.avvisi)}</div>
+      <button class="w" data-a="ok">Fatto</button>`;
+    const prova = () => L.get("pref-prova", {}) || {};
+    const setp = (k, val) => { const o = Object.assign(prova(), { [k]: val }); L.set("pref-prova", o); applica(Object.assign(pref(), o)); };
+    el.onclick = e => {
+      const c = e.target.closest("[data-col]"); if (c) { setp("colore", c.dataset.col); el.querySelectorAll("[data-col]").forEach(b => b.setAttribute("aria-pressed", b === c)); return; }
+      const b = e.target.closest(".opz button"); if (b) { const box = b.parentElement, k = box.dataset.opz;
+        if (box.dataset.multi) { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); setp(k, [...box.querySelectorAll('[aria-pressed="true"]')].map(x => x.dataset.v)); }
+        else { box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); setp(k, b.dataset.v); } return; }
+      if (e.target.closest('[data-a="ok"]')) { const fin = Object.assign({}, pref(), prova()); FM.profilo({ pref: fin }); L.set("pref-prova", null); L.set("pagina", fin.inizio || "casa"); pagina = fin.inizio || "casa"; applica(fin); fine(); }
+    };
+  }
+}
+async function fotoProfiloLocale(file) { FM.profilo({ foto: await FM.quadrata(file) }); }
+
+/* lettura del QR con la fotocamera (jsQR caricato solo quando serve) */
+let camAperta = null; /* una sola fotocamera alla volta: si spegne quando si apre la successiva o quando la pagina cambia */
+function scan(box, usa) {
+  if (camAperta) camAperta();
+  const go = async () => {
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); } catch (e) { box.innerHTML = `<p class="mut">Fotocamera non disponibile: incolla il codice.</p>`; return; }
+    box.innerHTML = `<video playsinline muted></video><button class="w alt" id="stopCam">Chiudi la fotocamera</button>`;
+    const v = box.querySelector("video"); v.srcObject = stream; await v.play().catch(() => {});
+    let fine = false; const stop = () => { if (fine) return; fine = true; stream.getTracks().forEach(t => t.stop()); if (camAperta === stop) camAperta = null; if (box.isConnected) box.innerHTML = ""; }; camAperta = stop;
+    box.querySelector("#stopCam").onclick = stop;
+    const c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true });
+    const tick = () => { if (fine) return; if (!v.isConnected) return stop(); if (v.videoWidth) { const w = Math.min(900, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth); c.width = w; c.height = h; x.drawImage(v, 0, 0, w, h);
+      const r = jsQR(x.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "attemptBoth" }); if (r && /FM[12]:/.test(r.data)) { stop(); usa(r.data); return; } } requestAnimationFrame(tick); };
+    tick();
+  };
+  if (window.jsQR) return go();
+  const s = document.createElement("script"); s.src = "jsqr.js"; s.onload = go; s.onerror = () => box.innerHTML = `<p class="mut">Lettore QR non disponibile: incolla il codice.</p>`; document.head.appendChild(s);
+}
+
+/* ---------- pagine ---------- */
+const provati = new Set();
+function uiCasa(el) {
+  const ev = pref().evidenza || [], f = FM.fotoDi(P.code), nm = FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code);
+  const ck = FM.ultimiCheckin(1)[0], cena = FM.prossimaCena(), pe = FM.prossimoEvento(), n = FM.nonLetti();
+  const tile = (go, tit, big, small, cls) => `<button type="button" class="tile ${cls || ""}" data-go="${go}"><h3>${tit}</h3>${big}${small ? `<small>${small}</small>` : ""}</button>`;
+  const riass = ids => ids.map(id => { const m = FM.moduli[id]; try { return m && typeof m.riassunto === "function" ? ESC(m.riassunto()) : ""; } catch (e) { return ""; } }).filter(Boolean);
+  /* in alto «I miei mezzi» (le proprie linee con i minuti, letti da soli), poi bus, tram e metro più vicini (vicino.js, come in Oggi di Regia): un tocco apre la linea, Cerca o Metro.
+     Ogni cosa una volta sola: niente striscia di tasti in cima, un solo riquadro per il prossimo appuntamento */
+  const vicini = ev.includes("mezzi") || !ev.length;
+  const pres = cena ? FM.presenti(cena) : 0;
+  const T = {
+    messaggi: tile("messaggi", "💬 Messaggi", `<span class="gr">${n}</span>`, n ? "da leggere" : "nessuno nuovo", n ? "nuovo" : ""),
+    /* un solo riquadro per l'appuntamento più vicino. Se è un invito a cui non ho risposto i tre tasti stanno qui dentro, a meno che in cima ci sia già
+       il promemoria (oggi e domani) con gli stessi tasti; un altro invito più avanti senza risposta è una riga sola */
+    cena: (() => { const inviti = FM.cene().filter(x => new Date(x.q).getTime() > Date.now() && x.da !== P.code && !((FM.mio().rsvp || {})[x.id] || {}).s), giaSu = (FM.daRispondere ? FM.daRispondere() : []).map(x => x.id);
+      const mio = pe && inviti.find(x => x.id === pe.id), tasti = mio && !giaSu.includes(pe.id), altro = inviti.find(x => (!pe || x.id !== pe.id) && !giaSu.includes(x.id)), cenaPe = pe && cena && cena.id === pe.id;
+      const sotto = !pe ? "aggiungi un appuntamento" : ESC(FM.quandoTxt(pe.q)) + (cenaPe && !mio && pres ? " · " + pres + (pres === 1 ? " presente" : " presenti") : "") + (mio ? " · non hai ancora risposto" : "") + (altro ? "<br>📩 Da rispondere: " + ESC(FM.titoloEv(altro)) + ", " + ESC(FM.quandoTxt(altro.q)) : "");
+      const t = tile("calendario", "🗓️ Calendario", pe ? `<b>${ESC(FM.titoloEv(pe))}</b>` : "<b>Niente in programma</b>", sotto, mio || altro ? "nuovo" : "");
+      return tasti ? `<div class="tile tilew nuovo">${t.replace('class="tile nuovo"', 'class="tile"')}<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${ESC(pe.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>` : t; })(),
+    checkin: tile("checkin", "📍 Check-in", ck ? `<b>${ESC(FM.nome(ck.da))}</b>` : "<b>Nessuno</b>", ck ? FM.ora(ck.t) + (FM.CK && FM.CK[ck.k] ? " · " + ESC(FM.CK[ck.k]) : "") : "fai sapere come stai"),
+    idee: (() => { const n = FM.risposteNuove ? FM.risposteNuove() : 0; return n ? tile("idee", "💡 Le mie idee", `<b>Marco ti ha risposto</b>`, n === 1 ? "tocca per leggere" : n + " risposte nuove", "nuovo") : tile("idee", "💡 Le mie idee", "", "chiedi una funzione nuova"); })()
+  };
+  if (SENZA_CK) delete T.checkin;
+  const spesa = conLista() ? tile("spesa", "🛒 Lista della spesa", "", riass(["lista"]).join("") || "apri la lista") : "";
+  const evid = inEvidenza(), evIds = evid.map(x => x.id);
+  const diretti = evid.map(x => tile("mod:" + x.k + ":" + x.id, ESC(x.c.icona + " " + x.c.nome), "", riass([x.id]).join("") || "apri")).join("");
+  const sez = sezioniAttive().filter(k => FM.idsSezione(k).some(x => !evIds.includes(x))).map(k => tile(k, ESC(FM.SEZIONI[k].i + " " + (k === "angolo" && FM.proprietario(k) === P.code ? "Il mio angolo" : FM.nomeSezione(k))), "", riass(FM.idsSezione(k).filter(x => x !== "lista" && !evIds.includes(x))).join("<br>") || "apri")).join("");
+  const ordine = ev.filter(k => T[k]).concat(Object.keys(T).filter(k => !ev.includes(k)));
+  const fe = festaDiOggi();
+  el.innerHTML = `<div class="ciao">${f ? `<img src="${ESC(f)}" alt="">` : ""}<p class="big">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + (FM.promemoriaHtml ? FM.promemoriaHtml() : "") + `<div id="fmMezzi">${mezziHtml()}</div>` + (fe ? `<button type="button" class="rivedi" data-festa>🎆 ${ESC(fe.titolo)} <span>Rivedi la festa</span></button>` : (window.FM_FESTA ? FM_FESTA.conto(FM, P.code) : "")) + (FM.lettera && FM.lettera(P.code).trim() && new Date() < new Date(2027, 0, 7) ? `<button type="button" class="rivedi lett" data-lettera>📩 La lettera di Natale <span>Rileggila</span></button>` : "") + (vicini ? `<div id="fmVic"></div>` : "") +
+    `<div class="griglia-oggi">${diretti}${spesa}${ordine.map(k => T[k]).join("")}${sez}</div>` +
+    (SENZA_CK ? "" : `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`);
+  el.onclick = e => { const mz = e.target.closest("[data-mezzo]"); if (mz) { pgT = +mz.dataset.mezzo; L.set("pgT", pgT); apri("trasporti"); return; } if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } if (e.target.closest("[data-lettera]")) { FM.mostraLettera(); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go.startsWith("mod:")) { const [, k, id] = g.dataset.go.split(":"); apriAmpliamento(k, id); return; } if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
+  soloInFondo(el.querySelector(".griglia-oggi"));
+  if (vicini && window.VICINO) VICINO.pagina("oggi", el.querySelector("#fmVic"), Object.assign(OPZ_VIC(), { apri: dove => { pgT = linee().length + (dove === "metro" ? NP + 1 : 0); L.set("pgT", pgT); apri("trasporti"); window.scrollTo(0, 0); } }));
+  mezziDaSoli();
+  /* moduli e passaggi: si ridisegna solo se è arrivato qualcosa di nuovo (senza rete niente giri a vuoto) */
+  const manca = sezioniAttive().flatMap(k => FM.idsSezione(k)).filter(id => !FM.moduli[id] && !provati.has(id));
+  if (manca.length) { manca.forEach(id => provati.add(id)); setTimeout(() => manca.forEach(id => provati.delete(id)), 60000); /* un modulo non arrivato si riprova dopo un minuto */ const prima = Object.keys(FM.moduli).length; FM.caricaModuli(manca).then(() => { if (Object.keys(FM.moduli).length > prima && pagina === "casa" && !scrive()) render(); }); }
+}
+/* «I miei mezzi» in cima a Oggi: per ogni linea con una palina salvata i minuti dei prossimi due passaggi di andata e ritorno (● = in tempo reale).
+   Si leggono da soli all'apertura (mezziDaSoli: solo se la lettura ha più di un minuto) e l'orologio «orari» li rinfresca finché Oggi è aperta;
+   un tocco sulla riga apre quella linea in Muoviti. Senza linee o senza paline il riquadro non c'è */
+let chiedoMezzi = false;
+function mezziHtml() { const LL = lineeConPalina(); if (!LL.length) return "";
+  const RR = LL.flatMap(x => (x.l.pal || []).filter(Boolean).map(p => RTS[p + "|" + x.l.lin])), ko = RR.find(r => r && r.err), ts = RR.filter(r => r && r.ts).map(r => r.ts);
+  const stato = chiedoMezzi && !ts.length ? ["", "aggiorno…"] : ko ? ["ko", ko.err === "manca la rete" ? "manca la rete" : "GTT non risponde"] : ts.length ? ["ok", "● " + oraDi(Math.min(...ts))] : ["", "aggiorno…"];
+  const verso = (l, j) => { const p = (l.pal || [])[j]; if (!p) return ""; const r = RTS[p + "|" + l.lin], n = oraPer(r), buono = r && r.ts && Date.now() - r.ts < 5 * 60000, t = buono ? r.t.filter(e => e.m >= n - 0.5).slice(0, 2) : [];
+    const min = e => { const d = Math.round(e.m - n); return (e.rt ? '<i class="rt">●</i>' : "") + (d <= 0 ? "ora" : d <= 90 ? d + "′" : m2s(e.m)); };
+    return `<span><i>${ETI[j].toLowerCase()}</i> ${!buono ? (r && r.err ? "—" : "…") : t.length ? `<b>${min(t[0])}</b>${t[1] ? " · " + min(t[1]) : ""}` : "nessun passaggio"}</span>`; };
+  return `<div class="mezzi"><div class="mz-h"><b>🚋 I miei mezzi</b><small class="${stato[0]}">${stato[1]}</small></div>${LL.map(x => `<button type="button" class="mz-r" data-mezzo="${x.i}" aria-label="Apri la linea ${ESC(x.l.lin)}"><span class="linea">${ESC(x.l.lin)}</span><span class="mz-t">${verso(x.l, 0)}${verso(x.l, 1)}</span><i>›</i></button>`).join("")}</div>`; }
+function aggiornaMezzi() { const b = document.getElementById("fmMezzi"); if (!b || pagina !== "casa") return; const h = mezziHtml(); if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; } }
+async function mezziDaSoli() { if (chiedoMezzi || document.hidden) return; const pp = lineeConPalina().flatMap(x => (x.l.pal || []).filter(Boolean).map(p => [p, x.l.lin]));
+  const vecchie = pp.filter(([p, lin]) => { const r = RTS[p + "|" + lin]; return !(r && ((r.ts && Date.now() - r.ts < 60000) || (r.next && Date.now() < r.next))); }); if (!vecchie.length) return;
+  chiedoMezzi = true; try { await Promise.all(vecchie.map(([p, lin]) => loadRT(p, lin))); } finally { chiedoMezzi = false; } aggiornaMezzi(); }
+document.addEventListener("change", async e => { if (e.target && e.target.id === "sfF" && e.target.files[0]) { try { await scegliSfondo(e.target.files[0]); } catch (x) {} if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } });
+document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-tinta]"); if (t) { L.set("tinta", t.dataset.tinta); applicaSfondo(); t.parentNode.querySelectorAll("[data-tinta]").forEach(b => b.setAttribute("aria-pressed", b === t)); return; }
+  if (e.target.closest && e.target.closest('[data-a="sfvia"]')) { L.set("sfondo", ""); if (L.get("tinta", "") === "foto") L.set("tinta", "bianco"); applicaSfondo(); if (L.get("passo", 0) >= PASSI.length) render(); else wizard($("main")); } }, true);
+const sceltaTinta = () => { const t = tinta(), f = fotoSfondo();
+  return `<div class="sfp" role="group" aria-label="Sfondo">${TINTE.map(([id, n, bg]) => `<button type="button" data-tinta="${id}" style="background:${bg}" aria-pressed="${t === id}">${n}</button>`).join("")}${f ? `<button type="button" data-tinta="foto" style="background:url(${f}) center/cover" aria-pressed="${t === "foto"}"><b style="background:rgba(255,255,255,.85);border-radius:6px;padding:0 4px;font-weight:600">foto</b></button>` : ""}</div>${scuro() ? `<p class="mut" style="font-size:13px;margin:0 0 6px">Col tema scuro i colori tenui non si vedono: si usano col tema chiaro.</p>` : ""}`; };
+/* il registro degli errori del telefono (gli ultimi 20), sotto il numero di versione: serve a capire che cosa è successo su un telefono
+   della famiglia. Solo se ce ne sono; si chiude da solo e si può svuotare. Nessun dato esce dal telefono. */
+/* Oggi: un riquadro rimasto solo nella sua riga (due colonne; in fondo o prima di un riquadro largo) prende tutta la riga, invece di lasciare un buco a destra */
+function soloInFondo(g) { if (!g || getComputedStyle(g).gridTemplateColumns.split(" ").length !== 2) return; let col = 0, ult = null;
+  for (const x of g.children) { if (x.classList.contains("tilew")) { if (ult && col === 1) ult.classList.add("solo"); col = 0; ult = null; continue; } ult = x; col = (col + 1) % 2; }
+  if (ult && col === 1) ult.classList.add("solo"); }
+function registroHtml() { const l = window.FM_ERRORI ? FM_ERRORI() : []; if (!l.length) return "";
+  const q = t => new Date(t).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return `<details class="card fm-reg"><summary>Registro degli errori (${l.length})</summary><ol>${l.slice().reverse().map(x => `<li><b>${ESC(q(x.t))}</b> ${ESC(x.m)}<small>${ESC(x.d || "")}</small></li>`).join("")}</ol><button class="w alt" data-a="errvia">Svuota il registro</button></details>`; }
+function uiImpostazioni(el) {
+  el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { try { await fotoProfiloLocale(e.target.files[0]); } catch (x) {} uiImpostazioni(el); } };
+  const c = FM.cfg(), lk = Lock.cfg();
+  const fo = FM.fotoDi(P.code);
+  el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${ESC(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
+    <div class="card"><h3>Aspetto</h3><p>Lo sfondo: bianco, un colore tenue o una tua foto. Resta solo su questo telefono.</p>${sceltaTinta()}<div style="display:flex;gap:8px;margin:8px 0"><label class="btn mini file">🖼️ ${L.get("sfondo", "") ? "Cambia la foto di sfondo" : "Foto di sfondo"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button class="mini alt" data-a="sfvia">Togli</button>` : ""}</div><button class="w alt" data-a="aspetto">Cambia colore, testo e pagina iniziale</button></div>
+    <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
+    ${FM.puoPallino() ? `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk() ? "Attivo: sull'icona compare il numero delle novità (messaggi da leggere, cene a cui rispondere). Si aggiorna ogni volta che apri o chiudi Family." : "Mostra sull'icona di Family il numero delle novità. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk() ? "" : `<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>` : ""}
+    ${FM.sfondi.scheda()}
+    ${FM.suoni.scheda()}
+    <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
+    ${!c || ["errore", "scollegato"].includes(FM.stato.fase) ? `<div class="card"><h3>Collegamento non riuscito</h3><p>Family non riesce a sincronizzarsi. Se Marco ti ha mandato un codice nuovo, usalo qui.</p><button class="w alt" data-a="ricollega">Ricollega con un nuovo codice</button></div>` : ""}
+    <p class="mut" style="text-align:center;font-size:13px;margin:14px 0">Versione ${VER.slice(0, 6)}</p>${registroHtml()}`;
+  el.onclick = async e => { const a = e.target.closest("[data-a]"); if (!a) return;
+    if (a.dataset.a === "errvia") { try { localStorage.removeItem("fm-errori"); } catch (x) {} uiImpostazioni(el); return; }
+    if (a.dataset.a === "on") { try { await Lock.on(el.querySelector("#pin").value.trim()); uiImpostazioni(el); } catch (x) { el.querySelector("#err").textContent = x.message || "Face ID non disponibile"; } }
+    if (a.dataset.a === "off") { Lock.off(); uiImpostazioni(el); }
+    if (FM.suoni.azione(a.dataset.a)) { uiImpostazioni(el); return; }
+    if (FM.sfondi.azione(a)) { const y = window.scrollY; uiImpostazioni(el); window.scrollTo(0, y); return; }
+    if (a.dataset.a === "pallino") { try { await FM.attivaPallino(); aggiornaPallino(); uiImpostazioni(el); } catch (x) { el.querySelector("#err") ? el.querySelector("#err").textContent = x.message : alert(x.message); } }
+    if (a.dataset.a === "nome") { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); a.textContent = "Salvato ✓"; }
+    if (a.dataset.a === "idee") apri("idee");
+    if (a.dataset.a === "aspetto") { L.set("passo", PASSI.indexOf("aspetto")); L.set("rifai", 1); render(); }
+    if (a.dataset.a === "ricollega") { L.set("passo", 1); render(); }
+    if (a.dataset.a === "profilo") { L.set("passo", 2); render(); } };
+}
+const PAGINE = {
+  casa: { i: "🏠", n: "Oggi", f: uiCasa },
+  trasporti: { i: "🚋", n: "Muoviti", f: uiTrasporti },
+  messaggi: { i: "💬", n: "Messaggi", f: el => FM.ui.messaggi(el) },
+  calendario: { i: "🗓️", n: "Calendario", f: el => FM.ui.calendario(el) }
+};
+const VECCHIE = { cena: "calendario", foto: "casa", moduli: "casa" }; // pagine di prima, ricordate da chi aveva già installato
+/* ---------- ampliamenti accesi da Regia: sezioni 💞 Noi due e 🧩 Altro (motore comune) ---------- */
+/* Gli ampliamenti li assegna solo Regia (niente pagina «Moduli» nelle app). Dal 16/12/2026 Regia può dare a chiunque anche quelli
+   di «Noi due»: chi li riceve oltre ad A li trova nella sezione «Condivisi». */
+const CONDIVISI = true;
+const sezioniAttive = () => Object.keys(FM.SEZIONI).filter(k => FM.idsSezione(k).length && (k !== "noi" || P.code === "a" || CONDIVISI));
+const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: FM.SEZIONI[k].i, n: k === "angolo" && FM.proprietario(k) === P.code ? "Angolo" : FM.nomeSezione(k).slice(0, 30), f: el => FM.ui.sezione(el, k, t => { $("titolo").textContent = t; }) }]));
+/* 📖 Come funziona: in alto la lettera personale (quando Regia l'ha consegnata), poi che cosa c'è nell'app, con un tocco per aprire
+   ogni cosa. Compare da sola alla prima apertura (una volta); dopo resta nel menu. */
+const GUIDA = () => [
+  ["casa", "🏠", "Oggi", "La tua giornata in una pagina: «🚋 I miei mezzi» con i minuti che mancano (si aggiornano da soli), i messaggi nuovi, il prossimo appuntamento."],
+  ["trasporti", "🚋", "Muoviti", "In alto le schede, su una riga: le tue linee, «🔍 Cerca» (fermate vicine, vie e linee in una casella sola)" + (NP ? ", «🧭 Percorso»" : "") + ", «Ⓜ️ Metro» e «⋯ Altro» per aggiungere una linea. Gli orari veri arrivano e si aggiornano da soli; per rifarli subito trascina la pagina in basso."],
+  ["messaggi", "💬", "Messaggi", "Una sola chat per tutta la famiglia. «🍝 Proponi» una cena o una festa e ognuno risponde con un tocco; «📊 Sondaggio» per decidere insieme. Tocca un messaggio per ❤️, rispondere o fissarlo in alto. ✓ è partito, ✓✓ l'hanno letto; 🕓 aspetta la rete e parte da solo. Gli indirizzi internet si aprono con un tocco."],
+  ["calendario", "🗓️", "Calendario", "Cene, feste e impegni. In «＋ Nuovo» lo vede tutta la famiglia; se tocchi dei nomi lo vedono solo loro. Rispondi «✓ Ci sono» e scrivi che cosa porti."],
+  ["checkin", "📍", "Check-in", "Un tocco per dire «🚶 Parto», «📍 Sono arrivato», «👍 Tutto ok» o «🆘 Chiamami»: lo vedono tutti in Oggi."]
+].filter(v => !(SENZA_CK && v[0] === "checkin")).concat(sezioniAttive().map(k => [k, FM.SEZIONI[k].i, FM.nomeSezione(k), FM.idsSezione(k).map(id => { const c = (FM.catalogo() || []).find(m => m.id === id); return c ? c.icona + " " + c.nome + ": " + c.descrizione : ""; }).filter(Boolean).join(" · ") || "Le cose pensate per te."]), [
+  ["idee", "💡", "Le mie idee", "Manca qualcosa? Scrivilo qui: arriva a " + FM.nome("r") + ", che lo costruisce."],
+  ["imp", "⚙️", "Impostazioni", "Nome e foto, aspetto (colori, sfondo, grandezza del testo), blocco con Face ID, pallino delle novità sull'icona."]]);
+function uiGuida(el) { const lett = FM.lettera ? FM.lettera(P.code).trim() : "", prima = !L.get("guida", 0);
+  el.innerHTML = (lett ? `<div class="card g-lett"><h3>📩 La tua lettera</h3><div class="g-carta">${ESC(lett).split(/\n{2,}/).map(p => "<p>" + p.replace(/\n/g, "<br>") + "</p>").join("")}</div><button type="button" class="w alt" data-g="busta">✉️ Riapri la busta</button></div>` : "") +
+    `<p class="big" style="margin:14px 4px 4px">Come funziona la tua app</p><p class="mut" style="margin:0 4px 10px">Tocca una voce per aprirla. In basso trovi sempre Oggi, Muoviti, Messaggi e Calendario; il resto è nel menu ☰ in alto. Per aggiornare una pagina trascinala in basso.</p>` +
+    GUIDA().map(v => `<button type="button" class="card g-voce" data-g="${ESC(v[0])}"><span class="g-i">${ESC(v[1])}</span><span class="g-t"><b>${ESC(v[2])}</b><small>${ESC(v[3])}</small></span><i>›</i></button>`).join("") +
+    `<div class="card"><h3>🔒 Solo nostra</h3><p>Quello che scriviamo viaggia cifrato: fuori dalla famiglia non lo legge nessuno. Niente pubblicità, niente estranei.</p></div>` +
+    `<button type="button" class="w" data-g="casa">${prima ? "Ho capito, entro" : "Vai a Oggi"}</button>`;
+  el.onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; if (b.dataset.g === "busta") { FM.mostraLettera(); return; } apri(b.dataset.g); }; }
+const NASCOSTE = { guida: { i: "📖", n: "Come funziona", f: uiGuida }, checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } }; if (SENZA_CK) delete NASCOSTE.checkin;
+/* l'ultima pagina aperta (con l'ampliamento aperto dentro la sezione) si ricorda per RICORDA_MIN minuti: ricaricando, o riaprendo l'app poco dopo,
+   si torna lì. Dopo più tempo è un avvio «a freddo» e vale la scelta «Quando apro Family voglio vedere» */
+const RICORDA_MIN = 30;
+const ULTIMA = (() => { const u = L.get("ultima", null), da = u && typeof u === "object" && typeof u.p === "string" ? Date.now() - (+u.t || 0) : -1; return da >= -60000 && da < RICORDA_MIN * 60000 ? u : null; })();
+const ricorda = () => { try { if (L.get("passo", 0) >= PASSI.length && typeof pagina === "string") L.set("ultima", { p: pagina, m: FM.sezioneAperta() || "", t: Date.now() }); } catch (e) {} };
+let pagina = (ULTIMA ? ULTIMA.p : null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
+if (ULTIMA && ULTIMA.m && typeof ULTIMA.m === "string" && FM.SEZIONI[pagina]) FM.apriModulo(ULTIMA.m); /* se nel frattempo non c'è più, la sezione si apre sul suo elenco */
+document.addEventListener("click", () => setTimeout(ricorda, 0), true); addEventListener("pagehide", ricorda); document.addEventListener("visibilitychange", () => { if (document.hidden) ricorda(); });
+if (SENZA_CK && pagina === "checkin") pagina = "casa";
+if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e come funziona l'app */
+/* pagina dei mezzi ricordata. (12/12/2026) le pagine sono cambiate (linee, Cerca, Percorso, Metro, ⋯): l'indice ricordato con l'ordine di prima
+   (linee, Percorso, Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea) si traduce una volta sola; chi non ha linee e ha «Percorso» parte da lì */
+(function () { const n = linee().length, v = L.get("pgT", null); if (L.get("pgT-ordine", 0) === 2) { pgT = v == null ? 0 : v; return; } L.set("pgT-ordine", 2);
+  pgT = v == null ? (n || !NP ? 0 : 1) : v < n ? v : NP && v === n ? n + 1 : v === n + NP ? n + NP + 1 : v <= n + NP + 2 ? n : n + NP + 2; L.set("pgT", pgT); })();
+const MUOVI = () => { try { return (window.FM_MUOVI === true || !navigator.webdriver) && !matchMedia("(prefers-reduced-motion:reduce)").matches; } catch (e) { return false; } };
+function entrata() { if (!MUOVI()) return 0; const m = $("main"); if (!m) return 0; const parti = [...m.querySelectorAll(".big,.q,.card,.pgt,.dis,.tile,.oggi-tram,.vc-oggi,.pc-opz,.bz-foglio")].filter(x => !x.closest(".fm-entra") && x.getBoundingClientRect().top < innerHeight).slice(0, 9);
+  parti.forEach((x, k) => { x.style.setProperty("--k", k); x.classList.add("fm-entra"); }); setTimeout(() => parti.forEach(x => { x.classList.remove("fm-entra"); x.style.removeProperty("--k"); }), 900);
+  const d = document.querySelector("header .dot"); if (d) { d.classList.add("gira"); setTimeout(() => d.classList.remove("gira"), 320); } return parti.length; }
+/* un riquadro «apri e chiudi» sale appena quando lo apre un tocco (non quando la pagina si ridisegna con il riquadro già aperto) */
+document.addEventListener("click", e => { const su = e.target.closest && e.target.closest(".fm summary"), d = su && su.parentElement; if (!d || d.tagName !== "DETAILS" || d.open || !MUOVI()) return; d.classList.add("fm-apre"); setTimeout(() => d.classList.remove("fm-apre"), 400); }, true);
+addEventListener("scroll", () => { const h = document.querySelector("header"); if (h) h.classList.toggle("giu", (window.scrollY || 0) > 6); }, { passive: true });
+function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); ricorda(); render(); scrollTo(0, 0); if (pagina !== eraPagina) entrata(); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona(mezzoPagina(pgT) || "trasporti"); }
+/* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
+const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
+/* la barra in basso: le quattro pagine e, per chi ce l'ha, il primo ampliamento in evidenza (Calcio, Barzellette), così si trova subito */
+function disNav() { const n = FM.nonLetti(), x = inEvidenza().find(y => y.c.barra), suMod = x && pagina === x.k && FM.sezioneAperta() === x.id;
+  const h = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina && !suMod ? "on" : ""}"><span>${ESC(PAGINE[k].i)}</span>${ESC(PAGINE[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("") +
+    (x ? `<button data-m="${ESC(x.k + ":" + x.id)}" class="${suMod ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.breve || x.c.nome)}</button>` : "");
+  const nav = $("nav"); if (nav.dataset.h !== h) { nav.dataset.h = h; nav.innerHTML = h; nav.classList.toggle("c5", !!x); } }
+window.FM_DIS_RINFRESCA = () => { if (!$("nav").hidden) { disPagina(true); disNav(); } }; // un modulo (Turni) chiede di ridisegnare il disegno in alto dopo un salvataggio
+/* ---------- i tasti funzione animati in cima a ogni pagina (FM_DISEGNI.tasti): ognuno fa una cosa precisa e porta un dato vero ----------
+   Ogni tasto: [emoji, nome, dato, che cosa fa, gesto, segno]. «Che cosa fa»: il nome di una pagina, "mod:sezione:ampliamento",
+   "az:ampliamento:azione" (la funzione azione() dell'ampliamento) oppure "fx:click|focus|vedi:selettore" (tocca, scrive o mostra un pezzo della pagina). */
+/* (12/12/2026) la striscia resta solo dove fa cose che la pagina non ha già a portata di dito: gli ampliamenti con tasti propri (Calcio, Carte,
+   Barzellette…: funzione tasti() del modulo). Oggi, Messaggi, Calendario, Turni, La mia settimana e l'elenco di una sezione non ce l'hanno più:
+   ripeteva le linguette, le schede e i tasti che stanno già nella pagina */
+function tastiPagina() {
+  if (sezioniAttive().includes(pagina)) { const ap = FM.sezioneAperta(), m = ap && FM.moduli[ap];
+    if (m && typeof m.tasti === "function") { let t = null; try { t = m.tasti(); } catch (e) {} if (t && t.tes) return { lab: t.lab || "", titolo: t.titolo || "", tes: t.tes.map(x => { const y = x.slice(); y[3] = String(y[3]).startsWith("@") ? String(y[3]).slice(1) : "az:" + ap + ":" + y[3]; return y; }) }; } }
+  return null; }
+function disPagina(su) { const d = $("fmDis"); if (!d || !window.FM_DISEGNI) return;
+  let t = null; try { t = su ? tastiPagina() : null; } catch (x) { t = null; }
+  const firma = t ? JSON.stringify(t) : ""; if (d.dataset.ora !== firma) { d.dataset.ora = firma; d.innerHTML = t ? FM_DISEGNI.tasti(t.lab, t.titolo, t.tes) : ""; } }
+/* un tasto "fx:": tocca, mette il cursore o fa vedere un pezzo della pagina (dentro radice) */
+function fxTasto(v, radice) { const i = v.indexOf(":", 3), tipo = v.slice(3, i), x = (radice || $("main")).querySelector(v.slice(i + 1)); if (!x) return false;
+  if (tipo === "click") x.click(); else if (tipo === "focus") { x.scrollIntoView({ behavior: "smooth", block: "center" }); try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } } else x.scrollIntoView({ behavior: "smooth", block: "center" }); return true; }
+/* che cosa fa un tasto della striscia: "az:" chiama l'ampliamento aperto, "fx:" tocca o mostra un pezzo della pagina, "mod:" apre un ampliamento, altrimenti una pagina */
+function vaiDa(v) { if (typeof v === "string" && v.startsWith("fx:")) { fxTasto(v); setTimeout(() => disPagina(true), 400); return; }
+  if (typeof v === "string" && v.startsWith("az:")) { const [, id, az] = v.split(":"), m = FM.moduli[id]; if (m && typeof m.azione === "function" && FM.sezioneAperta() === id) { m.azione(az); setTimeout(() => disPagina(true), 600); } return; }
+  if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { pgT = linee().length; L.set("pgT", pgT); apri("trasporti"); return; }
+  if (v === "spesa") { const s = conLista(); if (s) { apri(s); FM.apriModulo("lista"); render(); } return; }
+  apri(v); }
+$("fmDis").addEventListener("click", e => { const g = e.target.closest("[data-vai]"); if (g) vaiDa(g.dataset.vai); });
+$("fmDis").addEventListener("keydown", e => { const g = e.target.closest && e.target.closest("[data-vai]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); vaiDa(g.dataset.vai); } });
+function render() {
+  const el = $("main"), fine = L.get("passo", 0) >= PASSI.length && FM.cfg();
+  if (fine && !L.get("guida", 0)) pagina = "guida"; /* finita la preparazione, la prima pagina è «Come funziona», con la lettera */
+  if (!standalone && !L.get("browserOk", false) && !DEMO) {
+    $("nav").hidden = true; disPagina(false);
+    el.innerHTML = `<p class="big">Installa Family</p>${L.get("codice", null) ? `<div class="card"><h3>🎁 Questo è il tuo link personale</h3><p>Installala da questa pagina: l'app si collegherà alla famiglia da sola.</p></div>` : ""}<div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari.<br>2. Scegli <b>«Aggiungi alla schermata Home»</b>.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
+    el.onclick = e => { if (e.target.closest('[data-a="b"]')) { L.set("browserOk", true); render(); } }; return;
+  }
+  el.onchange = null; el.onclick = null; el.dataset.giro = String(+(el.dataset.giro || 0) + 1);
+  if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; disPagina(false); FM.sfondi.metti(null); return wizard(el); }
+  $("nav").hidden = false;
+  const VOCI = Object.assign({}, PAGINE, vociSezioni());
+  if (FM.SEZIONI[pagina] && !VOCI[pagina]) pagina = "casa";
+  const pg = VOCI[pagina] || NASCOSTE[pagina] || PAGINE.casa;
+  $("titolo").textContent = pg.n;
+  FM.sfondi.metti(pagina === "trasporti" || pagina === "messaggi" ? FM.sfondi.di(pagina) : null); /* sfondi di pagina: la città per i trasporti, la carta da lettere per i messaggi */
+  disNav();
+  disPagina(true);
+  /* una pagina che si rompe non lascia lo schermo vuoto: al suo posto un foglio con «Riprova» e «Torna a Oggi» (e l'errore nel registro) */
+  try { pg.f(el); } catch (e) {
+    if (window.FM_NOTA) window.FM_NOTA(e && e.message, "pagina " + pagina);
+    el.innerHTML = `<div class="card" role="alert"><h3>😕 Questa pagina ha avuto un problema</h3><p>I dati sono al sicuro. Riprova, o torna a Oggi.</p><p><button type="button" data-a="riprova" style="width:100%;min-height:48px">↻ Riprova</button></p>${pagina !== "casa" ? `<p><button type="button" class="alt" data-a="aoggi" style="width:100%;min-height:48px">🏠 Torna a Oggi</button></p>` : ""}</div>`;
+    el.onclick = ev => { const b = ev.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "riprova") render(); else apri("casa"); };
+  }
+  try { disNav(); } catch (e) {} /* la pagina appena disegnata può aver segnato come letti i messaggi: il numero nella barra lo sa subito */
+}
+/* il contorno della pagina (barra in basso con i numeri, tasti in alto, menu aperto): si rinfresca sempre, anche quando il
+   contenuto non si ridisegna perché si sta scrivendo. Non tocca nessun campo */
+function contorno() { if (L.get("passo", 0) < PASSI.length) return; try { disNav(); disPagina(true); if ($("menu").classList.contains("aperto")) { const n = String(FM.nonLetti()); if ($("menuV").dataset.n !== n) { const y = $("menuV").scrollTop; apriMenu(); $("menuV").scrollTop = y; } } } catch (e) {} }
+FM.osservaPieghe($("main"));
+$("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.m) { const [k, id] = b.dataset.m.split(":"); apriAmpliamento(k, id); return; } apri(b.dataset.k); });
+/* menu laterale: entra da destra (☰ o scorrendo verso sinistra), con tutte le sezioni */
+/* ampliamenti «in evidenza» nel catalogo (Calcio, Libro delle barzellette): un tocco e si aprono, da Oggi e dal menu */
+const inEvidenza = () => sezioniAttive().flatMap(k => FM.idsSezione(k).map(id => ({ k, id, c: (FM.catalogo() || []).find(m => m.id === id) }))).filter(x => x.c && x.c.evidenza && (!x.c.proprietario || x.c.proprietario === P.code)); /* l'angolo di un altro resta nella sua sezione */
+function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; const era = pagina === k && FM.sezioneAperta() === id; apri(k); FM.apriModulo(id); render(); if (!era) entrata(); if (!era && FM.suoni.nomi().includes(id)) FM.suoni.suona(id); }
+function vociMenu() { return Object.assign({}, PAGINE, SENZA_CK ? {} : { checkin: NASCOSTE.checkin }, vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
+function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
+  const ev = inEvidenza();
+  /* una sezione i cui ampliamenti hanno tutti la loro voce (Turni e Calcio in «Per me») non ha bisogno della propria */
+  const tuttaFuori = k => FM.SEZIONI[k] && FM.idsSezione(k).every(id => ev.some(x => x.k === k && x.id === id));
+  $("menuV").innerHTML = ks.map((k, i) => (k === "checkin" || k === "idee" ? "<hr>" : "") + (tuttaFuori(k) ? "" : `<button data-k="${k}" class="${k === pagina && !ev.some(x => x.k === k && FM.sezioneAperta() === x.id) ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>`) +
+    ev.filter(x => x.k === k).map(x => `<button data-m="${ESC(x.k + ":" + x.id)}" class="${pagina === x.k && FM.sezioneAperta() === x.id ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.breve || x.c.nome)}</button>`).join("")).join("");
+  $("menuV").dataset.n = String(n); $("menu").classList.add("aperto"); $("menu").setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); }
+function chiudiMenu() { $("menu").classList.remove("aperto"); $("menu").setAttribute("aria-hidden", "true"); $("menuBtn").setAttribute("aria-expanded", "false"); }
+$("menuBtn").onclick = () => $("menu").classList.contains("aperto") ? chiudiMenu() : apriMenu();
+$("menu").addEventListener("click", e => { const m = e.target.closest("[data-m]"); if (m) { const [k, id] = m.dataset.m.split(":"); apriAmpliamento(k, id); return; } const b = e.target.closest("[data-k]"); if (b) { apri(b.dataset.k); return; } if (e.target.classList.contains("velo") || e.target.closest(".mchiudi")) chiudiMenu(); }); /* ✕: col menu aperto il ☰ resta sotto il pannello */
+(function () { let x0 = 0, y0 = 0; const m = $("menu");
+  m.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  m.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (dx > 60 && Math.abs(dy) < 60) chiudiMenu(); }, { passive: true }); })();
+
+/* Trasporti: trascinando in basso dalla cima si aggiorna la pagina che stai guardando (linea, Cerca, Percorso, metro): è l'unico gesto manuale.
+   Vale solo un gesto chiaramente verticale: se il dito va di lato è lo scorrimento delle pagine e non si aggiorna niente. */
+/* l'ampliamento aperto in questo momento, se ha la funzione chiesta (aggiorna = «trascina per aggiornare») */
+/* all'apertura dell'app (e tornandoci): gli ampliamenti accesi che lo prevedono si aggiornano da soli (Calcio: risultati e classifica) */
+let tApertura = 0; /* non più di una volta al minuto: la chiama anche render(), così parte appena finita la prima configurazione */
+function aperturaModuli() { try { if (L.get("passo", 0) < PASSI.length || !FM.cfg() || Date.now() - tApertura < 60000) return; tApertura = Date.now(); const ids = sezioniAttive().flatMap(k => FM.idsSezione(k)); if (!ids.length) return;
+  FM.caricaModuli(ids.filter(id => !FM.moduli[id])).then(() => ids.forEach(id => { const m = FM.moduli[id]; if (m && typeof m.apertura === "function") Promise.resolve(m.apertura()).then(nuovo => { if (nuovo && pagina === "casa" && !scrive()) render(); }).catch(() => {}); })).catch(() => {}); } catch (e) {} }
+setTimeout(aperturaModuli, 1500); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(aperturaModuli, 900); });
+(function () { const P = $("ptr"); let y0 = null, x0 = 0, d = 0, verso = "", busy = false;
+  const via = () => { y0 = null; verso = ""; if (!busy) P.classList.remove("on"); };
+  addEventListener("touchstart", e => { const pg = document.getElementById("pager");
+    const libero = !busy && e.touches.length === 1 && (window.scrollY || document.documentElement.scrollTop) <= 0 && !$("menu").classList.contains("aperto") && !e.target.closest("input,select,textarea,.vc-mappa");
+    /* in ogni pagina (11/12/2026): nei Trasporti solo a pagina ferma; mai con il tavolo delle Carte, la busta, la festa o la configurazione aperti */
+    const ok = libero && L.get("passo", 0) >= PASSI.length && !document.querySelector(".cg,.fm-busta,.fm-festa,.benv,.vista,.foglio") && !document.documentElement.classList.contains("locked") && (pagina !== "trasporti" || (pg && pg.scrollLeft % Math.max(1, pg.clientWidth) < 2));
+    y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; d = 0; verso = ""; }, { passive: true });
+  addEventListener("touchmove", e => { if (y0 == null) return; if (e.touches.length !== 1) return via(); const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (!verso) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; verso = dy > 0 && dy > Math.abs(dx) * 2 ? "giu" : "no"; }
+    if (verso !== "giu" || Math.abs(dx) > 40 || (window.scrollY || 0) > 0) return via();
+    d = dy; P.classList.toggle("on", d > 30); P.textContent = d > 90 ? "↻ Rilascia per aggiornare" : "↓ Trascina per aggiornare"; }, { passive: true });
+  addEventListener("touchend", async () => { if (y0 == null || verso !== "giu") { via(); return; } y0 = null; verso = ""; if (d <= 90) { P.classList.remove("on"); return; }
+    busy = true; P.textContent = "Aggiorno…";
+    /* controllo e aggiornamento insieme: versione dell'app, dati di famiglia e ampliamento aperto in parallelo (FM.aggiornaOra);
+       nei Trasporti in più gli orari della pagina che stai guardando. Poi la pagina si ridisegna con i dati nuovi (tendine aperte comprese) */
+    let esito = { ok: true, err: "" };
+    try { const nl = linee().length, n = nl + NP, m = $("main"), tr = pagina === "trasporti";
+      const orari = !tr ? Promise.resolve() : (async () => { if (pgT < nl) { const l = linee()[pgT], pp = (l.pal || []).filter(Boolean); autoFino[l.lin] = Date.now() + 10 * 60000; chiedoLinea[l.lin] = 1; aggiornaStato(m); try { await Promise.all(pp.map(p => loadRT(p, l.lin, true))); } finally { delete chiedoLinea[l.lin]; } aggiornaLive(m); if (pp.some(p => (RTS[p + "|" + l.lin] || {}).err)) throw new Error(navigator.onLine === false ? "manca la rete" : "GTT non risponde"); }
+        else if (pgT === nl) { if (window.VICINO) await VICINO.aggiorna("cerca"); }
+        else if (NP && pgT === nl + 1) await PERCORSO.orariVeri();
+        else if (pgT === n + 1) { const b = m.querySelector('#metroBox [data-a="aggiorna"]'); if (b) b.click(); }
+        else if (window.VICINO) await VICINO.aggiorna("gestione"); })();
+      let errOrari = ""; const [r] = await Promise.all([FM.aggiornaOra({ url: DEMO ? "" : "version.json", ver: VER }), orari.catch(x => { errOrari = (x && x.message) || ""; })]); esito = r; if (errOrari && esito.ok) esito = { ok: false, err: errOrari };
+      if (r.nuova) { P.textContent = "Versione nuova: la carico…"; try { sessionStorage.setItem("fm-rl-" + window.FM_NS + "-" + r.nuova, "1"); } catch (e) {}
+        try { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (g) await g.update(); } catch (e) {} location.reload(); return; }
+      contorno(); if (!tr && !scrive()) { render(); applica(); } } catch (x) { esito = { ok: false, err: (x && x.message) || "qualcosa non ha funzionato" }; }
+    P.textContent = esito.ok ? "Aggiornato ✓" : "Non aggiornato: " + String(esito.err).slice(0, 70); setTimeout(() => { P.classList.remove("on"); busy = false; }, esito.ok ? 900 : 3200); }, { passive: true });
+  addEventListener("touchcancel", via, { passive: true }); })();
+
+/* scorrendo verso sinistra entra il menu da destra (non dentro i Trasporti, che scorrono già da soli) */
+(function () { let x0 = 0, y0 = 0, ok = false;
+  $("main").addEventListener("touchstart", e => { const t = e.target; ok = !(t.closest(".pager,.pgt,.calp,input,textarea,video,.thread")) && L.get("passo", 0) >= PASSI.length; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $("main").addEventListener("touchend", e => { if (!ok) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (Math.abs(dx) < 70 || Math.abs(dy) > 50) return;
+    if (dx < 0) apriMenu(); }, { passive: true });
+})();
+
+/* la pagina non si ridisegna mentre si scrive (un campo attivo), né se c'è del testo non ancora salvato in un campo, né mentre è aperto
+   il modulo «＋ Nuovo» del calendario. La casella dei messaggi (la bozza è salvata), la ricerca e «Porto io…» non bloccano: prima una
+   bozza lasciata lì fermava per sempre l'arrivo dei messaggi nuovi nella conversazione */
+const scrive = () => { const a = document.activeElement; if (a && /TEXTAREA|INPUT/.test(a.tagName)) return true; if (FM.occupato && FM.occupato()) return true;
+  /* conta solo il testo scritto a mano e lasciato lì (data-sp, messo a ogni battuta): un campo già compilato dall'app (il nome in
+     Impostazioni, «Scendo a») non ferma più gli aggiornamenti */
+  return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.dataset.sp && x.value.trim() !== "" && !x.matches("#fmTxt, #fmCerca, #vcQ, [data-porto]")); };
+$("main").addEventListener("input", e => { const x = e.target; if (x && x.matches && x.matches("textarea, input")) { if (x.value.trim() !== "") x.dataset.sp = "1"; else delete x.dataset.sp; } }, true);
+/* pallino sull'icona: messaggi da leggere + cene future senza la mia risposta */
+function novita() { const io = P.code, c = FM.cene().filter(x => { const r = (FM.mio().rsvp || {})[x.id]; return new Date(x.q).getTime() > Date.now() && x.da !== io && (!r || (x.m && (r.t || 0) < x.m)); }).length; /* anche un invito cambiato dopo la mia risposta */ return FM.nonLetti() + c + (FM.risposteNuove ? FM.risposteNuove() : 0); }
+function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
+window.addEventListener("fm-sync", aggiornaPallino);
+document.addEventListener("visibilitychange", aggiornaPallino);
+let ricollego = false;
+window.addEventListener("fm-sync", () => { /* telefono sostituito che ha aperto un link nuovo di Regia: si ricollega da solo con quello */
+  const cn = L.get("codiceNuovo", ""); if (cn && FM.stato.sostituito && !ricollego) { ricollego = true; L.set("codiceNuovo", ""); FM.collega(cn, P.code).catch(() => {}).then(() => { ricollego = false; }); }
+  else if (cn && FM.stato.fase === "ok" && !FM.stato.altroTelefono) L.set("codiceNuovo", ""); });
+window.addEventListener("fm-sync", () => { contorno(); if (scrive()) return; const modulo = FM.SEZIONI[pagina] && FM.sezioneAperta(); /* modulo aperto: solo se sono cambiati i dati degli altri */
+  if (L.get("passo", 0) >= PASSI.length && pagina !== "trasporti" && (!modulo || (FM.moduloDaRidisegnare && FM.moduloDaRidisegnare()))) render(); applica(); });
+FM.orologio("minuti", 30000, () => { if (document.hidden || scrive()) return; if (pagina === "trasporti") aggiornaLive($("main")); else if (pagina === "casa") aggiornaMezzi(); }); // solo il conto dei minuti: nessuna nuova richiesta a GTT
+/* catalogo degli ampliamenti (accensioni di partenza); l'ultima copia resta per quando manca la rete */
+FM.setCatalogo(L.get("catalogo", []));
+try { render(); } catch (e) { window.FM_SOCCORSO(e && e.message); } /* il primo disegno: se non riesce, la schermata di soccorso */
+/* una risposta vuota o rotta non cancella la copia buona; senza rete si riprova quando torna */
+let catalogoOk = false;
+const leggiCatalogo = () => { if (catalogoOk) return; fetch("../moduli/catalogo.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(c => { if (!Array.isArray(c) || !c.length) return; catalogoOk = true; L.set("catalogo", c); FM.setCatalogo(c); if (!scrive() && pagina !== "trasporti") render(); }).catch(() => {}); };
+leggiCatalogo(); window.addEventListener("online", leggiCatalogo); window.addEventListener("fm-sync", leggiCatalogo);
+
+/* statistiche d'uso per Regia: un'apertura per ogni volta che l'app torna in primo piano */
+let ultimaApertura = 0;
+function contaApertura() { if (!FM.cfg() || L.get("passo", 0) < PASSI.length || Date.now() - ultimaApertura < 60000) return; ultimaApertura = Date.now(); FM.uso(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) contaApertura(); });
+/* all'avvio si conta una volta sola, appena collegati (prima ogni sincronizzazione del minuto contava un'apertura e faceva riscrivere il file) */
+const primaApertura = () => { if (ultimaApertura) { window.removeEventListener("fm-sync", primaApertura); return; } contaApertura(); }; window.addEventListener("fm-sync", primaApertura);
+let nascostaDa = 0;
+/* banner all'apertura «Regalo di Natale 2026»: compare fino al 26 dicembre 2026 compreso, poi non più */
+const FINE_BANNER = new Date(2026, 11, 27);
+/* la piccola festa (festa.js): il 24 dicembre e nei compleanni, alla prima apertura del giorno, al posto del banner */
+function festaDiOggi() { try { return window.FM_FESTA ? FM_FESTA.oggi(FM, P.code) : null; } catch (e) { return null; } } /* funzione (non const): Oggi la usa già al primo disegno della pagina, più in alto */
+function benvenutoApertura(poi) {
+  if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".benv,.fm-festa")) return poi && poi();
+  if (document.documentElement.classList.contains("locked")) { setTimeout(() => benvenutoApertura(poi), 1500); return; } // prima Face ID, poi il benvenuto
+  /* la busta è già aperta (arrivata con la sincronizzazione, o si torna nell'app): si aspetta che venga chiusa. Senza questo la seconda
+     chiamata la segnava come «vista» subito e metteva il benvenuto sopra la busta */
+  if (document.querySelector(".fm-busta")) { setTimeout(() => benvenutoApertura(poi), 1500); return; }
+  /* la lettera di Natale di Regia: una busta che si apre, la prima volta che c'è */
+  if (FM.lettera && FM.lettera(P.code).trim() && !L.get("lettera", "")) { FM.mostraLettera(() => { L.set("lettera", "1"); benvenutoApertura(poi); }); return; } /* «vista» solo quando la chiude: se l'app si ricarica prima, la busta torna */
+  const fe = festaDiOggi(); if (fe && L.get("festa", "") !== fe.k) { FM_FESTA.mostra(fe, () => { L.set("festa", fe.k); if (poi) poi(); }); return; }
+  /* il velo «Regalo di Natale»: una volta sola al giorno (la prima apertura), non a ogni ritorno nell'app. Le feste (festa.js) hanno già il loro ricordo, una volta per festa, e si rivedono dal pulsante in Oggi */
+  if (new Date() >= FINE_BANNER || L.get("benv-giorno", "") === new Date().toDateString()) return poi && poi();
+  L.set("benv-giorno", new Date().toDateString());
+  const t = TESTO_BENVENUTO(), f = document.createElement("div"); f.className = "benv fm"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", "Regalo di Natale 2026");
+  f.innerHTML = `<div><p class="regalo"><span aria-hidden="true">🎁</span> Regalo di Natale 2026</p><p class="big" style="margin:0 0 12px">${t.titolo}</p><div class="card"><p style="color:inherit;font-size:17px">${t.testo}</p></div><p class="mut" style="text-align:center">Tocca per entrare</p></div>`;
+  let chiuso = false; const chiudi = () => { if (chiuso) return; chiuso = true; f.classList.add("via"); setTimeout(() => { f.remove(); if (poi) poi(); }, 400); };
+  f.onclick = chiudi; setTimeout(chiudi, 4000); document.body.appendChild(f);
+}
+setTimeout(() => benvenutoApertura(), 300);
+/* la lettera può arrivare con la prima sincronizzazione, dopo l'apertura: appena c'è, si apre la busta */
+window.addEventListener("fm-sync", () => { if (FM.lettera && FM.lettera(P.code).trim() && !L.get("lettera", "") && !document.querySelector(".benv,.fm-festa,.fm-busta")) benvenutoApertura(); });
+/* una volta al giorno, all'apertura (o al ritorno nell'app in un giorno nuovo), il controllo degli avvisi GTT anche senza toccare niente */
+const avvisiDelGiorno = () => { if (!window.FM_AVVISI || FM_AVVISI.oggiFatto()) return; FM_AVVISI.aggiorna(false).then(() => { if (pagina === "trasporti") aggiornaLive($("main")); }).catch(() => {}); };
+setTimeout(avvisiDelGiorno, 1500); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(avvisiDelGiorno, 800); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { nascostaDa = Date.now(); return; } if (nascostaDa && Date.now() - nascostaDa > 5 * 60000) benvenutoApertura(); });
+
+
+/* ---------- aggiornamento automatico: una ricarica per versione e per sessione ---------- */
+async function controlla() {
+  try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()).v;
+    if (v && v !== VER) { const k = "fm-rl-" + P.code + "-" + v; let n = 0; try { n = +sessionStorage.getItem(k) || 0; } catch (e) {}
+      const a = document.activeElement, attivo = (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector(".fm-busta,.fm-festa,.benv") || !!(FM.occupato && FM.occupato()); // un campo attivo, la busta, la festa o un modulo aperto rimandano l'aggiornamento
+      if (n < 1 && !attivo) { try { sessionStorage.setItem(k, "1"); } catch (e) {} location.reload(); } } } catch (e) {}
+}
+if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (DEMO) { const b = document.createElement("button"); b.id = "demoP"; b.type = "button"; b.textContent = "🧪 Demo ↻"; b.setAttribute("aria-label", "Dimostrazione: ricomincia da capo"); b.setAttribute("style", "position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 78px);z-index:70;border:0;border-radius:var(--r-m,14px);padding:7px 12px;background:#1c1c1e;color:#fff;font:700 12px -apple-system,system-ui,sans-serif;opacity:.88;box-shadow:var(--om-2,0 4px 16px rgba(0,0,0,.28))");
+  b.onclick = () => { if (!confirm("Ricominciare la dimostrazione da capo? (Sono dati finti: non tocca nessuna app vera.)")) return; try { Object.keys(localStorage).filter(k => k.startsWith("fmd-" + P.code + "-")).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); }; document.body.appendChild(b); }
+controlla(); document.addEventListener("visibilitychange", () => { if (!document.hidden) controlla(); });
+</script>
+</body>
+</html>
