@@ -88,7 +88,7 @@ async def main():
         atteso(errs==[], f'nessun errore in Muoviti: {errs}')
         # app personale (linea 10): il file si chiede due cartelle più su e l'avviso compare nella pagina della linea
         R=p; await R.evaluate("document.querySelectorAll('#pop,#popA').forEach(x=>x.hidden=true)"); await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        STATO['corpo']=file_feed(L); RICH.clear(); E,eE=await entra(b,R,'e'); await prepara(type('X',(),{'_c':E.context})()); await E.evaluate("localStorage.removeItem('fm-avvisi-gtt')"); RICH.clear(); await E.reload(); await E.wait_for_timeout(3000)
+        STATO['corpo']=file_feed(L); RICH.clear(); E,eE=await entra(b,R,'e',linee=['10','60']); await prepara(type('X',(),{'_c':E.context})()); await E.evaluate("localStorage.removeItem('fm-avvisi-gtt')"); RICH.clear(); await E.reload(); await E.wait_for_timeout(3000)
         atteso(await E.evaluate("FM_AVVISI.dati().via")=='feed' and any(re.search(r'^feed:/muoviti/avvisi-gtt\.json',r) for r in RICH) and 'riserva' not in RICH, f'l\'app personale legge lo stesso file: {RICH}')
         await E.evaluate("document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove()); apri('trasporti')"); await E.wait_for_timeout(600); await E.click('.pgt button[data-p="0"]'); await E.wait_for_timeout(600)
         t=(await E.inner_text('[data-avv]')).replace('\n',' | ')

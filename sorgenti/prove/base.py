@@ -43,7 +43,22 @@ async def ctx(b):
 async def assegna(R, k):
     """Regia assegna a «k» i moduli che il catalogo consiglia per lui: dal 20/12/2026 niente si accende da solo."""
     await R.evaluate("""async k=>{const c=await fetch('/family/moduli/catalogo.json',{cache:'no-store'}).then(r=>r.json());FM.assegnaModuli(k,c.filter(m=>!m.nascosto&&(m.per||[]).includes(k)).map(m=>m.id))}""", k)
-async def entra(b, R, k, guida=False):
+def paline_di(lin):
+    """due fermate qualsiasi della linea (a metà di ciascuna direzione), dai dati pubblici GTT: per le prove che servono linee con le paline"""
+    p = json.load(open(os.path.join(RADICE_PROVE, 'muoviti', 'fermate.json'), encoding='utf-8'))
+    i = [x[0] for x in p['linee']].index(lin)
+    return [d[1][len(d[1]) // 2][0] for d in p['percorsi'][str(i)][:2]]
+RADICE_PROVE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+async def entra(b, R, k, guida=False, linee=None):
+    """apre l'app dell'ingresso k come dopo la consegna. Le app partono senza linee (20/12/2026): linee=['4'] o
+    [{'lin':'10','pal':['..','..']}] le aggiunge come farebbe la persona, per le prove che ne hanno bisogno"""
+    M, e = await entra_vuota(b, R, k, guida)
+    if linee:
+        v = [l if isinstance(l, dict) else {'lin': l, 'pal': ['', '']} for l in linee]
+        await M.evaluate("v => { FM.profilo({linee: v}); window.dispatchEvent(new Event('fm-sync')); }", v); await M.wait_for_timeout(300)
+        await M.evaluate("typeof pagina !== 'undefined' && apri(pagina)"); await M.wait_for_timeout(300)
+    return M, e
+async def entra_vuota(b, R, k, guida=False):
     await assegna(R, k)
     M,e=await ctx(b); await M.goto(await R.evaluate(f'FM.linkInstallazione("{k}")')); await M.wait_for_timeout(500)
     await M.click('[data-a=b]'); await M.click('[data-a=ok]'); await M.wait_for_timeout(300); await M.fill('#cod', M.url); await M.click('[data-a=inc]'); await M.wait_for_timeout(1300)

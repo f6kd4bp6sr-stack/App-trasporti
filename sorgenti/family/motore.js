@@ -1345,7 +1345,7 @@
       const testo = `Family — richiesta dall'ingresso ${r.da.toUpperCase()} (${nome(r.da)}), ${new Date(r.t).toLocaleDateString("it-IT")}:\n«${r.x}»\n` +
         (p.interessi && p.interessi.length ? `Interessi dichiarati: ${p.interessi.join(", ")}.\n` : "") +
         `Stato: ${r.ris ? STATI[r.ris.s] : "nuova"}${r.ris && r.ris.r ? " — risposta di Marco: " + r.ris.r : ""}.\n\n` +
-        `Repository f6kd4bp6sr-stack/mie-app, sorgenti in sorgenti/family/ (leggi README.md). Regole: nessun nome o dato personale nel codice pubblico, gli ingressi si chiamano solo con la lettera; pubblica con python3 sorgenti/family/pubblica.py e poi python3 sorgenti/muoviti/pubblica.py, poi push su main.`;
+        `Repository f6kd4bp6sr-stack/App-trasporti, sorgenti in sorgenti/family/ (leggi README.md). Regole: nessun nome o dato personale nel codice pubblico, gli ingressi si chiamano solo con la lettera; pubblica con python3 sorgenti/family/pubblica.py e poi python3 sorgenti/muoviti/pubblica.py, poi push su main.`;
       try { await navigator.clipboard.writeText(testo); c.textContent = "Copiato ✓"; } catch (er) { c.textContent = "Copia non riuscita"; }
     };
   }

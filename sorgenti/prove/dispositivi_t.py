@@ -1,20 +1,17 @@
-import os
+import os, json
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 """Ogni app sullo schermo del suo telefono (20/12/2026), tutti con iOS 27 o seguenti.
 L'app sta sulla schermata Home, quindi usa tutto lo schermo: misure in punti dello schermo intero (non quelle di Safari con le barre).
 Per ogni ingresso: Oggi, Muoviti (ogni linguetta), Messaggi, Calendario, Impostazioni, ogni modulo consigliato, in chiaro e in scuro.
 Niente deve uscire di lato né restare tagliato; la barra in basso deve stare nello schermo. Regia anche su iPad, in verticale e in orizzontale."""
-# misure dalle pagine ufficiali Apple (controllate il 20/12/2026): 2556×1179 pixel = 393×852 punti (iPhone 15, iPhone 16);
-# 2622×1206 pixel = 402×874 punti (iPhone 16 Pro, 17 Pro, 18 Pro). L'ingresso B non ha ancora un telefono indicato: resta nelle altre prove.
+# i telefoni stanno in configurazione/app.json (misure dalle pagine ufficiali Apple, controllate il 20/12/2026):
+# 2532×1170 pixel = 390×844 punti (iPhone 14, con la tacca); 2556×1179 = 393×852 (iPhone 15, 16); 2622×1206 = 402×874 (iPhone 16 Pro, 17 Pro, 18 Pro).
 # Il modello dell'iPad di Regia non è indicato: si prova la misura più comune (820×1180), nei due versi.
-SCHERMI = {  # lettera: (telefono, larghezza, altezza)
-    'a': ('iPhone 18 Pro', 402, 874),
-    'c': ('iPhone 17 Pro', 402, 874),
-    'd': ('iPhone 17 Pro', 402, 874),
-    'e': ('iPhone 15', 393, 852),
-    'f': ('iPhone 16', 393, 852),
-}
-REGIA = [('iPhone 16 Pro', 402, 874), ('iPad in verticale', 820, 1180), ('iPad in orizzontale', 1180, 820)]
+CONF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'configurazione', 'app.json'), encoding='utf-8'))
+SCHERMI = [(k, tel, W, H) for k, v in CONF['app'].items() if v.get('tipo') == 'ingresso' for tel, W, H in v.get('dispositivi', [])]
+REGIA = []
+for tel, W, H in CONF['app']['regia']['dispositivi']:
+    REGIA += [(tel + ' in verticale', W, H), (tel + ' in orizzontale', H, W)] if tel.startswith('iPad') else [(tel, W, H)]
 VIA = "document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())"
 BARRA = "(()=>{const n=document.querySelector('nav');if(!n)return 'manca';const r=n.getBoundingClientRect();return r.bottom<=innerHeight+1&&r.top>innerHeight*.7?'':'barra fuori posto '+Math.round(r.top)+'→'+Math.round(r.bottom)})()"
 async def main():
@@ -24,7 +21,7 @@ async def main():
         b = await pw.chromium.launch(); R, eR = await ctx(b)
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        for k, (tel, W, H) in SCHERMI.items():
+        for k, tel, W, H in SCHERMI:
             E, eE = await entra(b, R, k); await E.set_viewport_size({'width': W, 'height': H}); await E.evaluate(VIA)
             pag = [('Oggi', "apri('casa')"), ('Messaggi', "apri('messaggi')"), ('Calendario', "apri('calendario')"), ('Impostazioni', "apri('imp')")]
             pag += [(i, f"apriAmpliamento('{s}','{i}')") for s, i in await E.evaluate("sezioniAttive().flatMap(s=>FM.idsSezione(s).map(i=>[s,i]))")]

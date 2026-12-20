@@ -10,14 +10,11 @@ R = pathlib.Path(__file__).resolve().parents[2]
 SRC, OUT = R / "sorgenti/family", R / "family"
 JSQR = R / "licenze/jsqr.js"
 
-MEMBRI = [  # lettera dell'ingresso, linee GTT già pronte, colore, versione semplificata (nessun nome: l'abbinamento è solo in Regia)
-    {"code": "a", "linee": [], "tolte": ["3"], "percorso": True, "colore": "#d9534f"},  # niente linea fissa: sceglie partenza e arrivo («Percorso»)
-    {"code": "b", "linee": ["4"], "colore": "#2e86de"},
-    {"code": "c", "linee": [{"lin": "4", "pal": []}], "discese": {}, "colore": "#1e9e5a"},
-    {"code": "d", "linee": [], "tolte": ["13"], "percorso": True, "colore": "#8e44ad"},
-    {"code": "e", "linee": [{"lin": "10", "pal": []}, {"lin": "60", "pal": []}], "colore": "#ff5fa2"},
-    {"code": "f", "linee": [], "percorso": True, "senza": ["checkin"], "colore": "#0e9aa7"},  # sesto ingresso (10/12/2026): standard, senza linee fisse (sceglie partenza e arrivo) e senza il check-in
-]
+# gli ingressi vengono da configurazione/app.json (solo lettere, colore e voci del profilo): nessuna linea o fermata già pronta,
+# ognuno sceglie le sue sul telefono dopo la consegna (20/12/2026). L'abbinamento lettera ↔ persona è solo in Regia.
+CONF = json.loads((R / "configurazione/app.json").read_text(encoding="utf-8"))
+MEMBRI = [dict({"code": k, "linee": [], "colore": v["colore"]}, **{x: v[x] for x in ("percorso", "senza", "semplice") if x in v})
+          for k, v in CONF["app"].items() if v.get("tipo") == "ingresso"]
 
 def icona_svg(colore):
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">

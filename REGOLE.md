@@ -17,9 +17,12 @@
 
 ## Dati delle persone
 L'app riguarda familiari reali, tra cui una minore. Nel codice, nei commenti, nei nomi dei file, nei commit e nelle
-configurazioni c'è **solo la lettera**: niente nomi, fermate di casa, percorsi, turni, foto. Quelli stanno solo nei
-dati cifrati, assegnati da Regia. Il controllo dei nomi usa un elenco che non sta mai nel repository
-(`sorgenti/prove/.nomi-privati` sul computer, o la chiave segreta `NOMI_PRIVATI` del repository per le prove su GitHub).
+configurazioni c'è **solo la lettera**: niente nomi, fermate di casa, percorsi, turni, foto.
+- **Le app personali partono vuote.** Nessuna linea, fermata o preferenza già pronta: ognuno sceglie le sue sul telefono
+  dopo la consegna. Le uniche fermate già pronte sono quelle dell'app di Marco (Muoviti).
+- **I nomi si assegnano alla consegna** e restano sul telefono (e nei dati cifrati di Regia): mai nel repository.
+- Il controllo dei nomi, se serve, usa un elenco che non sta mai nel repository (`sorgenti/prove/.nomi-privati` sul
+  computer, o la chiave segreta facoltativa `NOMI_PRIVATI` per le prove su GitHub); senza elenco il controllo si salta.
 
 ## Modo di lavorare
 - Un ramo per ogni lavoro; su `main` entra solo ciò che passa le prove. Su `main` scrivono anche i lavori automatici dei dati.

@@ -2,11 +2,12 @@ import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 import asyncio
 NOMI={'a':'Anna','b':'Bice','c':'Carlo','d':'Dario','e':'Elena','f':'Franco'}
+# (20/12/2026) tutte le app personali partono senza linee né fermate: ognuno sceglie le sue dopo la consegna
 ATTESI={'a':{'tile':['Lista della spesa','Noi due'],'no':['Il mio angolo','Per me'],'linee':[],'percorso':True},
-        'b':{'tile':['Il mio angolo'],'no':['Lista della spesa','Noi due','Per me'],'linee':['4']},
+        'b':{'tile':['Il mio angolo'],'no':['Lista della spesa','Noi due','Per me'],'linee':[]},
         'c':{'tile':[],'no':['Lista della spesa','Noi due','angolo','Per me'],'linee':[],'posto':''},
         'd':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':[],'percorso':True},
-        'e':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':['10','60']},
+        'e':{'tile':['Calendario e turni','Calcio'],'no':['Lista della spesa','Noi due','Per me'],'linee':[]},
         'f':{'tile':['Calcio','Carte'],'no':['Lista della spesa','Noi due','Per me','Il mio angolo','Calendario e turni'],'linee':[],'percorso':True}}  # sesto ingresso: trasporti, carte, calendario e calcio, tutto standard
 async def main():
     async with async_playwright() as pw:

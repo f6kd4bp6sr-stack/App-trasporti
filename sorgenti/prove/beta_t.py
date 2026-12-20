@@ -30,7 +30,7 @@ async def main():
         await A.evaluate("document.querySelector('#agX').value='Vacanza'; document.querySelector('#agD').value='2027-03-10'; document.querySelector('[data-a=add]').click()"); await A.wait_for_timeout(300)
         atteso('Vacanza' in await A.evaluate("document.querySelector('main').textContent") and 'Più avanti' in await A.evaluate("document.querySelector('main').textContent"), 'un impegno oltre i 30 giorni resta in vista')
         # ---- B: Cambia non cancella la palina; niente linee doppie ----
-        B, eB = await entra(b, R, 'b'); await B.evaluate(VIA); await B.evaluate("apri('trasporti')"); await B.wait_for_timeout(800)
+        B, eB = await entra(b, R, 'b', linee=['4']); await B.evaluate(VIA); await B.evaluate("apri('trasporti')"); await B.wait_for_timeout(800)
         await B.evaluate("document.querySelector('[data-pal=\"0-0\"]').value='597'; document.querySelector('[data-salva=\"0-0\"]').click()"); await B.wait_for_timeout(600)
         await B.evaluate("document.querySelector('[data-cambia=\"0-0\"]').click()"); await B.wait_for_timeout(300)
         atteso(await B.evaluate("linee()[0].pal[0]") == '597', 'toccato Cambia, la palina di prima c\'è ancora')

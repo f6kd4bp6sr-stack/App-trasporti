@@ -1,6 +1,6 @@
 # 🚋 Muoviti — sorgenti
 
-Web app per iPhone (GitHub Pages): https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/ — Safari → Condividi → «Aggiungi alla schermata Home».
+Web app per iPhone (GitHub Pages): https://f6kd4bp6sr-stack.github.io/App-trasporti/muoviti/ — Safari → Condividi → «Aggiungi alla schermata Home».
 
 ## Pagine (scorri o tocca le linguette)
 Dal 12/12/2026 sette pagine con le linguette su una riga sola, nello stesso ordine nello scorrimento col dito (vedi in fondo

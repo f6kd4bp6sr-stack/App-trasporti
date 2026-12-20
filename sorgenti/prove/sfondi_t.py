@@ -19,7 +19,7 @@ async def main():
         b=await pw.chromium.launch(); R,eR=await ctx(b)
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        E,eE=await entra(b,R,'e'); await E.set_viewport_size({'width':393,'height':852}); await E.evaluate(VIA)
+        E,eE=await entra(b,R,'e',linee=['10','60']); await E.set_viewport_size({'width':393,'height':852}); await E.evaluate(VIA)
         # ---- app personale ----
         await E.evaluate("apri('casa')"); await E.wait_for_timeout(500); atteso(await E.evaluate(SF) is None and not await E.evaluate("document.documentElement.classList.contains('sf-su')"), 'in «Oggi» nessuno sfondo di pagina')
         await E.evaluate("apri('trasporti')"); await E.wait_for_timeout(900); s=await E.evaluate(SF)

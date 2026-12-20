@@ -13,7 +13,7 @@ async def main():
         b=await pw.chromium.launch(); R,eR=await ctx(b)
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        E,eE=await entra(b,R,'b'); await E.evaluate("apri('casa')"); await E.wait_for_timeout(900); await E.evaluate(VIA)
+        E,eE=await entra(b,R,'b',linee=['4']); await E.evaluate("apri('casa')"); await E.wait_for_timeout(900); await E.evaluate(VIA)
         atteso(await E.evaluate("FM.suoni.acceso()") and await E.evaluate(REG)==[], 'i suoni partono accesi, e all\'avvio non suona niente')
         nomi=await E.evaluate("FM.suoni.nomi()"); male=await E.evaluate("FM.suoni.collauda()")
         atteso(all(n in nomi for n in ['barzellette','trasporti','tram','bus','metro','calcio','gol','fine','carte','mescola','dado-lancio','dado-urto','dado-fermo']) and male==[], f'tutte le ricette dei suoni si eseguono senza errori: {nomi} {male}')

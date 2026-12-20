@@ -8,6 +8,7 @@ In fondo, lo stesso per Muoviti di Marco: una riga di linguette a 320, il primo 
 rete e di nuovo verde riprovando, la casella «Cerca» che trova una fermata e una linea, il popup con il tram del piano, «Turni» una volta nel menu."""
 VIA = "document.querySelectorAll('.benv,.fm-festa,.fm-busta,.foglio').forEach(x=>x.remove())"
 GIU = [False]; RETE = []
+P10, P60 = paline_di('10'), paline_di('60')  # fermate qualsiasi delle due linee (le app partono vuote: le linee si aggiungono qui)
 async def gtt_e(route):
     u = route.request.url; m = re.search(r'(?:palina|stop)=(\w+)', u)
     if not m or GIU[0]: return await route.abort()
@@ -29,19 +30,19 @@ async def main():
         b = await pw.chromium.launch(); R, eR = await ctx3(b)
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        # una cena per domani sera, proposta da Regia: in Oggi di Elena deve comparire una volta sola
+        # una cena per domani sera, proposta da Regia: in Oggi di E deve comparire una volta sola
         await R.evaluate("(()=>{const d=new Date(Date.now()+864e5),p=n=>String(n).padStart(2,'0');return !!FM.proponi({k:'cena',q:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T20:30',d:'da noi'})})()")
         await R.evaluate("FM.sync()"); await R.wait_for_timeout(1200)
-        E, eE = await entra(b, R, 'e'); await E._c.route(re.compile(r'https://(www\.gtt|gpa\.madbob).*'), gtt_e); await E.set_viewport_size({'width': 393, 'height': 852})
+        E, eE = await entra(b, R, 'e', linee=[{'lin': '10', 'pal': P10}, {'lin': '60', 'pal': P60}]); await E._c.route(re.compile(r'https://(www\.gtt|gpa\.madbob).*'), gtt_e); await E.set_viewport_size({'width': 393, 'height': 852})
         RETE.clear(); await E.evaluate("FM.orari.dimentica(); Object.keys(RTS).forEach(k=>delete RTS[k])"); await E.evaluate("FM.sync()"); await E.wait_for_timeout(900); await E.evaluate(VIA)
 
         # ---- 1. Oggi: «I miei mezzi» con i minuti, senza toccare niente ----
         await E.evaluate("apri('casa')"); await E.wait_for_timeout(2500); await E.evaluate(VIA)
         righe = await E.evaluate("[...document.querySelectorAll('#fmMezzi .mz-r')].map(x=>x.innerText.replace(/\\s+/g,' ').trim())"); testa = await E.inner_text('#fmMezzi .mz-h')
         print('I miei mezzi:', testa.replace('\n', ' '), righe)
-        atteso(len(righe) == 2 and 'I miei mezzi' in testa and righe[0].startswith('10 ') and righe[1].startswith('60 '), 'in cima a Oggi di Elena c\'è «I miei mezzi», una riga per linea: ' + str(righe))
+        atteso(len(righe) == 2 and 'I miei mezzi' in testa and righe[0].startswith('10 ') and righe[1].startswith('60 '), 'in cima a Oggi di E c\'è «I miei mezzi», una riga per linea: ' + str(righe))
         atteso(bool(re.search(r'andata ●?[34]′ · 1[12]′', righe[0])) and bool(re.search(r'ritorno ●?[34]′', righe[0])) and '●' in righe[0] and bool(re.search(r'andata [67]′ · 2[12]′', righe[1])), 'i minuti dei prossimi passaggi di andata e ritorno (● se reali), letti da soli: ' + str(righe))
-        atteso(set(RETE) >= {'951', '387', '2719', '3463'} and '●' in testa and await E.locator('#fmMezzi button:not(.mz-r)').count() == 0, 'le quattro paline sono state chieste da sole all\'apertura, e nel riquadro non ci sono tasti per aggiornare: ' + str(sorted(set(RETE))))
+        atteso(set(RETE) >= set(P10 + P60) and '●' in testa and await E.locator('#fmMezzi button:not(.mz-r)').count() == 0, 'le quattro paline sono state chieste da sole all\'apertura, e nel riquadro non ci sono tasti per aggiornare: ' + str(sorted(set(RETE))))
         r = await E.evaluate("(()=>{const m=document.querySelector('#fmMezzi').getBoundingClientRect(),c=document.querySelector('.ciao').getBoundingClientRect(),g=document.querySelector('.griglia-oggi').getBoundingClientRect();return [m.top>=c.bottom-1,m.bottom<=g.top+1,m.top<innerHeight/2]})()")
         atteso(r == [True, True, True], 'il riquadro sta in cima, dopo il saluto e prima degli altri riquadri: ' + str(r))
         t = await E.inner_text('#main')
@@ -72,7 +73,7 @@ async def main():
         s = await E.evaluate(ST); print('stato:', s)
         atteso('ok' in s['cls'] and bool(re.search(r'aggiornato alle \d\d:\d\d', s['t'])) and s['verde'] and 40 <= s['h'] <= 56 and s['top'] < 200, 'in cima alla linea la riga di stato, verde, con l\'ora dell\'ultima lettura (gli orari arrivano da soli): ' + str(s))
         atteso(await E.evaluate("document.querySelector('#pager .pg-andata .prossimo')!==null"), 'i passaggi dell\'andata sono già nella pagina, senza toccare niente')
-        nome = await E.evaluate("document.querySelector('#pager .pg-andata .t small').innerText"); atteso(nome.startswith('palina 951 · ') and len(nome) > 16, 'la palina salvata porta anche il nome della fermata: ' + nome)
+        nome = await E.evaluate("document.querySelector('#pager .pg-andata .t small').innerText"); atteso(nome.startswith('palina ' + P10[0] + ' · ') and len(nome) > 16, 'la palina salvata porta anche il nome della fermata: ' + nome)
         await E._c.set_offline(True); GIU[0] = True; await E.evaluate("document.querySelector('#pager [data-gtt=\"0\"]').click()"); await E.wait_for_timeout(1500); s = await E.evaluate(ST); print('senza rete:', s)
         atteso('ko' in s['cls'] and 'rete' in s['t'].lower() and 'riprovare' in s['t'] and s['rosso'], 'senza rete la riga di stato diventa rossa e dice «manca la rete · tocca per riprovare»: ' + str(s))
         await E._c.set_offline(False); await E.evaluate("document.querySelector('#pager [data-gtt=\"0\"]').click()"); await E.wait_for_timeout(1500); s = await E.evaluate(ST)
@@ -83,8 +84,8 @@ async def main():
         # ---- 4. scegliendo la fermata dall'elenco si salva la palina giusta ----
         await E.evaluate("document.querySelector('[data-cambia=\"0-0\"]').click()"); await E.wait_for_timeout(600)
         op = await E.evaluate("(()=>{const s=document.querySelector('[data-palsel=\"0-0\"]');if(!s)return null;const g=[...s.querySelectorAll('optgroup')];return {gruppi:g.map(x=>x.label),scelta:s.value,voci:g.map(x=>[...x.querySelectorAll('option')].map(o=>[o.value,o.textContent]))}})()")
-        atteso(bool(op) and len(op['gruppi']) == 2 and all(x.startswith('verso ') for x in op['gruppi']) and all(len(v) > 8 for v in op['voci']) and op['scelta'] == '951', 'con «Cambia» c\'è l\'elenco «Scegli la fermata» con le fermate della linea 10 divise per direzione, sulla fermata di adesso: ' + str(op and op['gruppi']))
-        atteso(await E.locator('[data-pal="0-0"]').count() == 1 and await E.evaluate("linee()[0].pal[0]") == '951', 'resta il numero della palina come ripiego, e la palina di prima c\'è ancora')
+        atteso(bool(op) and len(op['gruppi']) == 2 and all(x.startswith('verso ') for x in op['gruppi']) and all(len(v) > 8 for v in op['voci']) and op['scelta'] == P10[0], 'con «Cambia» c\'è l\'elenco «Scegli la fermata» con le fermate della linea 10 divise per direzione, sulla fermata di adesso: ' + str(op and op['gruppi']))
+        atteso(await E.locator('[data-pal="0-0"]').count() == 1 and await E.evaluate("linee()[0].pal[0]") == P10[0], 'resta il numero della palina come ripiego, e la palina di prima c\'è ancora')
         cod, voce = op['voci'][1][4]; await E.select_option('[data-palsel="0-0"]', cod); await E.wait_for_timeout(1500)
         nome = await E.evaluate("document.querySelector('#pager .pg-andata .t small').innerText")
         atteso(await E.evaluate("linee()[0].pal[0]") == cod and await E.evaluate("(FM.mio().prof.linee||[])[0].pal[0]") == cod and nome == 'palina ' + cod + ' · ' + voce.split(' · ')[0], f'scelta «{voce}» dall\'elenco: salvata la palina {cod}, con il suo nome: ' + nome)

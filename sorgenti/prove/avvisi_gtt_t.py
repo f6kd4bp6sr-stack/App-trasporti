@@ -44,7 +44,7 @@ async def main():
         R=p; await R.evaluate("document.querySelectorAll('#pop,#popA').forEach(x=>x.hidden=true)"); await R.click('#mvMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         MODO['gtt']='ok'; RICH.clear()
         global ctx3
-        E,eE=await entra(b,R,'e'); await E.context.unroute(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo).*')); await E.context.route(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo|r\.jina\.ai).*'),rotte)
+        E,eE=await entra(b,R,'e',linee=['10','60']); await E.context.unroute(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo).*')); await E.context.route(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo|r\.jina\.ai).*'),rotte)
         await E.set_viewport_size({'width':393,'height':852}); await E.evaluate("localStorage.removeItem('fm-avvisi-gtt')"); RICH.clear(); await E.reload(); await E.wait_for_timeout(3000)
         print('7. apertura app personale (GTT diretto ok) → richieste:', RICH, '| via:', await E.evaluate("FM_AVVISI.dati().via"))
         await E.evaluate("document.querySelectorAll('.benv,.fm-festa').forEach(x=>x.remove()); apri('trasporti')"); await E.wait_for_timeout(600); await E.click('.pgt button[data-p="0"]'); await E.wait_for_timeout(600)

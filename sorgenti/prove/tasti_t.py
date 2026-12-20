@@ -31,7 +31,7 @@ async def main():
         b=await pw.chromium.launch(); R,eR=await ctx(b)
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        E,eE=await entra(b,R,'e'); B,eB=await entra(b,R,'b')
+        E,eE=await entra(b,R,'e',linee=['10','60']); B,eB=await entra(b,R,'b',linee=['4'])
         # un messaggio di un altro: sul tasto «messaggi» di Oggi compare il numero dei nuovi
         await B.evaluate("FM.invia('Ciao a tutti <b>!')"); await B.evaluate("FM.sync()"); await B.wait_for_timeout(900); await E.evaluate("FM.sync()"); await E.wait_for_timeout(900)
         # ---- Oggi: niente striscia; fermate vicine, messaggi (con il numero dei nuovi) e calendario sono riquadri della pagina, una volta sola ----

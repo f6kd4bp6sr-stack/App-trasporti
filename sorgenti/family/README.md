@@ -4,8 +4,8 @@ Web app per iPhone (GitHub Pages) che mette in comunicazione la famiglia. **Regi
 
 | App | Indirizzo | Note |
 |---|---|---|
-| 🧭 Regia / 🙂 Marco (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/mie-app/muoviti/#family | tre pagine affiancate da scorrere da destra verso sinistra, **🚋 Muoviti | 🙂 Marco | 🧭 Regia** (da Muoviti si entra con 👪 o scorrendo oltre il Tram 3), ciascuna con il suo colore: **Regia** (oro) vede tutto (Bacheca, Messaggi di tutti, Richieste, Moduli, Collegamenti); **Marco** (azzurro) vede solo ciò che lo riguarda (Messaggi a tutti e a lui, Foto, Cena, 💞 Noi due, check-in). Muoviti resta com'è |
-| Ingressi A–F | https://f6kd4bp6sr-stack.github.io/mie-app/family/a/ … `/f/` | icona e colore propri, tutti uguali |
+| 🧭 Regia / 🙂 Marco (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/App-trasporti/muoviti/#family | tre pagine affiancate da scorrere da destra verso sinistra, **🚋 Muoviti | 🙂 Marco | 🧭 Regia** (da Muoviti si entra con 👪 o scorrendo oltre il Tram 3), ciascuna con il suo colore: **Regia** (oro) vede tutto (Bacheca, Messaggi di tutti, Richieste, Moduli, Collegamenti); **Marco** (azzurro) vede solo ciò che lo riguarda (Messaggi a tutti e a lui, Foto, Cena, 💞 Noi due, check-in). Muoviti resta com'è |
+| Ingressi A–F | https://f6kd4bp6sr-stack.github.io/App-trasporti/family/a/ … `/f/` | icona e colore propri, tutti uguali |
 
 Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si apre dall'icona (le app sulla Home hanno memoria separata da Safari).
 
@@ -122,7 +122,9 @@ Primo avvio: benvenuto e consenso → collegamento (QR o codice) → foto profil
 
 Sezioni (si passa dall'una all'altra anche scorrendo di lato): Family (home con le card scelte nel questionario), Messaggi, Trasporti (una pagina per linea da scorrere come in Muoviti, andata e ritorno, tasto «Chiedi a GTT» per riallineare gli orari, pagina «Posti» per indirizzi → Mappe), Foto (foto profilo e album di famiglia), Cena (proposta, risposte Ci sono/Forse/Non posso, chi porta cosa). Dalla home: Check-in e Idee. Impostazioni: questionario, Face ID, ricollegamento.
 
-Linee già pronte: nessuna, ognuno sceglie le sue fermate sul telefono.
+Linee e fermate già pronte: nessuna (20/12/2026). Ogni app personale parte vuota: linee, fermate e preferenze si scelgono sul telefono
+dopo la consegna e restano lì (nel profilo cifrato). Le uniche fermate già pronte sono quelle dell'app di Marco (Muoviti).
+Gli ingressi, i colori e le voci del profilo (`percorso`, `senza`) si leggono da `configurazione/app.json`.
 
 ## Regia
 Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta che il membro vede; «Copia per Claude» prepara il testo per una sessione di sviluppo. Collegamenti: nomi, codici/QR, «Rinnova lo spazio» (telefono perso: prima rigenerare la chiave su GitHub).
@@ -546,10 +548,10 @@ suona niente. Si spengono da Impostazioni → Suoni (chiave `fm-suoni` sul telef
 Prova: `sorgenti/prove/suoni_t.py`.
 
 ## Percorso: da dove a dove, con i cambi (9/12/2026)
-Per gli ingressi **a** e **d** (in `pubblica.py`: `"percorso": True`, `"linee": []`, `"tolte": ["3"]` / `["13"]`) non c'è più una linea fissa:
+Per gli ingressi con `"percorso": true` in `configurazione/app.json` (oggi a, d, f) non c'è una linea fissa:
 la pagina dei mezzi si apre su «🧭 Percorso» (`percorso.js`, copiato in ogni cartella come `vicino.js`). Chi ha anche delle linee la trova
-dopo le linee e prima della metro (`NP` in `app.html` sposta di uno gli indici delle pagine). Una linea in `tolte` già salvata nel profilo
-si leva una volta sola (`lineeTolte`, segno `tolta-<linea>` sul telefono); se uno la rimette a mano resta.
+dopo le linee e prima della metro (`NP` in `app.html` sposta di uno gli indici delle pagine). (Le «linee tolte» della costruzione non
+ci sono più dal 20/12/2026: le app partono vuote, quindi non c'è niente da togliere.)
 
 - **Scelta**: «Partenza» e «Arrivo» si cercano per nome della fermata (i *luoghi* sono le fermate con lo stesso nome a meno di 450 m, con
   le linee che ci passano); per la partenza c'è anche «📍 Dove sono adesso» (fermate entro 600 m; la posizione non esce dal telefono).
@@ -1122,13 +1124,14 @@ Tutti con iOS 27 o seguenti. L'app sulla schermata Home usa lo schermo intero; m
 | Ingresso | Telefono | Schermo |
 |---|---|---|
 | A | iPhone 18 Pro | 402×874 |
-| B | non ancora indicato | — |
+| B | iPhone 14 | 390×844 |
 | C | iPhone 17 Pro | 402×874 |
 | D | iPhone 17 Pro | 402×874 |
 | E | iPhone 15 | 393×852 |
 | F | iPhone 16 | 393×852 |
 | Regia | iPhone 16 Pro, e iPad (modello non indicato) | 402×874; iPad provato a 820×1180 nei due versi |
 
-Tutti hanno la Dynamic Island e le stesse funzioni web usate dall'app (pallino sull'icona, Wake Lock, suoni): con iOS 27 non serve
-nessuna variante per telefono. I controlli per gli iOS più vecchi di 16.4 restano, ma con questi telefoni non scattano mai.
+I telefoni stanno in `configurazione/app.json` (la prova li legge da lì). Tutti hanno la Dynamic Island tranne l'iPhone 14 di B, che ha
+la tacca: lo spazio in alto lo dà comunque iPhone (`env(safe-area-inset-top)`), quindi non serve una variante. Tutti hanno le stesse
+funzioni web usate dall'app (pallino sull'icona, Wake Lock, suoni): con iOS 27 non serve nessuna variante per telefono. I controlli per gli iOS più vecchi di 16.4 restano, ma con questi telefoni non scattano mai.
 Prova: `dispositivi_t` (ogni ingresso sul suo schermo, tutte le pagine e i moduli consigliati, in chiaro e in scuro; Regia su telefono e iPad).

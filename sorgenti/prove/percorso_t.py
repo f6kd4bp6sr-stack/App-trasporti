@@ -1,7 +1,7 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 import asyncio, datetime
-"""«Percorso» (percorso.js) nelle app di a e d: niente più linea fissa (3 e 13 tolte), si scelgono partenza e arrivo, il percorso si calcola sul
+"""«Percorso» (percorso.js) nelle app di a e d: nessuna linea già pronta, si scelgono partenza e arrivo, il percorso si calcola sul
 telefono dai dati GTT (diretto o con i cambi), con i dettagli fermata per fermata; gli orari veri si chiedono a GTT (qui finta) solo a richiesta."""
 VIA="document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())"
 ST="PERCORSO.stato()"
@@ -105,18 +105,16 @@ async def main():
         await E.reload(); await E.wait_for_timeout(2500); await E.evaluate("apri('trasporti')"); await E.wait_for_timeout(2500); s=await E.evaluate(ST)
         atteso(s['da'] and s['a'], 'riaprendo l\'app partenza e arrivo sono ancora lì: '+str(s))
         atteso('pc-da' not in json.dumps(await E.evaluate("FM.mio().prof||{}")), 'partenza e arrivo non finiscono nel profilo sincronizzato')
-        # ---- una linea 13 già salvata nel profilo si toglie una volta sola; se uno la rimette, resta ----
-        await E.evaluate("FM.profilo({linee:[{lin:'13',pal:['','']},{lin:'15',pal:['','']}]})"); await E.evaluate("window.dispatchEvent(new Event('fm-sync'))"); await E.wait_for_timeout(500)
-        atteso(await E.evaluate("linee().map(l=>l.lin).join()")=='15', 'la 13 già salvata viene tolta, le altre linee restano')
+        # ---- linee scelte a mano (20/12/2026: nessuna linea già pronta né tolta dalla costruzione): restano come le ha messe ----
         await E.evaluate("FM.profilo({linee:[{lin:'15',pal:['','']},{lin:'13',pal:['','']}]})"); await E.evaluate("window.dispatchEvent(new Event('fm-sync'))"); await E.wait_for_timeout(500)
-        atteso(await E.evaluate("linee().map(l=>l.lin).join()")=='15,13', 'se poi la si rimette a mano, resta')
+        atteso(await E.evaluate("linee().map(l=>l.lin).join()")=='15,13', 'le linee messe a mano restano tutte, nell\'ordine scelto')
         await E.evaluate("apri('casa')"); await E.wait_for_timeout(400); await E.evaluate("apri('trasporti')"); await E.wait_for_timeout(1800)
         tabs=await E.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso([x.split()[-1] for x in tabs]==['15','13','Cerca','Percorso','Metro','Altro'], 'con delle linee: i gettoni delle linee, poi Cerca, «Percorso» e la metro: '+str(tabs))
         await E.evaluate("document.querySelector('.pgt button[data-p=\"4\"]').click()"); await E.wait_for_timeout(900); atteso(await E.evaluate("pgT")==4 and await E.evaluate("(()=>{const r=document.querySelector('#metroBox').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&document.querySelector('#metroBox').children.length>0})()"), 'la metro e le altre pagine restano al loro posto')
         # ---- a: lo stesso, senza la linea 3; b: niente pagina Percorso ----
         A,eA=await entra(b,R,'a'); await A.evaluate("apri('trasporti')"); await A.wait_for_timeout(2000)
         tabs=await A.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso(any('Percorso' in x for x in tabs) and not any(x.split()[-1]=='3' for x in tabs), 'a: niente più linea 3; c\'è «Percorso»: '+str(tabs))
-        B,eB=await entra(b,R,'b'); await B.evaluate("apri('trasporti')"); await B.wait_for_timeout(1500)
+        B,eB=await entra(b,R,'b',linee=['4']); await B.evaluate("apri('trasporti')"); await B.wait_for_timeout(1500)
         tabs=await B.evaluate("[...document.querySelectorAll('.pgt button')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"); atteso(not any('Percorso' in x for x in tabs) and tabs[0].split()[-1]=='4', 'b: resta com\'era, con la sua linea e senza «Percorso»: '+str(tabs))
         # ---- anche in Muoviti (10/12/2026): la pagina «Percorso»; dal 12/12/2026 è la quinta linguetta di una riga sola (10, 60+10, 3, Cerca, Percorso, Metro, ⋯) ----
         await R._c.route(re.compile(r'https://(www\.gtt|gpa\.madbob).*'), gtt_percorso); VERI[0]=True

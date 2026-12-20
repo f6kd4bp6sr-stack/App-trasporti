@@ -10,10 +10,12 @@ async def main():
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         gid = await R.evaluate("FM.cfg().gist")
-        # ---- B: la linea 4 già pronta, tolta a mano, resta tolta ----
+        # ---- B: parte senza linee (20/12/2026: nessuna linea già pronta); aggiunge la 4, la toglie a mano, resta tolta ----
         B, eB = await entra(b, R, 'b')
         await B.evaluate(VIA); await B.evaluate("apri('trasporti')"); await B.wait_for_timeout(800)
-        atteso(await B.evaluate("linee().map(l=>l.lin).join()") == '4', 'B parte con la linea 4')
+        atteso(await B.evaluate("linee().length") == 0, 'B parte senza linee')
+        await B.evaluate("document.querySelector('#nuovaL').value='4'; document.querySelector('[data-a=linea]').click()"); await B.wait_for_timeout(500)
+        atteso(await B.evaluate("linee().map(l=>l.lin).join()") == '4', 'B aggiunge la linea 4')
         await B.evaluate("document.querySelector('[data-toglilinea]').click()"); await B.wait_for_timeout(500)
         for _ in range(2): await B.evaluate("FM.sync()"); await B.wait_for_timeout(600)
         await B.evaluate("window.dispatchEvent(new CustomEvent('fm-sync'))"); await B.wait_for_timeout(400)

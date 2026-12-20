@@ -18,7 +18,7 @@ async def main():
         b = await pw.chromium.launch(); R, eR = await ctx(b)
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        B, eB = await entra(b, R, 'b'); await B._c.route(re.compile(r'https://(www\.gtt|gpa\.madbob).*'), gtt_conta); await B.evaluate(VIA)
+        B, eB = await entra(b, R, 'b', linee=['4']); await B._c.route(re.compile(r'https://(www\.gtt|gpa\.madbob).*'), gtt_conta); await B.evaluate(VIA)
         # ---- 1. due richieste insieme per la stessa palina: una sola in rete, lo stesso risultato ----
         RETE.clear()
         r = await B.evaluate("(async()=>{const p1=FM.orari('1234'),p2=FM.orari('1234'),a=await Promise.all([p1,p2]);return {stesso:a[0]===a[1],n:a[0].t.length,primo:a[0].t[0],ts:a[0].ts,src:a[0].src,err:a[0].err,linee:[...new Set(a[0].t.map(e=>e.l))].sort()}})()")

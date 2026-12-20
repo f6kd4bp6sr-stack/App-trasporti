@@ -22,7 +22,7 @@ async def main():
         await R.click('.tu-tabs [data-pag="1"]'); await R.wait_for_timeout(400)
         print('mese, avvisi:', await R.evaluate("[...document.querySelectorAll('.tu-pag .calpg')[1].querySelectorAll('.card')].pop().innerText.replace(/\\n/g,' | ').slice(0,330)"))
         # avvisi GTT vecchi nell'app personale
-        E,eE=await entra(b,R,'e'); await E.wait_for_timeout(1500)
+        E,eE=await entra(b,R,'e',linee=['10','60']); await E.wait_for_timeout(1500)
         ieri=int((time.time()-26*3600)*1000)
         await E.evaluate("document.querySelectorAll('.benv,.fm-festa').forEach(x=>x.remove()); localStorage.setItem('fm-avvisi-gtt', JSON.stringify({agg:'07/12 08:10',ts:%d,prova:Date.now(),linee:[]})); apri('trasporti')" % ieri); await E.wait_for_timeout(900)
         print('avvisi vecchi:', (await E.locator('[data-avv]').first.inner_text()).replace('\n',' | '))

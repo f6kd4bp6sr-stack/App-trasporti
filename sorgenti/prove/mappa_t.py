@@ -90,7 +90,7 @@ async def main():
         await N._c.close()
         # ---- 7. app personale: la stessa mappa, dagli stessi file (../../muoviti/mappa/) ----
         await R._c.unroute(re.compile(r'.*/muoviti/mappa/.*'))
-        E,eE=await entra(b,R,'b'); RE=[]; E.on('request', lambda r: RE.append(re.sub(r'^https?://[^/]+','',r.url)) if '/mappa/' in r.url else None)
+        E,eE=await entra(b,R,'b',linee=['4']); RE=[]; E.on('request', lambda r: RE.append(re.sub(r'^https?://[^/]+','',r.url)) if '/mappa/' in r.url else None)
         await apri_mappa(E, True); s=await E.evaluate(ST)
         atteso(RE and all(x.startswith('/muoviti/mappa/') for x in RE) and await colori(E)>=6 and s['ultimo']['scritte']>=3 and len(s['segni'])>=2, f"nell'app personale la mappa si apre con gli stessi file: {RE[:3]}, {s['ultimo']}")
         g=s['segni'][0]; r=await E.evaluate("(()=>{const r=document.querySelector('.fm-mappa canvas').getBoundingClientRect();return [r.left,r.top]})()")

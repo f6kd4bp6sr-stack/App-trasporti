@@ -304,11 +304,6 @@ function lineeNuove() { const p = FM.mio().prof || {}; if (!Array.isArray(p.line
   const manca = lineeDefault().filter(l => !p.linee.some(x => x && x.lin === l.lin) && !L.get("aggiunta-" + l.lin, 0)); if (!manca.length) return;
   manca.forEach(l => L.set("aggiunta-" + l.lin, 1)); salvaLinee(p.linee.concat(manca)); }
 window.addEventListener("fm-sync", lineeNuove);
-/* linee tolte dal profilo di partenza (P.tolte): si levano una volta sola anche da quelle già salvate; se poi uno le rimette, restano */
-function lineeTolte() { const p = FM.mio().prof || {}; if (!Array.isArray(p.linee) || !p.linee.length || !FM.cfg()) return;
-  const via = (P.tolte || []).filter(l => p.linee.some(x => x && x.lin === l) && !L.get("tolta-" + l, 0)); if (!via.length) return;
-  via.forEach(l => L.set("tolta-" + l, 1)); salvaLinee(p.linee.filter(x => x && !via.includes(x.lin))); }
-window.addEventListener("fm-sync", lineeTolte);
 /* il suono della pagina dei mezzi che si sta guardando: tram, bus o metro (le altre pagine restano zitte; «Percorso» suona quando si sceglie un percorso) */
 function mezzoPagina(i) { const L0 = linee(); if (i < L0.length) return TRAM.includes(String(L0[i].lin)) ? "tram" : "bus"; return i === L0.length + NP + 1 ? "metro" : ""; } /* pagine: le linee, Cerca, (Percorso), Metro, ⋯ */
 /* «Percorso» (percorso.js): una pagina in più tra le linee e la metro, per chi ce l'ha nel profilo */

@@ -1,19 +1,73 @@
 {
- "_nota": "Una voce per app. Solo lettere: nomi, fermate e percorsi stanno nei dati cifrati di Regia. Letto dalla costruzione dopo il trasloco.",
+ "_nota": "Una voce per app, solo lettere. Nessun nome, nessuna linea o fermata: le app personali partono vuote, nomi e preferenze si scelgono alla consegna e restano sul telefono. Le fermate già pronte sono solo nell'app di Marco (Muoviti). Letto dalla costruzione di Family e dalla prova dispositivi_t.",
  "ios_minimo": 27,
  "app": {
-  "regia": { "tipo": "regia", "dentro": "marco", "dispositivi": [["iPhone 16 Pro", 402, 874], ["iPad, modello da indicare", 820, 1180]] },
-  "marco": { "tipo": "muoviti", "pagine": ["muoviti", "marco", "regia"], "dispositivi": [["iPhone 16 Pro", 402, 874], ["iPad, modello da indicare", 820, 1180]] },
-  "a": { "tipo": "ingresso", "colore": "#d9534f", "percorso": true, "dispositivi": [["iPhone 18 Pro", 402, 874]] },
-  "b": { "tipo": "ingresso", "colore": "#2e86de", "dispositivi": [] },
-  "c": { "tipo": "ingresso", "colore": "#1e9e5a", "dispositivi": [["iPhone 17 Pro", 402, 874]] },
-  "d": { "tipo": "ingresso", "colore": "#8e44ad", "percorso": true, "dispositivi": [["iPhone 17 Pro", 402, 874]] },
-  "e": { "tipo": "ingresso", "colore": "#ff5fa2", "dispositivi": [["iPhone 15", 393, 852]] },
-  "f": { "tipo": "ingresso", "colore": "#0e9aa7", "percorso": true, "senza": ["checkin"], "dispositivi": [["iPhone 16", 393, 852]] }
+  "regia": {
+   "tipo": "regia",
+   "dentro": "marco",
+   "dispositivi": [
+    ["iPhone 16 Pro", 402, 874],
+    ["iPad, modello da indicare", 820, 1180]
+   ]
+  },
+  "marco": {
+   "tipo": "muoviti",
+   "pagine": [
+    "muoviti",
+    "marco",
+    "regia"
+   ],
+   "dispositivi": [
+    ["iPhone 16 Pro", 402, 874],
+    ["iPad, modello da indicare", 820, 1180]
+   ]
+  },
+  "a": {
+   "tipo": "ingresso",
+   "colore": "#d9534f",
+   "percorso": true,
+   "dispositivi": [["iPhone 18 Pro", 402, 874]]
+  },
+  "b": {
+   "tipo": "ingresso",
+   "colore": "#2e86de",
+   "dispositivi": [["iPhone 14", 390, 844]]
+  },
+  "c": {
+   "tipo": "ingresso",
+   "colore": "#1e9e5a",
+   "dispositivi": [["iPhone 17 Pro", 402, 874]]
+  },
+  "d": {
+   "tipo": "ingresso",
+   "colore": "#8e44ad",
+   "percorso": true,
+   "dispositivi": [["iPhone 17 Pro", 402, 874]]
+  },
+  "e": {
+   "tipo": "ingresso",
+   "colore": "#ff5fa2",
+   "dispositivi": [["iPhone 15", 393, 852]]
+  },
+  "f": {
+   "tipo": "ingresso",
+   "colore": "#0e9aa7",
+   "percorso": true,
+   "senza": [
+    "checkin"
+   ],
+   "dispositivi": [["iPhone 16", 393, 852]]
+  }
  },
  "collegate": {
-  "festa": { "staccata": true },
-  "stampa": { "staccata": true },
-  "carte": { "da": "sorgenti/family/moduli/carte" }
+  "festa": {
+   "staccata": true
+  },
+  "stampa": {
+   "staccata": true
+  },
+  "carte": {
+   "da": "sorgenti/family/moduli/carte"
+  }
  }
 }

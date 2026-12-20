@@ -1,5 +1,5 @@
 {
-  "name": "mie-app-costruzione",
+  "name": "app-trasporti-costruzione",
   "private": true,
   "description": "Strumenti per costruire le app (solo per pubblica.py): terser comprime i file JavaScript pubblicati di Family.",
   "devDependencies": {
