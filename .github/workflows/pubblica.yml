@@ -43,7 +43,7 @@ jobs:
       - if: steps.c.outputs.ok == 'true' && github.event_name != 'schedule' && (github.event.inputs.prove || 'veloci') != 'nessuna'
         name: Prove
         run: |
-          pip install -q playwright && python3 -m playwright install --with-deps chromium
+          pip install -q playwright pillow && python3 -m playwright install --with-deps chromium
           if [ "${{ github.event.inputs.prove || 'veloci' }}" = "tutte" ]; then sh sorgenti/prove/tutte.sh; else sh sorgenti/prove/tutte.sh $(cat strumenti/prove-veloci.txt); fi
       - if: steps.c.outputs.ok == 'true'
         name: Sito
