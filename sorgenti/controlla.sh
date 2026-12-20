@@ -14,5 +14,7 @@ if grep -r -n -I -E "ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|FM1:[A-Za
 if [ -s sorgenti/prove/.nomi-privati ]; then
   if grep -r -n -I -i -w -F -f sorgenti/prove/.nomi-privati family festa stampa/index.html carte sorgenti/family sorgenti/festa sorgenti/stampa sorgenti/carte-app sorgenti/prove muoviti/index.html muoviti/*.js sorgenti/muoviti configurazione 2>/dev/null | grep -v "\.nomi-privati" | head -5 | cut -c1-160 | grep .; then echo "✗ c'è un nome di famiglia nel codice pubblico"; exit 1; fi
 fi
+# nessuna pagina pubblicata deve finire nei motori di ricerca (l'indirizzo delle app non è pubblico)
+for f in family/a/index.html muoviti/index.html festa/index.html stampa/index.html carte/index.html strumenti/vuota.html; do grep -q 'name="robots" content="noindex' "$f" || { echo "✗ $f senza noindex"; exit 1; }; done
 echo "4. prove"; sh sorgenti/prove/tutte.sh || { echo "✗ prove fallite: non pubblicare"; exit 1; }
 echo "✓ tutto a posto: si può fare commit e push (la pubblicazione la fa GitHub, quando Marco lo dice)"

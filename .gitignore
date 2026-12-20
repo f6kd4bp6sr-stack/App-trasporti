@@ -15,7 +15,6 @@
 /_sito/
 # mai nel repository
 sorgenti/prove/.nomi-privati
-.migra-togli.txt
 *.pyc
 __pycache__/
 node_modules/

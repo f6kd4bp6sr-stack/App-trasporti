@@ -15,7 +15,7 @@ Decisioni prese (20/12/2026):
 | Passo | Che cosa | Chi | Stato |
 |---|---|---|---|
 | 1 | Sul computer di lavoro, `.migra-togli.txt` (mai nel repository) con i testi da togliere da tutta la storia: le linee e fermate già pronte degli ingressi e il percorso di un ingresso, in ogni forma comparsa nella storia | Claude | fatto il 20/12/2026 |
-| 2 | `sh strumenti/migra.sh`: ramo «migrazione» con la storia delle sole parti spostate (217 modifiche); controllato che fermate e percorso non compaiano più nella storia | Claude | fatto il 20/12/2026 (restano solo gli elenchi pubblici GTT delle fermate di ogni linea) |
+| 2 | `strumenti/migra.sh` (tolto dopo l'uso, resta nella storia): ramo «migrazione» con la storia delle sole parti spostate (217 modifiche); controllato che fermate e percorso non compaiano più nella storia | Claude | fatto il 20/12/2026 (restano solo gli elenchi pubblici GTT delle fermate di ogni linea) |
 | 3 | Adeguamenti nel ramo «migrazione» (vedi sotto) | Claude | fatto il 20/12/2026 |
 | 4 | Controllo completo in locale (`sh sorgenti/controlla.sh`) | Claude | fatto il 20/12/2026 |
 | 5 | Ramo «migrazione» inviato e unito in `main` (nessuna pubblicazione: Pages spento, lavori solo a mano) | Claude | fatto il 20/12/2026 |
@@ -44,3 +44,22 @@ python3, node (terser fissato in `sorgenti/package-lock.json`: `cd sorgenti && n
   Per toglierle anche da mie-app servirebbe riscriverne la storia (lavoro a parte, da decidere).
 - **Due siti per qualche giorno.** Tra i passi 7 e 8 le app esistono a due indirizzi: si installa solo dal nuovo.
 - **Lavori automatici doppi.** Gli orari si accendono qui solo quando si spengono in mie-app (passi 6 e 8, lo stesso giorno).
+
+## Verifica dopo il trasloco (20/12/2026)
+Ricontrollata tutta la procedura nel nuovo ambiente. Trovato e sistemato:
+- **Avvisi GTT.** In mie-app il file degli avvisi stava nel repository, quindi se GTT non rispondeva restava la copia di prima. Qui il file
+  si costruisce a ogni pubblicazione: se GTT non risponde ora si riprende la copia già pubblicata.
+- **Motori di ricerca.** La pagina di Muoviti non aveva il divieto di indicizzazione (le altre sì): aggiunto, con un `robots.txt` e un controllo in `controlla.sh`.
+- **Compressione.** Solo gli ingressi di Family erano compressi; Muoviti (con Regia) e Carte pubblicavano gli stessi file interi. Ora una sola
+  compressione per tutti (`sorgenti/comprimi.py`): Muoviti da 699 a 516 KB (gli script scritti dentro la pagina di Muoviti restano interi: compressi facevano perdere contrasto alla pagina Carte in scuro), Carte da 436 a 322 KB.
+- **Rami morti.** Tolti: lo script del trasloco e i suoi controlli nei lavori automatici; (i rami `migrazione` e `ripristino-regia`, già uniti in main, li cancella Marco da GitHub → Branches: da qui non si può);
+  nel codice le linee già pronte della costruzione (`lineeDefault`, `lineeNuove`, segni `aggiunta-`/`linee-vuote`, `P.discese`, la voce «semplice»).
+  L'elenco delle fermate di una linea (`percorsi.json`) ora vale per chiunque aggiunga quella linea, non più solo per chi l'aveva già pronta.
+- **Configurazione.** `configurazione/app.json` viene controllata a ogni costruzione: lettere sole, colore valido, nessuna voce non prevista
+  (quindi niente nomi, linee o fermate), telefoni scritti bene.
+- **Collegamenti ad app che qui non ci sono.** Cercati in tutto il codice: nessuno. I soli collegamenti tra app sono Family ↔ Muoviti, Festa, Stampa, tutte qui.
+
+Da sapere:
+- GitHub spegne i lavori a orario di un repository pubblico dopo 60 giorni senza modifiche: basta una modifica o riaccenderli da Actions.
+- Le due attività programmate vecchie «Muoviti: avvisi GTT» (scrivevano in mie-app) sono già spente da dicembre.
+- Ogni app sulla schermata Home ha la sua memoria: la nuova installazione di Regia si ripristina con il codice di riserva (`FM1:`).

@@ -19,12 +19,13 @@ così i collegamenti tra le app non cambiano.
 ## Come è organizzato
 
 ```
-sorgenti/            il codice: family, muoviti, festa, stampa, carte-app, mappa, vicino, avvisi, prove, controlla.sh
+sorgenti/            il codice: family, muoviti, festa, stampa, carte-app, mappa, vicino, avvisi, prove, controlla.sh,
+                     comprimi.py (la compressione dei file pubblicati, la stessa per tutte le app)
 licenze/             lettore e generatore di QR, con le loro licenze
 configurazione/
   app.json           una voce per app: Regia, Marco, A–F (colore, voci del profilo, telefono e schermo). Solo lettere.
 muoviti/             solo i dati GTT (fermate, vie, linee, mappa) e le icone disegnate di Muoviti; il resto lo costruisce GitHub
-strumenti/           migra.sh (il trasloco), prove-veloci.txt, pagina vuota per l'indirizzo di base
+strumenti/           prove-veloci.txt, pagina vuota per l'indirizzo di base, robots.txt
 .github/workflows/   costruisci-prova-pubblica (a ogni modifica su main e ogni ora per gli avvisi), fermate GTT (ogni lunedì)
 REGOLE.md            regole fisse e modo di lavorare: da leggere prima di ogni modifica
 ```

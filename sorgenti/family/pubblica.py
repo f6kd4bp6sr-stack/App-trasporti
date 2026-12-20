@@ -13,7 +13,20 @@ JSQR = R / "licenze/jsqr.js"
 # gli ingressi vengono da configurazione/app.json (solo lettere, colore e voci del profilo): nessuna linea o fermata già pronta,
 # ognuno sceglie le sue sul telefono dopo la consegna (20/12/2026). L'abbinamento lettera ↔ persona è solo in Regia.
 CONF = json.loads((R / "configurazione/app.json").read_text(encoding="utf-8"))
-MEMBRI = [dict({"code": k, "linee": [], "colore": v["colore"]}, **{x: v[x] for x in ("percorso", "senza", "semplice") if x in v})
+def controlla_conf(c):
+    """La configurazione sbagliata ferma la costruzione con una frase chiara, invece di pubblicare un ingresso a metà."""
+    ing = {k: v for k, v in c.get("app", {}).items() if v.get("tipo") == "ingresso"}
+    if not ing: sys.exit("configurazione/app.json: nessun ingresso")
+    for k, v in ing.items():
+        if not re.fullmatch(r"[a-z]", k): sys.exit(f"configurazione/app.json: «{k}» non è una lettera sola (gli ingressi si chiamano solo con la lettera)")
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(v.get("colore", ""))): sys.exit(f"configurazione/app.json: ingresso {k}, colore non valido")
+        altro = set(v) - {"tipo", "colore", "percorso", "senza", "dispositivi"}
+        if altro: sys.exit(f"configurazione/app.json: ingresso {k}, voci non previste: {sorted(altro)} (niente nomi, linee o fermate nella configurazione)")
+        if not set(v.get("senza", [])) <= {"checkin"}: sys.exit(f"configurazione/app.json: ingresso {k}, «senza» conosce solo checkin")
+        for d in v.get("dispositivi", []):
+            if not (isinstance(d, list) and len(d) == 3 and isinstance(d[0], str) and all(isinstance(x, int) and 300 <= x <= 1400 for x in d[1:])): sys.exit(f"configurazione/app.json: ingresso {k}, telefono scritto male: {d}")
+controlla_conf(CONF)
+MEMBRI = [dict({"code": k, "colore": v["colore"]}, **{x: v[x] for x in ("percorso", "senza") if x in v})
           for k, v in CONF["app"].items() if v.get("tipo") == "ingresso"]
 
 def icona_svg(colore):
@@ -71,30 +84,11 @@ def controlla_js(testo, dove):
     if subprocess.run(["node", "--check", t.name]).returncode:
         sys.exit(f"errore di sintassi in {dove}")
 
-# ---------- compressione (rilascio finale, 17/12/2026) ----------
-# I file JavaScript pubblicati (e gli script dentro index.html) passano da terser: via commenti e spazi, nomi locali accorciati.
-# I nomi globali (FM, apri, pagina…) restano uguali. terser è fissato in sorgenti/package.json (package-lock.json): se manca si
-# installa da solo con «npm ci»; se non si può, la costruzione si ferma (niente file pubblicati diversi da una volta all'altra).
-LOCK = R / "sorgenti/package-lock.json"
-TERSER = R / "sorgenti/node_modules/terser/bin/terser"
-def terser():
-    if not TERSER.exists():
-        if subprocess.run(["npm", "ci", "--prefix", str(R / "sorgenti"), "--no-audit", "--no-fund", "--silent"]).returncode or not TERSER.exists():
-            sys.exit("serve terser per comprimere i file: esegui «npm ci --prefix sorgenti»")
-    return str(TERSER)
-_compressi = {}
-def comprimi(js, dove):
-    if js in _compressi: return _compressi[js]
-    r = subprocess.run(["node", terser(), "--compress", "passes=2", "--mangle", "--ecma", "2020", "--comments", "/^!|@license|@preserve/"],
-                       input=js, capture_output=True, text=True, encoding="utf-8")
-    if r.returncode or not r.stdout.strip(): sys.exit(f"compressione non riuscita: {dove}\n{r.stderr[:500]}")
-    _compressi[js] = r.stdout
-    return r.stdout
+# ---------- compressione: sorgenti/comprimi.py, la stessa per tutte le app ----------
+sys.path.insert(0, str(R / "sorgenti"))
+from comprimi import comprimi, comprimi_html, LOCK
+COMPRIMI = R / "sorgenti/comprimi.py"
 INTERNI = ["avvio.js", "profilo.js", "app.js"]  # i tre <script> di app.html, in ordine
-def comprimi_html(html, dove):
-    """Gli script dentro la pagina (non quelli con src); i segnaposto (__VER__, __PROFILO__…) restano com'erano."""
-    return re.sub(r"<script>(.*?)</script>", lambda m: "<script>" + comprimi(m.group(1), dove).replace("</", "<\\/") + "</script>", html, flags=re.S)
-
 def main():
     html = (SRC / "app.html").read_text(encoding="utf-8")
     motore = (SRC / "motore.js").read_text(encoding="utf-8")
@@ -113,14 +107,13 @@ def main():
     controlla_js(festa, "festa.js")
     mods = b"".join(f.read_bytes() for f in sorted((SRC / "moduli").rglob("*")) if f.is_file())
     perc = json.loads((SRC / "percorsi.json").read_text(encoding="utf-8"))  # elenchi delle fermate GTT per la simulazione del viaggio
-    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + mappa.encode() + percorso.encode() + disegni.encode() + festa.encode() + avvisi.encode() + mods + JSQR.read_bytes() + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes() + LOCK.read_bytes()).hexdigest()[:10]
+    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + mappa.encode() + percorso.encode() + disegni.encode() + festa.encode() + avvisi.encode() + mods + JSQR.read_bytes() + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes() + LOCK.read_bytes() + COMPRIMI.read_bytes()).hexdigest()[:10]
     html_c = comprimi_html(html, "app.html")
     motore_c, vicino_c, mappa_c, percorso_c, disegni_c, festa_c, avvisi_c, jsqr_c = (comprimi(x, n) for x, n in ((motore, "motore.js"), (vicino, "vicino.js"), (mappa, "mappa.js"),
         (percorso, "percorso.js"), (disegni, "disegni.js"), (festa, "festa.js"), (avvisi, "avvisi.js"), (JSQR.read_text(encoding="utf-8"), "jsqr.js")))
     for m in MEMBRI:
         p = dict(m, ruolo="membro", titolo="Family")
-        mie = [l if isinstance(l, str) else l["lin"] for l in m.get("linee", [])]
-        p["percorsi"] = {l: perc[l] for l in mie if l in perc}
+        p["percorsi"] = {l: v for l, v in perc.items() if not l.startswith("_")}  # elenchi delle fermate, per chi aggiunge quella linea
         d = OUT / m["code"]; d.mkdir(parents=True, exist_ok=True)
         pagina = html_c.replace("__VER__", ver).replace("__COLORE__", p["colore"]).replace("__PROFILO__", json.dumps(p, ensure_ascii=False).replace("</", "<\\/"))
         # (19/12/2026) i tre script della pagina vanno in file a parte (avvio.js, profilo.js, app.js), nello stesso ordine: così la pagina può
@@ -150,7 +143,7 @@ def main():
         (d / "sw.js").write_text(sw(f"family-{m['code']}-{ver}"), encoding="utf-8")
         icone(d, p["colore"])
         controlla_js((d / "sw.js").read_text(), f"family/{m['code']}/sw.js")
-        print(f"ok  family/{m['code']}/  ({p['colore']}{', semplificata' if m.get('semplice') else ''})")
+        print(f"ok  family/{m['code']}/  ({p['colore']})")
     # ampliamenti: sorgenti/family/moduli/<id>/modulo.js → family/moduli/<id>.js (le cartelle «_…» sono modelli)
     MOD = OUT / "moduli"; shutil.rmtree(MOD, ignore_errors=True); MOD.mkdir()
     cat = json.loads((SRC / "moduli/catalogo.json").read_text(encoding="utf-8"))

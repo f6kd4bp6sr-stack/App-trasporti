@@ -297,13 +297,9 @@ async function loadRT(pal, lin, forza) {
   if (o.ts) { r.t = o.t.filter(e => !lin || e.l === String(lin)).slice(0, 60); r.ts = o.ts; r.g = o.g; r.src = o.src; } // l'ultimo dato buono resta anche dopo un errore
   r.err = o.err || ""; r.next = o.next; return r;
 }
-const lineeDefault = () => (P.linee || []).map(l => typeof l === "string" ? { lin: l, pal: ["", ""] } : { lin: l.lin, pal: (l.pal || []).concat(["", ""]).slice(0, 2) });
-const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) && (p.linee.length || L.get("linee-vuote", 0)) ? p.linee : lineeDefault(); }; /* tolte tutte a mano: resta vuoto */
+/* (20/12/2026) nessuna linea già pronta dalla costruzione: le linee sono solo quelle che la persona ha messo nel suo profilo */
+const linee = () => { const p = FM.mio().prof || {}; return Array.isArray(p.linee) ? p.linee : []; };
 const salvaLinee = v => FM.profilo({ linee: v });
-function lineeNuove() { const p = FM.mio().prof || {}; if (!Array.isArray(p.linee) || !p.linee.length || !FM.cfg()) return;
-  const manca = lineeDefault().filter(l => !p.linee.some(x => x && x.lin === l.lin) && !L.get("aggiunta-" + l.lin, 0)); if (!manca.length) return;
-  manca.forEach(l => L.set("aggiunta-" + l.lin, 1)); salvaLinee(p.linee.concat(manca)); }
-window.addEventListener("fm-sync", lineeNuove);
 /* il suono della pagina dei mezzi che si sta guardando: tram, bus o metro (le altre pagine restano zitte; «Percorso» suona quando si sceglie un percorso) */
 function mezzoPagina(i) { const L0 = linee(); if (i < L0.length) return TRAM.includes(String(L0[i].lin)) ? "tram" : "bus"; return i === L0.length + NP + 1 ? "metro" : ""; } /* pagine: le linee, Cerca, (Percorso), Metro, ⋯ */
 /* «Percorso» (percorso.js): una pagina in più tra le linee e la metro, per chi ce l'ha nel profilo */
@@ -314,7 +310,7 @@ const tra = m => { const d = Math.round(m - nowF()); return d <= 0 ? "ora" : d <
 const oraScelta = (lin, j) => L.get("ora-" + lin + "-" + j, "");
 const daMin = (lin, j) => { const o = oraScelta(lin, j); if (!o) return nowF(); const [h, m] = o.split(":").map(Number); const v = h * 60 + m; return v < nowF() - 180 ? v + 1440 : v; };
 /* dove si scende e quanti minuti dura il viaggio, per ogni linea e direzione (solo su questo telefono) */
-const discesa = (lin, j) => { const d = L.get("disc-" + lin + "-" + j, null) || { p: ((P.discese || {})[lin + "-" + j]) || "" }; return { n: typeof d.n === "string" ? d.n : "", min: Math.min(240, Math.max(0, parseInt(d.min, 10) || 0)), p: typeof d.p === "string" ? d.p : "" }; };
+const discesa = (lin, j) => { const d = L.get("disc-" + lin + "-" + j, null) || { p: "" }; return { n: typeof d.n === "string" ? d.n : "", min: Math.min(240, Math.max(0, parseInt(d.min, 10) || 0)), p: typeof d.p === "string" ? d.p : "" }; };
 /* elenchi delle fermate GTT (dal profilo): da dove si sale, le fermate successive fino a dove si scende */
 const PERC = P.percorsi || {};
 function rotta(lin, pal) { const d = PERC[lin]; if (!d || !Array.isArray(d.versi)) return null;
@@ -421,7 +417,7 @@ function uiTrasporti(el) {
     const sv = e.target.closest("[data-salva]"); if (sv) { const [i, j] = sv.dataset.salva.split("-").map(Number), v = el.querySelector(`[data-pal="${i}-${j}"]`).value.replace(/\D/g, ""); if (!v) { const pe = sv.parentNode.querySelector("[data-palerr]"); if (pe) pe.hidden = false; return; } salvaPalina(i, j, v); return; }
     const cb = e.target.closest("[data-cambia]"); if (cb) { const [i, j] = cb.dataset.cambia.split("-").map(Number); palCambio = i + "-" + j; uiTrasporti(el); const c = el.querySelector(`[data-palsel="${i}-${j}"]`) || el.querySelector(`[data-pal="${i}-${j}"]`); if (c) try { c.focus({ preventScroll: true }); if (c.select) c.select(); } catch (x) {} return; } /* la palina di prima resta finché non se ne salva un'altra */
     if (e.target.closest("[data-nocambia]")) { palCambio = ""; uiTrasporti(el); return; }
-    const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(), via = L1.splice(+tl.dataset.toglilinea, 1)[0]; if (via && via.lin) L.set("aggiunta-" + via.lin, 1); /* tolta a mano: non torna da sola */ L.set("linee-vuote", L1.length ? 0 : 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
+    const tl = e.target.closest("[data-toglilinea]"); if (tl) { if (!confirm("Togliere questa linea?")) return; const L1 = linee().slice(); L1.splice(+tl.dataset.toglilinea, 1); salvaLinee(L1); pgT = 0; uiTrasporti(el); return; }
     const a = e.target.closest("[data-a]"); if (!a) return;
     if (a.dataset.a === "linea") { const v = el.querySelector("#nuovaL").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/^0+(?=\d)/, ""); if (!v) return alert("Scrivi il numero della linea (es. 15)."); if (!/\d/.test(v)) return alert("«" + v + "» non sembra una linea GTT: scrivi il numero (es. 15, 10N)."); const gia = linee().findIndex(x => x && x.lin === v); if (gia >= 0) { pgT = gia; uiTrasporti(el); return; } /* già tra le tue: si apre quella */ salvaLinee(linee().concat([{ lin: v, pal: ["", ""] }])); pgT = linee().length - 1; uiTrasporti(el); }
   };

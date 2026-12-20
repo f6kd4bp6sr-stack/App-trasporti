@@ -21,8 +21,9 @@ def main():
     fonti = {n: (QUI / n).read_text(encoding="utf-8") for n in ("index.html", "avvio.js", "prima.js", "app.js")}
     ver = hashlib.sha256("".join([motore, carte, regole] + list(fonti.values())).encode()).hexdigest()[:12]
     fonti["avvio.js"] = fonti["avvio.js"].replace("__VER__", ver)
-    for n, t in fonti.items(): (OUT / n).write_text(t, encoding="utf-8")
-    (OUT / "motore.js").write_text(motore, encoding="utf-8"); (OUT / "carte.js").write_text(carte, encoding="utf-8"); (OUT / "carte-regole.json").write_text(regole, encoding="utf-8")
+    sys.path.insert(0, str(RADICE / "sorgenti")); from comprimi import comprimi  # (20/12/2026) compressi come in Family
+    for n, t in fonti.items(): (OUT / n).write_text(comprimi(t, n) if n.endswith(".js") else t, encoding="utf-8")
+    (OUT / "motore.js").write_text(comprimi(motore, "motore.js"), encoding="utf-8"); (OUT / "carte.js").write_text(comprimi(carte, "carte.js"), encoding="utf-8"); (OUT / "carte-regole.json").write_text(regole, encoding="utf-8")
     (OUT / "version.json").write_text(json.dumps({"v": ver}) + "\n", encoding="utf-8")
     (OUT / "manifest.webmanifest").write_text(json.dumps({"name": "Carte", "short_name": "Carte", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
         "background_color": "#12142a", "theme_color": "#1b1f3a", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

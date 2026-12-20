@@ -17,45 +17,35 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
-      - id: c
-        name: C'è il codice?
+      - name: Avvisi GTT di adesso
         run: |
-          if [ -f sorgenti/family/pubblica.py ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "Nessun sorgente"; fi
-      - if: steps.c.outputs.ok == 'true'
-        name: Avvisi GTT di adesso
-        run: |
-          python3 sorgenti/avvisi/feed.py || echo "avvisi non letti: resta la copia di prima"
-      - if: steps.c.outputs.ok == 'true'
-        name: Costruzione
+          # se GTT non risponde si riprende la copia già pubblicata (il file non sta nel repository): senza, l'app non avrebbe avvisi
+          python3 sorgenti/avvisi/feed.py || curl -fsS --max-time 30 -o muoviti/avvisi-gtt.json "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/muoviti/avvisi-gtt.json" || echo "avvisi non letti e nessuna copia pubblicata"
+      - name: Costruzione
         run: |
           sudo apt-get install -y -q librsvg2-bin >/dev/null && (cd sorgenti && npm ci --silent)
           python3 sorgenti/family/pubblica.py
           python3 sorgenti/muoviti/pubblica.py
           python3 sorgenti/festa/pubblica.py
           python3 sorgenti/carte-app/pubblica.py
-      - if: steps.c.outputs.ok == 'true'
-        name: Nessun nome vero
+      - name: Nessun nome vero
         env: { NOMI: "${{ secrets.NOMI_PRIVATI }}" }
         run: |
           [ -n "$NOMI" ] || { echo "chiave NOMI_PRIVATI non impostata: controllo dei nomi saltato"; exit 0; }
           printf '%s\n' "$NOMI" > /tmp/nomi
           if grep -r -n -I -i -w -F -f /tmp/nomi family muoviti festa stampa carte sorgenti configurazione | grep -q .; then echo "✗ un nome vero è nel codice"; exit 1; fi
-      - if: steps.c.outputs.ok == 'true' && github.event_name != 'schedule' && (github.event.inputs.prove || 'veloci') != 'nessuna'
+      - if: github.event_name != 'schedule' && (github.event.inputs.prove || 'veloci') != 'nessuna'
         name: Prove
         run: |
           pip install -q playwright pillow && python3 -m playwright install --with-deps chromium
           if [ "${{ github.event.inputs.prove || 'veloci' }}" = "tutte" ]; then sh sorgenti/prove/tutte.sh; else sh sorgenti/prove/tutte.sh $(cat strumenti/prove-veloci.txt); fi
-      - if: steps.c.outputs.ok == 'true'
-        name: Sito
+      - name: Sito
         run: |
-          mkdir -p _sito && cp -r family muoviti festa stampa carte _sito/ && cp strumenti/vuota.html _sito/index.html
-      - if: steps.c.outputs.ok == 'true'
-        uses: actions/upload-pages-artifact@v3
+          mkdir -p _sito && cp -r family muoviti festa stampa carte _sito/ && cp strumenti/vuota.html _sito/index.html && cp strumenti/robots.txt _sito/robots.txt
+      - uses: actions/upload-pages-artifact@v3
         with: { path: _sito }
-    outputs: { ok: "${{ steps.c.outputs.ok }}" }
   pubblica:
     needs: costruisci
-    if: needs.costruisci.outputs.ok == 'true'
     runs-on: ubuntu-latest
     environment: { name: github-pages }
     steps:

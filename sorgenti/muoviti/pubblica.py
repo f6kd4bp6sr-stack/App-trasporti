@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Muoviti — pubblicazione leggera (nessuna dipendenza).
+"""Muoviti — pubblicazione (serve terser, come per Family: sorgenti/comprimi.py).
 Uso: python3 sorgenti/muoviti/pubblica.py
 Legge sorgenti/muoviti/index.html, calcola la versione dal contenuto e scrive
 muoviti/index.html, muoviti/sw.js, muoviti/version.json, muoviti/manifest.webmanifest.
@@ -10,20 +10,24 @@ SRC, OUT = R/"sorgenti/muoviti", R/"muoviti"
 html = (SRC/"index.html").read_text(encoding="utf-8")
 icons = b"".join((OUT/f"icon-{n}.png").read_bytes() for n in (180, 192, 512))
 # Family · Regia vive dentro Muoviti: il motore comune e il generatore di QR arrivano qui accanto a index.html
-import shutil
-(OUT/"family-motore.js").write_text((R/"sorgenti/family/motore.js").read_text(encoding="utf-8"), encoding="utf-8")
-shutil.copyfile(R/"licenze/qrcode.js", OUT/"family-qr.js"); shutil.copyfile(R/"licenze/LICENSE-qrcode.txt", OUT/"LICENSE-qrcode.txt")
-shutil.copyfile(R/"sorgenti/family/vicino.js", OUT/"vicino.js")  # «📍 Vicine» (lo stesso file delle app di Family)
-shutil.copyfile(R/"sorgenti/family/mappa.js", OUT/"mappa.js")  # la mappa di Torino a riquadri (i dati stanno in muoviti/mappa/)
-shutil.copyfile(R/"sorgenti/family/percorso.js", OUT/"percorso.js")  # «Percorso»: da dove a dove con i cambi (lo stesso file delle app di Family)
-shutil.copyfile(R/"sorgenti/family/disegni.js", OUT/"disegni.js")  # disegni animati delle pagine (gli stessi delle app di famiglia)
-shutil.copyfile(R/"sorgenti/family/festa.js", OUT/"festa.js")  # la piccola festa: 24 dicembre e compleanni
-shutil.copyfile(R/"sorgenti/family/avvisi.js", OUT/"avvisi.js")  # avvisi GTT (scioperi, interruzioni) letti solo quando servono
+import shutil, sys
+sys.path.insert(0, str(R/"sorgenti")); from comprimi import comprimi, LOCK
+# (20/12/2026) gli stessi file compressi delle app di Family (sorgenti/comprimi.py): prima qui arrivavano interi
+for da, a in (("sorgenti/family/motore.js", "family-motore.js"), ("licenze/qrcode.js", "family-qr.js"),
+              ("sorgenti/family/vicino.js", "vicino.js"),      # «📍 Vicine» (lo stesso file delle app di Family)
+              ("sorgenti/family/mappa.js", "mappa.js"),        # la mappa di Torino a riquadri (i dati stanno in muoviti/mappa/)
+              ("sorgenti/family/percorso.js", "percorso.js"),  # «Percorso»: da dove a dove con i cambi
+              ("sorgenti/family/disegni.js", "disegni.js"),    # disegni animati delle pagine
+              ("sorgenti/family/festa.js", "festa.js"),        # la piccola festa: 24 dicembre e compleanni
+              ("sorgenti/family/avvisi.js", "avvisi.js")):     # avvisi GTT (scioperi, interruzioni) letti solo quando servono
+    (OUT/a).write_text(comprimi((R/da).read_text(encoding="utf-8"), a), encoding="utf-8")
+shutil.copyfile(R/"licenze/LICENSE-qrcode.txt", OUT/"LICENSE-qrcode.txt")
 icons += (OUT/"family-motore.js").read_bytes() + (OUT/"family-qr.js").read_bytes() + (OUT/"vicino.js").read_bytes() + (OUT/"mappa.js").read_bytes() + (OUT/"percorso.js").read_bytes() + (OUT/"disegni.js").read_bytes() + (OUT/"festa.js").read_bytes() + (OUT/"avvisi.js").read_bytes()
 cat = [x for x in json.loads((R/"sorgenti/family/moduli/catalogo.json").read_text(encoding="utf-8")) if not x["id"].startswith("_")]
 icons += json.dumps(cat).encode()
 icons += b"".join(f.read_bytes() for f in sorted((R/"sorgenti/family/moduli").rglob("*.js")) if f.is_file())  # i moduli (Turni…) sono caricati con ?v=versione
-ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes()).hexdigest()[:10]
+ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes() + LOCK.read_bytes() + (R/"sorgenti/comprimi.py").read_bytes()).hexdigest()[:10]
+# gli script scritti dentro index.html restano interi: compressi, la pagina Carte in scuro perdeva contrasto (contrasto_t); valgono 26 KB
 (OUT/"index.html").write_text(html.replace("__VER__", ver).replace("__CATALOGO__", json.dumps(cat, ensure_ascii=False).replace("</", "<\\/")), encoding="utf-8")
 (OUT/"version.json").write_text(json.dumps({"v": ver}), encoding="utf-8")
 (OUT/"manifest.webmanifest").write_text(json.dumps({

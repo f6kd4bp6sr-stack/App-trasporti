@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Scarica il GTFS e prepara i file
         run: |
-          if [ -f sorgenti/vicino/fermate.py ]; then python3 sorgenti/vicino/fermate.py; else echo "trasloco non ancora fatto"; fi
+          python3 sorgenti/vicino/fermate.py
       - name: Salva se è cambiato
         run: |
           git config user.name "github-actions[bot]"
