@@ -590,11 +590,16 @@
 .fm button.alt{background:color-mix(in srgb,var(--a) 10%,var(--fm-card,#fff));color:var(--at,var(--a))}.fm button.w{width:100%;margin-top:8px}.fm button.mini{min-width:36px;min-height:36px;padding:7px 10px;font-size:14px;border-radius:var(--r-s,10px)}
 /* ---- sotto il vetro (19/12/2026): ogni scheda è una lastra. Filo di luce sul bordo alto, ombra sul bordo basso, riflesso che scende dall'alto
    e ombra portata sotto: la luce viene sempre da sopra. I tasti principali sono in rilievo e, premuti, scendono. Colori neutri: vale con ogni tema. ---- */
-.fm{--v-in:var(--fm-bg,#f6f4f0);--v-ib:rgba(255,255,255,.9);--v-r:rgba(255,255,255,.75);--v-r2:rgba(255,255,255,.3);--v-b:rgba(60,60,67,.16);--v-l:rgba(255,255,255,.9);--v-o:rgba(0,0,0,.08);--v-g:rgba(255,255,255,.55);--v-d:0 1px 2px rgba(0,0,0,.07),0 14px 26px -16px rgba(0,0,0,.42)}
-:root[data-tema=scuro] .fm{--v-r:rgba(255,255,255,.15);--v-r2:rgba(255,255,255,.05);--v-b:rgba(255,255,255,.2);--v-l:rgba(255,255,255,.34);--v-o:rgba(0,0,0,.6);--v-g:rgba(255,255,255,.1);--v-d:0 1px 2px rgba(0,0,0,.7),0 16px 28px -12px #000,0 0 22px -8px color-mix(in srgb,var(--a) 45%,transparent);--v-in:color-mix(in srgb,var(--fm-card,#1c1c1e) 55%,#000);--v-ib:rgba(255,255,255,.12)}
-@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm{--v-r:rgba(255,255,255,.15);--v-r2:rgba(255,255,255,.05);--v-b:rgba(255,255,255,.2);--v-l:rgba(255,255,255,.34);--v-o:rgba(0,0,0,.6);--v-g:rgba(255,255,255,.1);--v-d:0 1px 2px rgba(0,0,0,.7),0 16px 28px -12px #000,0 0 22px -8px color-mix(in srgb,var(--a) 45%,transparent);--v-in:color-mix(in srgb,var(--fm-card,#1c1c1e) 55%,#000);--v-ib:rgba(255,255,255,.12)}}
+.fm{--v-t:0 1px 0 rgba(255,255,255,.9),0 2px 3px rgba(0,0,0,.2);--v-tn:0 1px 0 rgba(255,255,255,.8),0 2px 0 rgba(0,0,0,.1),0 5px 8px rgba(0,0,0,.26);--v-in:var(--fm-bg,#f6f4f0);--v-ib:rgba(255,255,255,.9);--v-r:rgba(255,255,255,.75);--v-r2:rgba(255,255,255,.3);--v-b:rgba(60,60,67,.16);--v-l:rgba(255,255,255,.9);--v-o:rgba(0,0,0,.08);--v-g:rgba(255,255,255,.55);--v-d:0 1px 2px rgba(0,0,0,.07),0 14px 26px -16px rgba(0,0,0,.42)}
+:root[data-tema=scuro] .fm{--v-t:0 -1px 0 rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.16),0 3px 6px rgba(0,0,0,.7);--v-tn:0 -1px 0 rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.2),0 4px 10px #000,0 0 16px color-mix(in srgb,var(--a) 35%,transparent);--v-r:rgba(255,255,255,.15);--v-r2:rgba(255,255,255,.05);--v-b:rgba(255,255,255,.2);--v-l:rgba(255,255,255,.34);--v-o:rgba(0,0,0,.6);--v-g:rgba(255,255,255,.1);--v-d:0 1px 2px rgba(0,0,0,.7),0 16px 28px -12px #000,0 0 22px -8px color-mix(in srgb,var(--a) 45%,transparent);--v-in:color-mix(in srgb,var(--fm-card,#1c1c1e) 55%,#000);--v-ib:rgba(255,255,255,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm{--v-t:0 -1px 0 rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.16),0 3px 6px rgba(0,0,0,.7);--v-tn:0 -1px 0 rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.2),0 4px 10px #000,0 0 16px color-mix(in srgb,var(--a) 35%,transparent);--v-r:rgba(255,255,255,.15);--v-r2:rgba(255,255,255,.05);--v-b:rgba(255,255,255,.2);--v-l:rgba(255,255,255,.34);--v-o:rgba(0,0,0,.6);--v-g:rgba(255,255,255,.1);--v-d:0 1px 2px rgba(0,0,0,.7),0 16px 28px -12px #000,0 0 22px -8px color-mix(in srgb,var(--a) 45%,transparent);--v-in:color-mix(in srgb,var(--fm-card,#1c1c1e) 55%,#000);--v-ib:rgba(255,255,255,.12)}}
 .fm :is(.card,.tile,.oggi-tram,.vc-oggi,.mezzi){box-shadow:inset 0 1px 0 var(--v-l),inset 0 -1px 0 var(--v-o),inset 0 -10px 14px -12px var(--v-o),0 0 0 1px var(--v-b),var(--v-d);background-image:linear-gradient(122deg,var(--v-r) 0,var(--v-r2) 26%,transparent 26.4%),linear-gradient(180deg,var(--v-g),transparent 36%)}
-.fm :is(.tile .gr,.prossimo,.linea,.mz-t b){text-shadow:0 1px 0 var(--v-o),0 3px 5px rgba(0,0,0,.22)}
+/* i caratteri sotto il vetro: titoli in rilievo (una luce sopra o sotto, un'ombra che li stacca dal fondo), numeri grandi più sporgenti,
+   scritte dei tasti pieni incise. Solo ombre: colore e contrasto del testo non cambiano. */
+.fm :is(h2,h3,.big,.q,.tile b,.row .t>b,summary){text-shadow:var(--v-t)}
+.fm :is(.tile .gr,.prossimo,.mz-t b){text-shadow:var(--v-tn)}
+.fm .linea{text-shadow:0 1px 0 rgba(255,255,255,.25),0 -1px 1px rgba(0,0,0,.3)}
+.fm button.w:not(.alt),.fm button.mini:not(.alt),.fm .ckveloce button,.fm .ck button{text-shadow:0 1px 0 rgba(255,255,255,.22),0 -1px 1px rgba(0,0,0,.25)}
 .fm .tilew .tile{box-shadow:none;background-image:none}
 /* la lucentezza dei tasti è fatta solo di ombre interne: così non copre il fondo proprio di un tasto (l'oro delle Carte, il verde del gol…) */
 .fm button.w:not(.alt),.fm .ckveloce button,.fm .ck button{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 16px 14px -12px rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.16),inset 0 -12px 12px -12px rgba(0,0,0,.2),0 8px 14px -8px rgba(0,0,0,.55)}
@@ -1133,8 +1138,8 @@
   function registra(def) { if (def && def.id && typeof def.pagina === "function") { MODULI[def.id] = def; avvisa(); } }
   let CATALOGO = [];
   const setCatalogo = c => { if (Array.isArray(c)) CATALOGO = c.filter(m => m && !m.nascosto); }; /* «nascosto» nel catalogo: l'ampliamento resta nel codice (e i suoi dati al loro posto) ma non compare a nessuno, nemmeno in Regia */
-  /* scelta di Regia se c'è; altrimenti gli ampliamenti che il catalogo accende di partenza («per») */
-  /* scelte di Regia per singolo ampliamento ({id: true/false}); quello che Regia non ha toccato segue il catalogo («per») */
+  /* scelte di Regia per singolo ampliamento ({id: true/false}). Dal 20/12/2026 niente si accende da solo: quello che Regia non ha
+     assegnato resta spento. «per» nel catalogo è solo un consiglio, mostrato a Regia nella pagina «Moduli». */
   const scelteRegia = c => { const m = ((io() === "r" ? mio.moduli : (tutti.r || {}).moduli) || {})[c];
     if (Array.isArray(m)) return Object.fromEntries(m.map(id => [id, true])); return m && typeof m === "object" ? m : {}; };
   /* ognuno può accendere gli ampliamenti e scegliere con chi condividerli (scelte nel proprio file).
@@ -1152,7 +1157,7 @@
     if (haR && !sc[mid]) return { v: false, def: true }; // spento da Regia: resta spento
     if (s && typeof s.on === "boolean" && (!haR || (s.t || 0) > regiaT(c, mid))) return { v: s.on, def: true };
     if (haR) return { v: !!sc[mid], def: true };
-    return { v: !!(x && Array.isArray(x.per) && x.per.includes(c)), def: false }; }
+    return { v: DEMO && !!(x && Array.isArray(x.per) && x.per.includes(c)), def: false }; } /* nella dimostrazione non c'è Regia: vale il consiglio del catalogo */
   const invitato = (c, mid, x) => false && CODICI.some(o => o !== c && o !== "r" && baseAttivo(o, mid, x).v && (conDi(o, mid) || []).includes(c));
   const moduliAttivi = c => { const sc = scelteRegia(c);
     if (!CATALOGO.length) return Object.keys(sc).filter(id => sc[id]);
@@ -1172,11 +1177,11 @@
   const sezioneDi = mid => ((CATALOGO.find(x => x.id === mid) || {}).sezione) || "altro";
   const compagni = mid => CODICI.filter(c => c !== "r" && moduliAttivi(c).includes(mid));
   const conRegia = (c, mid) => { if (sezioneDi(mid) !== "noi") return true; const sc = scelteRegia(c), x = CATALOGO.find(y => y.id === mid);
-    if (Object.prototype.hasOwnProperty.call(sc, mid)) return !!sc[mid]; return !!(x && Array.isArray(x.per) && x.per.includes(c)); };
+    return !!sc[mid]; };
   /* angolo: ci sono il proprietario, chi Regia ci ha messo (o il catalogo) e chi il proprietario ha scelto */
   const nellAngolo = (c, mid) => { const x = CATALOGO.find(y => y.id === mid) || {}, own = x.proprietario; if (x.sezione !== "angolo" || !own || c === own || c === "r") return true;
     const sc = scelteRegia(c); if (Object.prototype.hasOwnProperty.call(sc, mid)) return !!sc[mid];
-    if (Array.isArray(x.per) && x.per.includes(c)) return true; const so = sceltaDi(own, mid); return !!(so && Array.isArray(so.con) && so.con.includes(c)); };
+    const so = sceltaDi(own, mid); return !!(so && Array.isArray(so.con) && so.con.includes(c)); };
   const partecipanti = mid => { const me = io(); if (!me || me === "r") return ["r"].concat(compagni(mid).filter(c => conRegia(c, mid) && nellAngolo(c, mid)));
     if (!nellAngolo(me, mid)) return [me];
     return (conRegia(me, mid) ? ["r"] : []).concat(compagni(mid).filter(c => c === me || (insieme(me, c, mid) && nellAngolo(c, mid)))); };
@@ -1264,12 +1269,12 @@
     const tuttoCat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(tuttoCat);
     const cat = tuttoCat.filter(m => m && !m.nascosto && !String(m.id).startsWith("_")); /* i moduli tolti dalle app non compaiono */
     const nomeMod = id => { const m = cat.find(x => x.id === id); return m ? (m.icona || "🧩") + " " + m.nome : id; };
-    el.innerHTML = `<div class="card"><h3>Moduli</h3><p>Decidi tu chi ha cosa: tocca un nome per accendere o spegnere il modulo a quella persona, oppure «tutti». La sua app si aggiorna alla prossima sincronizzazione.</p></div>` +
+    el.innerHTML = `<div class="card"><h3>Moduli</h3><p>Decidi tu chi ha cosa: <b>niente si accende da solo</b>. Tocca un nome per dare o togliere il modulo a quella persona, oppure «tutti». Il tasto pieno vuol dire «ce l'ha». La sua app si aggiorna alla prossima sincronizzazione.</p></div>` +
       (cat.length ? `<div class="card"><h3>Chi ha cosa</h3>${membri.map(k => { const ids = moduliAttivi(k).filter(id => cat.some(m => m.id === id));
         return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${ids.length ? esc(ids.map(nomeMod).join(" · ")) : "nessun modulo"}</small></div></div>`; }).join("")}</div>` : "") +
       (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div></div>
         <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}" aria-pressed="${moduliAttivi(k).includes(m.id)}">${esc(nome(k))}</button>`).join("")}<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">${membri.every(k => moduliAttivi(k).includes(m.id)) ? "nessuno" : "tutti"}</button></div>
-        ${condivisioni(m.id)}${m.sezione === "noi" && membri.some(k => k !== "a" && moduliAttivi(k).includes(m.id)) ? `<p class="mut" style="font-size:13px;margin-top:6px">⚠️ È un modulo di «Noi due»: chi lo riceve oltre a ${esc(nome("a"))} vede anche quello che ci scrivi tu (non quello di ${esc(nome("a"))}).</p>` : ""}</div>`).join("")
+        ${(() => { const cs = (Array.isArray(m.per) ? m.per : []).filter(k => membri.includes(k) && !moduliAttivi(k).includes(m.id) && (!Array.isArray(m.solo) || m.solo.includes(k))); return cs.length ? `<p class="mut" style="font-size:13px;margin-top:6px">💡 Pensato per ${esc(cs.map(nome).join(", "))}: non ancora assegnato.</p>` : ""; })()}${condivisioni(m.id)}${m.sezione === "noi" && membri.some(k => k !== "a" && moduliAttivi(k).includes(m.id)) ? `<p class="mut" style="font-size:13px;margin-top:6px">⚠️ È un modulo di «Noi due»: chi lo riceve oltre a ${esc(nome("a"))} vede anche quello che ci scrivi tu (non quello di ${esc(nome("a"))}).</p>` : ""}</div>`).join("")
         : `<div class="card"><p>Nessun modulo per ora.</p></div>`);
     el.onclick = e => { const b = e.target.closest("[data-mod]"); if (!b) return; const mid = b.dataset.mod, per = b.dataset.per;
       const chi = per === "*" ? membri : [per], acceso = per === "*" ? !membri.every(k => moduliAttivi(k).includes(mid)) : !moduliAttivi(per).includes(mid);
@@ -1867,7 +1872,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
   window.FM = { orari, orologio, vie: VIE, sfondi: SFONDI, leggibili, accento, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
+    uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const ora = Date.now(); mio.moduli[k] = Object.assign({}, scelteRegia(k), Object.fromEntries((ids || []).map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries((ids || []).map(id => [id, ora]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
     apriModulo: mid => { if (mid !== sezAperta) aperture++; sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, CK, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, sosAttivi, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },

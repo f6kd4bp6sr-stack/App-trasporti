@@ -27,6 +27,9 @@ html,body{margin:0;background:var(--fm-bg);color:var(--fm-ink);font:17px/1.4 -ap
 header{position:sticky;top:0;z-index:2;padding:max(24px,env(safe-area-inset-top)) 18px 6px;background:color-mix(in srgb,var(--fm-bg) 84%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;align-items:center;gap:10px}
 header .dot{width:32px;height:32px;border-radius:var(--r-s,10px);background:var(--fm-acc-p,var(--c));color:#fff;display:grid;place-items:center;font:700 16px -apple-system,system-ui,sans-serif}
 header h1{font-size:24px;margin:0;flex:1}
+header h1,nav button.on{text-shadow:0 1px 0 color-mix(in srgb,var(--fm-bg) 70%,#fff),0 2px 4px rgba(0,0,0,.22)}
+:root[data-tema=scuro] :is(header h1,nav button.on){text-shadow:0 -1px 0 rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.16),0 3px 6px rgba(0,0,0,.7)}
+@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) :is(header h1,nav button.on){text-shadow:0 -1px 0 rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.16),0 3px 6px rgba(0,0,0,.7)}}
 header button{border:0;background:none;font-size:22px;padding:4px;min-width:44px;min-height:44px;margin:-6px -10px -6px 0}
 main{padding:4px 16px calc(env(safe-area-inset-bottom) + 74px);max-width:640px;margin:0 auto}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;padding:4px 4px max(6px,calc(env(safe-area-inset-bottom) - 16px));background:color-mix(in srgb,var(--fm-card) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--fm-line)}
@@ -463,10 +466,11 @@ function avvPercorso(lin) { if (!window.FM_AVVISI) return ""; const vuole = (lin
   return L.filter(a => vuole.length || a.linee.includes("*")).map(a => `<a class="avv" href="${ESC(a.url || FM_AVVISI.FONTE)}">⚠️ <b>${ESC(a.titolo)}</b>${a.da != null ? ` <span>${ESC(quando(a))}${a.quando ? " · " + ESC(a.quando) : ""}</span>` : ""} ↗</a>`).join(""); }
 
 /* ---------- primo avvio ---------- */
-const INTERESSI = ["Sport", "Musica", "Film e serie", "Viaggi", "Cucina", "Studio", "Lavoro", "Soldi e risparmio", "Giochi", "Salute e allenamento", "Tecnologia", "Libri", "Foto"];
 const TESTO_BENVENUTO = () => ({ titolo: "Benvenuto in Family",
   testo: "Un regalo di Natale di Marco: la chat di famiglia, il calendario con le cene, i tuoi mezzi GTT in tempo reale e un'app che cresce con le tue idee." });
-const PASSI = ["benvenuto", "collega", "foto", "aspetto", "interessi", "linee", "idea"];
+/* dal 20/12/2026 niente questionario alla consegna: letto il benvenuto e collegato il telefono si entra subito nell'app.
+   «foto» e «aspetto» restano, ma si aprono solo dalle Impostazioni; le richieste passano da «Le mie idee». */
+const PASSI = ["benvenuto", "collega", "foto", "aspetto"];
 const opz = (nome, valori, scelto, multi, etichette) => `<div class="opz" data-opz="${nome}" data-multi="${multi ? 1 : ""}">${valori.map(v => `<button type="button" data-v="${ESC(v)}" aria-pressed="${multi ? (scelto || []).includes(v) : scelto === v}">${ESC((etichette || {})[v] || v)}</button>`).join("")}</div>`;
 const PAGNOMI = { casa: "Oggi", messaggi: "Messaggi", trasporti: "Muoviti", calendario: "Calendario" };
 const EVID = { mezzi: "Prossimo mezzo", messaggi: "Messaggi", cena: "Calendario e cene", checkin: "Check-in", idee: "Le mie idee" }; if (SENZA_CK) delete EVID.checkin;
@@ -474,29 +478,30 @@ function wizard(el) {
   const p = L.get("passo", 0), passo = PASSI[p];
   const barra = `<div class="passi">${PASSI.map((_, i) => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>`;
   const avanti = () => { L.set("passo", p + 1); render(); scrollTo(0, 0); };
+  const fine = () => { L.set("rifai", 0); L.set("passo", PASSI.length); if (!(FM.mio().prof || {}).pronto) FM.profilo({ pronto: Date.now() }); render(); scrollTo(0, 0); };
   if (passo === "benvenuto") {
     el.innerHTML = barra + `<p class="big">${TESTO_BENVENUTO().titolo} 🎁</p>
       <div class="card"><p style="color:inherit">${TESTO_BENVENUTO().testo}</p></div>
       <div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, legge come tutti la chat di famiglia (è una sola, per tutti) e vede tutto il calendario, ${SENZA_CK ? "" : "check-in, "}linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili. Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>
       <button class="w" data-a="ok">Ho letto e accetto, entro</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
-  } else if (passo === "collega" && DEMO) { avanti(); /* nella dimostrazione non c'è niente da collegare */
+  } else if (passo === "collega" && DEMO) { fine(); /* nella dimostrazione non c'è niente da collegare */
   } else if (passo === "collega") {
     el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra Marco dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
       <textarea id="cod" placeholder="FM2:… (o il link intero)" style="margin-top:10px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut"></p>${FM.cfg() ? `<button class="w alt" data-a="annulla">Annulla, resto collegato</button>` : ""}</div>`;
-    const usa = async s => { const er = el.querySelector("#err"); er.textContent = "Mi collego…"; try { await FM.collega(s, P.code); if (FM.stato.fase !== "ok") throw new Error(FM.stato.err || "collegamento non riuscito"); L.set("codice", null); avanti(); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
+    const usa = async s => { const er = el.querySelector("#err"); er.textContent = "Mi collego…"; try { await FM.collega(s, P.code); if (FM.stato.fase !== "ok") throw new Error(FM.stato.err || "collegamento non riuscito"); L.set("codice", null); fine(); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
     el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "annulla") { L.set("passo", PASSI.length); render(); return; } if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
     if (L.get("codice", null) && standalone) { el.querySelector("#cod").value = L.get("codice"); usa(L.get("codice")); } // solo nell'app sulla Home: Safari non deve diventare un secondo telefono
   } else if (passo === "foto") {
     const f = FM.fotoDi(P.code);
     el.innerHTML = barra + `<p class="big">Nome e foto</p><div class="card"><p class="q" style="margin-top:0">Il tuo nome</p><input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}" placeholder="Come ti chiamano in famiglia"></div><div class="card" style="text-align:center">${f ? `<img src="${ESC(f)}" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">` : `<div style="width:120px;height:120px;border-radius:50%;background:var(--fm-acc-p,var(--c));margin:0 auto;display:grid;place-items:center;color:#fff;font-size:48px">🙂</div>`}
-      <p>${f ? "Te l'ha scelta Marco: puoi tenerla o cambiarla." : "La vedranno gli altri accanto al tuo nome, nei messaggi e nella cena."}</p><label class="btn w file" style="display:block">📷 ${f ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="pf"></label></div><button class="w" data-a="ok">Avanti</button>`;
+      <p>${f ? "Te l'ha scelta Marco: puoi tenerla o cambiarla." : "La vedranno gli altri accanto al tuo nome, nei messaggi e nella cena."}</p><label class="btn w file" style="display:block">📷 ${f ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="pf"></label></div><button class="w" data-a="ok">Fatto</button>`;
     el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { const ff = e.target.files[0], n = el.querySelector("#mioNome").value; try { await fotoProfiloLocale(ff); } catch (x) {} wizard(el); el.querySelector("#mioNome").value = n; } };
     const salvaNome = () => { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); };
-    el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { salvaNome(); avanti(); } };
+    el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { salvaNome(); fine(); } };
   } else if (passo === "aspetto") {
     const v = Object.assign(pref(), L.get("pref-prova", {}));
-    el.innerHTML = barra + `<p class="big">Com'è la tua Family?</p><p class="mut" style="margin:0 4px">Un piccolo questionario: cambia subito l'aspetto e aiuta Marco a costruire l'app su misura.</p>
+    el.innerHTML = barra + `<p class="big">Com'è la tua Family?</p><p class="mut" style="margin:0 4px">Cambia subito l'aspetto dell'app: lo puoi rifare quando vuoi.</p>
       <div class="card"><p class="q">Colore</p><div class="sw8">${COLORI8.map(c => `<button type="button" data-col="${c}" style="background:${c}" aria-pressed="${v.colore === c}" aria-label="colore"></button>`).join("")}</div>
       <p class="q">Sfondo</p>${opz("tema", ["chiaro", "auto", "scuro"], v.tema, false, { auto: "come l'iPhone", chiaro: "chiaro", scuro: "scuro" })}${sceltaTinta()}
       <p class="q">Foto di sfondo (facoltativa)</p><div style="display:flex;gap:8px"><label class="btn mini file">📷 ${L.get("sfondo", "") ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button type="button" class="mini alt" data-a="sfvia">Togli</button>` : ""}</div>
@@ -506,7 +511,7 @@ function wizard(el) {
       <p class="q">La userò</p>${opz("uso", ["ogni giorno", "qualche volta a settimana", "ogni tanto"], v.uso)}
       <p class="q">La vorrei</p>${opz("stile", ["semplice", "ordinata", "colorata", "elegante", "divertente"], v.stile, true)}
       <p class="q">Avvisi</p>${opz("avvisi", ["mi piacerebbero le notifiche", "va bene così"], v.avvisi)}</div>
-      <button class="w" data-a="ok">Avanti</button>`;
+      <button class="w" data-a="ok">Fatto</button>`;
     const prova = () => L.get("pref-prova", {}) || {};
     const setp = (k, val) => { const o = Object.assign(prova(), { [k]: val }); L.set("pref-prova", o); applica(Object.assign(pref(), o)); };
     el.onclick = e => {
@@ -514,25 +519,8 @@ function wizard(el) {
       const b = e.target.closest(".opz button"); if (b) { const box = b.parentElement, k = box.dataset.opz;
         if (box.dataset.multi) { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); setp(k, [...box.querySelectorAll('[aria-pressed="true"]')].map(x => x.dataset.v)); }
         else { box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); setp(k, b.dataset.v); } return; }
-      if (e.target.closest('[data-a="ok"]')) { const fin = Object.assign({}, pref(), prova()); FM.profilo({ pref: fin }); L.set("pref-prova", null); L.set("pagina", fin.inizio || "casa"); pagina = fin.inizio || "casa"; applica(fin); if (L.get("rifai", 0)) { L.set("rifai", 0); L.set("passo", PASSI.length); render(); } else avanti(); }
+      if (e.target.closest('[data-a="ok"]')) { const fin = Object.assign({}, pref(), prova()); FM.profilo({ pref: fin }); L.set("pref-prova", null); L.set("pagina", fin.inizio || "casa"); pagina = fin.inizio || "casa"; applica(fin); fine(); }
     };
-  } else if (passo === "interessi") {
-    const scelti = (FM.mio().prof.interessi || []);
-    el.innerHTML = barra + `<p class="big">I tuoi interessi</p><div class="card"><p>Tocca quelli che ti somigliano: Family crescerà da qui.</p><div class="chips" style="margin-top:8px">${INTERESSI.map(x => `<label><input type="checkbox" value="${ESC(x)}" ${scelti.includes(x) ? "checked" : ""}> ${ESC(x)}</label>`).join("")}</div>
-      <input id="altro" placeholder="Altro (facoltativo)" maxlength="60" style="margin-top:10px"></div><button class="w" data-a="ok">Avanti</button>`;
-    el.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const v = [...el.querySelectorAll(".chips input:checked")].map(x => x.value); const a = el.querySelector("#altro").value.trim(); if (a) v.push(a); FM.profilo({ interessi: v }); avanti(); };
-  } else if (passo === "linee") {
-    const L0 = linee();
-    el.innerHTML = barra + `<p class="big">I tuoi mezzi GTT</p><div class="card"><p>${L0.length ? "Le tue linee sono già pronte. Se sai il numero della palina (è scritto sulla fermata) scrivilo: vedrai i passaggi in tempo reale. Se non lo sai, dopo in Muoviti scegli la fermata per nome da un elenco." : P.percorso ? "In Muoviti trovi «Percorso»: scegli da dove parti e dove vai, e vedi mezzi, cambi e orari. Se c'è una linea che prendi sempre puoi aggiungerla qui, ma non serve." : "Aggiungi le linee che usi: vedrai i passaggi in tempo reale."}</p></div>` +
-      L0.map((l, i) => `<div class="card"><div class="row"><span class="linea">${ESC(l.lin)}</span><div class="t">Linea ${ESC(l.lin)}</div></div>${[0, 1].map(j => `<input data-wp="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="Palina ${ETI[j].toLowerCase()} (facoltativa)" value="${ESC((l.pal || [])[j] || "")}" style="margin-top:8px">`).join("")}</div>`).join("") +
-      `<div class="card"><input id="wl" maxlength="4" placeholder="Un'altra linea? (numero)"><button class="w alt" data-a="add">Aggiungi la linea</button></div><button class="w" data-a="ok">Avanti</button>`;
-    const leggi = () => { const L1 = JSON.parse(JSON.stringify(linee())); el.querySelectorAll("[data-wp]").forEach(inp => { const [i, j] = inp.dataset.wp.split("-").map(Number); L1[i].pal = L1[i].pal || ["", ""]; L1[i].pal[j] = inp.value.replace(/\D/g, ""); }); return L1; };
-    el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return;
-      if (a.dataset.a === "add") { const v = el.querySelector("#wl").value.trim().toUpperCase().replace(/[^0-9A-Z]/g, ""); if (v && !/\d/.test(v)) alert("«" + v + "» non sembra una linea GTT: scrivi il numero (es. 15, 10N)."); else if (v && !leggi().some(x => x && x.lin === v)) { salvaLinee(leggi().concat([{ lin: v, pal: ["", ""] }])); wizard(el); } }
-      if (a.dataset.a === "ok") { salvaLinee(leggi()); avanti(); } };
-  } else {
-    el.innerHTML = barra + `<p class="big">Cosa vorresti trovare in Family?</p><div class="card"><p>Scrivilo liberamente: arriva a Marco, che lo costruisce.</p><textarea id="idea" maxlength="1500"></textarea></div><button class="w" data-a="ok">Fatto!</button>`;
-    el.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const idea = el.querySelector("#idea").value.trim(); FM.profilo({ idea, pronto: Date.now() }); if (idea) FM.richiesta(idea); L.set("idea-giorno", new Date().toDateString()); L.set("passo", PASSI.length); pagina = pref().inizio || "casa"; render(); };
   }
 }
 async function fotoProfiloLocale(file) { FM.profilo({ foto: await FM.quadrata(file) }); }
@@ -860,46 +848,12 @@ let catalogoOk = false;
 const leggiCatalogo = () => { if (catalogoOk) return; fetch("../moduli/catalogo.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(c => { if (!Array.isArray(c) || !c.length) return; catalogoOk = true; L.set("catalogo", c); FM.setCatalogo(c); if (!scrive() && pagina !== "trasporti") render(); }).catch(() => {}); };
 leggiCatalogo(); window.addEventListener("online", leggiCatalogo); window.addEventListener("fm-sync", leggiCatalogo);
 
-/* ---------- fase iniziale: a ogni apertura (una volta al giorno, per 30 giorni) si chiede cosa vorrebbero nell'app ---------- */
-function chiediIdea() {
-  if (L.get("passo", 0) < PASSI.length || !FM.cfg() || L.get("idea-no", 0) || document.querySelector(".foglio")) return;
-  const pronto = (FM.mio().prof || {}).pronto || Date.now(), oggi = new Date().toDateString();
-  if (Date.now() - pronto > 30 * 864e5 || L.get("idea-giorno", "") === oggi) return;
-  L.set("idea-giorno", oggi);
-  const f = document.createElement("div"); f.className = "foglio fm";
-  f.innerHTML = `<div><p class="big" style="margin:0 0 6px">💡 Cosa ti piacerebbe avere su questa app?</p>
-    <p class="mut" style="margin:0 0 10px">Siamo all'inizio: ogni idea arriva a Marco, che la può costruire per te.</p>
-    <textarea id="ideaX" maxlength="1500" placeholder="Vorrei che Family…"></textarea>
-    <button class="w" data-a="invia">Invia l'idea</button><button class="w alt" data-a="dopo">Non ora</button>
-    <button class="mini alt" data-a="mai" style="margin-top:10px;background:none;color:var(--fm-mut)">Non chiedermelo più</button></div>`;
-  f.onclick = e => { const b = e.target.closest("[data-a]"); if (e.target === f) return f.remove(); if (!b) return;
-    if (b.dataset.a === "invia") { const x = f.querySelector("#ideaX").value.trim(); if (!x) return; FM.richiesta(x); f.querySelector("div").innerHTML = `<p class="big" style="text-align:center">Grazie! ⭐</p><p class="mut" style="text-align:center">La trovi in «Le mie idee» con la risposta.</p>`; setTimeout(() => f.remove(), 1600); return; }
-    if (b.dataset.a === "mai") L.set("idea-no", 1);
-    f.remove(); };
-  document.body.appendChild(f);
-}
 /* statistiche d'uso per Regia: un'apertura per ogni volta che l'app torna in primo piano */
 let ultimaApertura = 0;
 function contaApertura() { if (!FM.cfg() || L.get("passo", 0) < PASSI.length || Date.now() - ultimaApertura < 60000) return; ultimaApertura = Date.now(); FM.uso(); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) contaApertura(); });
 /* all'avvio si conta una volta sola, appena collegati (prima ogni sincronizzazione del minuto contava un'apertura e faceva riscrivere il file) */
 const primaApertura = () => { if (ultimaApertura) { window.removeEventListener("fm-sync", primaApertura); return; } contaApertura(); }; window.addEventListener("fm-sync", primaApertura);
-/* una volta sola, a installazione finita (anche per chi aveva già installato): pallino sull'icona e foto di sfondo */
-function proposteIniziali() {
-  if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".foglio") || !standalone) return false;
-  const pall = FM.puoPallino() && !FM.badgeOk() && !L.get("chiesto-pallino", 0), sfo = !L.get("chiesto-sfondo", 0);
-  if (!pall && !sfo) return false;
-  const f = document.createElement("div"); f.className = "foglio fm";
-  f.innerHTML = `<div>${pall ? `<p class="big" style="margin:0 0 6px">🔴 Il pallino sull'icona</p><p class="mut" style="margin:0 0 10px">Sull'icona di Family compare il numero delle novità. L'iPhone chiederà «Consenti notifiche»: tocca Consenti.</p><button class="w" data-a="pall">Attiva il pallino</button>` : ""}
-    ${sfo ? `<p class="${pall ? "q" : "big"}" style="margin:${pall ? "16px" : "0"} 0 6px">🖼️ Una tua foto come sfondo</p><p class="mut" style="margin:0 0 10px">Oltre al colore puoi mettere una foto: resta solo sul tuo telefono.</p><label class="btn w file" style="display:block">📷 Scegli una foto<input type="file" accept="image/*" id="sfP"></label>` : ""}
-    <button class="w alt" data-a="dopo">Più tardi</button></div>`;
-  const chiudi = () => { L.set("chiesto-pallino", 1); L.set("chiesto-sfondo", 1); f.remove(); };
-  f.onclick = async e => { const b = e.target.closest("[data-a]"); if (!b) return;
-    if (b.dataset.a === "pall") { try { await FM.attivaPallino(); aggiornaPallino(); b.textContent = "✓ Pallino attivo"; b.disabled = true; L.set("chiesto-pallino", 1); } catch (x) { b.textContent = x.message; } return; }
-    chiudi(); };
-  f.onchange = async e => { if (e.target.id === "sfP" && e.target.files[0]) { try { await scegliSfondo(e.target.files[0]); } catch (x) {} L.set("chiesto-sfondo", 1); if (!pall || FM.badgeOk()) chiudi(); } };
-  document.body.appendChild(f); return true;
-}
 let nascostaDa = 0;
 /* banner all'apertura «Regalo di Natale 2026»: compare fino al 26 dicembre 2026 compreso, poi non più */
 const FINE_BANNER = new Date(2026, 11, 27);
@@ -922,14 +876,13 @@ function benvenutoApertura(poi) {
   let chiuso = false; const chiudi = () => { if (chiuso) return; chiuso = true; f.classList.add("via"); setTimeout(() => { f.remove(); if (poi) poi(); }, 400); };
   f.onclick = chiudi; setTimeout(chiudi, 4000); document.body.appendChild(f);
 }
-const domande = () => { if (!proposteIniziali()) chiediIdea(); };
-setTimeout(() => benvenutoApertura(domande), 300);
+setTimeout(() => benvenutoApertura(), 300);
 /* la lettera può arrivare con la prima sincronizzazione, dopo l'apertura: appena c'è, si apre la busta */
 window.addEventListener("fm-sync", () => { if (FM.lettera && FM.lettera(P.code).trim() && !L.get("lettera", "") && !document.querySelector(".benv,.fm-festa,.fm-busta")) benvenutoApertura(); });
 /* una volta al giorno, all'apertura (o al ritorno nell'app in un giorno nuovo), il controllo degli avvisi GTT anche senza toccare niente */
 const avvisiDelGiorno = () => { if (!window.FM_AVVISI || FM_AVVISI.oggiFatto()) return; FM_AVVISI.aggiorna(false).then(() => { if (pagina === "trasporti") aggiornaLive($("main")); }).catch(() => {}); };
 setTimeout(avvisiDelGiorno, 1500); document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(avvisiDelGiorno, 800); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { nascostaDa = Date.now(); return; } if (nascostaDa && Date.now() - nascostaDa > 5 * 60000) benvenutoApertura(domande); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { nascostaDa = Date.now(); return; } if (nascostaDa && Date.now() - nascostaDa > 5 * 60000) benvenutoApertura(); });
 
 
 /* ---------- aggiornamento automatico: una ricarica per versione e per sessione ---------- */
