@@ -260,7 +260,7 @@ const ESC = FM.esc;
   else { const mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.remove(); }
 })();
 
-/* ---------- preferenze di aspetto (dal questionario del primo avvio) ---------- */
+/* ---------- preferenze di aspetto (dalle Impostazioni) ---------- */
 const COLORI8 = [P.colore, "#d9534f", "#ff7a33", "#f5b700", "#1e9e5a", "#2e86de", "#8e44ad", "#ff5fa2", "#555555"].filter((c, i, a) => a.findIndex(x => String(x).toLowerCase() === String(c).toLowerCase()) === i); /* il colore di partenza non compare due volte */
 const pref = () => Object.assign({ tema: "auto", testo: "normale", colore: P.colore, inizio: "casa", evidenza: ["mezzi", "messaggi", "cena", "checkin", "idee"].filter(k => !(SENZA_CK && k === "checkin")) }, (FM.mio().prof || {}).pref || {}, L.get("pref-prova", null) || {});
 /* sfondo: bianco, un colore tenue (come Muoviti) o una foto; resta solo su questo telefono. Col tema scuro i colori tenui non si usano. */
@@ -619,7 +619,7 @@ function uiImpostazioni(el) {
   const c = FM.cfg(), lk = Lock.cfg();
   const fo = FM.fotoDi(P.code);
   el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${ESC(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
-    <div class="card"><h3>Aspetto</h3><p>Lo sfondo: bianco, un colore tenue o una tua foto. Resta solo su questo telefono.</p>${sceltaTinta()}<div style="display:flex;gap:8px;margin:8px 0"><label class="btn mini file">🖼️ ${L.get("sfondo", "") ? "Cambia la foto di sfondo" : "Foto di sfondo"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button class="mini alt" data-a="sfvia">Togli</button>` : ""}</div><button class="w alt" data-a="aspetto">Rifai il questionario</button></div>
+    <div class="card"><h3>Aspetto</h3><p>Lo sfondo: bianco, un colore tenue o una tua foto. Resta solo su questo telefono.</p>${sceltaTinta()}<div style="display:flex;gap:8px;margin:8px 0"><label class="btn mini file">🖼️ ${L.get("sfondo", "") ? "Cambia la foto di sfondo" : "Foto di sfondo"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button class="mini alt" data-a="sfvia">Togli</button>` : ""}</div><button class="w alt" data-a="aspetto">Cambia colore, testo e pagina iniziale</button></div>
     <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
     ${FM.puoPallino() ? `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk() ? "Attivo: sull'icona compare il numero delle novità (messaggi da leggere, cene a cui rispondere). Si aggiorna ogni volta che apri o chiudi Family." : "Mostra sull'icona di Family il numero delle novità. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk() ? "" : `<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>` : ""}
     ${FM.sfondi.scheda()}
