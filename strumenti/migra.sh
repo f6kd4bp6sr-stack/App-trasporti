@@ -7,6 +7,7 @@
 # una riga per testo nel formato di git filter-repo --replace-text (es. regex:"pal": \["123", "456"\]==>"pal": []).
 # Serve git-filter-repo (pip install git-filter-repo).
 set -e
+INVIA=$1
 QUI=$(cd "$(dirname "$0")/.." && pwd); T=$(mktemp -d); cd "$QUI"
 command -v git-filter-repo >/dev/null || { echo "serve git-filter-repo: pip install git-filter-repo"; exit 2; }
 git diff --quiet && git diff --cached --quiet || { echo "ci sono modifiche non salvate: prima un commit"; exit 2; }
@@ -27,5 +28,5 @@ git checkout -q -B migrazione
 git merge -q --allow-unrelated-histories --no-edit -m "Trasloco da mie-app (storia delle sole parti spostate)" da-mie-app
 git branch -q -D da-mie-app; rm -rf "$T"
 echo "   pronto: $(git rev-list --count HEAD) modifiche nel ramo migrazione"
-if [ "$1" = "--invia" ]; then git push -u origin migrazione; else echo "   (prova: niente inviato; per inviare: --invia)"; fi
+if [ "$INVIA" = "--invia" ]; then git push -u origin migrazione; else echo "   (prova: niente inviato; per inviare: --invia)"; fi
 echo "Poi: i passi 4–9 di MIGRAZIONE.md"
