@@ -11,8 +11,8 @@ Decisioni prese (20/12/2026):
 
 | Passo | Che cosa | Chi | Stato |
 |---|---|---|---|
-| 1 | Sul computer di lavoro, `.migra-togli.txt` (mai nel repository) con i testi da togliere da tutta la storia: le fermate di casa di C ed E scritte oggi in `sorgenti/family/pubblica.py`, in ogni forma comparsa nella storia | Claude | da fare |
-| 2 | `sh strumenti/migra.sh`: ramo locale «migrazione» con la storia delle sole parti spostate; controllare che le fermate non compaiano più (`git log -p -S`) | Claude | provato a vuoto |
+| 1 | Sul computer di lavoro, `.migra-togli.txt` (mai nel repository) con i testi da togliere da tutta la storia: le fermate di casa di C ed E scritte oggi in `sorgenti/family/pubblica.py`, in ogni forma comparsa nella storia (il 20/12/2026: cinque forme, di tre ingressi) | Claude | da fare |
+| 2 | `sh strumenti/migra.sh`: ramo locale «migrazione» con la storia delle sole parti spostate; controllare che le fermate non compaiano più (`git log -p -S`) | Claude | provato a vuoto il 20/12/2026: 217 modifiche portate, costruzione di tutte le app riuscita, prove `consegna_t` e `tutte_le_app_t` passate; unico file mancante gli avvisi GTT, che prepara il lavoro automatico |
 | 3 | Adeguamenti nel ramo «migrazione» (vedi sotto) | Claude | da fare |
 | 4 | Controllo completo in locale (`sh sorgenti/controlla.sh`) | Claude | da fare |
 | 5 | `sh strumenti/migra.sh --invia` (solo il ramo), poi unione in `main` | Claude, con l'ok di Marco | da fare |
@@ -30,6 +30,10 @@ Decisioni prese (20/12/2026):
 - `sorgenti/prove/dispositivi_t.py` legge i telefoni da `configurazione/app.json`.
 - README di Family e Muoviti: indirizzi nuovi.
 - `strumenti/prove-veloci.txt`: le prove da fare a ogni pubblicazione (il controllo completo, circa 40 minuti, a mano o di notte).
+
+## Che cosa serve per costruire
+python3, node (terser fissato in `sorgenti/package-lock.json`: `cd sorgenti && npm ci`), rsvg-convert per le icone generate
+(su Ubuntu `librsvg2-bin`), playwright con chromium per le prove. Le icone di Muoviti sono disegnate a mano e stanno in `muoviti/`.
 
 ## Rischi e come si evitano
 - **Storia pubblica.** Le fermate di C ed E sono già nella storia pubblica di mie-app: il trasloco le toglie dalla storia nuova, non da quella vecchia.
