@@ -14,7 +14,7 @@ echo "1. copia completa di mie-app"; git clone -q https://github.com/f6kd4bp6sr-
 cd "$T/mie"
 echo "2. solo le parti che traslocano"
 set -- --path sorgenti/family --path sorgenti/muoviti --path sorgenti/festa --path sorgenti/stampa --path sorgenti/carte-app \
-  --path sorgenti/mappa --path sorgenti/vicino --path sorgenti/avvisi --path sorgenti/prove --path sorgenti/controlla.sh \
+  --path sorgenti/mappa --path sorgenti/vicino --path sorgenti/avvisi --path sorgenti/prove --path sorgenti/controlla.sh --path sorgenti/package.json --path sorgenti/package-lock.json \
   --path licenze/jsqr.js --path licenze/qrcode.js --path licenze/LICENSE-jsQR.txt --path licenze/LICENSE-qrcode.txt \
   --path muoviti/fermate.json --path muoviti/strade.json --path muoviti/linee-gtt.json --path muoviti/mappa
 [ -s "$QUI/.migra-togli.txt" ] && set -- "$@" --replace-text "$QUI/.migra-togli.txt" && echo "   tolgo dalla storia i testi di .migra-togli.txt"
