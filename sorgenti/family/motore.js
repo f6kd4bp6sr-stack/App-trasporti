@@ -1410,7 +1410,9 @@
   const linkFesta = async k => new URL("../festa/", location.href).href + "#" + await tokenFesta(k);
   /* 🖨 la stampa: una pagina a sé (../stampa/), fuori dall'app, che si apre in Safari (dalle app sulla schermata Home l'iPhone non
      stampa). Riceve dopo «#» i dati dei QR della festa delle persone scelte, separati da «~»: mezzo A4 a colori per lettera. */
-  const linkStampa = async ks => { const t = []; for (const k of ks) t.push(await tokenFesta(k)); return new URL("../stampa/", location.href).href + "#" + t.join("~"); };
+  /* ognuno ha la sua grafica (A–F, disegnate dalla pagina di stampa): «!» e la lettera in coda al dato, che resta fuori dal QR */
+  const GRAFICA_LETT = { a: "B", b: "E", c: "A", d: "C", e: "D", f: "F" };
+  const linkStampa = async ks => { const t = []; for (const k of ks) t.push(await tokenFesta(k) + "!" + (GRAFICA_LETT[k] || "B")); return new URL("../stampa/", location.href).href + "#" + t.join("~"); };
   /* il QR della festa: correzione media se resta leggibile, altrimenti bassa; lato = quadretti per lato (più sono, più va stampato nitido) */
   const qrFesta = (qrcode, link) => { let g = null; for (const liv of ["M", "L"]) { try { g = qrcode(0, liv); g.addData(link); g.make(); } catch (e) { g = null; } if (g && (liv === "L" || g.getModuleCount() <= 97)) break; }
     return g ? { svg: g.createSvgTag(3, 2), lato: g.getModuleCount() } : { svg: "", lato: 0 }; };

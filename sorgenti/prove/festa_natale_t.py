@@ -27,7 +27,7 @@ async def main():
           im.onload=()=>{const c=document.createElement('canvas'); c.width=c.height=900; const k=c.getContext('2d'); k.fillStyle='#fff'; k.fillRect(0,0,900,900); k.drawImage(im,0,0,900,900); const d=k.getImageData(0,0,900,900); const r=jsQR(d.data,900,900); ok(r?r.data:'non letto')};
           im.onerror=()=>ok('immagine non caricata'); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)})""")
         atteso(letto==link, 'il QR della lettera da stampare, letto, è il collegamento della festa: '+letto[:60])
-        st=await S.inner_text('#fogli'); atteso('Buon Natale da papà' in st and 'accenti: è, à, ù' in st and 'PER BICE' in st.upper(), 'sulla lettera da stampare ci sono il nome, il testo e la firma'); await S.close()
+        st=await S.inner_text('#fogli'); atteso('Buon Natale da papà' in st and 'accenti: è, à, ù' in st and 'PER BICE' not in st.upper(), 'sulla lettera da stampare ci sono il testo e la firma; la scritta «Per …» in cima non c\'è più (21/12/2026)'); await S.close()
         # --- la pagina della festa, come la vede chi inquadra
         c=await b.new_context(viewport={'width':390,'height':844},has_touch=True); F=await c.new_page(); eF=[]; F.on('pageerror',lambda e:eF.append(str(e))); rq=[]; F.on('request',lambda r:rq.append(r.url))
         await F.goto(link); await F.wait_for_timeout(800)
