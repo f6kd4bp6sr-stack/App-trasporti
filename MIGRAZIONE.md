@@ -60,6 +60,8 @@ Ricontrollata tutta la procedura nel nuovo ambiente. Trovato e sistemato:
 - **Collegamenti ad app che qui non ci sono.** Cercati in tutto il codice: nessuno. I soli collegamenti tra app sono Family ↔ Muoviti, Festa, Stampa, tutte qui.
 
 Da sapere:
+- Le prove veloci su GitHub non comprendono `aperti_marco_t`: misura al pixel le linguette di Muoviti e i caratteri del computer di GitHub
+  sono più larghi di quelli dell'iPhone, quindi lì cade anche se l'app è a posto. Resta nel controllo completo (`sh sorgenti/controlla.sh`).
 - GitHub spegne i lavori a orario di un repository pubblico dopo 60 giorni senza modifiche: basta una modifica o riaccenderli da Actions.
 - Le due attività programmate vecchie «Muoviti: avvisi GTT» (scrivevano in mie-app) sono già spente da dicembre.
 - Ogni app sulla schermata Home ha la sua memoria: la nuova installazione di Regia si ripristina con il codice di riserva (`FM1:`).
