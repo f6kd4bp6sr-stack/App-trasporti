@@ -8,7 +8,8 @@
 <title>Lettere di Natale da stampare</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%96%A8%3C/text%3E%3C/svg%3E">
 <!--
-  Le lettere di Natale da stampare: mezzo foglio A4 a colori ciascuna, due per foglio.
+  Le lettere di Natale da stampare: 16,6 × 11,45 cm ciascuna (misura della busta: 3 cm meno larghe e 2 cm meno alte di mezzo A4),
+  due per foglio A4, da ritagliare lungo il tratteggio.
   Pagina a sé, come la festa: non carica niente dell'app di famiglia, non salva e non invia niente. Le lettere arrivano dentro
   l'indirizzo, dopo il «#» (quella parte non viene spedita a nessun server): sono gli stessi dati dei QR della festa, uno per
   persona, separati da «~». La apre Regia dalla console delle lettere; si apre in Safari, dove la stampa funziona (nelle app
@@ -23,20 +24,20 @@ html,body{margin:0;background:#d9d9de;font-family:-apple-system,system-ui,"Helve
 #avviso{margin:14px;padding:14px;border-radius:12px;background:#fff;color:#333;font-size:15px;line-height:1.4}
 .anteprima{padding:12px;transform-origin:top left}
 .fms-foglio{position:relative;width:210mm;height:297mm;margin:0 0 14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);overflow:hidden;color:#222}
-.fms-taglio{position:absolute;left:0;right:0;top:148.5mm;border-top:.25mm dashed #aaa}.fms-taglio::after{content:"✂";position:absolute;left:3mm;top:-3.2mm;font-size:9pt;color:#999;background:#fff}
-.fms-carta{position:absolute;left:7mm;width:196mm;height:134.5mm;display:flex;border-radius:4mm;overflow:hidden;box-shadow:0 0 0 .3mm #c9b98f}
-.fms-carta.su{top:7mm}.fms-carta.giu{top:155.5mm}
-.fms-lato{position:relative;flex:1.42;min-width:0;display:flex;flex-direction:column;padding:9mm 9mm 7mm;background:linear-gradient(rgba(180,140,60,.1),rgba(180,140,60,.02) 45%,rgba(180,140,60,.1)),#fffaf0;box-shadow:inset 0 0 0 .35mm rgba(176,138,46,.6),inset 0 0 0 1.7mm #fffaf0,inset 0 0 0 2mm rgba(176,138,46,.35)}
+.fms-taglio{position:absolute;left:21.5mm;width:167mm;height:115.5mm;border:.25mm dashed #999;border-radius:4.5mm}.fms-taglio.su{top:16.5mm}.fms-taglio.giu{top:165mm}.fms-taglio::after{content:"✂";position:absolute;left:6mm;top:-3.3mm;padding:0 1mm;font-size:9pt;line-height:1;color:#999;background:#fff}
+.fms-carta{position:absolute;left:22mm;width:166mm;height:114.5mm;display:flex;border-radius:4mm;overflow:hidden;box-shadow:0 0 0 .3mm #c9b98f}
+.fms-carta.su{top:17mm}.fms-carta.giu{top:165.5mm}
+.fms-lato{position:relative;flex:1.42;min-width:0;display:flex;flex-direction:column;padding:8mm 8mm 6mm;background:linear-gradient(rgba(180,140,60,.1),rgba(180,140,60,.02) 45%,rgba(180,140,60,.1)),#fffaf0;box-shadow:inset 0 0 0 .35mm rgba(176,138,46,.6),inset 0 0 0 1.7mm #fffaf0,inset 0 0 0 2mm rgba(176,138,46,.35)}
 .fms-per{margin:0 16mm 3mm 0;font:700 8.5pt -apple-system,system-ui,sans-serif;letter-spacing:1.2mm;text-transform:uppercase;color:#b08a2e}
 .fms-lett{flex:1;min-height:0;overflow:hidden;font-family:"Noteworthy","Bradley Hand","Segoe Print","Comic Sans MS",cursive;line-height:1.42;color:#262626}.fms-lett p{margin:0 0 .7em}
 .fms-aug{margin:2mm 0 0;padding-top:2.5mm;border-top:.25mm dashed #d8c9a3;text-align:center;font:400 21pt/1.1 "Snell Roundhand","Savoye LET",Georgia,serif;color:#b3261e}
 .fms-agr{position:absolute;right:4mm;top:3.5mm;width:17mm;height:13.6mm;transform:rotate(8deg)}
-.fms-notte{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:8mm 5mm 0;color:#fff;text-align:center}
+.fms-notte{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:5mm 4mm 0;color:#fff;text-align:center}
 .fms-notte>svg{position:absolute;inset:0;width:100%;height:100%}
-.fms-notte h1{position:relative;margin:0;font:700 27pt/1.05 "Snell Roundhand","Savoye LET",Georgia,serif;color:#f6d37a}
-.fms-notte .chi{position:relative;margin:.5mm 0 3mm;font:700 9pt -apple-system,system-ui,sans-serif;letter-spacing:.9mm;text-transform:uppercase;color:#dfe8ff}
-.fms-qr{position:relative;padding:2.5mm;border-radius:3mm;background:#fff;box-shadow:0 0 0 .5mm #f3c24d}.fms-qr svg{display:block;width:46mm;height:46mm}
-.fms-nota{position:relative;margin:2.5mm 0 0;font:600 8.5pt/1.35 -apple-system,system-ui,sans-serif;color:#fff}
+.fms-notte h1{position:relative;margin:0;font:700 24pt/1.05 "Snell Roundhand","Savoye LET",Georgia,serif;color:#f6d37a}
+.fms-notte .chi{position:relative;margin:.5mm 0 2.5mm;font:700 8pt -apple-system,system-ui,sans-serif;letter-spacing:.9mm;text-transform:uppercase;color:#dfe8ff}
+.fms-qr{position:relative;padding:2mm;border-radius:3mm;background:#fff;box-shadow:0 0 0 .5mm #f3c24d}.fms-qr svg{display:block;width:40mm;height:40mm}
+.fms-nota{position:relative;margin:2mm 0 0;font:600 8pt/1.3 -apple-system,system-ui,sans-serif;color:#fff}
 [hidden]{display:none!important}
 @media print{@page{size:A4 portrait;margin:0}
   html,body{background:#fff!important}.barra,#avviso{display:none!important}
@@ -46,7 +47,7 @@ html,body{margin:0;background:#d9d9de;font-family:-apple-system,system-ui,"Helve
 </style>
 </head>
 <body>
-<div class="barra"><button type="button" id="stampa">🖨 Stampa</button><p><b>A4 a colori, una facciata, al 100%.</b> Se il tasto non apre la stampa: tocca <b>Condividi</b> (il quadrato con la freccia) e scegli <b>«Stampa»</b>. Poi taglia ogni foglio a metà lungo il tratteggio.</p></div>
+<div class="barra"><button type="button" id="stampa">🖨 Stampa</button><p><b>A4 a colori, una facciata, al 100%.</b> Se il tasto non apre la stampa: tocca <b>Condividi</b> (il quadrato con la freccia) e scegli <b>«Stampa»</b>. Poi ritaglia ogni lettera lungo il tratteggio: misura 16,6 × 11,45 cm.</p></div>
 <p id="avviso" hidden></p>
 <div class="anteprima" id="fogli"></div>
 <script src="qr.js"></script>
@@ -89,7 +90,7 @@ if (!dati.length && $("avviso").hidden) { $("avviso").hidden = false; $("avviso"
 const base = new URL("../festa/", location.href).href;
 const carta = (d, dove) => `<div class="fms-carta ${dove}"><div class="fms-lato">${AGRIFOGLIO}<p class="fms-per">Per ${esc(d.n || "te")}</p><div class="fms-lett">${d.x ? testo(d.x) : `<p style="color:#999">(lettera ancora da scrivere)</p>`}</div><p class="fms-aug">Buon Natale${d.f ? " da " + esc(d.f) : ""}</p></div>
   <div class="fms-notte">${notteSvg()}<h1>Buon Natale</h1><p class="chi">c'è una sorpresa per te</p><div class="fms-qr">${qr(base + "#" + d.tok)}</div><p class="fms-nota">Inquadra il QR con la fotocamera<br>e alza il volume 🔊</p></div></div>`;
-let h = ""; for (let i = 0; i < dati.length; i += 2) h += `<div class="fms-foglio">${carta(dati[i], "su")}${dati[i + 1] ? carta(dati[i + 1], "giu") : ""}<span class="fms-taglio"></span></div>`;
+let h = ""; for (let i = 0; i < dati.length; i += 2) h += `<div class="fms-foglio">${carta(dati[i], "su")}<span class="fms-taglio su"></span>${dati[i + 1] ? carta(dati[i + 1], "giu") + `<span class="fms-taglio giu"></span>` : ""}</div>`;
 const A = $("fogli"); A.innerHTML = h;
 /* la lettera riempie il suo spazio: si parte grandi e si scende finché non sta tutta */
 const adatta = () => A.querySelectorAll(".fms-lett").forEach(x => { let f = 18; x.style.fontSize = f + "pt"; while (f > 7.5 && x.scrollHeight > x.clientHeight + 1) { f -= .5; x.style.fontSize = f + "pt"; } });

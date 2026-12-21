@@ -535,7 +535,7 @@ rete, non ha service worker né manifest; `controlla.sh` si ferma se nella pagin
 - **La stampa è una pagina a sé** (`stampa/`, sorgente `sorgenti/stampa/index.html`, pubblicata da `sorgenti/festa/pubblica.py`
   insieme a `qr.js`): dalle app messe sulla schermata Home l'iPhone non stampa (`window.print()` non fa niente), quindi «🖨 Stampa»
   nella console è un collegamento che si apre in Safari. La pagina riceve dopo `#` i dati dei QR della festa delle persone scelte
-  (separati da `~`), disegna le lettere a mezzo A4 e ha il tasto «Stampa» (o Condividi → Stampa). Come la festa, non carica niente
+  (separati da `~`), disegna le lettere da 16,6 × 11,45 cm (dal 21/12/2026: 3 cm meno larghe e 2 cm meno alte di mezzo A4, per la busta; due per foglio, da ritagliare lungo il tratteggio) e ha il tasto «Stampa» (o Condividi → Stampa). Come la festa, non carica niente
   di Family, non salva e non invia niente; `controlla.sh` lo verifica. La stampa interna di prima (`#fmStampa`) è stata tolta.
 
 ## Suoni (9/12/2026)
