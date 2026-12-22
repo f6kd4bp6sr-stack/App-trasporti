@@ -132,12 +132,12 @@
       el._ultimo = { scritte, luoghi, pezzi: pezzi.length, lontano, altre };
     }
     /* trascinare con un dito, ingrandire con due (o con la rotella); un tocco fermo su una fermata la sceglie */
-    const dita = new Map(); let mossa = 0, prima = null;
+    const dita = new Map(); let mossa = 0, prima = null, spostata = false; /* spostata: qualcuno ha trascinato o ingrandito la mappa dopo l'ultima volta che è stata centrata */
     const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    function zoom(k, px, py) { const s0 = V.s, s1 = Math.max(S_MIN, Math.min(S_MAX, s0 * k)); if (s1 === s0) return; const mx = V.x + (px - W / 2) / s0, my = V.y - (py - H / 2) / s0; V.s = s1; V.x = mx - (px - W / 2) / s1; V.y = my + (py - H / 2) / s1; stretta(); chiedi(); }
+    function zoom(k, px, py) { spostata = true; const s0 = V.s, s1 = Math.max(S_MIN, Math.min(S_MAX, s0 * k)); if (s1 === s0) return; const mx = V.x + (px - W / 2) / s0, my = V.y - (py - H / 2) / s0; V.s = s1; V.x = mx - (px - W / 2) / s1; V.y = my + (py - H / 2) / s1; stretta(); chiedi(); }
     cv.addEventListener("pointerdown", e => { dita.set(e.pointerId, pt(e)); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (dita.size === 1) { mossa = 0; prima = pt(e); } });
     cv.addEventListener("pointermove", e => { const v = dita.get(e.pointerId); if (!v) return; const n = pt(e);
-      if (dita.size === 1) { V.x -= (n.x - v.x) / V.s; V.y += (n.y - v.y) / V.s; mossa += Math.abs(n.x - v.x) + Math.abs(n.y - v.y); stretta(); chiedi(); }
+      if (dita.size === 1) { V.x -= (n.x - v.x) / V.s; V.y += (n.y - v.y) / V.s; mossa += Math.abs(n.x - v.x) + Math.abs(n.y - v.y); if (mossa >= 8) spostata = true; stretta(); chiedi(); }
       else if (dita.size === 2) { const altro = [...dita.entries()].find(x => x[0] !== e.pointerId)[1], d0 = Math.hypot(v.x - altro.x, v.y - altro.y), d1 = Math.hypot(n.x - altro.x, n.y - altro.y); mossa += 99; if (d0 > 8) zoom(d1 / d0, (n.x + altro.x) / 2, (n.y + altro.y) / 2); }
       dita.set(e.pointerId, n); });
     const su = e => { const c = dita.size === 1 && dita.has(e.pointerId); dita.delete(e.pointerId);
@@ -150,7 +150,7 @@
     ["touchstart", "touchmove", "touchend"].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: true }));
     el.querySelector(".fm-mappa-t").addEventListener("click", e => { const b = e.target.closest("[data-mz]"); if (!b) return; e.stopPropagation();
       if (b.dataset.mz === "c") { if (casa.ll) torna(); } else zoom(b.dataset.mz === "+" ? 1.6 : 0.625, W / 2, H / 2); });
-    function torna() { if (!IND || !casa.ll) return; const m = metri(casa.ll); misura(); V.x = m[0]; V.y = m[1]; V.s = Math.min(W || 340, H || 340) / 2 / Math.max(80, casa.r); V.pronta = true; stretta(); chiedi(); }
+    function torna() { if (!IND || !casa.ll) return; spostata = false; const m = metri(casa.ll); misura(); V.x = m[0]; V.y = m[1]; V.s = Math.min(W || 340, H || 340) / 2 / Math.max(80, casa.r); V.pronta = true; stretta(); chiedi(); }
     let oss = null; try { oss = new ResizeObserver(() => chiedi()); oss.observe(el); } catch (e) {}
     const pronto = indice(opz.base || "mappa/").then(() => { if (casa.ll && !V.pronta) torna(); aggSegni(); chiedi(); }).catch(() => { errore = "La mappa non è disponibile adesso."; st.textContent = errore; if (typeof opz.ko === "function") try { opz.ko(); } catch (e) {} });
     let grezzi = [], ioLL = null, tutteLL = [], tutte = [];
@@ -162,6 +162,7 @@
       segni(lista, me) { grezzi = lista || []; ioLL = me || null; aggSegni(); chiedi(); },
       /* tutte le fermate che l'app conosce: da vicino si vedono (pallini piccoli) anche quelle fuori dall'elenco, e si possono toccare */
       tutte(lista) { tutteLL = lista || []; aggSegni(); chiedi(); },
+      spostata: () => spostata,
       ridisegna: chiedi,
       stato: () => ({ pronta: !!IND && V.pronta, x: V.x, y: V.y, s: V.s, w: W, h: H, riquadri: Object.keys(TESS).filter(k => TESS[k].stato === "ok"), servono: servono(), citta: !!CITTA, scaricati, daMemoria, disegni, segni: segni.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })), altre: tutte.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })).filter(g => g.x > 8 && g.x < W - 60 && g.y > 8 && g.y < H - 8).slice(0, 40), errore, ultimo: el._ultimo || null, v: IND && IND.v }),
       chiudi() { vivo = false; try { if (oss) oss.disconnect(); } catch (e) {} }

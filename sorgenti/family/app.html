@@ -580,7 +580,7 @@ function uiCasa(el) {
   el.innerHTML = `<div class="ciao">${f ? `<img src="${ESC(f)}" alt="">` : ""}<p class="big">Ciao${nm ? " " + ESC(nm) : ""}!</p></div>` + (FM.promemoriaHtml ? FM.promemoriaHtml() : "") + `<div id="fmMezzi">${mezziHtml()}</div>` + (fe ? `<button type="button" class="rivedi" data-festa>🎆 ${ESC(fe.titolo)} <span>Rivedi la festa</span></button>` : (window.FM_FESTA ? FM_FESTA.conto(FM, P.code) : "")) + (FM.lettera && FM.lettera(P.code).trim() && new Date() < new Date(2027, 0, 7) ? `<button type="button" class="rivedi lett" data-lettera>📩 La lettera di Natale <span>Rileggila</span></button>` : "") + (vicini ? `<div id="fmVic"></div>` : "") +
     `<div class="griglia-oggi">${diretti}${spesa}${ordine.map(k => T[k]).join("")}${sez}</div>` +
     (SENZA_CK ? "" : `<div class="ckveloce"><button data-ck="parto">🚶 Parto</button><button data-ck="arrivato">📍 Arrivato</button></div>`);
-  el.onclick = e => { const mz = e.target.closest("[data-mezzo]"); if (mz) { pgT = +mz.dataset.mezzo; L.set("pgT", pgT); apri("trasporti"); return; } if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } if (e.target.closest("[data-lettera]")) { FM.mostraLettera(); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go.startsWith("mod:")) { const [, k, id] = g.dataset.go.split(":"); apriAmpliamento(k, id); return; } if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } apri(g.dataset.go); } };
+  el.onclick = e => { const mz = e.target.closest("[data-mezzo]"); if (mz) { pgT = +mz.dataset.mezzo; L.set("pgT", pgT); apri("trasporti"); return; } if (e.target.closest("[data-festa]") && fe) { FM_FESTA.mostra(fe); return; } if (e.target.closest("[data-lettera]")) { FM.mostraLettera(); return; } const b = e.target.closest("[data-ck]"); if (b) { FM.checkin(b.dataset.ck, ""); b.textContent = "✓ Inviato"; return; } const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); if (g.dataset.go.startsWith("mod:")) { const [, k, id] = g.dataset.go.split(":"); apriAmpliamento(k, id); return; } if (g.dataset.go === "spesa") { const s = sezioniAttive().find(k => FM.idsSezione(k).includes("lista")); apri(s); FM.apriModulo("lista"); render(); return; } mappaPrima(g.dataset.go); apri(g.dataset.go); } };
   soloInFondo(el.querySelector(".griglia-oggi"));
   if (vicini && window.VICINO) VICINO.pagina("oggi", el.querySelector("#fmVic"), Object.assign(OPZ_VIC(), { apri: dove => { pgT = linee().length + (dove === "metro" ? NP + 1 : 0); L.set("pgT", pgT); apri("trasporti"); window.scrollTo(0, 0); } }));
   mezziDaSoli();
@@ -673,7 +673,7 @@ function uiGuida(el) { const lett = FM.lettera ? FM.lettera(P.code).trim() : "",
     GUIDA().map(v => `<button type="button" class="card g-voce" data-g="${ESC(v[0])}"><span class="g-i">${ESC(v[1])}</span><span class="g-t"><b>${ESC(v[2])}</b><small>${ESC(v[3])}</small></span><i>›</i></button>`).join("") +
     `<div class="card"><h3>🔒 Solo nostra</h3><p>Quello che scriviamo viaggia cifrato: fuori dalla famiglia non lo legge nessuno. Niente pubblicità, niente estranei.</p></div>` +
     `<button type="button" class="w" data-g="casa">${prima ? "Ho capito, entro" : "Vai a Oggi"}</button>`;
-  el.onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; if (b.dataset.g === "busta") { FM.mostraLettera(); return; } apri(b.dataset.g); }; }
+  el.onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; if (b.dataset.g === "busta") { FM.mostraLettera(); return; } mappaPrima(b.dataset.g); apri(b.dataset.g); }; }
 const NASCOSTE = { guida: { i: "📖", n: "Come funziona", f: uiGuida }, checkin: { i: "📍", n: "Check-in", f: el => FM.ui.checkin(el) }, idee: { i: "💡", n: "Le mie idee", f: el => FM.ui.richieste(el) }, imp: { i: "⚙️", n: "Impostazioni", f: uiImpostazioni } }; if (SENZA_CK) delete NASCOSTE.checkin;
 /* l'ultima pagina aperta (con l'ampliamento aperto dentro la sezione) si ricorda per RICORDA_MIN minuti: ricaricando, o riaprendo l'app poco dopo,
    si torna lì. Dopo più tempo è un avvio «a freddo» e vale la scelta «Quando apro Family voglio vedere» */
@@ -689,6 +689,7 @@ if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e c
    (linee, Percorso, Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea) si traduce una volta sola; chi non ha linee e ha «Percorso» parte da lì */
 (function () { const n = linee().length, v = L.get("pgT", null); if (L.get("pgT-ordine", 0) === 2) { pgT = v == null ? 0 : v; return; } L.set("pgT-ordine", 2);
   pgT = v == null ? (n || !NP ? 0 : 1) : v < n ? v : NP && v === n ? n + 1 : v === n + NP ? n + NP + 1 : v <= n + NP + 2 ? n : n + NP + 2; L.set("pgT", pgT); })();
+if (!ULTIMA && pagina === "trasporti") pgT = linee().length; /* avvio a freddo con «voglio vedere Trasporti»: anche lì si parte dalla mappa */
 const MUOVI = () => { try { return (window.FM_MUOVI === true || !navigator.webdriver) && !matchMedia("(prefers-reduced-motion:reduce)").matches; } catch (e) { return false; } };
 function entrata() { if (!MUOVI()) return 0; const m = $("main"); if (!m) return 0; const parti = [...m.querySelectorAll(".big,.q,.card,.pgt,.dis,.tile,.oggi-tram,.vc-oggi,.pc-opz,.bz-foglio")].filter(x => !x.closest(".fm-entra") && x.getBoundingClientRect().top < innerHeight).slice(0, 9);
   parti.forEach((x, k) => { x.style.setProperty("--k", k); x.classList.add("fm-entra"); }); setTimeout(() => parti.forEach(x => { x.classList.remove("fm-entra"); x.style.removeProperty("--k"); }), 900);
@@ -696,9 +697,10 @@ function entrata() { if (!MUOVI()) return 0; const m = $("main"); if (!m) return
 /* un riquadro «apri e chiudi» sale appena quando lo apre un tocco (non quando la pagina si ridisegna con il riquadro già aperto) */
 document.addEventListener("click", e => { const su = e.target.closest && e.target.closest(".fm summary"), d = su && su.parentElement; if (!d || d.tagName !== "DETAILS" || d.open || !MUOVI()) return; d.classList.add("fm-apre"); setTimeout(() => d.classList.remove("fm-apre"), 400); }, true);
 addEventListener("scroll", () => { const h = document.querySelector("header"); if (h) h.classList.toggle("giu", (window.scrollY || 0) > 6); }, { passive: true });
-/* (22/12/2026) dalla barra in basso o dal menu, Trasporti si apre sulla mappa della zona («🔍 Cerca»); le mie linee restano a un tocco.
-   Da Oggi un mezzo preciso apre ancora la sua linea. Chi è già in Trasporti resta dov'è. */
-const mappaPrima = k => { if ((VECCHIE[k] || k) === "trasporti" && pagina !== "trasporti") { pgT = linee().length; L.set("pgT", pgT); } };
+/* (22/12/2026) da un'altra pagina (barra in basso, menu, «Come funziona», i riquadri che portano a una pagina) Trasporti si apre sulla mappa
+   della zona («🔍 Cerca»), con le fermate vicine: una ricerca o un percorso lasciati aperti si chiudono (VICINO.daCapo). Le mie linee restano a un tocco.
+   Da Oggi un mezzo preciso apre ancora la sua pagina (lì si sceglie pgT e si chiama apri() senza passare di qui). Chi è già in Trasporti resta dov'è. */
+const mappaPrima = k => { if ((VECCHIE[k] || k) === "trasporti" && pagina !== "trasporti") { pgT = linee().length; L.set("pgT", pgT); if (window.VICINO && VICINO.daCapo) VICINO.daCapo(); } };
 function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); ricorda(); render(); scrollTo(0, 0); if (pagina !== eraPagina) entrata(); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona(mezzoPagina(pgT) || "trasporti"); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
@@ -727,9 +729,9 @@ function fxTasto(v, radice) { const i = v.indexOf(":", 3), tipo = v.slice(3, i),
 /* che cosa fa un tasto della striscia: "az:" chiama l'ampliamento aperto, "fx:" tocca o mostra un pezzo della pagina, "mod:" apre un ampliamento, altrimenti una pagina */
 function vaiDa(v) { if (typeof v === "string" && v.startsWith("fx:")) { fxTasto(v); setTimeout(() => disPagina(true), 400); return; }
   if (typeof v === "string" && v.startsWith("az:")) { const [, id, az] = v.split(":"), m = FM.moduli[id]; if (m && typeof m.azione === "function" && FM.sezioneAperta() === id) { m.azione(az); setTimeout(() => disPagina(true), 600); } return; }
-  if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { pgT = linee().length; L.set("pgT", pgT); apri("trasporti"); return; }
+  if (typeof v === "string" && v.startsWith("mod:")) { const [, k, id] = v.split(":"); apriAmpliamento(k, id); return; } if (v === "fermate") { mappaPrima("trasporti"); pgT = linee().length; L.set("pgT", pgT); apri("trasporti"); return; }
   if (v === "spesa") { const s = conLista(); if (s) { apri(s); FM.apriModulo("lista"); render(); } return; }
-  apri(v); }
+  mappaPrima(v); apri(v); }
 $("fmDis").addEventListener("click", e => { const g = e.target.closest("[data-vai]"); if (g) vaiDa(g.dataset.vai); });
 $("fmDis").addEventListener("keydown", e => { const g = e.target.closest && e.target.closest("[data-vai]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); vaiDa(g.dataset.vai); } });
 function render() {

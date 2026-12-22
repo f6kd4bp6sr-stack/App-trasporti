@@ -866,7 +866,7 @@ sfondoMv();sfCard();
 // «🔍 Cerca» (fermate vicine, preferite, vie e linee in una casella sola) e, in «⋯», Gestione e Agenzie: vicino.js con le stesse opzioni delle app personali
 // (unica: una sola casella; daSoli: gli orari si chiedono da soli, con la riga di stato al posto di «Aggiorna orario»). Si disegnano quando apri la pagina.
 const inMuoviti=()=>!(window.FM_TAB&&FM_TAB()!=="muoviti");
-const OPZ_VIC=()=>({dati:"fermate.json",strade:"strade.json",mappa:"mappa/",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),unica:true,daSoli:true,mappaPrima:true,attiva:()=>inMuoviti()&&pagina()===PG.cerca,vai:()=>{const b=document.querySelector('.pgt [data-p="'+PG.cerca+'"]');if(b&&pagina()!==PG.cerca)b.click()}});
+const OPZ_VIC=()=>({dati:"fermate.json",strade:"strade.json",mappa:"mappa/",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),unica:true,daSoli:true,mappaPrima:true,attiva:()=>!!window.FM_TAB&&FM_TAB()==="muoviti"&&pagina()===PG.cerca/* solo con Muoviti davvero in vista: all'avvio (si parte da Oggi) la posizione non si chiede */,vai:()=>{const b=document.querySelector('.pgt [data-p="'+PG.cerca+'"]');if(b&&pagina()!==PG.cerca)b.click()}});
 window.mvOpzVic=OPZ_VIC;// le stesse opzioni per il riquadro «Fermate vicine» di Oggi
 function vicine(i){if(!window.VICINO)return;if(i===PG.cerca)VICINO.pagina("cerca",$("vic-fermate"),OPZ_VIC());if(i===PG.altro){VICINO.pagina("gestione",$("vic-gestione"),OPZ_VIC());VICINO.pagina("agenzie",$("vic-agenzie"),OPZ_VIC())}}
 // la metro: aprendo la sua pagina gli orari si chiedono da soli (linea aperta e lettura più vecchia di un minuto: lo dice data-auto)
@@ -898,7 +898,10 @@ window.mvOrari=()=>{if(pagina()<3)caricaRT().finally(()=>{try{if($("go").hidden)
  try{const ro=new ResizeObserver(fit);pages.forEach(x=>ro.observe(x))}catch(e){}
  tabs.forEach((t,i)=>t.onclick=()=>{pg.scrollTo({left:i*pg.clientWidth,behavior:"smooth"});set(i);window.scrollTo({top:0,behavior:"smooth"})});
  let tm;pg.addEventListener("scroll",()=>{clearTimeout(tm);tm=setTimeout(()=>set(Math.round(pg.scrollLeft/Math.max(1,pg.clientWidth))),80)},{passive:true});
- window.mvMappa=()=>{pg.scrollLeft=PG.cerca*pg.clientWidth;set(PG.cerca)};// dalla barra in basso Muoviti si apre sulla mappa della zona (22/12/2026)
+ /* (22/12/2026) dalla barra in basso e dal menu Muoviti si apre sulla mappa della zona: «Cerca», ripartendo dalle fermate vicine (una ricerca o un
+    percorso lasciati aperti si chiudono). La pagina si sceglie prima di mostrare Muoviti: così suono e orari sono quelli della pagina giusta.
+    Il riquadro «Fermate vicine» di Oggi continua ad aprire la fermata o la metro che si è toccata */
+ window.mvMappa=()=>{if(window.VICINO&&VICINO.daCapo)VICINO.daCapo();pg.scrollLeft=PG.cerca*pg.clientWidth;set(PG.cerca)};
  const pgi=pagina;const i0=pgi();if(i0){requestAnimationFrame(()=>{pg.scrollLeft=i0*pg.clientWidth;set(i0)})}else pages.forEach((x,k)=>{try{x.inert=k!==0}catch(e){}});
  addEventListener("resize",()=>{pg.scrollLeft=pgi()*pg.clientWidth})})();
 // trascina in basso dalla cima: aggiorna la pagina che stai guardando (come «Aggiorna orario», solo a richiesta).
@@ -1260,7 +1263,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  function vaiTab(t){if(t!==tab){FM.chiudiChat();FM.chiudiSezione();if(t==="muoviti"&&window.mvSuono)mvSuono(true);if(t==="muoviti")setTimeout(()=>{try{if(window.mvOrari)mvOrari()}catch(e){}},50)/* aprendo Muoviti gli orari si chiedono da soli */}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
   if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
- T.onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.k){if(b.dataset.t!==tab)vaiTab(b.dataset.t);if(sub!==b.dataset.k)vaiSub(b.dataset.k);return}if(b){if(b.dataset.t===tab&&tab!=="muoviti"&&sub!==Object.keys(pagine())[0]){vaiSub(Object.keys(pagine())[0]);return}const entra=b.dataset.t==="muoviti"&&tab!=="muoviti";vaiTab(b.dataset.t);if(entra&&window.mvMappa)mvMappa()}};
+ T.onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.k){if(b.dataset.t!==tab)vaiTab(b.dataset.t);if(sub!==b.dataset.k)vaiSub(b.dataset.k);return}if(b){if(b.dataset.t===tab&&tab!=="muoviti"&&sub!==Object.keys(pagine())[0]){vaiSub(Object.keys(pagine())[0]);return}if(b.dataset.t==="muoviti"&&tab!=="muoviti"&&window.mvMappa)mvMappa();vaiTab(b.dataset.t)}};
  $f("fmChips").onclick=e=>{const b=e.target.closest("button");if(b)vaiSub(b.dataset.k)};
  /* menu ☰ da destra (anche scorrendo verso sinistra): tutte le pagine, poi quelle di Regia */
  const M=$f("fmMenu");
@@ -1277,7 +1280,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  $f("fmMenuBtn").onclick=()=>M.classList.contains("aperto")?chiudiMenu():apriMenu();
  /* il menu ☰ anche nella pagina Muoviti: Regia e le altre pagine a un tocco */
  {const mb=document.getElementById("mvMenuBtn");if(mb){mb.hidden=false;mb.onclick=()=>M.classList.contains("aperto")?chiudiMenu():apriMenu()}}
- M.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){chiudiMenu();const t=b.dataset.t,k=b.dataset.k,mod=b.dataset.mod;const entra=t==="muoviti"&&tab!=="muoviti";if(t!==tab)vaiTab(t);if(entra&&window.mvMappa)mvMappa();if(k&&k!==sub)vaiSub(k);
+ M.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){chiudiMenu();const t=b.dataset.t,k=b.dataset.k,mod=b.dataset.mod;if(t==="muoviti"&&tab!=="muoviti"&&window.mvMappa)mvMappa();if(t!==tab)vaiTab(t);if(k&&k!==sub)vaiSub(k);
    if(mod){FM.setVista("marco");FM.chiudiChat();FM.apriModulo(mod);disegna();R.scrollTop=0;try{FM.suoni.suona(mod)}catch(x){}}return}if(e.target.classList.contains("velo")||e.target.closest(".mchiudi"))chiudiMenu()});
  (function(){let x0=0,y0=0,ok=false;const C=$f("fmCorpo");
   C.addEventListener("touchstart",e=>{ok=!e.target.closest("input,textarea,select,.thread,.pager,.cal-g,.calp");x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});

@@ -1,11 +1,26 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
-import asyncio, re, sys, json
+import asyncio, re, sys, json, pathlib
 """Trasporti si apre sulla mappa della zona e cerca subito la posizione (22/12/2026), in Family e nell'app di Marco; in Regia «Prova posizioni mezzi».
-La posizione esatta non si salva; resta solo la zona arrotondata. Il server dei mezzi qui è finto (MQTT vero, messaggi inventati)."""
+Il telefono qui è finto: la posizione la dà la prova (riuscita, negata, spostata) e ogni richiesta viene contata. Il permesso del browser resta
+«da chiedere», così Oggi non la rileva per conto suo: ogni richiesta contata è quella nuova (apertura, ritorno nell'app) o un tasto.
+Si controlla: all'avvio da Oggi non si chiede; entrando da fuori si riparte sempre dalla mappa con le fermate vicine (anche con una ricerca, un
+percorso o «Preferiti» lasciati aperti); i riquadri di Oggi aprono ancora il loro mezzo; negata, non si richiede più da sola nemmeno riaprendo l'app;
+la posizione esatta non si salva, la zona arrotondata sì e «Dimentica» la toglie. Il server dei mezzi è finto (MQTT vero, messaggi inventati)."""
+RAD=pathlib.Path(__file__).resolve().parents[2]
 VIA="document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove());document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"
 MAPPA="(()=>{const m=[...document.querySelectorAll('.fm-mappa')].find(x=>x.offsetHeight);return m&&m._mappa?m._mappa.stato():null})()"
-SPIA="""window.__geo=0;const g=navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);Object.getPrototypeOf(navigator.geolocation).getCurrentPosition=function(a,b,c){window.__geo++;if(window.__nega)return setTimeout(()=>b({code:1}),50);return g(a,b,c)}"""
+PRONTA="()=>{const m=[...document.querySelectorAll('.fm-mappa')].find(x=>x.offsetHeight);return !!(m&&m._mappa&&m._mappa.stato().pronta)}"
+VICINE="()=>{const m=[...document.querySelectorAll('.fm-mappa')].find(x=>x.offsetHeight);return !!(m&&m._mappa&&m._mappa.stato().pronta&&m._mappa.stato().segni.length>=2)}"
+TELA="(()=>{const m=[...document.querySelectorAll('.fm-mappa')].find(x=>x.offsetHeight);m.scrollIntoView({block:'center',behavior:'instant'});const c=m.querySelector('canvas').getBoundingClientRect();return [c.left,c.top,c.width,c.height]})()"
+SPIA="(()=>{Object.getPrototypeOf(navigator.geolocation).getCurrentPosition=function(ok,no){window.provaGeoChiesta();window.provaGeo().then(x=>{const g=JSON.parse(x);setTimeout(()=>g.m==='no'?(no&&no({code:1,message:'negata'})):ok({coords:{latitude:g.ll[0],longitude:g.ll[1],accuracy:10},timestamp:Date.now()}),60)})}})()"
+PIU3="(()=>{window.__D0=window.__D0||Date.now.bind(Date);window.__salto=(window.__salto||0)+3*60000;Date.now=()=>window.__D0()+window.__salto})()" # per l'app sono passati tre minuti
+TAB="document.querySelector('#fmTab [data-t=%s]').click()"
+PAG="localStorage.getItem('mv-pagina')"
+async def telefono(p,T):
+    """T={'m':'ok'|'no','ll':[lat,lon],'n':0}: che cosa risponde il telefono quando gli si chiede la posizione, e quante volte gli è stata chiesta"""
+    def chiesta(): T['n']+=1
+    await p.expose_function('provaGeoChiesta',chiesta); await p.expose_function('provaGeo',lambda: json.dumps({'m':T['m'],'ll':T['ll']})); await p.add_init_script(SPIA)
 def pac(t,c):
     l=[];n=len(c)
     while True:
@@ -13,62 +28,151 @@ def pac(t,c):
         l.append(x|128 if n else x)
         if not n: break
     return bytes([t,*l])+c
-def msg(tema,j):
-    a=tema.encode(); return pac(0x30,len(a).to_bytes(2,'big')+a+json.dumps(j).encode())
+def msg(tema,j,flag=0):
+    a=tema.encode(); return pac(0x30|flag,len(a).to_bytes(2,'big')+a+(b'' if j is None else json.dumps(j).encode()))
 async def broker(p,M):
+    """un server MQTT finto fatto come quello vero (controllato sul codice di BusTO): all'iscrizione manda le ultime posizioni «in memoria» (bit 0),
+    poi quelle nuove; un messaggio vuoto dice che il mezzo è uscito; le linee non hanno lettere in coda"""
     visti=[]
     def su(ws):
         def m(d):
-            d=d if isinstance(d,bytes) else d.encode('latin1'); visti.append(d[0])
-            if d[0]==0x10:
-                ws.send(pac(0x20,bytes([0,5 if M['modo']=='rifiuta' else 0])))
+            d=d if isinstance(d,bytes) else d.encode('latin1')
+            if d[0]==0x10: visti.append('CONNECT'); ws.send(pac(0x20,bytes([0,5 if M['modo']=='rifiuta' else 0])))
             elif d[0]==0x82:
-                ws.send(pac(0x90,d[2:4]+b'\x00'))
-                if M['modo']=='vuoto': return
-                b=b''.join(msg(f'/{l}/{v}',[45.07+v/1e5,7.68,90,20,'x',0]) for l,v in [('10U',800),('10U',801),('4U',2801),('METRO',1)])+msg('/10U/800',[45.08,7.69,0,0])
-                ws.send(b[:37]); ws.send(b[37:]) # un messaggio spezzato a metà
+                k=4; temi=[]
+                while k<len(d): n=int.from_bytes(d[k:k+2],'big'); temi.append(d[k+2:k+2+n].decode()); k+=2+n+1
+                visti.extend(temi); no=M['modo']=='alcune' and temi==['#']
+                ws.send(pac(0x90,d[2:4]+bytes([0x80 if no else 0]*len(temi))))
+                if M['modo']=='vuoto' or no: return
+                b=b''.join(msg(t,[la,7.68,90,20,1,0,5],1) for t,la in [('/10/800',45.07),('/10/801',45.071),('/4/2801',45.06),('/15/900',45.05),('/99/1',0)])
+                if M['modo']!='memoria': b+=msg('/10/800',[45.08,7.69,0,0,1,0,5])+msg('/2/700',[45.05,7.66,None,None,28513318,1,159])+msg('/15/900',None)
+                ws.send(b[:41]); ws.send(b[41:]) # un messaggio spezzato a metà
         ws.on_message(m)
     await p.route_web_socket(re.compile('mapi.5t'),su); return visti
+async def feed(route,G):
+    """il feed ufficiale GTT: giù, raggiungibile ma non leggibile da una pagina web (senza permesso CORS), oppure leggibile"""
+    if G['modo']=='giu': return await route.abort()
+    await route.fulfill(status=200,content_type='application/octet-stream',body=b'x'*5000,headers={'access-control-allow-origin':'*' if G['modo']=='cors' else 'https://un-altro-sito.invalid'}) # senza un'intestazione Playwright metterebbe da solo il permesso
+def statico():
+    """le pagine costruite: i due indirizzi dei mezzi sono permessi solo nell'app di Marco (dove c'è Regia); le app personali non li hanno e non ricevono mezzi.js.
+    (il server finto prende il posto di WebSocket nella pagina, quindi il permesso della pagina va guardato qui)"""
+    csp=lambda h: re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"',h).group(1)
+    mv=(RAD/'muoviti'/'index.html').read_text(encoding='utf-8'); fa=(RAD/'family'/'a'/'index.html').read_text(encoding='utf-8')
+    atteso('wss://mapi.5t.torino.it' in csp(mv) and 'https://percorsieorari.gtt.to.it' in csp(mv) and "'./mezzi.js'" in (RAD/'muoviti'/'sw.js').read_text(encoding='utf-8') and (RAD/'muoviti'/'mezzi.js').exists(), 'app di Marco: la pagina può collegarsi ai due servizi dei mezzi e mezzi.js è tra i file tenuti sul telefono')
+    atteso('5t.torino' not in csp(fa) and 'percorsieorari' not in csp(fa) and 'mezzi.js' not in fa and not (RAD/'family'/'a'/'mezzi.js').exists(), 'app personali: nessun indirizzo dei mezzi permesso, mezzi.js non c\'è')
 async def main():
     global ctx
-    ctx=ctx3
+    async def senza_permesso(b): return await ctx3(b, geo=False)
+    ctx=senza_permesso; statico()
     async with async_playwright() as pw:
-        b=await pw.chromium.launch(); R,eR=await ctx3(b); await R.add_init_script(SPIA); M={'modo':'ok'}; v=await broker(R,M); await R.route('https://percorsieorari.gtt.to.it/**',lambda x:x.abort())
+        b=await pw.chromium.launch(); R,eR=await ctx(b); T={'m':'ok','ll':[45.0711,7.6857],'n':0}; await telefono(R,T)
+        M={'modo':'ok'}; G={'modo':'giu'}; v=await broker(R,M); await R.route('https://percorsieorari.gtt.to.it/**',lambda x:feed(x,G))
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(900); await R.evaluate(VIA)
-        NAV="[...document.querySelectorAll('nav button')].find(x=>/%s/.test(x.textContent)).click()"
-        await R.evaluate(NAV%'Oggi'); await R.wait_for_timeout(500)
-        await R.evaluate(NAV%'Muoviti'); await R.wait_for_timeout(3500); await R.evaluate(VIA)
-        s=await R.evaluate(MAPPA)
-        atteso(s and s['pronta'] and await R.evaluate("document.querySelector('.pgt[aria-selected=true],.pgt [aria-selected=true]')?.textContent.includes('Cerca')"), 'app di Marco: «Muoviti» si apre sulla mappa')
-        atteso(await R.evaluate('__geo')==1 and s['segni'], f"la posizione si chiede da sola, una volta sola, e compaiono le fermate vicine ({len(s['segni']) if s else 0})")
-        atteso(await R.evaluate("Object.keys(localStorage).filter(k=>/45\\.071\\d|7\\.685\\d/.test(localStorage[k])).length")==0 and await R.evaluate("Object.keys(localStorage).some(k=>/vicino-zona/.test(k)&&localStorage[k]==='[45.07,7.69]')"), 'non si salva la posizione esatta, solo la zona arrotondata')
+        await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
+        atteso(await R.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)")!='granted', 'il permesso del browser non è già dato: Oggi non rileva la posizione per conto suo')
+        # ---- 1. avvio: si parte da Oggi; anche se l'ultima pagina di Muoviti era «Cerca» la posizione non si chiede ----
+        await R.evaluate("localStorage.setItem('mv-pagina','3')"); await R.reload(); await R.wait_for_timeout(2500); await R.evaluate(VIA)
+        atteso(T['n']==0, f"avvio con «Cerca» ricordata: da Oggi la posizione non si chiede (richieste: {T['n']})")
+        # ---- 2. «Muoviti» dalla barra: la mappa, la posizione chiesta da sola (una volta), le fermate vicine ----
+        await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE,timeout=15000); await R.evaluate(VIA); s=await R.evaluate(MAPPA)
+        atteso('Cerca' in await R.evaluate("document.querySelector('.pgt [aria-selected=true]').textContent") and T['n']==1 and 'Tu sei il punto blu' in await R.inner_text('#vic-fermate'), f"app di Marco: «Muoviti» si apre sulla mappa, la posizione si chiede da sola una volta sola e compaiono le fermate vicine (richieste {T['n']}, fermate {len(s['segni'])})")
+        atteso(await R.evaluate("Object.keys(localStorage).filter(k=>/45\\.071|7\\.685/.test(localStorage[k])).length")==0 and await R.evaluate("localStorage.getItem('fm-r-vicino-zona')")=='[45.07,7.69]', 'non si salva la posizione esatta, solo la zona arrotondata')
         await R.screenshot(path=TMP+'/mp-marco.png')
-        # la linea resta a un tocco e tornare su Muoviti già aperto non sposta
-        await R.evaluate("document.querySelectorAll('.pgt button,button.pgt')[0].click()"); await R.wait_for_timeout(900); await R.evaluate(NAV%'Muoviti'); await R.wait_for_timeout(500)
-        atteso(await R.evaluate("localStorage.getItem('mv-pagina')??[...Object.keys(localStorage)].filter(k=>/pagina$/.test(k)).map(k=>localStorage[k])[0]")=='0', 'chi è già in Muoviti resta sulla linea scelta')
-        await R.click('#fmMenuBtn') if await R.is_visible('#fmMenuBtn') else await R.click('#mvMenuBtn')
-        await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        # ---- prova posizioni mezzi ----
-        for modo,vuole in (('ok',r'Funziona: 4 mezzi di 3 linee'),('rifiuta',r'Non arrivano posizioni: collegamento rifiutato'),('vuoto',r'Non arrivano posizioni')):
-            M['modo']=modo; await R.evaluate("document.querySelector('[data-mezzi=prova]').scrollIntoView()"); await R.click('[data-mezzi=prova]')
-            await R.wait_for_function("v=>new RegExp(v).test(document.querySelector('[data-esito]')?.textContent||'')",arg=vuole,timeout=30000)
-            t=await R.inner_text('[data-mezzi-esito]'); atteso(re.search(vuole,t) is not None and v[0]==0x10, f'prova mezzi, server «{modo}»: {t[:90]!r}')
-            if modo=='ok': await R.screenshot(path=TMP+'/mp-mezzi.png')
-        # ---- Family ----
-        P,eP=await entra(b,R,'a'); await P.add_init_script(SPIA); await P.reload(); await P.wait_for_timeout(1500); await P.evaluate(VIA); await P.evaluate("apri('casa')")
-        await P.evaluate("document.querySelector('#nav [data-k=trasporti]').click()"); await P.wait_for_timeout(3500); await P.evaluate(VIA); s=await P.evaluate(MAPPA)
-        atteso(s and s['pronta'] and s['segni'] and await P.evaluate('__geo')>=1, 'Family: Trasporti si apre sulla mappa con le fermate vicine')
+        # ---- 3. la linea resta a un tocco; chi è già dentro resta dov'è; tornando da Oggi si riapre sulla mappa senza richiedere (posizione fresca) ----
+        await R.evaluate("document.querySelector('.pgt [data-p=\"0\"]').click()"); await R.wait_for_timeout(700); await R.evaluate(TAB%'muoviti'); await R.wait_for_timeout(300)
+        atteso(await R.evaluate(PAG)=='0', 'chi è già in Muoviti resta sulla linea scelta')
+        await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(400); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE)
+        atteso(await R.evaluate(PAG)=='3' and T['n']==1, f"tornando da Oggi si riapre sulla mappa; la posizione di un attimo fa non si richiede ({T['n']})")
+        # ---- 4. dal menu ☰ la mappa (partendo da una linea ricordata); da Oggi una fermata vicina apre ancora la sua carta (si guarda al punto 9) ----
+        await R.evaluate("document.querySelector('.pgt [data-p=\"0\"]').click()"); await R.wait_for_timeout(500)
+        await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(400); await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-t=muoviti]'); await R.wait_for_function(VICINE)
+        atteso(await R.evaluate(PAG)=='3', 'dal menu ☰ «Muoviti» si apre sulla mappa')
+        # ---- 5. scrivere nella casella e cancellare: la mappa torna (la casella resta la stessa) ----
+        Q='#vic-fermate #vcQ'
+        await R.click(Q); await R.keyboard.type('castello'); await R.wait_for_timeout(500)
+        atteso(not await R.evaluate(PRONTA) and await R.locator('#vic-fermate .vc-card').count()>=1, 'scrivendo nella casella la mappa lascia il posto ai risultati')
+        for _ in range(8): await R.keyboard.press('Backspace')
+        await R.wait_for_timeout(500)
+        atteso(await R.evaluate(PRONTA) and await R.evaluate("document.activeElement.id")=='vcQ', 'cancellato il testo la mappa torna, senza perdere la casella')
+        # ---- 6. una ricerca, il percorso di una linea o «Preferiti» lasciati aperti: rientrando da Oggi si riparte dalla mappa con le fermate vicine ----
+        await R.fill(Q,'castello'); await R.wait_for_timeout(400); await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE)
+        atteso(await R.input_value(Q)=='', 'una ricerca lasciata aperta: rientrando c\'è la mappa')
+        await R.fill(Q,'10'); await R.wait_for_timeout(500); await R.evaluate("document.querySelector('#vic-fermate [data-linea]').click()"); await R.wait_for_timeout(500); dentro=not await R.evaluate(PRONTA)
+        await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE)
+        atteso(dentro and await R.input_value(Q)=='', 'il percorso di una linea lasciato aperto: rientrando c\'è la mappa')
+        await R.evaluate("document.querySelector('#vic-fermate [data-modo=preferiti]').click()"); await R.wait_for_timeout(300); await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE)
+        atteso(await R.evaluate("document.querySelector('#vic-fermate [data-modo=vicine]').classList.contains('on')") and T['n']==1, f"«Preferiti» lasciato aperto: rientrando si riparte da «Vicine» ({T['n']})")
+        # ---- 7. tornando nell'app dopo più di due minuti la posizione si controlla di nuovo; la mappa trascinata non viene strappata via; il tasto la riporta su di sé ----
+        c=await R.evaluate(TELA); s0=await R.evaluate(MAPPA); x,y=c[0]+c[2]/2,c[1]+c[3]/2
+        await R.mouse.move(x,y); await R.mouse.down(); await R.mouse.move(x-90,y-40,steps=6); await R.mouse.up(); await R.wait_for_timeout(200); s1=await R.evaluate(MAPPA)
+        T['ll']=[45.0751,7.6857]; await R.evaluate(PIU3); await R.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await R.wait_for_timeout(900); s2=await R.evaluate(MAPPA)
+        atteso(abs(s1['x']-s0['x'])>20 and T['n']==2 and abs(s2['x']-s1['x'])<1 and abs(s2['y']-s1['y'])<1, f"ritorno nell'app dopo tre minuti: posizione chiesta di nuovo ({T['n']}); la mappa che stavo trascinando resta dov'è")
+        await R.evaluate("document.querySelector('#vic-fermate .vc-dove').click()"); await R.wait_for_timeout(900); s3=await R.evaluate(MAPPA)
+        atteso(T['n']==3 and (abs(s3['x']-s1['x'])>20 or abs(s3['y']-s1['y'])>20), 'il tasto «rileva di nuovo» riporta la mappa sulla posizione')
+        # la schermata di sblocco davanti all'app: si aspetta che sia tolta
+        await R.evaluate(PIU3); await R.evaluate("document.documentElement.classList.add('locked');document.dispatchEvent(new Event('visibilitychange'))"); await R.wait_for_timeout(500); fermo=T['n']
+        await R.evaluate("document.documentElement.classList.remove('locked')"); await R.wait_for_timeout(700)
+        atteso(fermo==3 and T['n']==4, f"con lo sblocco davanti la posizione non si chiede ({fermo}); tolto lo sblocco sì ({T['n']})")
+        # ---- 8. «Dimentica la posizione» toglie anche la zona ----
+        await R.evaluate("document.querySelector('.pgt [data-p=\"6\"]').click()"); await R.wait_for_timeout(600); prima=await R.evaluate("localStorage.getItem('fm-r-vicino-zona')")
+        await R.evaluate("document.querySelector('#vic-gestione [data-a=dimentica]').click()"); await R.wait_for_timeout(300)
+        atteso(prima is not None and await R.evaluate("localStorage.getItem('fm-r-vicino-zona')") is None and 'Nessuna posizione in memoria' in await R.inner_text('#vic-gestione'), '«Dimentica la posizione» toglie anche la zona scritta sul telefono')
+        # ---- 9. posizione negata: il messaggio e il tasto, la mappa sul centro di Torino con le sue fermate; non si richiede più da sola, nemmeno riaprendo l'app ----
+        T['m']='no'; await R.reload(); await R.wait_for_timeout(1500); await R.evaluate(VIA); n=T['n']
+        await R.evaluate(TAB%'muoviti'); await R.wait_for_function(PRONTA); await R.wait_for_function("()=>/non consentita/.test(document.querySelector('#vic-fermate').innerText)"); tx=await R.inner_text('#vic-fermate'); c=await R.evaluate(TELA); await R.wait_for_timeout(600); s=await R.evaluate(MAPPA)
+        atteso(T['n']==n+1 and 'Trova le fermate vicine' in tx and 'Il centro di Torino' in tx and s['ultimo']['altre']>=3, f"negata: una richiesta sola ({T['n']-n}), il messaggio, il tasto e la mappa sul centro di Torino con le sue fermate ({s['ultimo']['altre']})")
+        await R.screenshot(path=TMP+'/mp-negata.png')
+        g=s['altre'][0]; await R.mouse.click(c[0]+g['x'],c[1]+g['y']); await R.wait_for_timeout(800); s=await R.evaluate(MAPPA)
+        atteso(await R.evaluate(f"!!document.querySelector('#vic-fermate .vc-card.sel[data-cod=\"{g['id']}\"]')") and any(str(z['id'])==str(g['id']) for z in s['segni']), f"senza posizione: la fermata {g['id']} toccata sulla mappa mostra la sua carta ed è segnata sulla mappa")
+        await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); await R.evaluate(PIU3); await R.evaluate(TAB%'muoviti'); await R.wait_for_timeout(800)
+        atteso(T['n']==n+1, f"negata: rientrando tre minuti dopo non si richiede da sola ({T['n']-n})")
+        await R.reload(); await R.wait_for_timeout(1500); await R.evaluate(VIA); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(PRONTA); await R.wait_for_timeout(800); tx=await R.inner_text('#vic-fermate')
+        atteso(T['n']==n+1 and 'Trova le fermate vicine' in tx and 'non consentita' not in tx, f"negata: nemmeno dopo aver chiuso e riaperto l'app ({T['n']-n}); resta il tasto")
+        T['m']='ok'; T['ll']=[45.0711,7.6857]; await R.evaluate("[...document.querySelectorAll('#vic-fermate [data-a=trova]')].find(x=>x.offsetHeight).click()"); await R.wait_for_function(VICINE)
+        await R.reload(); await R.wait_for_timeout(1500); await R.evaluate(VIA); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE)
+        atteso(T['n']==n+3, f"col tasto la posizione si chiede; riuscita una volta, alla riapertura si torna a chiederla da soli ({T['n']-n})")
+        # ---- 10. Regia → Collegamenti: prova posizioni mezzi ----
+        await R.click('#mvMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.wait_for_selector('[data-mezzi=prova]')
+        atteso(await R.evaluate("(()=>{const m=document.querySelector('#fmMzProva'),h=m.previousElementSibling;if(h.tagName!=='H2')return false;const p=[...document.querySelectorAll('#fmCorpo h2')].find(x=>/Prova la consegna/.test(x.textContent));p.click();const ok=m.offsetHeight>0;p.click();return ok})()"), 'la scheda dei mezzi ha il suo titolo: chiudendo «Prova la consegna» resta in vista')
+        FATTA="()=>!document.querySelector('[data-mezzi=prova]').disabled&&!!document.querySelector('[data-esito]')"
+        await R.evaluate("FM_MEZZI.durata=2500") # la prova vera ascolta 20 secondi: qui ne bastano due e mezzo
+        for modo,gtt,cls,vuole,altro,feedv in (
+            ('ok','senza','ok',r'Funziona: 2 mezzi di 2 linee in \d+ secondi',r"ricorda l'ultima posizione di 2 altri mezzi",'il server risponde, ma una pagina web non lo può leggere'),
+            ('memoria','giu','mem',r'Il collegamento funziona, ma in \d+ secondi nessun mezzo',r"ricorda l'ultima posizione di 4 mezzi",'non raggiungibile adesso'),
+            ('alcune','cors','ok',r'Funziona: 2 mezzi di 2 linee',r'non lascia ascoltare tutte le linee insieme: ascoltate solo 2, 3, 4, 10, 15','leggibile dal telefono (5 KB)'),
+            ('rifiuta','giu','ko',r'Non arrivano posizioni: collegamento rifiutato','',''),
+            ('vuoto','giu','ko',r'Non arrivano posizioni: collegato, ma nessun mezzo',r'aggiunte 2, 3, 4, 10, 15','')):
+            M['modo']=modo; G['modo']=gtt; del v[:]; await R.evaluate("document.querySelector('[data-mezzi=prova]').scrollIntoView()"); await R.click('[data-mezzi=prova]')
+            if modo=='ok': # a prova in corso arriva una sincronizzazione (Regia aggiorna la pagina sul posto, preparandone una copia fuori pagina) e poi un ridisegno intero: la prova continua nella scheda in vista
+                await R.evaluate("window.dispatchEvent(new Event('fm-sync'))"); await R.wait_for_timeout(300); await R.evaluate("mvFamRidisegna()"); await R.wait_for_timeout(300); await R.evaluate("window.dispatchEvent(new Event('fm-sync'))"); await R.wait_for_timeout(200)
+                atteso(await R.evaluate("(()=>{const b=document.querySelector('[data-mezzi=prova]');return b.disabled&&/Ascolto/.test(b.textContent)&&/finora/.test(document.querySelector('[data-mezzi-esito]').textContent)})()"), 'sincronizzazione e ridisegno a prova in corso: il tasto resta «Ascolto…» e si vede l\'avanzamento')
+            await R.wait_for_function(FATTA,timeout=30000)
+            t=await R.inner_text('[data-mezzi-esito]'); e=await R.evaluate("document.querySelector('[data-esito]').dataset.esito")
+            atteso(e==cls and re.search(vuole,t) is not None and (not altro or re.search(altro,t) is not None) and (not feedv or 'Feed ufficiale GTT: '+feedv in t), f'prova mezzi, server «{modo}», feed «{gtt}»: {t[:260]!r}')
+            atteso(v.count('CONNECT')==1 and v[1:]==(['#'] if modo in('ok','memoria') else [] if modo=='rifiuta' else ['#','/2/#','/3/#','/4/#','/10/#','/15/#']), f'«{modo}»: un collegamento solo, iscrizioni giuste (linee senza lettere in coda): {v}')
+            if modo=='ok':
+                await R.evaluate("document.querySelector('[data-mezzi-esito]').scrollIntoView({block:'center'})"); await R.wait_for_timeout(200); await R.screenshot(path=TMP+'/mp-mezzi.png')
+                await R.evaluate("mvFamRidisegna()"); await R.wait_for_timeout(300); atteso(re.search(vuole,await R.inner_text('[data-mezzi-esito]')) is not None and 'Prova di nuovo' in await R.inner_text('[data-mezzi=prova]'), 'dopo che la pagina si ridisegna il risultato è ancora lì')
+        atteso(not eR, f'app di Marco: nessun errore: {eR[:3]}')
+        # ---- 11. Family: dalla barra la mappa; da Oggi il mio mezzo apre la sua linea; «Come funziona» porta alla mappa; mappa chiusa resta chiusa; avvio su Trasporti ----
+        P,eP=await entra(b,R,'a',linee=[{'lin':'4','pal':paline_di('4')}]); TP={'m':'ok','ll':[45.0711,7.6857],'n':0}; await telefono(P,TP)
+        await P.reload(); await P.wait_for_timeout(1500); await P.evaluate(VIA); await P.evaluate("apri('casa')"); await P.wait_for_timeout(600); n=TP['n']
+        await P.evaluate("document.querySelector('#nav [data-k=trasporti]').click()"); await P.wait_for_function(VICINE,timeout=15000); await P.evaluate(VIA)
+        atteso(await P.evaluate("pgT===linee().length") and TP['n']==n+1, f"Family: dalla barra Trasporti si apre sulla mappa con le fermate vicine; la posizione si chiede da sola una volta ({TP['n']-n})")
         await P.screenshot(path=TMP+'/mp-family.png')
-        await P.evaluate("[...document.querySelectorAll('[data-a=mappa]')].find(x=>x.offsetHeight).click()"); await P.wait_for_timeout(300); await P.reload(); await P.wait_for_timeout(1500); await P.evaluate(VIA)
-        atteso(await P.evaluate(MAPPA) is None, 'se chiudo la mappa resta chiusa'); await P.evaluate("[...document.querySelectorAll('[data-a=mappa]')].find(x=>x.offsetHeight)?.click()")
-        # ---- posizione negata: ultima zona, messaggio, nessuna richiesta a ripetizione ----
-        await P.add_init_script("window.__nega=true"); await P.reload(); await P.wait_for_timeout(800); await P.evaluate(VIA)
-        await P.evaluate("document.querySelector('#nav [data-k=casa]').click()"); await P.wait_for_timeout(300); await P.evaluate("document.querySelector('#nav [data-k=trasporti]').click()"); await P.wait_for_timeout(2000)
-        n=await P.evaluate('__geo')
-        for _ in range(2): await P.evaluate("document.querySelector('#nav [data-k=casa]').click()"); await P.wait_for_timeout(200); await P.evaluate("document.querySelector('#nav [data-k=trasporti]').click()"); await P.wait_for_timeout(700)
-        tx=await P.evaluate("document.querySelector('#vic-fermate,.pager,main')?document.body.innerText:''"); s=await P.evaluate(MAPPA)
-        atteso(s and s['pronta'] and s['ultimo']['altre']>=3 and "ultima zona vista" in tx and 'Trova le fermate vicine' in tx and await P.evaluate('__geo')==n, f'posizione negata: mappa sull\'ultima zona con le sue fermate, il tasto resta, non si richiede da sola ({n})')
-        await P.screenshot(path=TMP+'/mp-negata.png')
-        atteso(not eR and not eP, f'nessun errore: {eR[:2]} {eP[:2]}'); await b.close()
+        await P.evaluate("apri('casa')"); await P.wait_for_selector('[data-mezzo]'); await P.evaluate("document.querySelector('[data-mezzo]').click()"); await P.wait_for_timeout(700)
+        atteso(await P.evaluate("pagina==='trasporti'&&pgT===0"), 'Family: da Oggi il mio mezzo apre la pagina della sua linea, non la mappa')
+        await P.evaluate("apri('guida')"); await P.wait_for_timeout(500); await P.evaluate("document.querySelector('.g-voce[data-g=trasporti]').click()"); await P.wait_for_function(VICINE)
+        atteso(await P.evaluate("pgT===linee().length"), 'Family: da «Come funziona» Trasporti si apre sulla mappa')
+        QF='[data-vic=fermate] #vcQ'; await P.fill(QF,'castello'); await P.wait_for_timeout(400); await P.evaluate("document.querySelector('#nav [data-k=casa]').click()"); await P.wait_for_timeout(300); await P.evaluate("document.querySelector('#nav [data-k=trasporti]').click()"); await P.wait_for_function(VICINE)
+        atteso(await P.input_value(QF)=='' and TP['n']==n+1, f"Family: una ricerca lasciata aperta, rientrando c'è la mappa ({TP['n']-n})")
+        await P.evaluate("[...document.querySelectorAll('[data-a=mappa]')].find(x=>x.offsetHeight).click()"); await P.wait_for_timeout(300); await P.reload(); await P.wait_for_timeout(1800); await P.evaluate(VIA)
+        atteso(await P.evaluate("pagina==='trasporti'") and not await P.evaluate(PRONTA) and TP['n']==n+2, f"Family: chiusa la mappa resta chiusa anche riaprendo l'app; riaperta su Trasporti la posizione si controlla ({TP['n']-n})")
+        await P.evaluate("[...document.querySelectorAll('[data-a=mappa]')].find(x=>x.offsetHeight).click()"); await P.wait_for_function(VICINE)
+        TP['m']='no'; n=TP['n']; await P.reload(); await P.wait_for_function("()=>/non consentita/.test(document.querySelector('#main').innerText)",timeout=10000); await P.evaluate(VIA); await P.wait_for_function(PRONTA); tx=await P.inner_text('#main')
+        atteso(TP['n']==n+1 and "L'ultima zona vista" in tx and 'Trova le fermate vicine' in tx, f"Family, negata: la mappa sull'ultima zona, il messaggio e il tasto ({TP['n']-n})")
+        await P.reload(); await P.wait_for_timeout(1800); await P.evaluate(VIA)
+        atteso(TP['n']==n+1 and await P.evaluate("Object.keys(localStorage).filter(k=>/45\\.071|7\\.685/.test(localStorage[k])).length")==0, f"Family, negata: riaprendo l'app non si richiede ({TP['n']-n}); la posizione esatta non è scritta da nessuna parte")
+        atteso(not eP, f'Family: nessun errore: {eP[:3]}'); await b.close()
 asyncio.run(main())
 if FALLITI: sys.exit(1)
