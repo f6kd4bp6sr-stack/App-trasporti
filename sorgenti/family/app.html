@@ -367,6 +367,9 @@ function liveHtml(pal, lin, j) {
 function anello(min) { const m = Math.max(0, Math.round(min)), r = 42, c = 2 * Math.PI * r, f = Math.min(1, m / 30);
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${m <= 0 ? "Passa ora" : "Tra " + m + " minuti"}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--fm-line)" stroke-width="9"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--c)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${m >= 60 ? 58 : 60}" text-anchor="middle" font-size="${m >= 60 ? 22 : 32}" font-weight="700" fill="var(--fm-ink)" font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif">${m <= 0 ? "ora" : m >= 60 ? "60′+" : m + "′"}</text></svg>`; }
 let pgT = 0, palCambio = "";
+/* (23/12/2026) «Trasporti si apre sulla mappa e cerca subito la posizione» nelle app personali: si accende e si spegne qui, in un punto solo.
+   false = come prima (Trasporti si riapre dov'era, la posizione si chiede solo col tasto). Nell'app di Marco è sempre acceso (muoviti/index.html) */
+const MAPPA_PRIMA = false;
 /* elenco «Scegli la fermata» per la palina di andata o ritorno: le fermate dove passa la linea, divise per direzione (fermate.json, da vicino.js);
    vuoto finché l'elenco non è caricato o se la linea non è tra quelle di GTT: resta il numero della palina scritto a mano */
 function sceltaFermata(lin, i, j, vecchia) { const D = window.VICINO && VICINO.fermateDi ? VICINO.fermateDi(lin) : null; if (!D || !D.length) return "";
@@ -375,7 +378,7 @@ const nomePalina = (lin, pal) => { const ro = rotta(lin, pal); return ro ? ro.v.
 function riempiFermate(el) { el.querySelectorAll("[data-palbox]").forEach(b => { if (b.firstChild) return; const [i, j] = b.dataset.palbox.split("-").map(Number), l = linee()[i]; if (!l) return; const h = sceltaFermata(l.lin, i, j, (l.pal || [])[j] || ""); if (!h) return;
     b.innerHTML = h; const d = b.parentNode.querySelector(".palnum"), a = document.activeElement; if (d && !(a && d.contains(a))) d.open = false; });
   el.querySelectorAll("[data-nomepal]").forEach(x => { if (x.textContent) return; const [lin, pal] = x.dataset.nomepal.split("|"), n = nomePalina(lin, pal); if (n) x.textContent = " · " + n; }); }
-const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", mappa: "../../muoviti/mappa/", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, mappaPrima: true, attiva: () => pagina === "trasporti" && pgT === linee().length });
+const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", mappa: "../../muoviti/mappa/", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, mappaPrima: MAPPA_PRIMA, attiva: () => pagina === "trasporti" && pgT === linee().length });
 function uiTrasporti(el) {
   const L0 = linee(), iC = L0.length, iR = iC + 1, iM = iC + NP + 1, iA = iM + 1, pagine = iA + 1; // le mie linee, 🔍 Cerca (fermate vicine e linee insieme), (Percorso), Metro, ⋯ (aggiungi una linea, gestione, agenzie)
   pgT = Math.max(0, Math.min(pgT, pagine - 1));
@@ -660,7 +663,7 @@ const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: F
    ogni cosa. Compare da sola alla prima apertura (una volta); dopo resta nel menu. */
 const GUIDA = () => [
   ["casa", "🏠", "Oggi", "La tua giornata in una pagina: «🚋 I miei mezzi» con i minuti che mancano (si aggiornano da soli), i messaggi nuovi, il prossimo appuntamento."],
-  ["trasporti", "🚋", "Muoviti", "In alto le schede, su una riga: le tue linee, «🔍 Cerca» (si apre qui: la mappa della tua zona, le fermate vicine, vie e linee in una casella sola)" + (NP ? ", «🧭 Percorso»" : "") + ", «Ⓜ️ Metro» e «⋯ Altro» per aggiungere una linea. Gli orari veri arrivano e si aggiornano da soli; per rifarli subito trascina la pagina in basso."],
+  ["trasporti", "🚋", "Muoviti", "In alto le schede, su una riga: le tue linee, «🔍 Cerca» (" + (MAPPA_PRIMA ? "si apre qui: la mappa della tua zona, le fermate vicine, " : "fermate vicine, ") + "vie e linee in una casella sola)" + (NP ? ", «🧭 Percorso»" : "") + ", «Ⓜ️ Metro» e «⋯ Altro» per aggiungere una linea. Gli orari veri arrivano e si aggiornano da soli; per rifarli subito trascina la pagina in basso."],
   ["messaggi", "💬", "Messaggi", "Una sola chat per tutta la famiglia. «🍝 Proponi» una cena o una festa e ognuno risponde con un tocco; «📊 Sondaggio» per decidere insieme. Tocca un messaggio per ❤️, rispondere o fissarlo in alto. ✓ è partito, ✓✓ l'hanno letto; 🕓 aspetta la rete e parte da solo. Gli indirizzi internet si aprono con un tocco."],
   ["calendario", "🗓️", "Calendario", "Cene, feste e impegni. In «＋ Nuovo» lo vede tutta la famiglia; se tocchi dei nomi lo vedono solo loro. Rispondi «✓ Ci sono» e scrivi che cosa porti."],
   ["checkin", "📍", "Check-in", "Un tocco per dire «🚶 Parto», «📍 Sono arrivato», «👍 Tutto ok» o «🆘 Chiamami»: lo vedono tutti in Oggi."]
@@ -689,7 +692,7 @@ if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e c
    (linee, Percorso, Metro, Fermate vicine, Linee, Agenzie, Gestione, ＋ Linea) si traduce una volta sola; chi non ha linee e ha «Percorso» parte da lì */
 (function () { const n = linee().length, v = L.get("pgT", null); if (L.get("pgT-ordine", 0) === 2) { pgT = v == null ? 0 : v; return; } L.set("pgT-ordine", 2);
   pgT = v == null ? (n || !NP ? 0 : 1) : v < n ? v : NP && v === n ? n + 1 : v === n + NP ? n + NP + 1 : v <= n + NP + 2 ? n : n + NP + 2; L.set("pgT", pgT); })();
-if (!ULTIMA && pagina === "trasporti") pgT = linee().length; /* avvio a freddo con «voglio vedere Trasporti»: anche lì si parte dalla mappa */
+if (MAPPA_PRIMA && !ULTIMA && pagina === "trasporti") pgT = linee().length; /* avvio a freddo con «voglio vedere Trasporti»: anche lì si parte dalla mappa */
 const MUOVI = () => { try { return (window.FM_MUOVI === true || !navigator.webdriver) && !matchMedia("(prefers-reduced-motion:reduce)").matches; } catch (e) { return false; } };
 function entrata() { if (!MUOVI()) return 0; const m = $("main"); if (!m) return 0; const parti = [...m.querySelectorAll(".big,.q,.card,.pgt,.dis,.tile,.oggi-tram,.vc-oggi,.pc-opz,.bz-foglio")].filter(x => !x.closest(".fm-entra") && x.getBoundingClientRect().top < innerHeight).slice(0, 9);
   parti.forEach((x, k) => { x.style.setProperty("--k", k); x.classList.add("fm-entra"); }); setTimeout(() => parti.forEach(x => { x.classList.remove("fm-entra"); x.style.removeProperty("--k"); }), 900);
@@ -700,7 +703,7 @@ addEventListener("scroll", () => { const h = document.querySelector("header"); i
 /* (22/12/2026) da un'altra pagina (barra in basso, menu, «Come funziona», i riquadri che portano a una pagina) Trasporti si apre sulla mappa
    della zona («🔍 Cerca»), con le fermate vicine: una ricerca o un percorso lasciati aperti si chiudono (VICINO.daCapo). Le mie linee restano a un tocco.
    Da Oggi un mezzo preciso apre ancora la sua pagina (lì si sceglie pgT e si chiama apri() senza passare di qui). Chi è già in Trasporti resta dov'è. */
-const mappaPrima = k => { if ((VECCHIE[k] || k) === "trasporti" && pagina !== "trasporti") { pgT = linee().length; L.set("pgT", pgT); if (window.VICINO && VICINO.daCapo) VICINO.daCapo(); } };
+const mappaPrima = k => { if (MAPPA_PRIMA && (VECCHIE[k] || k) === "trasporti" && pagina !== "trasporti") { pgT = linee().length; L.set("pgT", pgT); if (window.VICINO && VICINO.daCapo) VICINO.daCapo(); } };
 function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); ricorda(); render(); scrollTo(0, 0); if (pagina !== eraPagina) entrata(); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona(mezzoPagina(pgT) || "trasporti"); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));

@@ -29,6 +29,7 @@ async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); R, eR = await ctx3(b)
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
+        await R.evaluate("localStorage.setItem('fm-r-natale26','1')") # la cena di Natale che Regia mette da sola in calendario qui non serve: il 23 dicembre sarebbe una seconda cena «di domani»
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         # una cena per domani sera, proposta da Regia: in Oggi di E deve comparire una volta sola
         await R.evaluate("(()=>{const d=new Date(Date.now()+864e5),p=n=>String(n).padStart(2,'0');return !!FM.proponi({k:'cena',q:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T20:30',d:'da noi'})})()")

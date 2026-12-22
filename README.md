@@ -44,9 +44,20 @@ sh sorgenti/controlla.sh                           # controllo completo prima di
 ```
 Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 
-## Mappa all'apertura e mezzi in tempo reale (22/12/2026)
+## Mappa all'apertura e mezzi in tempo reale (22–23/12/2026)
 
-- Toccando Trasporti (o «Muoviti» nell'app di Marco) si apre «Cerca» con la mappa e la posizione si chiede subito (`mappaPrima` in `vicino.js`).
-  La posizione esatta non si salva; sul telefono resta scritta solo la zona, arrotondata a circa 1 km. Se è negata non si richiede più da sola.
+- Toccando «Muoviti» nell'app di Marco (barra in basso o menu) si apre «Cerca» con la mappa, ripartendo dalle fermate vicine, e la posizione si
+  chiede subito (`mappaPrima` in `vicino.js`); anche tornando nell'app dopo più di due minuti. La posizione esatta non si salva; sul telefono resta
+  scritta solo la zona, arrotondata a circa 1 km («Dimentica la posizione» la toglie). Se è negata non si richiede più da sola, nemmeno riaprendo
+  l'app: resta il tasto. Dal riquadro «Fermate vicine» di Oggi si apre ancora la fermata o la metro toccata.
+- Nelle app personali lo stesso comportamento si accende e si spegne con `MAPPA_PRIMA` in `sorgenti/family/app.html` (un punto solo).
+  Prima è stato pubblicato solo nell'app di Marco (23/12/2026), poi acceso nelle app personali.
 - `sorgenti/family/mezzi.js`: per ora solo la prova in Regia → Collegamenti → «Prova posizioni mezzi». Ascolta 20 secondi il server pubblico di
-  «Muoversi a Torino» (MQTT su WebSocket, non documentato) e controlla se il feed ufficiale GTT è leggibile. Niente parte senza toccare il tasto.
+  «Muoversi a Torino» (MQTT dentro un WebSocket; indirizzo e formato controllati sul codice dell'app libera BusTO; nessuna licenza dichiarata) e
+  guarda se il feed ufficiale GTT (uso non commerciale, citando la fonte) è leggibile da una pagina. Niente parte senza toccare il tasto.
+  I due indirizzi sono permessi solo nella pagina dell'app di Marco; le app personali non ricevono `mezzi.js`.
+- Prove: `mappa_prima_t` (un telefono finto che conta le richieste di posizione) e `passaggio_versione_t` (dalla versione pubblicata a quella
+  nuova con i dati già sul telefono, poi senza rete, chiusa e riaperta).
+- Dati salvati: nessuno cambia forma. Voci nuove, solo sul telefono: `vicino-zona`, `vicino-no`, `vicino-mappa`.
+- Per tornare indietro: nelle sole app personali `MAPPA_PRIMA = false` e una pubblicazione; per tutto, `git revert` dei commit di questa modifica
+  su main (la pubblicazione rimette la versione di prima; i telefoni si aggiornano da soli alla riapertura).
