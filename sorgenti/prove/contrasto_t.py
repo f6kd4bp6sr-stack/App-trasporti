@@ -25,6 +25,14 @@ SCURI = """(()=>{const lum=c=>{let m=(c.replace(/^color\\(srgb/,'').match(/[\\d.
   const s=getComputedStyle(e),c=lum(s.color);if(!c||c[0]>.03||c[1]<.5)return;let p=e,b=null;while(p){const q=getComputedStyle(p);if(q.backgroundImage!=='none')return;const x=lum(q.backgroundColor);if(x&&x[1]>.5){b=x[0];break}p=p.parentElement}
   if(b===null)b=lum(getComputedStyle(document.documentElement).getPropertyValue('--fm-bg')||'rgb(255,255,255)')?(/^#0{3,6}$/.test(getComputedStyle(document.documentElement).getPropertyValue('--fm-bg').trim())?0:1):1;
   if(b<.03)out.push((e.id||e.className||e.tagName)+' «'+(e.textContent||e.placeholder||'').trim().slice(0,14)+'»')});return [...new Set(out)]})()"""
+async def casa(p, dove, tema, radici):
+    """«Regole di casa» di Carte, con una regola scritta: portata al centro e misurata da sola (22/12/2026: marrone su vetro scuro, e scorrendo a passi si vedeva solo a volte)."""
+    if not await p.locator(radici[0]+' .cr-casa .cr-r').count():
+        await p.fill(radici[0]+' .cr-casa input','Chi perde mescola'); await p.locator(radici[0]+' .cr-casa button',has_text='Aggiungi').click(); await p.wait_for_timeout(500)
+    await p.evaluate("(r)=>document.querySelector(r+' .cr-casa').scrollIntoView({block:'center'})", radici[0]); await p.wait_for_timeout(400)
+    viste=await p.evaluate("(r)=>[...document.querySelectorAll(r+' .cr-casa h3,'+r+' .cr-casa .cr-r span')].filter(e=>{const b=e.getBoundingClientRect(),t=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);return t&&(t===e||e.contains(t)||t.contains(e))}).length", radici[0])
+    n,m=await leggibile(p, radici=radici); m=[x for x in m if 'cr-casa' in str(x) or 'Chi perde' in str(x) or 'mescola' in str(x)]; n=viste; print(f'Regole di casa {dove} {tema}: {n} scritte, sotto la soglia {len(m)}', m[:6])
+    atteso(n>=2 and not m, f'«Regole di casa» in {dove} al {tema} si legge (misurate {n}): {m[:6]}')
 async def main():
     global ctx
     ctx=ctx3
@@ -49,6 +57,7 @@ async def main():
                     if tema!='chiaro': sc=await E.evaluate(SCURI); atteso(not sc, f'{nome} {tema}: tasti o campi scuri su fondo scuro: {sc}')
                     mis,male=await misura(E); print(f'{nome:12} {tema:6}: {mis} scritte misurate, sotto la soglia {len(male)}', male[:6])
                     atteso(mis>=10 and not male, f'{nome} al {tema}: ogni scritta ha contrasto sufficiente (misurate {mis}): {male[:6]}')
+                    if nome=='carte': await casa(E,'Family',tema,('#main',))
             err+=eE; await E.context.close()
         atteso(fatti>={'barzellette','settimana','lista','regali','agenda','note','carte','turni','calcio'}, 'misurati tutti i moduli: '+str(sorted(fatti)))
         # la pagina Carte dentro l'app di Marco, sopra la pergamena
@@ -60,6 +69,7 @@ async def main():
             mis,male=await misura(R, scorri="document.getElementById('fmRegia').scrollTo(0,%d)", alto="document.getElementById('fmRegia').scrollHeight", radici=('#fmRegia',))
             print(f'Carte in Regia {tema:6}: {mis} scritte misurate, sotto la soglia {len(male)}', male[:6])
             atteso(mis>=10 and not male, f'Carte nell\'app di Marco al {tema}: ogni scritta ha contrasto sufficiente (misurate {mis}): {male[:6]}')
+            await casa(R,'app di Marco',tema,('#fmRegia',))
         atteso(not err and not eR, f'nessun errore: {err[:3]} {eR[:3]}')
         await b.close()
 asyncio.run(main())
