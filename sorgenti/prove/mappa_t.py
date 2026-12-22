@@ -21,7 +21,7 @@ async def apri_mappa(p, family):
     if family: await p.evaluate("apri('trasporti')"); await p.wait_for_timeout(1500); await p.evaluate(VIA)
     else: await p.evaluate("[...document.querySelectorAll('nav button')].find(x=>/Muoviti/.test(x.textContent)).click()"); await p.wait_for_timeout(600)
     await p.evaluate("[...document.querySelectorAll('.pgt button')].find(x=>/Cerca/.test(x.textContent)&&x.offsetHeight).click()"); await p.wait_for_timeout(2200)
-    await p.evaluate("[...document.querySelectorAll('[data-a=mappa]')].find(x=>x.offsetHeight).click()")
+    await p.evaluate("[...document.querySelectorAll('.fm-mappa,.vc-mappa')].some(x=>x.getBoundingClientRect().height)||[...document.querySelectorAll('[data-a=mappa]')].find(x=>x.offsetHeight).click()") # dal 22/12/2026 è già aperta
     await p.wait_for_function("()=>{const m=document.querySelector('.fm-mappa');if(!m||!m._mappa)return false;const s=m._mappa.stato();return s.pronta&&s.servono.length&&s.servono.every(k=>s.riquadri.includes(k))}", timeout=15000); await p.wait_for_timeout(400)
 async def colori(p):
     return await p.evaluate("(()=>{const c=document.querySelector('.fm-mappa canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4*37)s.add(d[i]>>4<<8|d[i+1]>>4<<4|d[i+2]>>4);return s.size})()")
@@ -85,7 +85,7 @@ async def main():
         await N.goto('http://localhost:8766/muoviti/'); await N.wait_for_timeout(900); await N.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"); await N.evaluate(VIA)
         await N.evaluate("[...document.querySelectorAll('nav button')].find(x=>/Muoviti/.test(x.textContent)).click()"); await N.wait_for_timeout(600)
         await N.evaluate("[...document.querySelectorAll('.pgt button')].find(x=>/Cerca/.test(x.textContent)&&x.offsetHeight).click()"); await N.wait_for_timeout(2200)
-        await N.evaluate("[...document.querySelectorAll('[data-a=mappa]')].find(x=>x.offsetHeight).click()"); await N.wait_for_timeout(2500)
+        await N.evaluate("[...document.querySelectorAll('.fm-mappa,.vc-mappa')].some(x=>x.getBoundingClientRect().height)||[...document.querySelectorAll('[data-a=mappa]')].find(x=>x.offsetHeight).click()"); await N.wait_for_timeout(2500)
         atteso(not await N.query_selector('.fm-mappa') and await N.evaluate("!!document.querySelector('#vic-fermate svg.vc-mappa')") and not eN, 'senza i dati della mappa nuova si vede la mappa tonda di prima, senza errori: '+str(eN))
         await N._c.close()
         # ---- 7. app personale: la stessa mappa, dagli stessi file (../../muoviti/mappa/) ----

@@ -140,7 +140,7 @@ async def main():
         # ---- Muoviti di Marco (12/12/2026), con lo stesso linguaggio: una riga di linguette, il dato subito, una riga di stato, una casella sola ----
         M, eM = await ctx3(b); await M._c.route(re.compile(r'https://(www\.gtt|gpa\.madbob).*'), gtt_e); await M.set_viewport_size({'width': 320, 'height': 568}); GIU[0] = False
         await M.goto('http://localhost:8766/muoviti/'); await M.wait_for_timeout(900); await M.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
-        await M.evaluate("document.querySelector('#fmTab [data-t=muoviti]').click()"); await M.wait_for_timeout(2200)
+        await M.evaluate("document.querySelector('#fmTab [data-t=muoviti]').click()"); await M.wait_for_timeout(700); await M.evaluate("document.querySelectorAll('.pgt button')[0].click()"); await M.wait_for_timeout(2200) # si apre sulla mappa: la linea è a un tocco
         tb = await M.evaluate(TABS); nomi = [x[0] for x in tb]
         atteso(nomi == ['10', '60+10', '3', 'Cerca', 'Percorso', 'Metro', 'Altro'] and len({x[1] for x in tb}) == 1 and all(x[2] >= 40 and x[4] - x[3] >= 40 for x in tb), 'Muoviti a 320: sette linguette su una riga sola (i mezzi col solo numero, Cerca, Percorso, Metro, ⋯), alte e larghe almeno 40: ' + str(tb))
         ST = "(i)=>{const b=document.querySelector('#rtSt'+i+' [data-aggora]'),r=b.getBoundingClientRect();return [b.className,b.innerText.trim(),Math.round(r.height),Math.round(r.top)]}"

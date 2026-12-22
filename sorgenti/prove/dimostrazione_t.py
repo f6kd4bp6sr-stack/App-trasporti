@@ -29,7 +29,7 @@ async def main():
             atteso(await D.evaluate("document.querySelectorAll('.thread .msg.carta').length")==2 and await D.evaluate("!!document.querySelector('#demoP')"), f'{k}: nella chat finta una proposta e un sondaggio; etichetta «Demo»')
             await D.click('.msg.carta [data-rs=si]'); await D.wait_for_timeout(300); await D.fill('#fmTxt','Prova'); await D.click('[data-a=invia]'); await D.wait_for_timeout(300)
             atteso('Prova' in await D.inner_text('.thread'), f'{k}: nella dimostrazione si può scrivere e rispondere')
-            await D.evaluate("apri('casa')"); await D.wait_for_timeout(600); atteso('Ciao' in await D.inner_text('#main'), f'{k}: Oggi si apre')
+            await D.evaluate("apri('trasporti')"); await D.wait_for_timeout(1500); await D.evaluate("apri('casa')"); await D.wait_for_timeout(600); atteso('Ciao' in await D.inner_text('#main'), f'{k}: Oggi si apre')
             vere=await D.evaluate("Object.keys(localStorage).filter(x=>x.startsWith('fm-%s-')).join(',')" % k); atteso(vere=='', f'{k}: la dimostrazione non scrive nella memoria dell\'app vera ({vere})')
         atteso(SEZ['e']=='[["turni","calcio"]]', 'e: nella dimostrazione ci sono i turni e il calcio: '+SEZ['e'])
         atteso(SEZ['f']=='[["calcio","carte"]]', 'f: nella dimostrazione ci sono il calcio e le carte: '+SEZ['f'])

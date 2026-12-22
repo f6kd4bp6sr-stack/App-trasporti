@@ -1564,11 +1564,12 @@
         <button class="w alt" data-qr="${k}">Mostra il link di installazione</button><div data-out="${k}"></div></div>`).join("") +
       `<h2>Prova la consegna</h2><div class="card" id="fmProva"><h3>🧪 Link di prova</h3><p>Ripete la consegna com'è davvero: QR, Safari, icona sulla schermata Home, benvenuto e collegamento. Usa una famiglia finta: non occupa l'ingresso di nessuno e non tocca i dati veri. Per provare usa questo, non i link qui sopra.</p>
         <label class="mut" for="fmPrK" style="display:block;margin:8px 0 4px">Quale app vuoi provare</label><select id="fmPrK" style="width:100%;min-height:44px;font-size:16px">${CODICI.filter(k => k !== "r").map(k => `<option value="${k}">${k.toUpperCase()} · ${esc(nome(k))}</option>`).join("")}</select>
-        <button class="w alt" data-a="provaLink">Mostra il link di prova</button><div id="fmPrOut"></div></div>
+        <button class="w alt" data-a="provaLink">Mostra il link di prova</button><div id="fmPrOut"></div></div><div id="fmMzProva"></div>
       <h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div>
       <div class="card"><h3>🛟 Copia di ripristino</h3><p>Una volta al giorno Regia salva su questo telefono una copia dello spazio di famiglia (le ultime ${MAX_COPIE}). Se lo spazio viene cancellato o rovinato, da qui lo rimetti com'era. Le copie sono cifrate: senza la chiave di famiglia sono illeggibili, quindi il file esportato si può tenere in File o in iCloud.</p>
         <div id="fmCopie"><p class="mut">…</p></div><button class="w alt" data-a="copiaOra">Salva una copia adesso</button><label class="btn w alt file" style="display:block;text-align:center">Ripristina da un file esportato<input type="file" accept="application/json,.json" id="fmCopiaFile"></label><p id="fmCopieErr" class="mut"></p></div>
       <div class="card"><h3>Codice di riserva di Regia</h3><p>Serve a ripristinare Regia su questo o su un altro iPhone.</p><button class="w alt" data-a="riserva">Mostra il codice di riserva</button><div id="fmRis"></div></div><h2>Versioni</h2><div id="fmVer"></div>`;
+    if (window.FM_MEZZI) FM_MEZZI.scheda(el.querySelector("#fmMzProva")); /* 🚍 prova delle posizioni dei mezzi (mezzi.js, solo in Regia) */
     uiVersioni(el.querySelector("#fmVer"), "Regia " + String(window.FM_VER || "").slice(0, 6)); el.querySelector("#fmVer").classList.remove("fm");
     uiCopie(el.querySelector("#fmCopie")).catch(() => {});
     const esitoCopie = t => { const p = el.querySelector("#fmCopieErr"); if (p) p.textContent = t; };

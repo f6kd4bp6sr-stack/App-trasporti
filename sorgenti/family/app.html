@@ -375,7 +375,7 @@ const nomePalina = (lin, pal) => { const ro = rotta(lin, pal); return ro ? ro.v.
 function riempiFermate(el) { el.querySelectorAll("[data-palbox]").forEach(b => { if (b.firstChild) return; const [i, j] = b.dataset.palbox.split("-").map(Number), l = linee()[i]; if (!l) return; const h = sceltaFermata(l.lin, i, j, (l.pal || [])[j] || ""); if (!h) return;
     b.innerHTML = h; const d = b.parentNode.querySelector(".palnum"), a = document.activeElement; if (d && !(a && d.contains(a))) d.open = false; });
   el.querySelectorAll("[data-nomepal]").forEach(x => { if (x.textContent) return; const [lin, pal] = x.dataset.nomepal.split("|"), n = nomePalina(lin, pal); if (n) x.textContent = " · " + n; }); }
-const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", mappa: "../../muoviti/mappa/", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, attiva: () => pagina === "trasporti" && pgT === linee().length });
+const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", mappa: "../../muoviti/mappa/", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, mappaPrima: true, attiva: () => pagina === "trasporti" && pgT === linee().length });
 function uiTrasporti(el) {
   const L0 = linee(), iC = L0.length, iR = iC + 1, iM = iC + NP + 1, iA = iM + 1, pagine = iA + 1; // le mie linee, 🔍 Cerca (fermate vicine e linee insieme), (Percorso), Metro, ⋯ (aggiungi una linea, gestione, agenzie)
   pgT = Math.max(0, Math.min(pgT, pagine - 1));
@@ -660,7 +660,7 @@ const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: F
    ogni cosa. Compare da sola alla prima apertura (una volta); dopo resta nel menu. */
 const GUIDA = () => [
   ["casa", "🏠", "Oggi", "La tua giornata in una pagina: «🚋 I miei mezzi» con i minuti che mancano (si aggiornano da soli), i messaggi nuovi, il prossimo appuntamento."],
-  ["trasporti", "🚋", "Muoviti", "In alto le schede, su una riga: le tue linee, «🔍 Cerca» (fermate vicine, vie e linee in una casella sola)" + (NP ? ", «🧭 Percorso»" : "") + ", «Ⓜ️ Metro» e «⋯ Altro» per aggiungere una linea. Gli orari veri arrivano e si aggiornano da soli; per rifarli subito trascina la pagina in basso."],
+  ["trasporti", "🚋", "Muoviti", "In alto le schede, su una riga: le tue linee, «🔍 Cerca» (si apre qui: la mappa della tua zona, le fermate vicine, vie e linee in una casella sola)" + (NP ? ", «🧭 Percorso»" : "") + ", «Ⓜ️ Metro» e «⋯ Altro» per aggiungere una linea. Gli orari veri arrivano e si aggiornano da soli; per rifarli subito trascina la pagina in basso."],
   ["messaggi", "💬", "Messaggi", "Una sola chat per tutta la famiglia. «🍝 Proponi» una cena o una festa e ognuno risponde con un tocco; «📊 Sondaggio» per decidere insieme. Tocca un messaggio per ❤️, rispondere o fissarlo in alto. ✓ è partito, ✓✓ l'hanno letto; 🕓 aspetta la rete e parte da solo. Gli indirizzi internet si aprono con un tocco."],
   ["calendario", "🗓️", "Calendario", "Cene, feste e impegni. In «＋ Nuovo» lo vede tutta la famiglia; se tocchi dei nomi lo vedono solo loro. Rispondi «✓ Ci sono» e scrivi che cosa porti."],
   ["checkin", "📍", "Check-in", "Un tocco per dire «🚶 Parto», «📍 Sono arrivato», «👍 Tutto ok» o «🆘 Chiamami»: lo vedono tutti in Oggi."]
@@ -696,6 +696,9 @@ function entrata() { if (!MUOVI()) return 0; const m = $("main"); if (!m) return
 /* un riquadro «apri e chiudi» sale appena quando lo apre un tocco (non quando la pagina si ridisegna con il riquadro già aperto) */
 document.addEventListener("click", e => { const su = e.target.closest && e.target.closest(".fm summary"), d = su && su.parentElement; if (!d || d.tagName !== "DETAILS" || d.open || !MUOVI()) return; d.classList.add("fm-apre"); setTimeout(() => d.classList.remove("fm-apre"), 400); }, true);
 addEventListener("scroll", () => { const h = document.querySelector("header"); if (h) h.classList.toggle("giu", (window.scrollY || 0) > 6); }, { passive: true });
+/* (22/12/2026) dalla barra in basso o dal menu, Trasporti si apre sulla mappa della zona («🔍 Cerca»); le mie linee restano a un tocco.
+   Da Oggi un mezzo preciso apre ancora la sua linea. Chi è già in Trasporti resta dov'è. */
+const mappaPrima = k => { if ((VECCHIE[k] || k) === "trasporti" && pagina !== "trasporti") { pgT = linee().length; L.set("pgT", pgT); } };
 function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); ricorda(); render(); scrollTo(0, 0); if (pagina !== eraPagina) entrata(); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona(mezzoPagina(pgT) || "trasporti"); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
@@ -759,7 +762,7 @@ function render() {
    contenuto non si ridisegna perché si sta scrivendo. Non tocca nessun campo */
 function contorno() { if (L.get("passo", 0) < PASSI.length) return; try { disNav(); disPagina(true); if ($("menu").classList.contains("aperto")) { const n = String(FM.nonLetti()); if ($("menuV").dataset.n !== n) { const y = $("menuV").scrollTop; apriMenu(); $("menuV").scrollTop = y; } } } catch (e) {} }
 FM.osservaPieghe($("main"));
-$("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.m) { const [k, id] = b.dataset.m.split(":"); apriAmpliamento(k, id); return; } apri(b.dataset.k); });
+$("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.m) { const [k, id] = b.dataset.m.split(":"); apriAmpliamento(k, id); return; } mappaPrima(b.dataset.k); apri(b.dataset.k); });
 /* menu laterale: entra da destra (☰ o scorrendo verso sinistra), con tutte le sezioni */
 /* ampliamenti «in evidenza» nel catalogo (Calcio, Libro delle barzellette): un tocco e si aprono, da Oggi e dal menu */
 const inEvidenza = () => sezioniAttive().flatMap(k => FM.idsSezione(k).map(id => ({ k, id, c: (FM.catalogo() || []).find(m => m.id === id) }))).filter(x => x.c && x.c.evidenza && (!x.c.proprietario || x.c.proprietario === P.code)); /* l'angolo di un altro resta nella sua sezione */
@@ -774,7 +777,7 @@ function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return;
   $("menuV").dataset.n = String(n); $("menu").classList.add("aperto"); $("menu").setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); }
 function chiudiMenu() { $("menu").classList.remove("aperto"); $("menu").setAttribute("aria-hidden", "true"); $("menuBtn").setAttribute("aria-expanded", "false"); }
 $("menuBtn").onclick = () => $("menu").classList.contains("aperto") ? chiudiMenu() : apriMenu();
-$("menu").addEventListener("click", e => { const m = e.target.closest("[data-m]"); if (m) { const [k, id] = m.dataset.m.split(":"); apriAmpliamento(k, id); return; } const b = e.target.closest("[data-k]"); if (b) { apri(b.dataset.k); return; } if (e.target.classList.contains("velo") || e.target.closest(".mchiudi")) chiudiMenu(); }); /* ✕: col menu aperto il ☰ resta sotto il pannello */
+$("menu").addEventListener("click", e => { const m = e.target.closest("[data-m]"); if (m) { const [k, id] = m.dataset.m.split(":"); apriAmpliamento(k, id); return; } const b = e.target.closest("[data-k]"); if (b) { mappaPrima(b.dataset.k); apri(b.dataset.k); return; } if (e.target.classList.contains("velo") || e.target.closest(".mchiudi")) chiudiMenu(); }); /* ✕: col menu aperto il ☰ resta sotto il pannello */
 (function () { let x0 = 0, y0 = 0; const m = $("menu");
   m.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   m.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if (dx > 60 && Math.abs(dy) < 60) chiudiMenu(); }, { passive: true }); })();

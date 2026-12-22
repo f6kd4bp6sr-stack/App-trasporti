@@ -43,3 +43,10 @@ sh sorgenti/prove/tutte.sh [prove…]                # le prove (tutte, circa 40
 sh sorgenti/controlla.sh                           # controllo completo prima di unire in main
 ```
 Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
+
+## Mappa all'apertura e mezzi in tempo reale (22/12/2026)
+
+- Toccando Trasporti (o «Muoviti» nell'app di Marco) si apre «Cerca» con la mappa e la posizione si chiede subito (`mappaPrima` in `vicino.js`).
+  La posizione esatta non si salva; sul telefono resta scritta solo la zona, arrotondata a circa 1 km. Se è negata non si richiede più da sola.
+- `sorgenti/family/mezzi.js`: per ora solo la prova in Regia → Collegamenti → «Prova posizioni mezzi». Ascolta 20 secondi il server pubblico di
+  «Muoversi a Torino» (MQTT su WebSocket, non documentato) e controlla se il feed ufficiale GTT è leggibile. Niente parte senza toccare il tasto.

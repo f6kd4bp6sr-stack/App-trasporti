@@ -1,13 +1,13 @@
 /* «📍 Vicine» di Muoviti e delle app di Family: fermate vicine e preferite, ricerca, mappa, avvisi, linee col percorso, agenzie, gestione.
    Elenco fermate da muoviti/fermate.json (GTFS GTT, licenza: «GTT S.p.A. – Gruppo Torinese Trasporti», gtt.to.it, uso non commerciale).
-   La posizione del telefono resta in memoria su questo telefono: non viene salvata né inviata a nessuno (le distanze si calcolano qui).
+   La posizione esatta del telefono resta in memoria: non viene salvata né inviata a nessuno; resta scritta solo su questo telefono la zona, arrotondata a circa 1 km, per riaprire la mappa lì (le distanze si calcolano qui).
    Uso: VICINO.pagina(sezione, elemento, { dati: "url di fermate.json", avvisi: () => [...] (FM_AVVISI.attivi() o, in Muoviti, i suoi) }); VICINO.aggiorna(sezione)
    Nelle app personali (opz.unica, opz.daSoli): una sola pagina «cerca» con la casella sempre in vista (fermate, vie e linee insieme) e gli orari
    che si chiedono da soli, con una riga di stato per fermata al posto del tasto «Aggiorna orario». In Muoviti restano le quattro pagine di prima. */
 (function () {
   if (!window.FM) return;
   const FM = window.FM, esc = FM.esc, viaggioHtml = FM.viaggioHtml;
-  const NS = String(window.FM_NS || "r").replace(/[^a-z0-9]/gi, ""), K = k => "fm-" + NS + "-" + k; // memoria di questa app
+  const NS = String(window.FM_NS || "r").replace(/[^a-z0-9]/gi, ""), K = k => (window.FM_DEMO ? "fmd-" : "fm-") + NS + "-" + k; // memoria di questa app; nella dimostrazione quella a parte, come nel motore
   const jget = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const OGG = v => v && typeof v === "object" && !Array.isArray(v) ? v : {};
   const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -84,6 +84,10 @@
   const rigaStato = (attr, codici, extra) => { const A = codici.map(c => VIC.arr[c]), ko = A.find(a => a && a.err), tutte = A.length && A.every(a => a && !a.err);
     const [cls, t] = codici.some(c => VIC.chiedo[c]) ? ["att", "aggiorno…"] : ko ? ["ko", (ko.errB || "GTT non risponde") + " · tocca per riprovare"] : tutte ? ["ok", "● aggiornato alle " + ora2(Math.min(...A.map(a => a.ts))) + (A[0].src ? " · " + A[0].src : "")] : ["", "○ tocca per vedere gli orari"];
     return `<button type="button" class="stato ${cls}" ${attr}="${esc(codici.join(","))}">${esc(t)}${extra || ""}</button>`; };
+  /* (22/12/2026) Trasporti si apre sulla mappa: opz.mappaPrima. Finché non c'è la posizione si vede l'ultima zona (arrotondata a circa 1 km, scritta solo su questo telefono) o il centro di Torino; la posizione si chiede da sola
+     all'apertura (non più di una volta ogni due minuti, e mai più da sola se è stata negata: resta il tasto). La posizione esatta non si salva e niente si invia. */
+  const TORINO = [45.0703, 7.6869], mappaPrima = () => !!VIC.opz.mappaPrima;
+  const zona = () => { const z = jget(K("vicino-zona"), null); return Array.isArray(z) && z.length === 2 && z.every(x => typeof x === "number" && isFinite(x)) ? z : null; };
   const vImp = () => Object.assign({ raggio: 500, n: 8 }, jget(K("vicino-imp"), {}));
   const vPref = () => { const p = jget(K("preferite"), []); return Array.isArray(p) ? p.filter(x => typeof x === "string").slice(0, 40) : []; };
   const distanza = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]), h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
@@ -111,9 +115,13 @@
   let posInCorso = null; /* una sola richiesta di posizione alla volta: dieci tocchi su «Trova» con il GPS lento ne facevano partire dieci */
   function posizione() { if (posInCorso) return posInCorso;
     return posInCorso = new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error("questo telefono non dà la posizione"));
-      navigator.geolocation.getCurrentPosition(p => { VIC.pos = [p.coords.latitude, p.coords.longitude]; VIC.posTs = Date.now(); VIC.posErr = ""; ok(VIC.pos); },
-        e => no(new Error(e && e.code === 1 ? "posizione non consentita: consentila quando il telefono la chiede, oppure in Impostazioni → Privacy e sicurezza → Localizzazione → Siti web di Safari" : "posizione non disponibile adesso: riprova")), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }); }).finally(() => { posInCorso = null; });
+      navigator.geolocation.getCurrentPosition(p => { VIC.pos = [p.coords.latitude, p.coords.longitude]; VIC.posTs = Date.now(); VIC.posErr = ""; VIC.posNo = false; if (mappaPrima()) jset(K("vicino-zona"), VIC.pos.map(x => Math.round(x * 100) / 100)); ok(VIC.pos); },
+        e => { if (e && e.code === 1) VIC.posNo = true; no(new Error(e && e.code === 1 ? "posizione non consentita: consentila quando il telefono la chiede, oppure in Impostazioni → Privacy e sicurezza → Localizzazione → Siti web di Safari" : "posizione non disponibile adesso: riprova")); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }); }).finally(() => { posInCorso = null; });
   }
+  function posizioneAllApertura() {
+    if (!mappaPrima() || VIC.posNo || VIC.modo !== "vicine" || VIC.linea != null || VIC.cerca.trim() || document.hidden || (typeof VIC.opz.attiva === "function" && !VIC.opz.attiva())) return;
+    const f = Date.now() - 2 * 60000; if (VIC.posCerco || VIC.posTs > f || VIC.posProva > f) return; VIC.posProva = Date.now(); VIC.posCerco = true;
+    posizione().catch(x => { VIC.posErr = x.message; }).then(() => { VIC.posCerco = false; const a = document.activeElement; if (a && a.id === "vcQ" && VIC.cerca.trim()) return; rendiTutto(); }); }
   /* gli arrivi di una palina: li legge il lettore comune del motore (FM.orari: GTT poi GPA, una memoria per palina condivisa con le pagine delle linee
      e con Percorso); qui si raggruppano per linea e direzione. Senza «forza» si riusa quello che un'altra pagina ha appena letto (25 s). */
   async function arriviDi(cod, forza) {
@@ -156,6 +164,8 @@
   /* la mappa vera (mappa.js: tutte le vie con i nomi, a riquadri che si scaricano una volta sola): qui si lascia solo il posto, la mette montaMappa()
      dopo ogni disegno della pagina, sempre la stessa (così resta dove l'hai trascinata). Se i suoi dati non arrivano si torna alla mappa tonda di prima. */
   function mappaHtml(lista, centro) {
+    if (window.FM_MAPPA && VIC.opz.mappa && !VIC.mappaKo && mappaPrima() && (!centro || !lista.length)) { const z = zona(); VIC.mappaDati = { lista, centro: centro || z || TORINO, provvisoria: !centro };
+      return `<div class="vc-mappa2"></div><p class="mut" style="font-size:13px;text-align:center;margin:2px 0 8px">${centro ? "Tu sei il punto blu. Trascina la mappa e tocca una fermata per vederne gli orari." : (z ? "L'ultima zona vista" : "Il centro di Torino") + ": con la tua posizione la mappa si sposta dove sei. Tocca una fermata per vederne gli orari."}</p>`; }
     if (!centro || !lista.length) return "";
     if (window.FM_MAPPA && VIC.opz.mappa && !VIC.mappaKo) { VIC.mappaDati = { lista, centro };
       return `<div class="vc-mappa2"></div><p class="mut" style="font-size:13px;text-align:center;margin:2px 0 8px">Tu sei il punto blu. Trascina la mappa, allargala con due dita, tocca una fermata (anche lontana) per vederne gli orari.</p>`; }
@@ -223,7 +233,7 @@
       ${q ? "" : `<div class="vc-top"><div class="vc-seg"><button data-modo="vicine" class="${VIC.modo === "vicine" ? "on" : ""}">Vicine</button><button data-modo="preferiti" class="${VIC.modo === "preferiti" ? "on" : ""}">Preferiti</button></div>
         <div class="vc-ico">${VIC.dalle ? "" : `<button data-a="adesso" aria-label="Scegli un orario più avanti">🕐</button>`}<button data-a="mappa" class="${VIC.mappa ? "on" : ""}" aria-label="Mappa">🗺️</button></div></div>`}
       ${VIC.dalle ? `<div class="vc-adesso"><input type="time" id="vcDalle" value="${esc(VIC.dalle)}" aria-label="Dalle"><button data-a="oraadesso">🕐 Adesso</button></div>` : ""}
-      ${vic && !VIC.pos ? `<button class="w" data-a="trova">📍 Trova le fermate vicine</button><p class="mut vc-n">${VIC.posErr ? esc(VIC.posErr) : "La posizione resta solo su questo telefono: serve per calcolare le distanze."}</p>` : ""}
+      ${vic && !VIC.pos ? VIC.posCerco ? `<p class="mut vc-n" role="status">📍 Cerco la tua posizione…</p>` : `<button class="w" data-a="trova">📍 Trova le fermate vicine</button><p class="mut vc-n">${VIC.posErr ? esc(VIC.posErr) : "La posizione resta solo su questo telefono: serve per calcolare le distanze."}</p>` : ""}
       ${!q && VIC.mappa ? mappaHtml(lista.filter(x => x.d != null), VIC.pos) || `<p class="mut vc-n">La mappa ha bisogno della posizione.</p>` : ""}
       ${q && (VIC.vie || []).length ? `<p class="vc-via">🛣️ ${VIC.vie.map(x => `<b>${esc(x.via.n)}</b>${x.via.com ? " (" + esc(x.via.com) + ")" : ""}`).join(" · ")}<span>le fermate lungo la via, in ordine${VIC.vie[0].civ ? "; davanti quelle col numero più vicino al " + VIC.vie[0].civ + ", dove GTT lo indica" : ""}</span></p>` : ""}
       ${lista.length ? lista.map(x => cartaFermata(x.f, x.d)).join("") : q ? (LL.length ? `<p class="mut vc-n">Nessuna fermata con questo nome: tocca la linea qui sopra per vedere dove passa.</p>` : `<p class="mut vc-n">Nessuna fermata e nessuna via trovata. Prova con il nome scritto sulla palina o con la via accanto.</p>`) : VIC.modo === "preferiti" ? `<p class="mut vc-n">Nessuna fermata preferita: tocca ☆ su una fermata.</p>` : VIC.pos ? `<p class="mut vc-n">Nessuna fermata entro ${metri(vImp().raggio)}: allarga il raggio in ⋯ → Gestione.</p>` : ""}
@@ -273,7 +283,7 @@
       <p class="q" style="margin:10px 0 6px">Quante fermate</p><div class="vc-seg">${[5, 8, 12].map(n => `<button data-nf="${n}" class="${imp.n === n ? "on" : ""}">${n}</button>`).join("")}</div></div>
       <div class="card"><h3>Preferiti</h3><p>${vPref().length === 1 ? "1 fermata salvata" : vPref().length + " fermate salvate"}.</p>${vPref().length ? `<button class="w alt" data-a="svuota">Svuota i preferiti</button>` : ""}
         ${Object.keys(vArrivi()).length ? `<p style="margin-top:10px">${Object.keys(vArrivi()).length} fermate dove scendi, scelte in Linee.</p><button class="w alt" data-a="arrivi">Dimentica dove scendo</button>` : ""}</div>
-      <div class="card"><h3>Posizione</h3><p>${VIC.pos ? "Ultima rilevata alle " + ora2(VIC.posTs) + ": resta solo in memoria su questo telefono, non viene salvata né inviata." : "Nessuna posizione in memoria."}</p>${VIC.pos ? `<button class="w alt" data-a="dimentica">Dimentica la posizione</button>` : ""}</div>
+      <div class="card"><h3>Posizione</h3><p>${VIC.pos ? "Ultima rilevata alle " + ora2(VIC.posTs) + ": resta solo in memoria su questo telefono, non viene salvata né inviata." : "Nessuna posizione in memoria."}${mappaPrima() && zona() ? " Per riaprire la mappa vicino a te resta scritta solo su questo telefono la zona, arrotondata a circa 1 km." : ""}</p>${VIC.pos || zona() ? `<button class="w alt" data-a="dimentica">Dimentica la posizione</button>` : ""}</div>
       <div class="card"><h3>Dati</h3><p>${d ? `${d.fermate.length} fermate e ${d.linee.length} linee · aggiornati il ${esc(d.v || "")}` : "Elenco non caricato."}</p><p class="mut" style="font-size:13px">Dati: <a href="https://www.gtt.to.it" style="color:var(--a)">GTT S.p.A. – Gruppo Torinese Trasporti</a> (GTFS), aggiornati ogni settimana. Orari in tempo reale dal sito GTT, ripiego GPA.</p></div>`;
   }
   /* ---------- riquadro di Oggi: le due fermate di bus e tram più vicine e la metro più vicina (entro 2 km); orari a richiesta ---------- */
@@ -308,10 +318,12 @@
     if (!m) m = M[sez] = FM_MAPPA.crea({ base: VIC.opz.mappa,
       tocco: cod => { VIC.sel = String(cod); VIC.extra = VIC.sel; rendi(sez); const c = vivo(sez) && vivo(sez).querySelector(`.vc-card[data-cod="${CSS.escape(VIC.sel)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); },
       ko: () => { VIC.mappaKo = true; delete M[sez]; if (vivo(sez)) rendi(sez); } });
-    ph.replaceWith(m.el); const { lista, centro } = VIC.mappaDati;
-    m.vista(centro[0], centro[1], Math.min(1500, Math.max(150, ...lista.filter(x => !x.extra).map(x => x.d || 0)) * 1.15));
+    ph.replaceWith(m.el); const { lista, centro, provvisoria } = VIC.mappaDati;
+    /* con «mappaPrima» la mappa segue una posizione nuova (la prima, o più di 150 m più in là); altrimenti resta dov'è stata trascinata */
+    const segue = mappaPrima() && (!m.dove || m.provv !== !!provvisoria || distanza(m.dove, centro) > 150); if (segue) { m.dove = centro; m.provv = !!provvisoria; }
+    m.vista(centro[0], centro[1], provvisoria ? 420 : Math.min(1500, Math.max(mappaPrima() ? 260 : 150, ...lista.filter(x => !x.extra).map(x => x.d || 0)) * 1.15), segue);
     if (VIC.dati && m.dati !== VIC.dati) { m.dati = VIC.dati; m.tutte(VIC.dati.fermate.map(f => ({ id: f[0], lat: f[2] / 1e5, lon: f[3] / 1e5 }))); }
-    m.segni(lista.map(x => ({ id: x.f[0], lat: x.f[2] / 1e5, lon: x.f[3] / 1e5, testo: x.f[0], sel: VIC.sel === x.f[0] })), centro);
+    m.segni(lista.map(x => ({ id: x.f[0], lat: x.f[2] / 1e5, lon: x.f[3] / 1e5, testo: x.f[0], sel: VIC.sel === x.f[0] })), provvisoria ? null : centro);
   }
   function rendi(sez) {
     const el = vivo(sez); if (!el) return;
@@ -362,7 +374,9 @@
   function rendiTutto() { Object.keys(VIC.els).forEach(rendi); }
   /* una sezione nel suo elemento; opz: { dati, strade, avvisi | avvisiUrl, vai(sez) per passare a un'altra pagina, apri("fermate" | "metro") dal riquadro di Oggi } */
   function pagina(sez, el, opz) {
-    if (!CORPO[sez] || !el) return; stile(); el.classList.add("fm"); if (opz) VIC.opz = Object.assign({}, VIC.opz, opz); VIC.els[sez] = el; rendi(sez);
+    if (!CORPO[sez] || !el) return; stile(); el.classList.add("fm"); if (opz) VIC.opz = Object.assign({}, VIC.opz, opz); VIC.els[sez] = el;
+    if (sez === "cerca" && mappaPrima()) { if (!VIC.mappaVista) { VIC.mappaVista = true; VIC.mappa = jget(K("vicino-mappa"), true) !== false; } posizioneAllApertura(); }
+    rendi(sez);
   }
   const vai = sez => { if (typeof VIC.opz.vai === "function") try { VIC.opz.vai(sez); } catch (e) {} };
   /* tocco = l'ha chiesto la persona (tasto o trascinamento): si richiede a GTT anche se il dato è fresco, tranne quando in memoria c'è una lettura
@@ -402,14 +416,14 @@
     if (!(n = b("[data-a]"))) return;
     const a = n.dataset.a;
     if (a === "trova") { n.textContent = "Cerco la posizione…"; try { await posizione(); VIC.modo = "vicine"; } catch (x) { VIC.posErr = x.message; } rendiTutto(); }
-    if (a === "mappa") { VIC.mappa = !VIC.mappa; rendi(sez); }
+    if (a === "mappa") { VIC.mappa = !VIC.mappa; if (mappaPrima()) jset(K("vicino-mappa"), VIC.mappa); rendi(sez); }
     if (a === "cerca" && !uni()) { VIC.cercaApri = !VIC.cercaApri; VIC.cerca = ""; rendi(sez); }
     if (a === "adesso") { if (!VIC.dalle) { const d = new Date(Date.now() + 30 * 60000); VIC.dalle = hhmm(d.getHours() * 60 + d.getMinutes()); } rendi(sez); }
     if (a === "oraadesso") { VIC.dalle = ""; rendi(sez); }
     if (a === "linee") { VIC.linea = null; VIC.cercaL = ""; rendi(sez); }
     if (a === "svuota") { if (confirm("Svuotare le fermate preferite?")) { jset(K("preferite"), []); rendiTutto(); } }
     if (a === "arrivi") { jset(K("vicino-arrivi"), {}); rendiTutto(); }
-    if (a === "dimentica") { VIC.pos = null; VIC.posTs = 0; VIC.auto = {}; rendiTutto(); } /* anche l'aggiornamento automatico delle fermate vicine si ferma */
+    if (a === "dimentica") { VIC.pos = null; VIC.posTs = 0; VIC.posProva = Date.now(); jset(K("vicino-zona"), null); VIC.auto = {}; rendiTutto(); } /* anche l'aggiornamento automatico delle fermate vicine si ferma */
   });
   document.addEventListener("change", e => { const t = e.target, sez = sezDi(t); if (!sez) return;
     if (t.id === "vcDalle") { VIC.dalle = t.value || ""; rendi(sez); }

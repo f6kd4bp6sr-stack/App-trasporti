@@ -17,12 +17,13 @@ for da, a in (("sorgenti/family/motore.js", "family-motore.js"), ("licenze/qrcod
               ("sorgenti/family/vicino.js", "vicino.js"),      # «📍 Vicine» (lo stesso file delle app di Family)
               ("sorgenti/family/mappa.js", "mappa.js"),        # la mappa di Torino a riquadri (i dati stanno in muoviti/mappa/)
               ("sorgenti/family/percorso.js", "percorso.js"),  # «Percorso»: da dove a dove con i cambi
+              ("sorgenti/family/mezzi.js", "mezzi.js"),        # prova delle posizioni dei mezzi (Regia → Collegamenti)
               ("sorgenti/family/disegni.js", "disegni.js"),    # disegni animati delle pagine
               ("sorgenti/family/festa.js", "festa.js"),        # la piccola festa: 24 dicembre e compleanni
               ("sorgenti/family/avvisi.js", "avvisi.js")):     # avvisi GTT (scioperi, interruzioni) letti solo quando servono
     (OUT/a).write_text(comprimi((R/da).read_text(encoding="utf-8"), a), encoding="utf-8")
 shutil.copyfile(R/"licenze/LICENSE-qrcode.txt", OUT/"LICENSE-qrcode.txt")
-icons += (OUT/"family-motore.js").read_bytes() + (OUT/"family-qr.js").read_bytes() + (OUT/"vicino.js").read_bytes() + (OUT/"mappa.js").read_bytes() + (OUT/"percorso.js").read_bytes() + (OUT/"disegni.js").read_bytes() + (OUT/"festa.js").read_bytes() + (OUT/"avvisi.js").read_bytes()
+icons += (OUT/"family-motore.js").read_bytes() + (OUT/"family-qr.js").read_bytes() + (OUT/"vicino.js").read_bytes() + (OUT/"mappa.js").read_bytes() + (OUT/"percorso.js").read_bytes() + (OUT/"mezzi.js").read_bytes() + (OUT/"disegni.js").read_bytes() + (OUT/"festa.js").read_bytes() + (OUT/"avvisi.js").read_bytes()
 cat = [x for x in json.loads((R/"sorgenti/family/moduli/catalogo.json").read_text(encoding="utf-8")) if not x["id"].startswith("_")]
 icons += json.dumps(cat).encode()
 icons += b"".join(f.read_bytes() for f in sorted((R/"sorgenti/family/moduli").rglob("*.js")) if f.is_file())  # i moduli (Turni…) sono caricati con ?v=versione
@@ -40,7 +41,7 @@ ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes() +
 }, ensure_ascii=False, indent=1), encoding="utf-8")
 (OUT/"sw.js").write_text(f"""// Muoviti: funziona anche senza internet. Versione {ver}
 const CACHE = 'muoviti-{ver}';
-const FILES = ['./', './index.html', './family-motore.js', './family-qr.js', './vicino.js', './mappa.js', './percorso.js', './disegni.js', './festa.js', './avvisi.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './family-motore.js', './family-qr.js', './vicino.js', './mappa.js', './percorso.js', './mezzi.js', './disegni.js', './festa.js', './avvisi.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {{ cache: 'reload' }})))).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('muoviti-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 self.addEventListener('fetch', e => {{
