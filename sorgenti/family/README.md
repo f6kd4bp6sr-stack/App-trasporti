@@ -1135,3 +1135,14 @@ I telefoni stanno in `configurazione/app.json` (la prova li legge da lì). Tutti
 la tacca: lo spazio in alto lo dà comunque iPhone (`env(safe-area-inset-top)`), quindi non serve una variante. Tutti hanno le stesse
 funzioni web usate dall'app (pallino sull'icona, Wake Lock, suoni): con iOS 27 non serve nessuna variante per telefono. I controlli per gli iOS più vecchi di 16.4 restano, ma con questi telefoni non scattano mai.
 Prova: `dispositivi_t` (ogni ingresso sul suo schermo, tutte le pagine e i moduli consigliati, in chiaro e in scuro; Regia su telefono e iPad).
+
+## Festa in tre dimensioni e prova della consegna (22/12/2026)
+- **Festa** (`sorgenti/festa/index.html`): il pacco è un solido vero (CSS `preserve-3d`, facce, coperchio, fiocco su due piani); il paesaggio è su
+  tre piani (`#monti`, `#suolo`, `#riva`) che oscillano attorno all'albero; i palchi dell'albero hanno l'orlo a ellisse, ombre tra un palco e
+  l'altro e un nastro di luci che gira davanti (`#davanti`); busta e lettera si muovono in prospettiva; la slitta arriva da lontano.
+  Il formato dei dati nel QR non cambia: i biglietti già stampati valgono.
+- **Scritta per il QR**: dal dono alla lettera, in basso, «🎁 Per il QR del tuo regalo rivolgiti a …» col nome con cui è firmata la lettera
+  (`#avviso`); resta anche sotto la lettera (`#lAvviso`), per chi tocca «Salta». La busta resta chiusa 2,6 secondi in più per farla leggere.
+- **Installazione con iOS 27**: Condividi in Safari può essere nascosto; la pagina di installazione e Regia dicono dove cercarlo.
+- Prova `consegna_sei_t`: tutta la consegna per i sei ingressi (QR di Regia → Safari → icona → collegata, con nome e modulo → riapertura).
+- `barzellette_t`: un tocco che cade a cavallo di un ridisegno va perso (raro: basta ritoccare); la prova ora ritocca, come farebbe una persona.

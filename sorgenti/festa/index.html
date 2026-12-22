@@ -28,11 +28,16 @@ body{position:fixed;inset:0;background:linear-gradient(#02030a 0%,#070b22 48%,#1
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bagliore{position:absolute;inset:0;opacity:0;pointer-events:none;will-change:opacity}
 #alone{opacity:.85}
-#luna{position:absolute;right:11%;top:max(9%,calc(env(safe-area-inset-top) + 56px));width:clamp(52px,17vw,86px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 62% 30%,rgba(190,180,140,.5) 0 9%,transparent 10%),radial-gradient(circle at 34% 62%,rgba(190,180,140,.4) 0 12%,transparent 13%),radial-gradient(circle at 70% 68%,rgba(190,180,140,.3) 0 7%,transparent 8%),radial-gradient(circle at 38% 34%,#fffef4,#f5edcf 58%,#d8cc9e);box-shadow:0 0 34px 10px rgba(255,244,200,.32),0 0 120px 46px rgba(255,238,185,.14);pointer-events:none}
+#luna{position:absolute;right:7%;top:max(9%,calc(env(safe-area-inset-top) + 56px));width:clamp(52px,17vw,86px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 62% 30%,rgba(190,180,140,.5) 0 9%,transparent 10%),radial-gradient(circle at 34% 62%,rgba(190,180,140,.4) 0 12%,transparent 13%),radial-gradient(circle at 70% 68%,rgba(190,180,140,.3) 0 7%,transparent 8%),radial-gradient(circle at 38% 34%,#fffef4,#f5edcf 58%,#d8cc9e);box-shadow:inset -10px -12px 22px rgba(92,78,40,.55),inset 5px 6px 12px rgba(255,255,255,.7),0 0 34px 10px rgba(255,244,200,.32),0 0 120px 46px rgba(255,238,185,.14);pointer-events:none}
 .nuvola{position:absolute;height:9vh;border-radius:50%;background:radial-gradient(ellipse at center,rgba(150,170,230,.22),rgba(150,170,230,0) 70%);filter:blur(6px);pointer-events:none;animation:deriva 90s linear infinite alternate}
 .nuvola.n1{left:-20%;top:22%;width:90vw}.nuvola.n2{left:30%;top:9%;width:70vw;animation-duration:130s;animation-direction:alternate-reverse}
 @keyframes deriva{from{transform:translateX(-8vw)}to{transform:translateX(26vw)}}
-#suolo{position:absolute;left:0;right:0;bottom:0;width:100%;height:40vh;min-height:250px;pointer-events:none}
+#monti,#suolo,#riva{position:absolute;left:0;right:0;bottom:0;width:100%;height:40vh;min-height:250px;pointer-events:none}
+/* profondità (22/12/2026): il paesaggio è su tre piani e l'inquadratura oscilla piano attorno all'albero: più una cosa è lontana, più si sposta.
+   Si muovono piani interi (li sposta la scheda grafica), la riva con l'albero resta ferma. */
+#monti{transform-origin:50% 100%;animation:pianoC 17s ease-in-out infinite alternate}#suolo{transform-origin:50% 100%;animation:pianoB 17s ease-in-out infinite alternate}#luna{animation:pianoL 17s ease-in-out infinite alternate}
+@keyframes pianoC{from{transform:translateX(-13px) scale(1.09)}to{transform:translateX(13px) scale(1.09)}}@keyframes pianoB{from{transform:translateX(-6px) scale(1.045)}to{transform:translateX(6px) scale(1.045)}}@keyframes pianoL{from{transform:translateX(-17px)}to{transform:translateX(17px)}}
+#davanti{pointer-events:none}
 #suolo .tram{animation:tram 34s linear infinite}@keyframes tram{0%{transform:translateX(-60px)}70%,100%{transform:translateX(440px)}}
 #suolo .lucina{animation:lucina 1.5s ease-in-out infinite alternate}#suolo .finestra{animation:finestra 4s ease-in-out infinite alternate}
 @keyframes lucina{from{opacity:.25}to{opacity:1}}@keyframes finestra{0%,70%{opacity:1}85%{opacity:.72}100%{opacity:.95}}
@@ -40,25 +45,45 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cornice{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 55%,rgba(0,0,0,.5) 100%)}
 #intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6vh;padding:max(54px,calc(env(safe-area-inset-top) + 40px)) 24px 39vh;text-align:center;transition:opacity .5s}
 #intro.via{opacity:0;pointer-events:none}
-#intro .per{margin:0;padding:0 .2em .12em;font:700 clamp(38px,11.5vw,58px)/1.15 "Snell Roundhand","Savoye LET",Georgia,serif;background:linear-gradient(#fff6d6 20%,#f3c24d 60%,#c68f1e);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 14px rgba(255,200,90,.5))}
+#intro .per{margin:0;padding:0 .2em .12em;font:700 clamp(38px,11.5vw,58px)/1.15 "Snell Roundhand","Savoye LET",Georgia,serif;background:linear-gradient(#fff6d6 20%,#f3c24d 60%,#c68f1e);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 #a8741a) drop-shadow(0 1.5px 0 #7d520c) drop-shadow(0 1.5px 0 #5a3906) drop-shadow(0 9px 10px rgba(0,0,0,.6))}
 #intro .per small{display:block;margin-bottom:10px;font:700 13px/1 -apple-system,system-ui,sans-serif;letter-spacing:5px;text-transform:uppercase;color:#dfe8ff;-webkit-text-fill-color:#dfe8ff;opacity:.85}
 #intro .tocca{margin:0;font-weight:700;font-size:17px;opacity:.9;text-shadow:0 1px 8px rgba(0,0,0,.8);animation:respiro 2.2s ease-in-out infinite}
-#regalo{position:relative;width:min(46vw,24vh,200px);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;animation:dondola 2.6s ease-in-out infinite}
+#regalo{position:relative;width:min(52vw,27vh,226px);aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;animation:dondola 2.6s ease-in-out infinite}
 #regalo .brilla i{position:absolute;font-style:normal;color:#ffe9a6;font-size:20px;text-shadow:0 0 10px #ffd66b;animation:brilla 1.8s ease-in-out infinite}
 #regalo .brilla i:nth-child(1){left:2%;top:18%}#regalo .brilla i:nth-child(2){right:0;top:30%;animation-delay:-.6s;font-size:26px}#regalo .brilla i:nth-child(3){left:14%;bottom:8%;animation-delay:-1.1s}#regalo .brilla i:nth-child(4){right:12%;top:2%;animation-delay:-.3s;font-size:15px}#regalo .brilla i:nth-child(5){right:6%;bottom:14%;animation-delay:-1.4s;font-size:16px}
 @keyframes brilla{0%,100%{opacity:.1;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(40deg)}}
 #regalo.aperto .brilla{display:none}
 #regalo::before{content:"";position:absolute;inset:-34%;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,120,.2) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%);animation:raggi 26s linear infinite;pointer-events:none}
 #regalo.aperto::before{display:none}@keyframes raggi{to{transform:rotate(360deg)}}
-#regalo svg{position:relative;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 22px rgba(255,200,90,.55))}
-#regalo .coperchio{transform-box:fill-box;transform-origin:50% 100%;transition:transform .7s cubic-bezier(.2,.9,.3,1),opacity .7s}
-#regalo.aperto{animation:none}#regalo.aperto .coperchio{transform:translateY(-140%) rotate(-28deg);opacity:0}
-#regalo.aperto .scatola{transition:transform .6s .1s,opacity .6s .1s;transform:scale(.6) translateY(30%);opacity:0;transform-origin:50% 100%}
+/* il pacco (22/12/2026) è un solido vero: facce in CSS con «preserve-3d», quattro lati, coperchio e fiocco su due piani incrociati.
+   Niente opacity/filter sui gruppi 3D (li appiattirebbero): all'apertura sfumano le singole facce. --g è la misura del riquadro, --e lo spigolo. */
+.pacco{--e:calc(var(--g)*.58);--a:calc(var(--e)*.78);position:absolute;inset:0;display:block;perspective:calc(var(--g)*4.2)}
+.pacco span{display:block}.pacco .cubo,.pacco .scatola,.pacco .coperchio{position:absolute;left:50%;top:56%;width:0;height:0;transform-style:preserve-3d}
+.pacco .scatola,.pacco .coperchio{left:0;top:0}
+.pacco .cubo{transform:rotateX(-20deg) rotateY(-30deg);animation:giraPacco 6.5s ease-in-out infinite alternate}
+@keyframes giraPacco{from{transform:rotateX(-17deg) rotateY(-46deg)}to{transform:rotateX(-24deg) rotateY(34deg)}}
+.pacco b{position:absolute;left:calc(var(--e)/-2);top:calc(var(--a)/-2);width:var(--e);height:var(--a);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.pacco .f1{transform:translateZ(calc(var(--e)/2))}.pacco .f2{transform:rotateY(90deg) translateZ(calc(var(--e)/2))}.pacco .f3{transform:rotateY(180deg) translateZ(calc(var(--e)/2))}.pacco .f4{transform:rotateY(270deg) translateZ(calc(var(--e)/2))}
+.pacco .scatola b{background:linear-gradient(90deg,transparent 40%,#b9831c 40%,#ffe9a0 46%,#f0bd45 54%,#9c6a12 60%,transparent 60%),linear-gradient(rgba(60,0,0,.5),transparent 16%),linear-gradient(115deg,#f2574b,#cf2a24 45%,#8d1412)}
+.pacco .scatola .f2,.pacco .scatola .f4{background:linear-gradient(90deg,transparent 40%,#8f6212 40%,#e8bf58 47%,#c08d25 54%,#74500c 60%,transparent 60%),linear-gradient(rgba(40,0,0,.55),transparent 18%),linear-gradient(115deg,#b9241f,#8f1613 50%,#5f0c0b)}
+.pacco .coperchio{--e2:calc(var(--e)*1.1);--h:calc(var(--e)*.2);transform:translateY(calc(var(--a)/-2));transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+.pacco .coperchio b{left:calc(var(--e2)/-2);top:calc(var(--h)/-2);width:var(--e2);height:var(--h);background:linear-gradient(90deg,transparent 41%,#c08d25 41%,#fff0b4 47%,#f3c24d 54%,#a87317 59%,transparent 59%),linear-gradient(rgba(255,255,255,.35),transparent 30%),linear-gradient(115deg,#ff6a5d,#d8322b 50%,#a01a17)}
+.pacco .coperchio .f2,.pacco .coperchio .f4{background:linear-gradient(90deg,transparent 41%,#966713 41%,#ecc763 47%,#c9952a 54%,#7a540d 59%,transparent 59%),linear-gradient(rgba(255,255,255,.2),transparent 30%),linear-gradient(115deg,#c42c26,#98191a 60%,#6e0f0e)}
+.pacco .coperchio .f1{transform:translateZ(calc(var(--e2)/2))}.pacco .coperchio .f2{transform:rotateY(90deg) translateZ(calc(var(--e2)/2))}.pacco .coperchio .f3{transform:rotateY(180deg) translateZ(calc(var(--e2)/2))}.pacco .coperchio .f4{transform:rotateY(270deg) translateZ(calc(var(--e2)/2))}
+.pacco .coperchio .su{top:calc(var(--e2)/-2);height:var(--e2);transform:rotateX(90deg) translateZ(calc(var(--h)/2));background:linear-gradient(90deg,transparent 41%,#d9a63a 41%,#fff3c0 48%,#f3c24d 55%,#c08d25 59%,transparent 59%),linear-gradient(transparent 41%,#d9a63a 41%,#fff3c0 48%,#f3c24d 55%,#c08d25 59%,transparent 59%),linear-gradient(135deg,#ff8578,#e5423a 50%,#bd2722)}
+.pacco .fondo{position:absolute;left:calc(var(--e)/-2);top:calc(var(--e)/-2);width:var(--e);height:var(--e);transform:rotateX(90deg) translateZ(calc(var(--a)*-.499));background:#2a0605}
+.pacco .ombra{position:absolute;left:calc(var(--e)*-1);top:calc(var(--e)*-1);width:calc(var(--e)*2);height:calc(var(--e)*2);transform:rotateX(90deg) translateZ(calc(var(--a)*-.52));background:radial-gradient(circle,rgba(0,0,0,.62) 26%,rgba(0,0,0,.22) 48%,transparent 68%)}
+.pacco svg{position:absolute;left:calc(var(--e)*-.52);top:calc(var(--h)*-.5 - var(--e)*.62);width:calc(var(--e)*1.04);height:calc(var(--e)*.66);overflow:visible}.pacco .n2{transform:rotateY(90deg)}
+.pacco b,.pacco svg,.pacco .fondo,.pacco .ombra{transition:opacity .45s .25s}
+.aperto .pacco .coperchio{transform:translateY(calc(var(--a)*-1.9)) rotateX(38deg) rotateZ(-26deg)}
+.aperto .pacco b,.aperto .pacco svg,.aperto .pacco .fondo,.aperto .pacco .ombra{opacity:0}
+#regalo{--g:min(52vw,27vh,226px)}#dono{--g:104px}
+#regalo.aperto{animation:none}
 @keyframes dondola{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(3deg) translateY(-8px)}}
 @keyframes respiro{0%,100%{opacity:.55}50%{opacity:1}}
 #lettera{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));background:rgba(3,4,12,.5);opacity:0;transition:opacity .9s}
-#lettera[hidden]{display:none}#lettera.su{opacity:1}
-#lettera article{position:relative;width:100%;max-width:520px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;padding:26px 24px 20px;border-radius:5px;background:radial-gradient(ellipse at 20% 0,rgba(255,255,255,.9),rgba(255,255,255,0) 60%),linear-gradient(rgba(180,140,60,.1),rgba(180,140,60,.02) 45%,rgba(180,140,60,.09)),#fffaf0;color:#2a2622;box-shadow:0 18px 60px rgba(0,0,0,.65),inset 0 0 0 1px rgba(176,138,46,.55),inset 0 0 0 6px #fffaf0,inset 0 0 0 7px rgba(176,138,46,.32);transform:translateY(46px) rotate(-1.2deg);transition:transform 1.1s cubic-bezier(.2,.8,.2,1);-webkit-user-select:text;user-select:text}
+#lettera{perspective:1100px}#lettera[hidden]{display:none}#lettera.su{opacity:1}
+#lettera article{position:relative;width:100%;max-width:520px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;padding:26px 24px 20px;border-radius:5px;background:radial-gradient(ellipse at 20% 0,rgba(255,255,255,.9),rgba(255,255,255,0) 60%),linear-gradient(rgba(180,140,60,.1),rgba(180,140,60,.02) 45%,rgba(180,140,60,.09)),#fffaf0;color:#2a2622;box-shadow:0 2px 0 #e6d8b4,0 4px 0 #cfbd90,0 6px 0 #b09c6c,0 30px 60px rgba(0,0,0,.75),inset 0 0 0 1px rgba(176,138,46,.55),inset 0 0 0 6px #fffaf0,inset 0 0 0 7px rgba(176,138,46,.32);transform:translateY(60px) rotateX(-58deg);transform-origin:50% 100%;transition:transform 1.1s cubic-bezier(.2,.8,.2,1);-webkit-user-select:text;user-select:text}
 #lettera.su article{transform:none}
 #lettera .agrifoglio{position:absolute;right:8px;top:6px;width:62px;height:50px;transform:rotate(8deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
 #lettera .per{margin:2px 70px 14px 0;font:700 12px/1 -apple-system,system-ui,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#b08a2e}
@@ -110,12 +135,11 @@ button.tasto:active{background:rgba(255,255,255,.3)}
 #albero.accesa .raggi{opacity:.85;animation:alRaggi 26s linear infinite;transition:opacity 1s}@keyframes alRaggi{to{transform:rotate(360deg)}}
 #albero.accesa .luce{animation-duration:.45s,1.15s}
 @media (prefers-reduced-motion:reduce){#albero .luce,#albero .alone{animation-iteration-count:1,1!important}#albero .vento,#albero .dond,#albero .raggi{animation:none!important}}
-#dono{position:absolute;left:0;top:0;width:92px;height:92px;margin:-62px 0 0 -46px;pointer-events:none;will-change:transform;filter:drop-shadow(0 0 16px rgba(255,205,110,.8))}
-#dono svg{width:100%;height:100%;overflow:visible}#dono .coperchio{transform-box:fill-box;transform-origin:50% 100%;transition:transform .6s cubic-bezier(.2,.9,.3,1),opacity .6s}
-#dono.aperto .coperchio{transform:translateY(-120%) rotate(-24deg);opacity:0}#dono.aperto{transition:opacity .8s .5s;opacity:0}
+#dono{position:absolute;left:0;top:0;width:104px;height:104px;margin:-72px 0 0 -52px;pointer-events:none;will-change:transform}
+#dono .cubo{animation:giraDono 2.6s cubic-bezier(.2,.7,.3,1) both}@keyframes giraDono{from{transform:rotateX(16deg) rotateY(-420deg)}to{transform:rotateX(-20deg) rotateY(-32deg)}}
 #busta{position:absolute;left:50%;top:46%;width:min(62vw,250px);aspect-ratio:3/2;margin:0;pointer-events:none;transform:translate(-50%,60%) scale(.15);opacity:0;transition:transform .9s cubic-bezier(.2,.9,.25,1.15),opacity .4s;perspective:700px}
-#busta.su{transform:translate(-50%,-50%) scale(1);opacity:1}#busta.via{opacity:0;transform:translate(-50%,-50%) scale(1.25);transition:transform .7s,opacity .7s}
-#busta .retro{position:absolute;inset:0;border-radius:8px;background:repeating-linear-gradient(45deg,#b3261e 0 7px,#c93a30 7px 14px);box-shadow:0 14px 36px rgba(0,0,0,.6)}
+#busta.su{transform:translate(-50%,-50%) perspective(900px) rotateX(13deg) rotateY(-13deg) scale(1);opacity:1}#busta.aperta{transform:translate(-50%,-50%) perspective(900px) rotateX(7deg) rotateY(6deg) scale(1.04)}#busta.via{opacity:0;transform:translate(-50%,-50%) scale(1.25);transition:transform .7s,opacity .7s}
+#busta .retro{position:absolute;inset:0;border-radius:8px;background:repeating-linear-gradient(45deg,#b3261e 0 7px,#c93a30 7px 14px);box-shadow:1px 2px 0 #c9b47e,2px 4px 0 #b39c64,3px 6px 0 #96804c,14px 30px 44px rgba(0,0,0,.7)}
 #busta .foglio{position:absolute;left:7%;right:7%;top:8%;height:84%;border-radius:3px;background:#fffaf0;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .8s cubic-bezier(.2,.8,.2,1);padding:12% 10% 0}
 #busta .foglio i{display:block;height:3px;margin:0 0 9%;border-radius:2px;background:#d9c9a3}#busta .foglio i:nth-child(1){width:45%}#busta .foglio i:nth-child(4){width:70%}
 #busta.esce .foglio{transform:translateY(-52%)}
@@ -126,9 +150,13 @@ button.tasto:active{background:rgba(255,255,255,.3)}
 #busta .sigillo{position:absolute;left:50%;top:56%;width:21%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ee6257,#a3160f 70%);box-shadow:0 2px 6px rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:clamp(18px,6vw,26px);transition:opacity .3s}
 #busta.aperta .sigillo{opacity:0}
 #busta .perchi{z-index:1;position:absolute;left:0;right:0;bottom:9%;margin:0;text-align:center;color:#7a5a1e;font:400 clamp(20px,6.4vw,28px)/1 "Snell Roundhand","Savoye LET",Georgia,serif}
+/* la scritta in basso prima della lettera (e poi sotto la lettera, per chi tocca «Salta») */
+.avvReg{margin:0;text-align:center;font:700 clamp(16px,4.4vw,19px)/1.3 -apple-system,system-ui,sans-serif;color:#fff6dc;text-shadow:0 1px 0 rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.6)}.avvReg em{font-style:normal;color:#ffd970}
+#avviso{position:absolute;z-index:4;left:50%;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));width:max-content;max-width:calc(100vw - 32px);padding:13px 20px;border-radius:20px;background:linear-gradient(#a3201b,#74110f);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,217,112,.55),0 3px 0 #4a0908,0 14px 26px rgba(0,0,0,.6);opacity:0;transform:translate(-50%,40px);transition:opacity .6s,transform .8s cubic-bezier(.2,1.2,.3,1);pointer-events:none}
+#avviso.su{opacity:1;transform:translate(-50%,0)}#lettera .avvReg{flex:none;font-size:15px}
 #canzone{max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){#regalo,#intro .tocca{animation:none}#lettera,#lettera article{transition-duration:.01s}}
+@media (prefers-reduced-motion:reduce){#regalo,#intro .tocca,#monti,#suolo,#luna,.pacco .cubo,#dono .cubo{animation:none}#lettera,#lettera article{transition-duration:.01s}}
 </style>
 </head>
 <body>
@@ -137,8 +165,9 @@ button.tasto:active{background:rgba(255,255,255,.3)}
 <canvas id="alone" aria-hidden="true"></canvas>
 <canvas id="fuochi" aria-hidden="true"></canvas>
 <div id="luna"></div><div class="nuvola n1"></div><div class="nuvola n2"></div>
-<svg id="suolo" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<svg id="monti" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id="suolo" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id="riva" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <div id="albero" hidden aria-hidden="true"></div>
+<canvas id="davanti" aria-hidden="true"></canvas>
 <div id="riflesso" aria-hidden="true"></div><div id="cornice" aria-hidden="true"></div>
 <div id="intro">
   <p class="per"><small id="perChi">Buon Natale</small><span id="nome"></span></p>
@@ -148,9 +177,11 @@ button.tasto:active{background:rgba(255,255,255,.3)}
 <div id="slitta" hidden aria-hidden="true"><p class="ohoh">Oh oh oh! Buon Natale!</p></div>
 <div id="dono" hidden aria-hidden="true"></div>
 <div id="busta" hidden aria-hidden="true"><div class="retro"></div><div class="foglio"><i></i><i></i><i></i><i></i></div><div class="tasca"></div><p class="perchi" id="bPer"></p><div class="lembo"></div><div class="sigillo">🎄</div></div>
+<p id="avviso" class="avvReg" hidden></p>
 <div id="lettera" hidden>
   <article><svg class="agrifoglio" viewBox="0 0 70 56" aria-hidden="true"><path d="M33 30C22 30 18 22 8 24c4 3 3 7 0 9 6 0 7 4 6 8 5-3 9-1 11 3 1-6 5-8 10-8z" fill="#1f7a3d"/><path d="M37 30C40 19 50 17 50 6c3 4 7 4 10 2-1 6 3 8 7 8-4 4-3 8 0 11-6 0-9 4-10 9-3-5-10-8-20-6z" fill="#2a9150"/><path d="M12 30q12-2 22 0M54 12q-8 8-16 18" fill="none" stroke="#0f4f25" stroke-width="1.2"/><circle cx="33" cy="33" r="5.2" fill="#d32f2f"/><circle cx="40" cy="38" r="5.2" fill="#e53935"/><circle cx="31" cy="42" r="5.2" fill="#c62828"/><circle cx="31.5" cy="31.5" r="1.4" fill="#fff" opacity=".6"/><circle cx="38.5" cy="36.5" r="1.4" fill="#fff" opacity=".6"/></svg><p class="per" id="lPer"></p><div id="testo"></div><p class="auguri" id="auguri"></p></article>
   <div class="tasti"><button type="button" class="tasto" id="canzone" aria-label="Cambia canzone">🎵</button></div>
+  <p class="avvReg" id="lAvviso" hidden></p>
 </div>
 <button type="button" id="salta" hidden>Salta ›</button>
 <button type="button" id="suono" aria-label="Suono acceso">🔊</button>
@@ -193,6 +224,8 @@ function scrivi() {
   $("lPer").textContent = DATI.n ? "Per " + DATI.n : "Per te"; const T = $("testo"); T.textContent = "";
   (DATI.x || "Che sia un Natale pieno di luce, di calma e delle persone a cui vuoi bene.").split(/\n{2,}/).forEach(par => { const p = document.createElement("p"); par.split("\n").forEach((r, i) => { if (i) p.appendChild(document.createElement("br")); p.appendChild(document.createTextNode(r)); }); T.appendChild(p); });
   $("auguri").textContent = "Buon Natale" + (DATI.f ? " da " + DATI.f : "") + " 🎄"; $("bPer").textContent = DATI.n ? "per " + DATI.n : "per te"; $("canzone").textContent = "🎵 " + CANZONI[quale].t + " ›";
+  /* il QR dell'app lo mostra Marco di persona: qui solo a chi chiederlo, col nome con cui firma la lettera (nella pagina senza dati non compare) */
+  if (DATI.n || DATI.x) [$("avviso"), $("lAvviso")].forEach(e => { e.textContent = "🎁 Per il QR del tuo regalo"; e.appendChild(document.createElement("br")); e.appendChild(document.createTextNode("rivolgiti a ")); const chi = document.createElement("em"); chi.textContent = DATI.f || "Marco"; e.appendChild(chi); }); $("lAvviso").hidden = !(DATI.n || DATI.x);
   document.title = "Buon Natale" + (DATI.n ? ", " + DATI.n : "");
 }
 
@@ -260,16 +293,9 @@ function suona(k) { fermaMusica(); if (!AC) return; quale = ((k % CANZONI.length
 function fermaMusica() { if (!musica) return; clearInterval(musica.timer); const u = musica.usc; musica = null; try { u.gain.setTargetAtTime(0, AC.currentTime, .06); setTimeout(() => { try { u.disconnect(); } catch (e) {} }, 700); } catch (e) {} }
 
 /* ---------- i disegni (tutti fatti qui, in SVG): paesaggio, regalo, slitta con Babbo Natale e renne ---------- */
-const REGALO = id => `<svg viewBox="0 0 120 120"><defs>
-  <linearGradient id="${id}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f25a4d"/><stop offset="1" stop-color="#a3160f"/></linearGradient>
-  <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".5" stop-color="#f3c24d"/><stop offset="1" stop-color="#b98522"/></linearGradient>
-  <linearGradient id="${id}c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7466"/><stop offset="1" stop-color="#c2241a"/></linearGradient></defs>
-  <ellipse cx="60" cy="112" rx="40" ry="5" fill="#000" opacity=".28"/>
-  <g class="scatola"><rect x="20" y="52" width="80" height="58" rx="6" fill="url(#${id}a)"/><rect x="20" y="52" width="80" height="12" fill="#000" opacity=".16"/><rect x="24" y="66" width="10" height="40" rx="4" fill="#fff" opacity=".13"/>
-    <rect x="51" y="52" width="18" height="58" fill="url(#${id}b)"/></g>
-  <g class="coperchio"><rect x="13" y="36" width="94" height="20" rx="6" fill="url(#${id}c)"/><rect x="17" y="39" width="60" height="4" rx="2" fill="#fff" opacity=".28"/><rect x="51" y="36" width="18" height="20" fill="url(#${id}b)"/>
-    <path d="M60 37C50 8 22 8 26 24c3 11 22 13 34 13z" fill="url(#${id}b)"/><path d="M60 37c10-29 38-29 34-13-3 11-22 13-34 13z" fill="url(#${id}b)"/><path d="M60 37C52 20 36 16 33 23c-2 6 14 12 27 14zM60 37c8-17 24-21 27-14 2 6-14 12-27 14z" fill="#8a5d10" opacity=".35"/>
-    <path d="M60 37l-12 20 8-2 4 6 4-6 8 2z" fill="url(#${id}b)"/><rect x="53" y="30" width="14" height="11" rx="4.5" fill="#f7d26a" stroke="#a87717" stroke-width="1"/></g></svg>`;
+const NODO = `<path d="M60 58C48 16 6 10 9 36c3 18 34 22 51 22z" fill="#f3c24d"/><path d="M60 58c12-42 54-48 51-22-3 18-34 22-51 22z" fill="#d9a232"/><path d="M60 58C52 34 22 24 20 37c-1 10 24 19 40 21z" fill="#8a5d10"/><path d="M60 58c8-24 38-34 40-21 1 10-24 19-40 21z" fill="#6f490a"/><path d="M13 31C15 17 36 21 47 36" fill="none" stroke="#fff3c0" stroke-width="3" stroke-linecap="round"/><path d="M107 31C105 17 84 21 73 36" fill="none" stroke="#ffe9a0" stroke-width="2.6" stroke-linecap="round"/><rect x="50" y="47" width="20" height="17" rx="7" fill="#ffd970" stroke="#a87717" stroke-width="1.6"/><path d="M54 52q6-3 11 0" fill="none" stroke="#fff6d6" stroke-width="2" stroke-linecap="round"/>`;
+const REGALO = () => `<span class="pacco" aria-hidden="true"><span class="cubo"><span class="ombra"></span><span class="scatola"><span class="fondo"></span><b class="f1"></b><b class="f2"></b><b class="f3"></b><b class="f4"></b></span>
+  <span class="coperchio"><b class="f1"></b><b class="f2"></b><b class="f3"></b><b class="f4"></b><b class="su"></b><svg class="n2" viewBox="0 0 120 76">${NODO}</svg><svg class="n1" viewBox="0 0 120 76">${NODO}</svg></span></span></span>`;
 function paesaggio() {
   /* Torino di notte, vista dalla riva del Po: le Alpi con il Monviso, la collina con Superga, i tetti con le finestre accese,
      la Mole illuminata, il tram che passa sul lungo Po, il fiume con i riflessi; davanti la neve con l'albero addobbato e il pupazzo */
@@ -294,7 +320,7 @@ function paesaggio() {
     return o; };
   let citta = "", x = -18; const tinte = ["#1b1736", "#231d42", "#16122e", "#1f1a3b"]; while (x < 418) { const w = 11 + Math.round(caso() * 11), h = 12 + Math.round(caso() * 17); if (x + w < 178 || x > 222) citta += palazzo(x, w, h, tinte[Math.floor(caso() * 4)]); x += w + (caso() < .25 ? 2 : 0); }
   const lampioni = Array.from({ length: 22 }, (_, i) => `<circle cx="${-10 + i * 20}" cy="173" r="5" fill="url(#pLuce)"/><circle cx="${-10 + i * 20}" cy="173" r="1" fill="#ffe2a0"/><path d="M${-10 + i * 20} 174v4" stroke="#0a0d22" stroke-width=".8"/><rect x="${-11 + i * 20}" y="181" width="2" height="${(8 + caso() * 9).toFixed(1)}" fill="#ffd98a" opacity=".2"/>`).join("");
-  $("suolo").innerHTML = `<defs>
+  $("monti").innerHTML = `<defs>
     <linearGradient id="pAlpi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33468a"/><stop offset=".6" stop-color="#1a2658"/><stop offset="1" stop-color="#101842"/></linearGradient>
     <linearGradient id="pNeve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3ecff"/><stop offset=".3" stop-color="#a5b8ea"/><stop offset="1" stop-color="#4a5ea3"/></linearGradient>
     <linearGradient id="pPo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1440"/><stop offset="1" stop-color="#1d2f70"/></linearGradient>
@@ -314,6 +340,7 @@ function paesaggio() {
     ${[[262, 158], [276, 150], [290, 144], [302, 150], [316, 140], [352, 138], [368, 146], [384, 142], [398, 150], [286, 160], [344, 150], [372, 158]].map(q => `<rect x="${q[0]}" y="${q[1]}" width="1.600" height="1.600" fill="#ffd98a" opacity=".8"/>`).join("")}
     <g transform="translate(332 128)"><circle cx="0" cy="-8" r="16" fill="url(#mAlone)"/><rect x="-8" y="-8" width="16" height="8" fill="url(#mMuro)"/><rect x="-11" y="-13" width="3.600" height="13" fill="url(#mMuro)"/><rect x="7.400" y="-13" width="3.600" height="13" fill="url(#mMuro)"/><path d="M-11.400-13l2.200-4 2.200 4zM7-13l2.200-4 2.200 4z" fill="#8c7446"/>
       <rect x="-4.500" y="-13" width="9" height="5" fill="url(#mMuro)"/><path d="M-4.800-13C-4.800-20 4.800-20 4.800-13Z" fill="url(#mCupola)"/><rect x="-.9" y="-21.500" width="1.800" height="3" fill="#e7cd95"/><path d="M-9-8h18" stroke="#fff" stroke-width=".8" opacity=".8"/></g>
+`; $("suolo").innerHTML = `
     <!-- i tetti di Torino -->
     ${citta}
     <rect x="58" y="118" width="10" height="58" fill="#141a3c"/><path d="M58 118h10l-1.500-4h-7z" fill="#1f2752"/>${Array.from({ length: 13 }, (_, i) => `<rect x="59.200" y="${121 + i * 4.200}" width="7.600" height="1.500" fill="${caso() < .6 ? "#8fd3ff" : "#27345f"}" opacity=".75"/>`).join("")}
@@ -342,6 +369,7 @@ function paesaggio() {
     <path d="M10 188h34M70 193h52M150 186h30M214 191h44M290 187h36M350 194h40M40 199h60M180 200h70M300 201h54" stroke="#cfe0ff" stroke-width=".7" opacity=".16" stroke-linecap="round"/>
     <g transform="translate(0 176)"><g class="tram"><ellipse cx="14" cy="0" rx="20" ry="2" fill="#ffd98a" opacity=".2"/><path d="M12-11.500 15-17h4" fill="none" stroke="#111" stroke-width=".7"/><rect x="0" y="-11.500" width="28" height="2" rx="1" fill="#cfcabd"/><rect x="0" y="-10" width="28" height="9.500" rx="2" fill="#e8731a"/><rect x="0" y="-4.800" width="28" height="1" fill="#fff3d0"/>
       ${[2, 7, 12, 17, 22].map(c => `<rect x="${c}" y="-8.800" width="3.800" height="3.400" rx=".6" fill="#ffe9a6"/>`).join("")}<circle cx="6" cy="-.3" r="1.300" fill="#111"/><circle cx="22" cy="-.3" r="1.300" fill="#111"/><circle cx="28.300" cy="-3" r="1" fill="#fff8d0"/></g></g>
+`; $("riva").innerHTML = `
     <!-- la riva con la neve -->
     <path d="M-20 218C60 198 140 214 210 210 290 205 340 196 420 208V260H-20Z" fill="url(#pNeve)"/>
     <path d="M-20 218C60 198 140 214 210 210 290 205 340 196 420 208" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.600"/>
@@ -404,10 +432,10 @@ const AL_T = [[228, 344, 100, 7], [176, 286, 85, 6], [126, 228, 69, 5], [82, 172
 function alberoSvg() {
   const ax = 110, f1 = v => (+v).toFixed(1), TINTE = ["#ff5252", "#ffd23f", "#4fc3ff", "#7be07b", "#ff8fd8"]; let nl = 0;
   const bez = (a, b, c, t) => [(1 - t) * (1 - t) * a[0] + 2 * (1 - t) * t * b[0] + t * t * c[0], (1 - t) * (1 - t) * a[1] + 2 * (1 - t) * t * b[1] + t * t * c[1]];
-  const sagoma = (ay, by, hw, n, giu) => { const w = 2 * hw / n; let orlo = ""; for (let k = 0; k < n; k++) orlo += `q${f1(w / 2)} ${f1(-w * .42)} ${f1(w)} 0`;
+  const sagoma = (ay, by, hw, n, giu) => { const w = 2 * hw / n; let orlo = ""; const giuY = k => hw * .15 * (1 - (2 * k / n - 1) ** 2); /* l'orlo segue un'ellisse, più basso davanti: così il palco si legge come un cono */ for (let k = 0; k < n; k++) { const dy = giuY(k + 1) - giuY(k); orlo += `q${f1(w / 2)} ${f1(-w * .4 + dy / 2)} ${f1(w)} ${f1(dy)}`; }
     return { d: `M${ax} ${ay}Q${f1(ax - hw * .3)} ${f1(ay + (by - ay) * .66)} ${f1(ax - hw)} ${by + giu}${orlo}Q${f1(ax + hw * .3)} ${f1(ay + (by - ay) * .66)} ${ax} ${ay}Z`, orlo: `M${f1(ax - hw)} ${by + giu}${orlo}` }; };
   /* addobbi: [x, y, tipo]; tipi: R O B V palline, r o righe d'oro, c bastoncino, f fiocco, s stellina */
-  const ADD = [[[42, 322, "R"], [74, 334, "o"], [110, 326, "B"], [146, 334, "R"], [178, 322, "O"], [92, 300, "c"], [130, 298, "s"]],
+  const ADD = [[[42, 322, "R"], [74, 334, "o"], [110, 326, "B"], [146, 334, "R"], [178, 322, "O"], [92, 306, "c"], [132, 306, "s"]],
     [[52, 268, "O"], [84, 278, "B"], [118, 270, "r"], [152, 276, "V"], [100, 248, "f"], [136, 250, "c"]],
     [[66, 212, "R"], [98, 220, "O"], [132, 214, "B"], [112, 192, "s"]],
     [[78, 158, "V"], [110, 164, "R"], [140, 156, "o"]],
@@ -416,17 +444,17 @@ function alberoSvg() {
     if (t === "c") g = `<path d="M${x} ${y + 15}V${y + 2}a4.4 4.4 0 0 1 8.8 0v1.6" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M${x} ${y + 15}V${y + 2}a4.4 4.4 0 0 1 8.8 0v1.6" fill="none" stroke="#e02b2b" stroke-width="3.4" stroke-dasharray="2.6 3.4"/>`;
     else if (t === "f") g = `<path d="M${x} ${y + 5}q-11-9-11 1 0 8 11-1zm0 0q11-9 11 1 0 8-11-1z" fill="#d62828"/><path d="M${x} ${y + 5}l-5 11 5-3 5 3z" fill="#b01e1e"/><circle cx="${x}" cy="${y + 5}" r="2.6" fill="#ffd166"/>`;
     else if (t === "s") { const pt = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 3 : 7; pt.push(f1(x + Math.cos(a) * q) + " " + f1(y + 9 + Math.sin(a) * q)); } g = `<path d="M${x} ${y}v3" stroke="#d8b24a" stroke-width="1"/><polygon points="${pt.join(" ")}" fill="url(#alS)" stroke="#fff3b0" stroke-width=".6" stroke-linejoin="round"/>`; }
-    else { const c = t.toUpperCase(), cy = y + 11.5, R = 7.8; g = `<path d="M${x} ${y}v2.4" stroke="#d8b24a" stroke-width="1"/><rect x="${x - 2}" y="${y + 2}" width="4" height="3.2" rx=".9" fill="#e2c15a"/><circle cx="${x}" cy="${cy}" r="${R}" fill="url(#alP${c})"/>${t !== c ? `<path d="M${f1(x - R * .98)} ${f1(cy - 1.2)}q${R} 3.4 ${f1(R * 1.96)} 0M${f1(x - R * .9)} ${f1(cy + 2.6)}q${f1(R * .9)} 3 ${f1(R * 1.8)} 0" fill="none" stroke="#ffe9a6" stroke-width="1.1" opacity=".9"/>` : ""}<ellipse cx="${f1(x - 2.7)}" cy="${f1(cy - 3)}" rx="2.3" ry="1.5" fill="#fff" opacity=".75" transform="rotate(-28 ${f1(x - 2.7)} ${f1(cy - 3)})"/><circle cx="${f1(x + 3)}" cy="${f1(cy + 3.4)}" r="1" fill="#fff" opacity=".28"/>`; }
+    else { const c = t.toUpperCase(), cy = y + 11.5, R = 7.8; g = `<path d="M${x} ${y}v2.4" stroke="#d8b24a" stroke-width="1"/><rect x="${x - 2}" y="${y + 2}" width="4" height="3.2" rx=".9" fill="#e2c15a"/><ellipse cx="${x + 2.6}" cy="${cy + 3.4}" rx="${R}" ry="${R * .94}" fill="#01120b" opacity=".42"/><circle cx="${x}" cy="${cy}" r="${R}" fill="url(#alP${c})"/>${t !== c ? `<path d="M${f1(x - R * .98)} ${f1(cy - 1.2)}q${R} 3.4 ${f1(R * 1.96)} 0M${f1(x - R * .9)} ${f1(cy + 2.6)}q${f1(R * .9)} 3 ${f1(R * 1.8)} 0" fill="none" stroke="#ffe9a6" stroke-width="1.1" opacity=".9"/>` : ""}<ellipse cx="${f1(x - 2.7)}" cy="${f1(cy - 3)}" rx="2.3" ry="1.5" fill="#fff" opacity=".75" transform="rotate(-28 ${f1(x - 2.7)} ${f1(cy - 3)})"/><circle cx="${f1(x + 3)}" cy="${f1(cy + 3.4)}" r="1" fill="#fff" opacity=".28"/>`; }
     return `<g class="palla" style="--d:${d}s"><g class="dond" style="--d:${d}s">${g}</g></g>`; };
   const palco = (i, [ay, by, hw, n]) => { const S0 = sagoma(ay, by, hw, n, 0), S1 = sagoma(ay + 10, by, hw * .94, n, 9), H = by - ay;
     /* ciuffi di aghi: tratti chiari e scuri a ventaglio dalla punta */
     let aghi = ""; for (let k = 0; k < n * 2 + 1; k++) { const u = (k + .5) / (n * 2 + 1) * 2 - 1, x1 = ax + u * hw * .15, y1 = ay + H * .38, x2 = ax + u * hw * .6, y2 = by - H * (.12 + .07 * (k % 2)); aghi += `M${f1(x1)} ${f1(y1)}Q${f1((x1 + x2) / 2 - u * hw * .07)} ${f1((y1 + y2) / 2)} ${f1(x2)} ${f1(y2)}`; } /* dentro la sagoma, che è incavata */
     /* il filo di luci (pende da sinistra a destra) e le perline (al contrario, più in alto) */
-    const a = [ax - hw * .86, by - H * .2], b = [ax, by - H * .04], c = [ax + hw * .8, by - H * .3], q = n + 1; let luci = "";
+    const a = [ax - hw * .86, by - H * .2], b = [ax, by + hw * .1], c = [ax + hw * .8, by - H * .3], q = n + 1; let luci = "";
     for (let k = 0; k < q; k++) { const [x, y] = bez(a, b, c, (k + .5) / q), col = TINTE[nl % TINTE.length], d = (i * .5 + .15 + k * .08).toFixed(2); nl++;
       luci += `<g class="luce" style="--d:${d}s"><circle cx="${f1(x)}" cy="${f1(y + 3)}" r="8.5" fill="${col}" opacity=".26"/><rect x="${f1(x - 1.3)}" y="${f1(y - .6)}" width="2.6" height="2.4" rx=".6" fill="#2c2416"/><ellipse cx="${f1(x)}" cy="${f1(y + 4)}" rx="2.9" ry="3.7" fill="${col}"/><ellipse cx="${f1(x - .9)}" cy="${f1(y + 2.8)}" rx=".9" ry="1.3" fill="#fff" opacity=".85"/></g>`; }
-    const p1 = [ax - hw * .62, by - H * .52], p2 = [ax + 4, by - H * .3], p3 = [ax + hw * .66, by - H * .56];
-    return `<g class="palco p${i}"><path d="${S1.d}" fill="#083a22"/><path d="${S0.d}" fill="url(#alV)"/><path d="${S0.d}" fill="url(#alO)"/>
+    const p1 = [ax - hw * .62, by - H * .52], p2 = [ax + 4, by - H * .3 + hw * .3], p3 = [ax + hw * .66, by - H * .56];
+    return `<g class="palco p${i}"><path d="${S1.d}" fill="#083a22"/><path d="${S0.d}" fill="url(#alV)"/><path d="${S0.d}" fill="url(#alO)"/><path d="${S0.d}" fill="url(#alL)"/>${i < 4 ? `<path d="${S0.d}" fill="url(#alK)"/>` : ""}
       <path d="${aghi}" fill="none" stroke="#7fd69a" stroke-width="1.1" stroke-linecap="round" opacity=".2"/>
       <path d="${S0.orlo}" fill="none" stroke="#a9bbe6" stroke-width="5.6" stroke-linecap="round" opacity=".55" transform="translate(0 1.6)"/><path d="${S0.orlo}" fill="none" stroke="#f6f9ff" stroke-width="4.8" stroke-linecap="round"/>
       <path d="M${ax - 6} ${ay + 11}Q${ax} ${ay - 3} ${ax + 6} ${ay + 11}q-3-3-6 0-3-3-6 0z" fill="#f6f9ff" opacity=".92"/>
@@ -439,7 +467,9 @@ function alberoSvg() {
   const pacco = (x, y, w, h, c1, c2, n) => `<g><rect x="${x}" y="${y - h}" width="${w}" height="${h}" rx="1.6" fill="${c1}"/><rect x="${x}" y="${y - h}" width="${w * .34}" height="${h}" rx="1.6" fill="#fff" opacity=".12"/><rect x="${x + w / 2 - 2}" y="${y - h}" width="4" height="${h}" fill="${n}"/><rect x="${x - 1.2}" y="${y - h - 3.4}" width="${w + 2.4}" height="4.6" rx="1.4" fill="${c2}"/><path d="M${x + w / 2} ${y - h - 3}q-7-8-8-1 2 4 8 1zm0 0q7-8 8-1-2 4-8 1z" fill="${n}"/></g>`;
   return `<div class="vento"><svg viewBox="0 0 220 400"><defs>
     <linearGradient id="alV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46b06a"/><stop offset=".5" stop-color="#22804a"/><stop offset="1" stop-color="#0f5a33"/></linearGradient>
-    <linearGradient id="alO" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#021a10" stop-opacity=".46"/></linearGradient>
+    <linearGradient id="alO" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#021a10" stop-opacity=".5"/><stop offset=".2" stop-color="#021a10" stop-opacity="0"/><stop offset=".5" stop-color="#021a10" stop-opacity="0"/><stop offset="1" stop-color="#01120b" stop-opacity=".72"/></linearGradient>
+    <radialGradient id="alL" cx=".34" cy=".78" r=".42"><stop offset="0" stop-color="#d6ffd9" stop-opacity=".34"/><stop offset="1" stop-color="#d6ffd9" stop-opacity="0"/></radialGradient>
+    <linearGradient id="alK" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#01120b" stop-opacity=".78"/><stop offset=".62" stop-color="#01120b" stop-opacity="0"/></linearGradient>
     <linearGradient id="alT" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a34"/><stop offset=".45" stop-color="#6b4426"/><stop offset="1" stop-color="#3f2615"/></linearGradient>
     <radialGradient id="alPR" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff9d94"/><stop offset=".5" stop-color="#e53935"/><stop offset="1" stop-color="#8e1414"/></radialGradient>
     <radialGradient id="alPO" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#9c6a0c"/></radialGradient>
@@ -452,10 +482,11 @@ function alberoSvg() {
     <radialGradient id="alA" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset=".35" stop-color="#ffd54a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd54a" stop-opacity="0"/></radialGradient></defs>
     <g class="base"><ellipse cx="118" cy="383" rx="104" ry="13" fill="url(#alM)"/><ellipse class="chiarore" cx="110" cy="380" rx="112" ry="16" fill="url(#alC)"/>
       <rect x="100" y="330" width="20" height="50" rx="2" fill="url(#alT)"/><path d="M104 336v38M111 334v42M116 340v30" stroke="#3a2212" stroke-width=".8" opacity=".5"/>
-      <ellipse cx="110" cy="381" rx="84" ry="11" fill="url(#alN)"/>
-      ${pacco(54, 381, 26, 20, "#d62828", "#b01e1e", "#ffd166")}${pacco(76, 382, 18, 13, "#2a6fdb", "#1f55ad", "#f6f9ff")}${pacco(140, 382, 22, 16, "#2e9d5b", "#237a46", "#ffd166")}
-      <path d="M48 381q14-5 30 0M134 382q16-5 34 0" fill="none" stroke="#f6f9ff" stroke-width="3" stroke-linecap="round" opacity=".9"/></g>
+      <ellipse cx="110" cy="381" rx="84" ry="11" fill="url(#alN)"/></g>
     ${AL_T.map((q, i) => palco(i, q)).join("")}
+    <!-- i doni stanno davanti ai rami -->
+    <g class="base">${pacco(54, 381, 26, 20, "#d62828", "#b01e1e", "#ffd166")}${pacco(76, 382, 18, 13, "#2a6fdb", "#1f55ad", "#f6f9ff")}${pacco(140, 382, 22, 16, "#2e9d5b", "#237a46", "#ffd166")}
+      <path d="M48 381q14-5 30 0M134 382q16-5 34 0" fill="none" stroke="#f6f9ff" stroke-width="3" stroke-linecap="round" opacity=".9"/></g>
     <g class="punta"><circle class="alone" cx="110" cy="30" r="50" fill="url(#alA)"/><path class="raggi" d="${raggi}" stroke="#fff3b0" stroke-width="1.3" stroke-linecap="round"/><rect x="108" y="44" width="4" height="8" rx="1" fill="#d8b24a"/>
       <polygon points="${punte.join(" ")}" fill="url(#alS)" stroke="#fff3b0" stroke-width="1.2" stroke-linejoin="round"/>${facce.join("")}<circle cx="105.5" cy="24.5" r="3" fill="#fff" opacity=".8"/></g></svg></div>`; }
 /* ---------- cielo: stelle che tremolano e neve leggera ---------- */
@@ -465,16 +496,27 @@ function misura() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWi
   /* l'albero è grande (17/12/2026): più di metà schermo in altezza, a sinistra; la cima resta sotto il 43% dello schermo, così il cielo è libero per la scritta */
   { const h = Math.min(H * .545, W * 1.3), w = h * 220 / 400, cx = Math.max(w * .5 + 2, W * .3), base = H - SUOLO * .1; ALB = { cx, base, w, h, y: v => base - (380 - v) / 400 * h, x: v => cx + (v - 110) / 400 * h }; const a = $("albero"); a.style.width = w.toFixed(1) + "px"; a.style.height = h.toFixed(1) + "px"; a.style.transform = `translate3d(${(cx - w / 2).toFixed(1)}px,${(base - h * 380 / 400).toFixed(1)}px,0)`;
     /* il paesaggio è tagliato ai lati (riempie in altezza): lo si fa scorrere verso destra di quel che avanza, così la Mole esce da dietro l'albero; il pupazzo va sempre a destra */
-    const sc = Math.max(W / 400, SUOLO / 260), avanza = Math.max(0, (400 * sc - W) / 2) / sc, dx = Math.min(avanza, Math.max(0, (cx + w * .36 - W / 2 + 30 * sc) / sc)); $("suolo").setAttribute("viewBox", `${(-dx).toFixed(1)} 0 400 260`);
+    const sc = Math.max(W / 400, SUOLO / 260), avanza = Math.max(0, (400 * sc - W) / 2) / sc, dx = Math.min(avanza, Math.max(0, (cx + w * .36 - W / 2 + 30 * sc) / sc)); ["monti", "suolo", "riva"].forEach(q => $(q).setAttribute("viewBox", `${(-dx).toFixed(1)} 0 400 260`));
     const pu = document.getElementById("pup"); if (pu) pu.setAttribute("transform", `translate(${(200 - dx + (Math.max(cx + w * .5 + 34, W * .87) - W / 2) / sc).toFixed(1)} 221)`); }
   [cielo, tela].forEach(c => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }); alone.width = Math.max(2, Math.round(W / 5)); alone.height = Math.max(2, Math.round(H / 5)); gc.setTransform(DPR, 0, 0, DPR, 0, 0); g.setTransform(DPR, 0, 0, DPR, 0, 0);
   astri.length = 0; for (let i = 0; i < 130; i++) astri.push({ x: Math.random() * W, y: Math.random() * H * .72, r: rnd(.4, 1.25), f: rnd(.6, 2.4), p: rnd(0, TAU), c: scegli(["#fff", "#fff", "#dfe8ff", "#fff3d6", "#cfe0ff"]), croce: Math.random() < .08 });
-  fiocchi.length = 0; for (let i = 0; i < (PIANO ? 0 : 54); i++) { const vicino = i % 3 === 0; fiocchi.push({ x: Math.random() * W, y: Math.random() * H, r: vicino ? rnd(2, 3.4) : rnd(.8, 1.9), v: vicino ? rnd(34, 58) : rnd(14, 30), o: rnd(0, TAU), a: vicino ? .55 : .75 }); } }
+  fiocchi.length = 0; for (let i = 0; i < (PIANO ? 0 : 54); i++) { const vicino = i % 3 === 0; fiocchi.push({ x: Math.random() * W, y: Math.random() * H, r: vicino ? rnd(2, 3.4) : rnd(.8, 1.9), v: vicino ? rnd(34, 58) : rnd(14, 30), o: rnd(0, TAU), a: vicino ? .55 : .75 }); } misuraDavanti(); }
 function disegnaCielo(t, dt, luce) { gc.clearRect(0, 0, W, H);
   for (const a of astri) { const k = .5 + .5 * Math.sin(t * a.f + a.p); gc.globalAlpha = (.3 + .7 * k) * (1 - .7 * luce); gc.fillStyle = a.c; gc.beginPath(); gc.arc(a.x, a.y, a.r, 0, TAU); gc.fill();
     if (a.croce) { const q = a.r * (2.5 + 3.5 * k); gc.globalAlpha *= .7; gc.fillRect(a.x - q, a.y - .4, q * 2, .8); gc.fillRect(a.x - .4, a.y - q, .8, q * 2); } }
   gc.fillStyle = "#fff"; for (const f of fiocchi) { f.y += f.v * dt; f.x += Math.sin(t * .7 + f.o) * 11 * dt; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } gc.globalAlpha = f.a * (.75 + .25 * luce); gc.beginPath(); gc.arc(f.x, f.y, f.r, 0, TAU); gc.fill(); }
   gc.globalAlpha = 1; }
+
+/* ---------- il piano davanti a tutto: un nastro di luci che gira attorno all'albero (si vede solo quando passa davanti) e fiocchi vicinissimi, sfocati ---------- */
+const DV = $("davanti"), gd = DV.getContext("2d"), vicini = []; let nastro = 0;
+const macchia = (c0, c1) => { const c = document.createElement("canvas"); c.width = c.height = 64; const k = c.getContext("2d"), q = k.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, c0); q.addColorStop(.45, c1); q.addColorStop(1, "rgba(255,255,255,0)"); k.fillStyle = q; k.fillRect(0, 0, 64, 64); return c; };
+const M_FIOCCO = macchia("rgba(255,255,255,.95)", "rgba(240,246,255,.55)"), M_LUCE = macchia("rgba(255,252,225,1)", "rgba(255,205,90,.42)");
+function misuraDavanti() { const d = Math.min(1.5, DPR); DV.width = Math.round(W * d); DV.height = Math.round(H * d); gd.setTransform(d, 0, 0, d, 0, 0); vicini.length = 0; for (let i = 0; i < (PIANO ? 0 : 11); i++) vicini.push({ x: Math.random() * W, y: Math.random() * H, r: rnd(7, 17) * S, v: rnd(70, 130), o: rnd(0, TAU), a: rnd(.16, .4) }); }
+function disegnaDavanti(t, dt) { gd.clearRect(0, 0, W, H);
+  if (AL.classList.contains("accesa") && !AL.hidden) { nastro = Math.min(1, nastro + dt / 2.5); const N = 84; for (let i = 0; i < N * nastro; i++) { const u = i / N, a = u * TAU * 3.6 - (PIANO ? 0 : t * .7), z = Math.cos(a); if (z <= .02) continue;
+      const R = ALB.w * (.47 - u * .37), x = ALB.cx + Math.sin(a) * R, y = ALB.y(334 - u * 284) + z * R * .2, r = (2.6 + 3.4 * z) * S * (1 - u * .35); gd.globalAlpha = Math.min(1, z * 2.2) * (.55 + .45 * Math.sin(t * 5 + i * 1.7)); gd.drawImage(M_LUCE, x - r, y - r, r * 2, r * 2); } } else nastro = 0;
+  for (const f of vicini) { f.y += f.v * dt; f.x += (Math.sin(t * .6 + f.o) * 26 + 9) * dt; if (f.y > H + 30) { f.y = -30; f.x = Math.random() * W; } if (f.x > W + 30) f.x = -30; gd.globalAlpha = f.a; gd.drawImage(M_FIOCCO, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2); }
+  gd.globalAlpha = 1; }
 
 /* ---------- fuochi: razzi che salgono, bombe che si aprono a sfera, scintille con scia, attrito dell'aria e gravità ---------- */
 const stelle = [], razzi = [], lampi = [], fumi = []; let MAX = PIANO ? 900 : 2600, leggero = false, lenti = 0;
@@ -515,7 +557,7 @@ function scritta(righe, durata) { const c = document.createElement("canvas"), k 
 /* ---------- il passo del tempo ---------- */
 let prima = 0, orologio = 0, attiva = false, raf = 0, bn = null, dono = null; const coda = [], SL = $("slitta"), DN = $("dono"), BU = $("busta");
 function babbo() { bn = { t: 0, lasciato: false }; dono = null; SL.hidden = false; SL.classList.remove("parla"); SL.style.transform = "translate3d(-120vw,0,0)"; sonagli(0, 6.6); }
-function sgombra() { bn = null; dono = null; SL.hidden = true; DN.hidden = true; DN.className = ""; }
+function sgombra() { bn = null; dono = null; SL.hidden = true; DN.hidden = true; DN.className = ""; $("avviso").classList.remove("su"); $("avviso").hidden = true; }
 const tra = (t, f) => coda.push({ t: orologio + t, f });
 /* l'albero si costruisce: base, quattro palchi (una nota di carillon ciascuno), i fili di luci con una spirale di polvere d'oro,
    le palline, e per ultima la stella, che scende dal cielo come una cometa e si posa sulla punta */
@@ -557,17 +599,18 @@ function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.0
     if (p.eta >= p.vita) { stella(p.tx, p.ty, rnd(-26, 26), rnd(-30, 20), { tinta: p.tinta, lum: 68, vita: rnd(.9, 1.9), w: 1.3, attrito: 1.2, peso: 120, lampeggio: Math.random() < .4 ? rnd(24, 36) : 0, bianco: 0 }); scritte[i] = scritte[scritte.length - 1]; scritte.pop(); continue; }
     const u = Math.min(1, p.eta / 1.15), e = 1 - Math.pow(1 - u, 3), x = p.sx + (p.tx - p.sx) * e, y = p.sy + (p.ty - p.sy) * e - Math.sin(u * Math.PI) * 26 * S, br = .55 + .45 * Math.sin(p.eta * 9 + p.fase);
     const q = (u < 1 ? 1.7 : 1.9) * S; g.fillStyle = `hsla(${p.tinta},100%,58%,${u < 1 ? .08 : .03 + .05 * br})`; g.fillRect(x - q * 1.6, y - q * 1.6, q * 3.2, q * 3.2); /* alone */
+    if (u >= 1 && !leggero) { g.fillStyle = "hsla(24,100%,34%,.2)"; g.fillRect(x + q * .5, y + q * .6, q, q); g.fillStyle = "hsla(16,100%,26%,.18)"; g.fillRect(x + q * 1.3, y + q * 1.5, q, q); } /* lo spessore delle lettere */
     g.fillStyle = `hsla(${p.tinta},100%,${u < 1 ? 78 : 56 + 22 * br}%,${u < 1 ? .9 : .28 + .4 * br})`; g.fillRect(x - q / 2, y - q / 2, q, q); }
   if (cometa) { const p = AL.querySelector(".punta polygon"); if (p) { const r = p.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (y > -30) for (let k = 0; k < (PIANO ? 1 : 2); k++) oro(x + rnd(-4, 4), y + rnd(-4, 4), rnd(-45, 10), rnd(-50, 20), rnd(.35, .75)); } }
   /* Babbo Natale: entra da sinistra, si ferma a salutare, lascia cadere il dono (sotto l'albero), riparte verso l'alto a destra */
   if (bn) { bn.t += dt; const D = 7.6, w = SL.offsetWidth || 300, h = w * .47, u = bn.t / D, ea = x => 1 - Math.pow(1 - x, 3), ei = x => x * x * x;
-    const xc = W / 2 - w * .5, yc = Math.max(H * .12, Math.min(H * .47 - h / 2, ALB.y(8) - h * .95)); let x, y, rot; /* si ferma sopra la stella dell'albero, non davanti */
-    if (u < .4) { const k = ea(u / .4); x = -w * 1.05 + (xc + w * 1.05) * k; y = H * .3 + (yc - H * .3) * k; rot = 9 * (1 - k); }
+    const xc = W / 2 - w * .5, yc = Math.max(H * .12, Math.min(H * .47 - h / 2, ALB.y(8) - h * .95)); let x, y, rot, gr = 1; /* si ferma sopra la stella dell'albero, non davanti */
+    if (u < .4) { const k = ea(u / .4); x = -w * 1.05 + (xc + w * 1.05) * k; y = H * .3 + (yc - H * .3) * k; rot = 9 * (1 - k); gr = .42 + .58 * k; }
     else if (u < .6) { x = xc + Math.sin((u - .4) * 31) * 3; y = yc + Math.sin(bn.t * 4.2) * 5; rot = 0; }
-    else { const k = ei((u - .6) / .4); x = xc + (W + w * .3 - xc) * k; y = yc + (H * .06 - yc) * k; rot = -13 * k; }
-    y += Math.sin(bn.t * 6) * 3; SL.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${rot.toFixed(1)}deg)`; SL.classList.toggle("parla", u > .36 && u < .62);
+    else { const k = ei((u - .6) / .4); x = xc + (W + w * .3 - xc) * k; y = yc + (H * .06 - yc) * k; rot = -13 * k; gr = 1 - .5 * k; }
+    y += Math.sin(bn.t * 6) * 3; SL.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${rot.toFixed(1)}deg) scale(${gr.toFixed(3)})`; SL.classList.toggle("parla", u > .36 && u < .62);
     if (!PIANO) for (let k = 0; k < 2; k++) stella(x + w * rnd(.03, .32), y + h * rnd(.8, .9), rnd(-70, -10), rnd(-10, 40), { tinta: rnd(38, 52), lum: 72, vita: rnd(.5, 1.1), w: 1.3, attrito: 1.6, peso: 60, lampeggio: Math.random() < .5 ? rnd(22, 34) : 0, bianco: 0 });
-    if (!bn.lasciato && u >= .47) { bn.lasciato = true; dono = { t: 0, x0: x + w * .16, y0: y + h * .3 }; DN.className = ""; DN.hidden = false; }
+    if (!bn.lasciato && u >= .47) { bn.lasciato = true; if ($("avviso").textContent) { $("avviso").hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => $("avviso").classList.add("su"))); } dono = { t: 0, x0: x + w * .16, y0: y + h * .3 }; DN.className = ""; DN.hidden = false; }
     if (u >= 1) { bn = null; SL.hidden = true; } }
   if (dono) { dono.t += dt; const T = 1.75, tx = Math.min(W - 54, ALB.cx + ALB.w * .3), ty = ALB.base - 20, k = Math.min(1, dono.t / T), x = dono.x0 + (tx - dono.x0) * (1 - Math.pow(1 - k, 2)), y = dono.y0 + (ty - dono.y0) * k * k;
     const salto = dono.t > T && dono.t < T + .45 ? -Math.sin((dono.t - T) / .45 * Math.PI) * 14 : 0;
@@ -575,17 +618,17 @@ function passo(ora) { raf = requestAnimationFrame(passo); const dt = Math.min(.0
     if (k < 1 && !PIANO) stella(x, y - 20, rnd(-20, 20), rnd(-60, -20), { tinta: rnd(38, 52), lum: 74, vita: rnd(.4, .8), w: 1.2, attrito: 2, peso: 40, bianco: 0 });
     if (k >= 1 && !dono.giu) { dono.giu = true; for (let i = 0; i < 40; i++) { const a = -Math.PI * rnd(.08, .92), v = rnd(90, 260) * S; stella(tx, ty, Math.cos(a) * v, Math.sin(a) * v, { tinta: rnd(36, 54), lum: 72, vita: rnd(.6, 1.2), w: 1.6, attrito: 2.2, peso: 190, lampeggio: Math.random() < .4 ? 30 : 0, bianco: .2 }); } if (AC && !muto) { campanella(88, AC.currentTime + .02, .12, .5); campanella(93, AC.currentTime + .16, .1, .7); } }
     if (dono.t > T + .9 && !dono.aperto) { dono.aperto = true; DN.classList.add("aperto"); BU.className = ""; BU.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => BU.classList.add("su"))); }
-    if (dono.t > T + 2.0 && !dono.lembo) { dono.lembo = true; BU.classList.add("aperta"); }
-    if (dono.t > T + 2.75 && !dono.esce) { dono.esce = true; BU.classList.add("esce"); }
-    if (dono.t > T + 3.7) { dono = null; DN.hidden = true; mostraLettera(); } }
+    if (dono.t > T + 4.6 && !dono.lembo) { dono.lembo = true; BU.classList.add("aperta"); }
+    if (dono.t > T + 5.35 && !dono.esce) { dono.esce = true; BU.classList.add("esce"); }
+    if (dono.t > T + 6.3) { dono = null; DN.hidden = true; mostraLettera(); } }
   bagl.style.opacity = PIANO ? 0 : Math.min(.9, luce); if (luce > .02 && !PIANO) bagl.style.background = `radial-gradient(circle at ${Math.round(lx * 100)}% ${Math.round(ly * 100)}%, hsla(${Math.round(lt)},100%,74%,.34), hsla(${Math.round(lt)},90%,55%,.1) 45%, transparent 75%)`;
   rifl.style.opacity = PIANO ? 0 : Math.min(.85, luce * 1.1); if (luce > .02 && !PIANO) rifl.style.background = `linear-gradient(hsla(${Math.round(lt)},100%,78%,.95), hsla(${Math.round(lt)},90%,60%,.35))`;
   /* alone: la tela dei fuochi ricopiata in piccolo e mostrata ingrandita sotto quella nitida (un bagliore morbido attorno alle scie) */
   ga.clearRect(0, 0, alone.width, alone.height); if (!leggero && !PIANO && (stelle.length || razzi.length || scritte.length || lampi.length)) ga.drawImage(tela, 0, 0, alone.width, alone.height);
-  disegnaCielo(orologio, dt, Math.min(1, luce)); }
+  disegnaCielo(orologio, dt, Math.min(1, luce)); disegnaDavanti(orologio, dt); }
 
 /* ---------- lo spettacolo: dall'esplosione di colori al gran finale, poi la scritta e la lettera ---------- */
-const T_BABBO = T_ALBERO + 8.3; /* quando arriva la slitta, in secondi dal tocco */
+const T_BABBO = T_ALBERO + 9.7; /* quando arriva la slitta, in secondi dal tocco */
 function spettacolo() { coda.length = 0; const L = (t, tipo, x, y, tinta, m) => tra(t, () => lancia(tipo, x, y, tinta, m)), M = (t, x, tinta, f) => tra(t, () => mina(x, tinta, f));
   /* il regalo si apre: una manciata di scintille d'oro e i sonagli (non più la raffica da Capodanno) */
   [.3, .5, .7].forEach((x, i) => M(i * .09, x, 44, .7)); tra(.05, () => crepitio(.2, 10, 1)); tra(.1, () => sonagli(0, 1.4));
@@ -595,7 +638,7 @@ function spettacolo() { coda.length = 0; const L = (t, tipo, x, y, tinta, m) => 
   const F0 = T_ALBERO + .9;
   L(F0, "peonia", .7, .22, 44, 1.1); L(F0 + 1.1, "cuore", .52, .2, 352, 1.25); L(F0 + 2.2, "anello", .8, .27, 120, 1);
   if (!PIANO) { L(F0 + 3.1, "crisantemo", .36, .18, 44, 1.05); L(F0 + 3.4, "peonia", .72, .2, 0, 1); } L(F0 + 4.5, "salice", .56, .15, 42, 1.4);
-  tra(F0 + 6.4, () => scritta(DATI.n ? ["Buon Natale", DATI.n] : ["Buon Natale"], 4.4));
+  tra(F0 + 5, () => scritta(DATI.n ? ["Buon Natale", DATI.n] : ["Buon Natale"], 3.9)); /* finisce quando la slitta arriva: prima si coprivano */
   /* arriva Babbo Natale: lascia il dono sotto l'albero, dal dono esce la busta, la busta si apre: la lettera (la fa partire il dono, nel passo del tempo) */
   tra(T_BABBO, babbo); }
 /* la lettera: i fuochi smettono (niente più lanci; quello che è in aria si spegne da solo) e parte la canzone */
@@ -611,8 +654,8 @@ addEventListener("resize", () => { const w = innerWidth, h = innerHeight; if (Ma
 document.addEventListener("visibilitychange", () => { if (AC) { try { if (document.hidden) AC.suspend(); else if (attiva || musica) AC.resume(); } catch (e) {} } prima = performance.now(); });
 /* iPhone: dopo una chiamata o il blocco schermo l'audio può restare fermo; il primo tocco sulla pagina lo fa ripartire */
 document.addEventListener("touchend", () => { if (AC && AC.state !== "running" && (attiva || musica)) { try { AC.resume(); } catch (e) {} } }, { passive: true });
-window.__festa = { gonfia, stato: () => ({ attiva, stelle: stelle.length, razzi: razzi.length, scritte: scritte.length, orologio, dati: DATI, audio: AC ? AC.state : "no", max: MAX, albero: AL.hidden ? "" : AL.className, tempi: { albero: T_ALBERO, babbo: T_BABBO }, babbo: !!bn, dono: !!dono, busta: !BU.hidden && BU.className, lettera: !$("lettera").hidden, canzone: musica ? musica.c.t : "", note: musica ? musica.i : 0 }), canzoni: CANZONI, avanti: sec => { orologio += sec; }, canale: () => canale, ac: () => AC };
-paesaggio(); AL.innerHTML = alberoSvg(); $("regalo").insertAdjacentHTML("afterbegin", REGALO("r")); DN.innerHTML = REGALO("d"); SL.insertAdjacentHTML("beforeend", slittaSvg());
+window.__festa = { gonfia, stato: () => ({ attiva, stelle: stelle.length, razzi: razzi.length, scritte: scritte.length, orologio, dati: DATI, audio: AC ? AC.state : "no", max: MAX, albero: AL.hidden ? "" : AL.className, tempi: { albero: T_ALBERO, babbo: T_BABBO }, babbo: !!bn, dono: !!dono, busta: !BU.hidden && BU.className, avviso: $("avviso").hidden ? "" : $("avviso").textContent, lettera: !$("lettera").hidden, canzone: musica ? musica.c.t : "", note: musica ? musica.i : 0 }), canzoni: CANZONI, avanti: sec => { orologio += sec; }, canale: () => canale, ac: () => AC };
+paesaggio(); AL.innerHTML = alberoSvg(); $("regalo").insertAdjacentHTML("afterbegin", REGALO()); DN.innerHTML = REGALO(); SL.insertAdjacentHTML("beforeend", slittaSvg());
 misura(); leggi().catch(() => {}).then(() => { scrivi(); prima = performance.now(); raf = requestAnimationFrame(passo); });
 })();
 </script>

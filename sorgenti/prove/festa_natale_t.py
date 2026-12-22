@@ -56,12 +56,14 @@ async def main():
         await F.evaluate("__festa.avanti(__festa.stato().tempi.babbo-__festa.stato().orologio+.1)"); await F.wait_for_timeout(1500); st=await F.evaluate("__festa.stato()"); print('finale:', {k:st[k] for k in ['babbo','dono','lettera']})
         atteso(st['babbo'] and await F.evaluate("!document.getElementById('slitta').hidden"), 'sul finale arriva la slitta di Babbo Natale')
         await F.screenshot(path=os.path.join(TMP,'fn_babbo.png'))
-        visti={'dono':False,'busta':False}
-        for _ in range(140):
+        visti={'dono':False,'busta':False}; avv=''
+        for _ in range(300):
             st=await F.evaluate("__festa.stato()"); visti['dono']=visti['dono'] or st['dono']; visti['busta']=visti['busta'] or bool(st['busta'])
+            avv=avv or (st['avviso'] if not st['lettera'] else '')
             if st['lettera']: break
             await F.wait_for_timeout(100)
         atteso(visti['dono'] and visti['busta'] and st['lettera'], 'Babbo Natale lascia il dono, esce la busta, poi compare la lettera: '+str(visti))
+        atteso('Per il QR del tuo regalo' in avv and 'rivolgiti a papà' in avv, 'prima della lettera, in basso, la scritta «Per il QR del tuo regalo rivolgiti a …»: '+avv)
         await F.wait_for_timeout(1800); st=await F.evaluate("__festa.stato()"); print('con la lettera:', {k:st[k] for k in ['attiva','razzi','canzone','note','babbo']})
         atteso(not st['attiva'] and st['razzi']==0 and not st['babbo'], 'con la lettera i fuochi smettono')
         atteso(st['canzone']=='Jingle Bells' and st['note']>0, 'con la lettera parte la canzone di Natale (Jingle Bells)')
@@ -78,6 +80,7 @@ async def main():
         # firma con il nome
         await R.click('[data-firma=nome][data-per=b]'); await R.wait_for_timeout(500); await R.click('[data-canz="1"][data-per=b]'); await R.wait_for_timeout(700); link2=await R.evaluate("document.querySelector('[data-festa=b]').href")
         await F.goto('about:blank'); await F.goto(link2); await F.wait_for_timeout(600); await F.evaluate("document.getElementById('regalo').click()"); await F.wait_for_timeout(400); await F.click('#salta'); await F.wait_for_timeout(900)
+        atteso(await F.evaluate("!document.getElementById('lAvviso').hidden && document.getElementById('lAvviso').textContent.includes('rivolgiti a ')"), 'con «Salta» la scritta del QR resta sotto la lettera')
         atteso(await F.evaluate("__festa.stato().lettera && !__festa.stato().babbo && document.getElementById('slitta').hidden"), '«Salta» porta subito alla lettera')
         atteso('accesa' in await F.evaluate("__festa.stato().albero"), 'saltando, dietro la lettera l\'albero è già tutto addobbato')
         nr=await R.evaluate("FM.nome('r')"); atteso(('Buon Natale da '+nr) in await F.inner_text('#lettera'), 'con l\'altra firma: «Buon Natale da <nome>»')

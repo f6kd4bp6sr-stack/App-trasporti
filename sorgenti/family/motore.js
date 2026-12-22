@@ -1569,7 +1569,7 @@
         let link = ""; try { link = await linkInstallazione(k); } catch (x) { out.innerHTML = `<p class="mut">Non riuscito: ${esc(x.message || x)}. Serve internet: riprova.</p>`; return; }
         LINK_FATTI[k] = link; const cod = link.slice(link.indexOf("#") + 1);
         let svg = ""; try { const g = qrcode(0, "L"); g.addData(link); g.make(); svg = g.createSvgTag(3, 2); } catch (x) {}
-        out.innerHTML = `<p class="mut"><b>Link personale di ${esc(nome(k))}</b>: inquadralo con la Fotocamera dell'iPhone (oppure apri il link in Safari), poi Condividi → «Aggiungi alla schermata Home». L'app si installa e si collega da sola.</p><div class="qr">${svg}</div>
+        out.innerHTML = `<p class="mut"><b>Link personale di ${esc(nome(k))}</b>: inquadralo con la Fotocamera dell'iPhone (oppure apri il link in Safari), poi Condividi → «Aggiungi alla schermata Home». Con iOS 27 Condividi può essere nascosto: si tiene premuto sull'indirizzo, o si tocca il tasto alla sua sinistra. Aperta dall'icona, l'app si collega da sola.</p><div class="qr">${svg}</div>
           <div style="display:flex;gap:6px;margin-top:8px"><button class="mini" data-copia="${k}">Copia il link</button>${navigator.share ? `<button class="mini alt" data-invia="${k}">Invia…</button>` : ""}</div>
           <p class="mut">Vale una volta sola e per ${GIORNI_INVITO} giorni: appena l'app si collega non apre più niente, e se tocchi di nuovo «Mostra il link» quello di prima smette di funzionare. Finché non viene usato apre la famiglia: mostralo di persona o mandalo solo a lui o lei.</p>
           <details><summary class="mut">Codice da incollare a mano</summary><p class="code">${esc(cod)}</p></details>`; return; }

@@ -15,7 +15,10 @@ async def apri_libro(E):
     return sez
 async def capitolo(E, c):
     """Sceglie un capitolo dall'indice (lo apre se non è già aperto)."""
-    if not await E.locator('.bz-indice').count(): await E.click('[data-bz=indice]'); await E.wait_for_timeout(200)
+    for giro in range(3):
+        if await E.locator('.bz-indice').count(): break
+        if giro: print('tocco perso su «indice» (il foglio si ridisegnava in quell\'istante): si ritocca, capitolo', c, 'giro', giro)
+        await E.click('[data-bz=indice]'); await E.wait_for_timeout(200)
     await E.click(f'.bz-indice [data-cat={c}]'); await E.wait_for_timeout(300)
 async def num(E): return (await E.locator('.bz-num').inner_text()).strip()
 async def testo(E): return await E.evaluate("document.querySelector('.bz-d').textContent")
