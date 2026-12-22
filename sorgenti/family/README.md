@@ -1141,6 +1141,9 @@ Prova: `dispositivi_t` (ogni ingresso sul suo schermo, tutte le pagine e i modul
   tre piani (`#monti`, `#suolo`, `#riva`) che oscillano attorno all'albero; i palchi dell'albero hanno l'orlo a ellisse, ombre tra un palco e
   l'altro e un nastro di luci che gira davanti (`#davanti`); busta e lettera si muovono in prospettiva; la slitta arriva da lontano.
   Il formato dei dati nel QR non cambia: i biglietti già stampati valgono.
+- **Paesaggio della festa**: due catene di monti (`monte`: versante destro in luce, sinistro in ombra, neve), case su due file con fianco, tetti
+  innevati e portici accesi (`palazzo`), città riflessa nel Po (`#cittaG` specchiato), Murazzi, foschia (`#nebbia`), steccato, lampione
+  (`#lamp`, si sposta col pupazzo), impronte e brillii. Tutto disegnato dal codice, con numeri a caso sempre uguali.
 - **Scritta per il QR**: dal dono alla lettera, in basso, «🎁 Per il QR del tuo regalo rivolgiti a …» col nome con cui è firmata la lettera
   (`#avviso`); resta anche sotto la lettera (`#lAvviso`), per chi tocca «Salta». La busta resta chiusa 2,6 secondi in più per farla leggere.
 - **Installazione con iOS 27**: Condividi in Safari può essere nascosto; la pagina di installazione e Regia dicono dove cercarlo.

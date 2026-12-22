@@ -24,7 +24,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#04050d;color:#fff;font-family:-apple-system,system-ui,"Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
-body{position:fixed;inset:0;background:linear-gradient(#02030a 0%,#070b22 48%,#101a3c 82%,#1a2348 100%)}
+body{position:fixed;inset:0;background:radial-gradient(ellipse 90% 34% at 78% 14%,rgba(110,130,210,.28),transparent),linear-gradient(#02030c 0%,#080d2a 40%,#17235a 66%,#34468c 84%,#4a5a9c 100%)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bagliore{position:absolute;inset:0;opacity:0;pointer-events:none;will-change:opacity}
 #alone{opacity:.85}
@@ -38,11 +38,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #monti{transform-origin:50% 100%;animation:pianoC 17s ease-in-out infinite alternate}#suolo{transform-origin:50% 100%;animation:pianoB 17s ease-in-out infinite alternate}#luna{animation:pianoL 17s ease-in-out infinite alternate}
 @keyframes pianoC{from{transform:translateX(-13px) scale(1.09)}to{transform:translateX(13px) scale(1.09)}}@keyframes pianoB{from{transform:translateX(-6px) scale(1.045)}to{transform:translateX(6px) scale(1.045)}}@keyframes pianoL{from{transform:translateX(-17px)}to{transform:translateX(17px)}}
 #davanti{pointer-events:none}
+#nebbia{position:absolute;left:-30%;width:160%;bottom:calc(max(40vh,250px)*.13);height:calc(max(40vh,250px)*.2);background:radial-gradient(ellipse 30% 50% at 22% 55%,rgba(205,218,255,.34),transparent),radial-gradient(ellipse 34% 42% at 58% 60%,rgba(205,218,255,.28),transparent),radial-gradient(ellipse 26% 46% at 86% 50%,rgba(205,218,255,.3),transparent);pointer-events:none;animation:nebbia 38s ease-in-out infinite alternate}@keyframes nebbia{from{transform:translateX(-7%)}to{transform:translateX(7%)}}
 #suolo .tram{animation:tram 34s linear infinite}@keyframes tram{0%{transform:translateX(-60px)}70%,100%{transform:translateX(440px)}}
 #suolo .lucina{animation:lucina 1.5s ease-in-out infinite alternate}#suolo .finestra{animation:finestra 4s ease-in-out infinite alternate}
 @keyframes lucina{from{opacity:.25}to{opacity:1}}@keyframes finestra{0%,70%{opacity:1}85%{opacity:.72}100%{opacity:.95}}
 #riflesso{position:absolute;left:0;right:0;bottom:0;height:40vh;min-height:250px;opacity:0;mix-blend-mode:overlay;pointer-events:none;will-change:opacity}
-#cornice{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 55%,rgba(0,0,0,.5) 100%)}
+#cornice{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 58%,rgba(0,2,20,.4) 100%)}
 #intro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6vh;padding:max(54px,calc(env(safe-area-inset-top) + 40px)) 24px 39vh;text-align:center;transition:opacity .5s}
 #intro.via{opacity:0;pointer-events:none}
 #intro .per{margin:0;padding:0 .2em .12em;font:700 clamp(38px,11.5vw,58px)/1.15 "Snell Roundhand","Savoye LET",Georgia,serif;background:linear-gradient(#fff6d6 20%,#f3c24d 60%,#c68f1e);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 #a8741a) drop-shadow(0 1.5px 0 #7d520c) drop-shadow(0 1.5px 0 #5a3906) drop-shadow(0 9px 10px rgba(0,0,0,.6))}
@@ -156,7 +157,7 @@ button.tasto:active{background:rgba(255,255,255,.3)}
 #avviso.su{opacity:1;transform:translate(-50%,0)}#lettera .avvReg{flex:none;font-size:15px}
 #canzone{max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){#regalo,#intro .tocca,#monti,#suolo,#luna,.pacco .cubo,#dono .cubo{animation:none}#lettera,#lettera article{transition-duration:.01s}}
+@media (prefers-reduced-motion:reduce){#regalo,#intro .tocca,#monti,#suolo,#luna,#nebbia,.pacco .cubo,#dono .cubo{animation:none}#lettera,#lettera article{transition-duration:.01s}}
 </style>
 </head>
 <body>
@@ -165,7 +166,7 @@ button.tasto:active{background:rgba(255,255,255,.3)}
 <canvas id="alone" aria-hidden="true"></canvas>
 <canvas id="fuochi" aria-hidden="true"></canvas>
 <div id="luna"></div><div class="nuvola n1"></div><div class="nuvola n2"></div>
-<svg id="monti" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id="suolo" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id="riva" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+<svg id="monti" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id="suolo" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div id="nebbia" aria-hidden="true"></div><svg id="riva" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 <div id="albero" hidden aria-hidden="true"></div>
 <canvas id="davanti" aria-hidden="true"></canvas>
 <div id="riflesso" aria-hidden="true"></div><div id="cornice" aria-hidden="true"></div>
@@ -300,27 +301,46 @@ function paesaggio() {
   /* Torino di notte, vista dalla riva del Po: le Alpi con il Monviso, la collina con Superga, i tetti con le finestre accese,
      la Mole illuminata, il tram che passa sul lungo Po, il fiume con i riflessi; davanti la neve con l'albero addobbato e il pupazzo */
   let seme = 7; const caso = () => (seme = (seme * 16807) % 2147483647) / 2147483647;
-  const pino = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-2.5" y="14" width="5" height="7" fill="#2a1a10"/><path d="M0-42 13-20H6L18-3H9L22 16H-22L-9-3H-18L-6-20H-13Z" fill="#0d2a25"/><path d="M0-42 13-20H6L18-3H9L22 16H4L12 6 2-3 9-12 0-20 6-30Z" fill="#081c19" opacity=".6"/><path d="M0-42 7-30Q3-32 0-29-3-32-7-30ZM-6-20h12l4 6Q5-17 0-14-5-17-10-14ZM-9-3H9l5 7Q7 0 0 4-7 0-14 4Z" fill="#e4ecff" opacity=".9"/></g>`;
-  const luci = [[0, -40, "#ff5a4d"], [-6, -26, "#ffd34d"], [7, -22, "#5ad1ff"], [-11, -9, "#7dff8a"], [2, -11, "#ff8ad1"], [12, -5, "#ffd34d"], [-16, 8, "#5ad1ff"], [-4, 6, "#ff5a4d"], [8, 9, "#7dff8a"], [17, 12, "#ff8ad1"], [-9, -17, "#ff8ad1"], [3, -30, "#7dff8a"], [-1, -2, "#ffd34d"], [-19, 13, "#ffd34d"]];
-  const albero = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="24" rx="26" ry="4" fill="#0a1238" opacity=".35"/><circle cx="0" cy="-8" r="46" fill="url(#pAlbLuce)"/><rect x="-3.500" y="14" width="7" height="10" fill="#3a2414"/><rect x="-8" y="20" width="16" height="5" rx="1" fill="#b3261e"/>
-    <path d="M0-46 15-22H8L21-3H11L26 17H-26L-11-3H-21L-8-22H-15Z" fill="#17603a"/><path d="M0-46 15-22H8L21-3H11L26 17H5L14 6 3-3 11-13 0-22 7-33Z" fill="#0c3a1f"/><path d="M0-46-15-22h7L-21-3h10L-26 17h8l8-12-7 1 9-13-6 1z" fill="#2f8a57" opacity=".5"/>
-    <path d="M-11-25Q0-18 10-26M-16-7Q0 3 16-8M-22 12Q0 23 22 11" fill="none" stroke="#f3c24d" stroke-width="1.500" opacity=".9"/><path d="M0-46 8-33Q4-35 0-32-4-35-8-33ZM-8-22h16l5 7Q6-18 0-15-6-18-13-15ZM-11-3H11l6 8Q8 1 0 5-8 1-17 5Z" fill="#eef3ff" opacity=".92"/>
-    ${luci.map((l, i) => `<circle cx="${l[0]}" cy="${l[1]}" r="3.400" fill="${l[2]}" opacity=".2"/><circle class="lucina" style="animation-delay:-${(i * .37).toFixed(2)}s" cx="${l[0]}" cy="${l[1]}" r="2.300" fill="${l[2]}"/>`).join("")}
-    <circle cx="0" cy="-52" r="9" fill="#ffe27a" opacity=".3"/><path class="lucina" d="M0-60l2.800 6.600 7.100.6-5.400 4.700 1.700 6.900L0-45l-6.200 3.800 1.700-6.900-5.400-4.700 7.100-.6z" fill="#ffe27a"/>
-    <rect x="-22" y="19" width="11" height="9" rx="1" fill="#2f7fe0"/><rect x="-18" y="19" width="2.500" height="9" fill="#fff"/><rect x="13" y="17" width="12" height="11" rx="1" fill="#d32f2f"/><rect x="18" y="17" width="2.500" height="11" fill="#ffe27a"/><rect x="5" y="22" width="8" height="6" rx="1" fill="#2e9d4f"/></g>`;
+/* un abete vicino: palchi a cono con l'orlo rotondo, luce della luna a destra, neve sui rami; n = quanti palchi */
+  const pino = (x, y, s, n = 5) => { let o = `<ellipse cx="4" cy="21" rx="24" ry="4.200" fill="#0a1440" opacity=".4"/><rect x="-2.500" y="12" width="5" height="9" fill="#24160d"/>`;
+    for (let k = 0; k < n; k++) { const hw = 23 - k * (17 / n), by = 15 - k * (50 / n), ay = by - 27 + k * 1.200, d = hw * .2;
+      o += `<path d="M0 ${ay}Q${-hw * .3} ${by - 7} ${-hw} ${by - d}Q${-hw * .5} ${by + d * 1.200} 0 ${by + d}Q${hw * .5} ${by + d * 1.200} ${hw} ${by - d}Q${hw * .3} ${by - 7} 0 ${ay}Z" fill="url(#rPino)"/><path d="M0 ${ay}Q${hw * .3} ${by - 7} ${hw} ${by - d}Q${hw * .5} ${by + d * 1.200} 0 ${by + d}Q${hw * .22} ${by - 8} 0 ${ay}Z" fill="#3f8a72" opacity=".4"/>
+        <path d="M${-hw} ${by - d}Q${-hw * .5} ${by + d * 1.200} 0 ${by + d}Q${hw * .5} ${by + d * 1.200} ${hw} ${by - d}Q${hw * .55} ${by - d * .5} ${hw * .3} ${by - d * .9}Q${hw * .12} ${by + d * .3} ${-hw * .1} ${by - d * .7}Q${-hw * .35} ${by + d * .2} ${-hw * .5} ${by - d * 1.100}Q${-hw * .7} ${by - d * .3} ${-hw} ${by - d}Z" fill="url(#rNevePino)"/>`; }
+    return `<g transform="translate(${x} ${y}) scale(${s})">${o}<path d="M0-61q3 6 5 12-5-3-10 0 2-6 5-12z" fill="#f4f8ff"/></g>`; };
   const pupazzo = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="21" rx="17" ry="3.500" fill="#0a1238" opacity=".35"/><path d="M-9-6-22-15M9-6 22-14M19-13l4-5M-19-13l-5-4M-20-13.500l-1-5" stroke="#3a2414" stroke-width="1.700" stroke-linecap="round"/>
     <circle cx="0" cy="9" r="13.500" fill="url(#pPalla)"/><circle cx="0" cy="-9" r="10" fill="url(#pPalla)"/><circle cx="0" cy="-24" r="7.500" fill="url(#pPalla)"/><path d="M-10-16q10 5 20 0l1 4.500q-11 5-22 0z" fill="#d32f2f"/><path d="M5-12.500l3 12 4.500-1-3-12z" fill="#b3261e"/><path d="M6.500-1l.5 2M9.500-1.500l.5 2" stroke="#fff" stroke-width=".8"/>
     <rect x="-7" y="-37" width="14" height="9" rx="1" fill="#1d1730"/><rect x="-10" y="-30" width="20" height="2.800" rx="1.300" fill="#1d1730"/><rect x="-7" y="-32.300" width="14" height="2.300" fill="#d32f2f"/><path d="M5-36l3-4 1.500 3z" fill="#2e9d4f"/><circle cx="6" cy="-36" r="1.300" fill="#d32f2f"/>
     <circle cx="-2.700" cy="-26" r="1.100" fill="#1b1b1b"/><circle cx="2.700" cy="-26" r="1.100" fill="#1b1b1b"/><path d="M0-24l8 1.800-8 1.200z" fill="#ff8a3d"/><path d="M-3.500-20.500q3.500 2.500 7 0" fill="none" stroke="#1b1b1b" stroke-width=".9" stroke-linecap="round" stroke-dasharray=".1 1.700"/>
     <circle cx="0" cy="-11" r="1.200" fill="#1b1b1b"/><circle cx="0" cy="-5.500" r="1.200" fill="#1b1b1b"/><circle cx="0" cy="3" r="1.200" fill="#1b1b1b"/><circle cx="0" cy="10" r="1.200" fill="#1b1b1b"/></g>`;
   /* un palazzo: tetto con la neve, comignolo, finestre accese a caso */
-  const palazzo = (x, w, h, col) => { let o = `<rect x="${x}" y="${176 - h}" width="${w}" height="${h}" fill="${col}"/><path d="M${x - 1} ${176 - h}h${w + 2}l-2-3.200h${-(w - 2)}z" fill="#3a3358"/><path d="M${x - 1} ${176 - h - .2}h${w + 2}" stroke="#e9f0ff" stroke-width="1.300" stroke-linecap="round" opacity=".9"/>`;
-    if (caso() < .7) o += `<rect x="${(x + 2 + caso() * (w - 6)).toFixed(1)}" y="${176 - h - 7}" width="2.400" height="5" fill="#2b2547"/>`;
-    for (let yy = 176 - h + 4; yy < 172; yy += 6.200) for (let xx = x + 2.200; xx < x + w - 3; xx += 4.600) if (caso() < .42) o += `<rect${caso() < .12 ? ' class="finestra" style="animation-delay:-' + (caso() * 4).toFixed(1) + 's"' : ""} x="${xx.toFixed(1)}" y="${yy.toFixed(1)}" width="2.300" height="3.200" fill="${caso() < .3 ? "#ffb84d" : "#ffd98a"}"/>`;
-    return o; };
-  let citta = "", x = -18; const tinte = ["#1b1736", "#231d42", "#16122e", "#1f1a3b"]; while (x < 418) { const w = 11 + Math.round(caso() * 11), h = 12 + Math.round(caso() * 17); if (x + w < 178 || x > 222) citta += palazzo(x, w, h, tinte[Math.floor(caso() * 4)]); x += w + (caso() < .25 ? 2 : 0); }
+const palazzo = (x, w, h, col) => { const y = 176 - h, p = 2.600, f = v => v.toFixed(1), t = 3 + caso() * 3.500, piatto = caso() < .3; /* p = la profondità del fianco, a destra */
+    let o = `<path d="M${x + w} ${f(y)}l${p}-1.600V176h${-p}z" fill="#0d0b20"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#c${col})"/>`;
+    o += piatto ? `<path d="M${x - .8} ${y}h${w + .8}l${p}-1.600h${-w}z" fill="#eef3ff"/><path d="M${x - .8} ${y}h${w + 1}v1.300h${-(w + 1)}z" fill="#a9b9e6"/>`
+      : `<path d="M${x - 1} ${y}L${f(x + 1.800)} ${f(y - t)}H${f(x + w - .6)}L${x + w + .8} ${y}Z" fill="#dfe8ff"/><path d="M${f(x + w - .6)} ${f(y - t)}l${p}-.9 1.200 ${f(t - .7)}-2.400 1.800z" fill="#8296d2"/><path d="M${x - 1} ${y}h${w + 1.800}v1h${-(w + 1.800)}z" fill="#8fa2dc"/>`;
+    if (caso() < .75) { const cx = x + 2.500 + caso() * (w - 6); o += `<rect x="${f(cx)}" y="${f(y - t - 3.500)}" width="2.200" height="5" fill="#3a2f4e"/><rect x="${f(cx - .3)}" y="${f(y - t - 4.300)}" width="2.800" height="1.100" rx=".5" fill="#f4f7ff"/>`; }
+    for (let yy = y + 3.600; yy < 163; yy += 6) { o += `<path d="M${x} ${f(yy + 4.300)}h${w}" stroke="#000" stroke-width=".35" opacity=".25"/>`; for (let xx = x + 2; xx < x + w - 2.600; xx += 4.200) { const acc = caso() < .46; o += `<rect${acc && caso() < .1 ? ' class="finestra" style="animation-delay:-' + (caso() * 4).toFixed(1) + 's"' : ""} x="${f(xx)}" y="${f(yy)}" width="2.100" height="3.300" rx=".3" fill="${acc ? (caso() < .35 ? "#ffb347" : "#ffe09a") : "#0f0c24"}"/>`; } }
+    /* i portici: archi accesi al piano terra */
+    o += `<rect x="${x}" y="165.500" width="${w}" height="10.500" fill="#1a1430"/>`; for (let xx = x + 1; xx + 3.400 < x + w; xx += 4.300) o += `<path d="M${f(xx)} 176v-6a1.700 1.900 0 0 1 3.400 0v6z" fill="url(#cPort)"/>`;
+    return o + `<path d="M${x} 165.500h${w}" stroke="#e6edff" stroke-width=".7" opacity=".7"/>`; };
+  /* la fila di case dietro, più alta e velata dall'aria */
+  let dietro = ""; for (let q = -20; q < 420;) { const w = 9 + caso() * 13, h = 26 + caso() * 17; if (q + w < 182 || q > 218) { dietro += `<path d="M${q.toFixed(1)} 176V${(176 - h).toFixed(1)}l${(w / 2).toFixed(1)}-3.500 ${(w / 2).toFixed(1)} 3.500V176z" fill="#33407f"/><path d="M${q.toFixed(1)} ${(176 - h).toFixed(1)}l${(w / 2).toFixed(1)}-3.500 ${(w / 2).toFixed(1)} 3.500" fill="none" stroke="#c9d6fa" stroke-width="1.100" opacity=".75"/>`; for (let k = 0; k < 4; k++) dietro += `<rect x="${(q + 1.500 + caso() * (w - 4)).toFixed(1)}" y="${(176 - h + 3 + caso() * 14).toFixed(1)}" width="1.300" height="1.900" fill="#ffd98a" opacity=".6"/>`; } q += w + caso() * 2; }
+  /* un monte: cresta spezzata, versante in ombra a sinistra e in luce a destra, neve con l'orlo frastagliato, costoni */
+  const CIME = [[8, 92, 34], [360, 84, 40], [48, 74, 40], [404, 78, 38], [312, 66, 46], [226, 78, 42], [166, 66, 44], [268, 60, 46], [106, 30, 66]];
+  const monte = ([mx, my, w]) => { const f = v => v.toFixed(1), h = 162 - my, a = [[mx, my]]; for (let k = 1; k <= 5; k++) a.push([mx + (k % 2 ? 1 : -1) * w * .055 * k * (.7 + caso() * .6), my + h * k / 5]);
+    const cresta = a.map(q => f(q[0]) + " " + f(q[1])), lato = (v, u) => [mx + v * w * u * (1 + .08 * Math.sin(u * 9 + mx)), my + h * Math.pow(u, 1.120)], bordo = v => [.12, .26, .42, .6, .8, 1].map((u, i) => { const q = lato(v, u); return f(q[0] + (i % 2 ? 1.300 : -.9) * v) + " " + f(q[1]); });
+    const sx = bordo(-1), dx = bordo(1), nq = my < 40 ? .56 : .44, orloN = v => { const e = lato(v, nq * .92), c = [a[2][0], my + h * nq * .8], n = 6; let o = ""; for (let k = 0; k <= n; k++) { const t = k / n; o += `L${f(e[0] + (c[0] - e[0]) * t)} ${f(e[1] + (c[1] - e[1]) * t + (k % 2 ? -h * (.02 + caso() * .035) : h * (.01 + caso() * .05)))}`; } return o; };
+    let costoni = ""; for (let k = 0; k < 7; k++) { const v = k % 2 ? 1 : -1, u = .3 + caso() * .5, q = lato(v, u * (.3 + caso() * .5)), y0 = my + h * u; costoni += `M${f(q[0])} ${f(y0)}l${f(v * (3 + caso() * 6))} ${f(9 + caso() * 12)}`; }
+    return `<path d="M${cresta[0]}L${sx.join("L")}L${cresta.slice(1).reverse().join("L")}Z" fill="url(#pOmbra)"/><path d="M${cresta[0]}L${dx.join("L")}L${cresta.slice(1).reverse().join("L")}Z" fill="url(#pLuceM)"/><path d="${costoni}" stroke="#101a48" stroke-width="1.100" opacity=".4" fill="none"/>
+      <path d="M${cresta[0]}L${sx.slice(0, nq > .5 ? 3 : 2).join("L")}${orloN(-1)}L${cresta[2]}L${cresta[1]}Z" fill="#8ea4e2"/><path d="M${cresta[0]}L${dx.slice(0, nq > .5 ? 3 : 2).join("L")}${orloN(1)}L${cresta[2]}L${cresta[1]}Z" fill="#f3f7ff"/>`; };
+  let citta = "", x = -18; const tinte = [0, 1, 2, 3], TC = [["#5a4668", "#2b2142"], ["#6b4a4e", "#33223a"], ["#46487a", "#222148"], ["#64563f", "#30263a"]]; while (x < 418) { const w = 11 + Math.round(caso() * 11), h = 12 + Math.round(caso() * 17); if (x + w < 178 || x > 222) citta += palazzo(x, w, h, tinte[Math.floor(caso() * 4)]); x += w + (caso() < .25 ? 2 : 0); }
   const lampioni = Array.from({ length: 22 }, (_, i) => `<circle cx="${-10 + i * 20}" cy="173" r="5" fill="url(#pLuce)"/><circle cx="${-10 + i * 20}" cy="173" r="1" fill="#ffe2a0"/><path d="M${-10 + i * 20} 174v4" stroke="#0a0d22" stroke-width=".8"/><rect x="${-11 + i * 20}" y="181" width="2" height="${(8 + caso() * 9).toFixed(1)}" fill="#ffd98a" opacity=".2"/>`).join("");
   $("monti").innerHTML = `<defs>
+    <linearGradient id="pLontane" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7488cc"/><stop offset="1" stop-color="#4a5da6"/></linearGradient>
+    <linearGradient id="pOmbra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3b80"/><stop offset="1" stop-color="#1b2660"/></linearGradient><linearGradient id="pLuceM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f86d0"/><stop offset="1" stop-color="#33458f"/></linearGradient>
+    <linearGradient id="pFoschia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f86d0" stop-opacity="0"/><stop offset="1" stop-color="#7f95dc" stop-opacity=".5"/></linearGradient><linearGradient id="pColli" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26357a"/><stop offset="1" stop-color="#121a48"/></linearGradient>
+    <linearGradient id="rPino" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#05201c"/><stop offset=".55" stop-color="#0f3d34"/><stop offset="1" stop-color="#1f6353"/></linearGradient><linearGradient id="rNevePino" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7f93cf"/><stop offset=".5" stop-color="#cfdcfa"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+    <linearGradient id="cPort" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a0"/><stop offset="1" stop-color="#e08a2c"/></linearGradient><linearGradient id="cVelo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a4c" stop-opacity=".25"/><stop offset="1" stop-color="#0a1238" stop-opacity=".85"/></linearGradient>
+    <linearGradient id="rDuna" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#cbd8f8"/><stop offset="1" stop-color="#7f94d4"/></linearGradient>
     <linearGradient id="pAlpi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33468a"/><stop offset=".6" stop-color="#1a2658"/><stop offset="1" stop-color="#101842"/></linearGradient>
     <linearGradient id="pNeve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3ecff"/><stop offset=".3" stop-color="#a5b8ea"/><stop offset="1" stop-color="#4a5ea3"/></linearGradient>
     <linearGradient id="pPo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1440"/><stop offset="1" stop-color="#1d2f70"/></linearGradient>
@@ -330,18 +350,22 @@ function paesaggio() {
     <radialGradient id="pLuce"><stop offset="0" stop-color="#ffc35a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc35a" stop-opacity="0"/></radialGradient>
     <radialGradient id="pAlbLuce"><stop offset="0" stop-color="#ffe9a6" stop-opacity=".22"/><stop offset="1" stop-color="#ffe9a6" stop-opacity="0"/></radialGradient>
     <radialGradient id="pPalla" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#d5e0fa"/><stop offset="1" stop-color="#8196cc"/></radialGradient></defs>
-    <!-- le Alpi, con il Monviso -->
-    <path d="M-20 160V112L6 96 24 104 46 78 62 92 80 70 104 30 126 70 140 84 162 68 184 90 206 74 228 94 252 66 274 88 298 60 320 86 342 72 364 92 386 76 420 100V160Z" fill="url(#pAlpi)"/>
-    <path d="M104 30 90 54l8-3 5 7 6-9 8 8 3-6ZM46 78l-9 12 6-1 4 5 5-6 6 3ZM162 68l-8 10 6-1 3 5 5-6 5 3ZM252 66l-9 11 6-1 4 5 5-6 6 4ZM298 60l-10 13 7-2 4 6 6-7 6 4ZM342 72l-7 9 5-1 3 4 4-5 5 3ZM206 74l-6 8 4-1 3 4 4-5 4 2ZM386 76l-7 9 5-1 3 4 4-5 5 3Z" fill="#eef3ff" opacity=".8"/>
-    <path d="M104 30 126 70 140 84 162 68 184 90 150 100 118 76ZM298 60l22 26 22-14-10 22-24-8Z" fill="#0b1235" opacity=".35"/>
-    <path d="M-20 160V128Q20 110 60 124T140 118 230 126 320 116 420 126V160Z" fill="#121a44"/>
+    <!-- le Alpi: una catena lontana nella foschia, poi quella vicina col Monviso; la luna è a destra: versanti destri in luce -->
+    <path d="M-20 170V96Q0 88 14 94L34 80 50 92 70 78 92 94 116 76 140 92 160 80 186 96 210 76 236 94 258 80 280 92 306 74 330 92 352 80 376 94 398 82 420 92V170Z" fill="url(#pLontane)"/>
+    ${[[34, 80, 13], [70, 78, 14], [116, 76, 16], [160, 80, 13], [210, 76, 16], [258, 80, 13], [306, 74, 17], [352, 80, 13], [398, 82, 12]].map(m => `<path d="M${m[0]} ${m[1]}l${m[2]} ${m[2] * .62}-${m[2] * .5}-1.500-${m[2] * .3} 3.500-${m[2] * .5}-3-${m[2] * .5} 2.500z" fill="#dfe8ff" opacity=".5"/>`).join("")}
+    ${CIME.map(monte).join("")}
+    <rect x="-20" y="96" width="440" height="66" fill="url(#pFoschia)"/>
+    <path d="M-20 166V134Q20 118 60 130T140 124 230 131 320 122 420 131V166Z" fill="url(#pColli)"/>
+    ${Array.from({ length: 60 }, (_, i) => { const q = -18 + i * 7.400 + caso() * 4, y = 130 + caso() * 9; return `<path d="M${q.toFixed(1)} ${y.toFixed(1)}l1.900 5.500h-3.800z" fill="#0c1438" opacity=".8"/>`; }).join("")}
     <!-- la collina con Superga -->
     <path d="M236 170C268 160 296 132 332 128 362 126 392 138 420 134V180H236Z" fill="#151f4a"/><path d="M236 170C268 160 296 132 332 128 362 126 392 138 420 134" fill="none" stroke="#5d73b8" stroke-width=".8" opacity=".5"/>
     ${[[262, 158], [276, 150], [290, 144], [302, 150], [316, 140], [352, 138], [368, 146], [384, 142], [398, 150], [286, 160], [344, 150], [372, 158]].map(q => `<rect x="${q[0]}" y="${q[1]}" width="1.600" height="1.600" fill="#ffd98a" opacity=".8"/>`).join("")}
     <g transform="translate(332 128)"><circle cx="0" cy="-8" r="16" fill="url(#mAlone)"/><rect x="-8" y="-8" width="16" height="8" fill="url(#mMuro)"/><rect x="-11" y="-13" width="3.600" height="13" fill="url(#mMuro)"/><rect x="7.400" y="-13" width="3.600" height="13" fill="url(#mMuro)"/><path d="M-11.400-13l2.200-4 2.200 4zM7-13l2.200-4 2.200 4z" fill="#8c7446"/>
       <rect x="-4.500" y="-13" width="9" height="5" fill="url(#mMuro)"/><path d="M-4.800-13C-4.800-20 4.800-20 4.800-13Z" fill="url(#mCupola)"/><rect x="-.9" y="-21.500" width="1.800" height="3" fill="#e7cd95"/><path d="M-9-8h18" stroke="#fff" stroke-width=".8" opacity=".8"/></g>
 `; $("suolo").innerHTML = `
-    <!-- i tetti di Torino -->
+    <!-- i tetti di Torino, su due file; tutto il gruppo si specchia nel fiume -->
+    <defs>${TC.map((c, i) => `<linearGradient id="c${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>`).join("")}<clipPath id="cAcqua"><rect x="-20" y="180.500" width="440" height="42"/></clipPath></defs>
+    <g id="cittaG">${dietro}
     ${citta}
     <rect x="58" y="118" width="10" height="58" fill="#141a3c"/><path d="M58 118h10l-1.500-4h-7z" fill="#1f2752"/>${Array.from({ length: 13 }, (_, i) => `<rect x="59.200" y="${121 + i * 4.200}" width="7.600" height="1.500" fill="${caso() < .6 ? "#8fd3ff" : "#27345f"}" opacity=".75"/>`).join("")}
     <rect x="146" y="136" width="8" height="40" fill="#241d42"/><path d="M145 136l5-9 5 9z" fill="#3a3358"/><rect x="148.500" y="140" width="3" height="4.500" rx="1.500" fill="#ffd98a"/><path d="M145.500 136h9" stroke="#e9f0ff" stroke-width="1.200"/>
@@ -361,20 +385,37 @@ function paesaggio() {
       <rect x="-5" y="-113" width="10" height="7" fill="url(#mMuro)"/>${[-3.300, 0, 3.300].map(c => `<rect x="${c - .5}" y="-112.500" width="1" height="6.500" fill="#8f7440"/>`).join("")}<rect x="-6.200" y="-114.800" width="12.400" height="1.900" fill="#fff6dc"/>
       <path d="M-3.400-114.800h6.800L.7-158h-1.400Z" fill="url(#mMuro)"/><rect x="-4.200" y="-124" width="8.400" height="1.600" fill="#fff6dc"/><rect x="-3.400" y="-133" width="6.800" height="1.500" fill="#fff6dc"/><rect x="-2.600" y="-141.500" width="5.200" height="1.400" fill="#fff6dc"/><rect x="-1.900" y="-149.500" width="3.800" height="1.300" fill="#fff6dc"/>
       <circle cx="0" cy="-162" r="7" fill="#ffe27a" opacity=".35"/><path class="lucina" d="M0-167.500l1.500 3.500 3.800.3-2.900 2.500.9 3.700L0-159.500l-3.300 2 .9-3.700-2.900-2.500 3.800-.3z" fill="#fff3b0"/></g>
+    </g>
     <!-- il lungo Po con i lampioni e il tram -->
     <rect x="-20" y="175.500" width="440" height="5" fill="#0c0f26"/><path d="M-20 175.500h440" stroke="#e9f0ff" stroke-width=".8" opacity=".5"/>
-    <rect x="-20" y="180" width="440" height="30" fill="url(#pPo)"/>
-    <rect x="193" y="181" width="14" height="27" fill="#ffdf9a" opacity=".16"/><rect x="197" y="181" width="6" height="27" fill="#ffdf9a" opacity=".18"/>
+    <rect x="-20" y="180" width="440" height="42" fill="url(#pPo)"/>
+    <g clip-path="url(#cAcqua)"><use href="#cittaG" transform="matrix(1 0 0 -.52 0 272.500)" opacity=".5"/><rect x="-20" y="180" width="440" height="42" fill="url(#cVelo)"/>
+      ${Array.from({ length: 70 }, () => { const y = 183 + caso() * 28, w = (4 + caso() * 13) * (.6 + (y - 183) / 28); return `<path d="M${(-18 + caso() * 436).toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}" stroke="${caso() < .4 ? "#ffd98a" : "#a9c0ff"}" stroke-width="${(.4 + (y - 183) * .025).toFixed(2)}" stroke-linecap="round" opacity="${(.14 + caso() * .24).toFixed(2)}"/>`; }).join("")}
+      <!-- la scia della luna sull'acqua -->
+      ${Array.from({ length: 22 }, (_, i) => { const w = 3 + i * .55 + caso() * 6; return `<path class="${i % 4 ? "" : "lucina"}" style="animation-delay:-${(caso() * 2).toFixed(1)}s" d="M${(262 - w / 2 + (caso() - .5) * 7).toFixed(1)} ${(182.500 + i * 1.350).toFixed(1)}h${w.toFixed(1)}" stroke="#fff6da" stroke-width=".9" stroke-linecap="round" opacity=".5"/>`; }).join("")}</g>
+    <!-- la sponda in pietra dei Murazzi, con la neve sul bordo -->
+    <rect x="-20" y="178" width="440" height="3.200" fill="#2a2a55"/>${Array.from({ length: 37 }, (_, i) => `<path d="M${-14 + i * 12} 178.600v2.600" stroke="#12122e" stroke-width=".5"/>`).join("")}<path d="M-20 177.800h440" stroke="#f1f5ff" stroke-width="1.100"/>
     ${lampioni}
-    <path d="M10 188h34M70 193h52M150 186h30M214 191h44M290 187h36M350 194h40M40 199h60M180 200h70M300 201h54" stroke="#cfe0ff" stroke-width=".7" opacity=".16" stroke-linecap="round"/>
+    
     <g transform="translate(0 176)"><g class="tram"><ellipse cx="14" cy="0" rx="20" ry="2" fill="#ffd98a" opacity=".2"/><path d="M12-11.500 15-17h4" fill="none" stroke="#111" stroke-width=".7"/><rect x="0" y="-11.500" width="28" height="2" rx="1" fill="#cfcabd"/><rect x="0" y="-10" width="28" height="9.500" rx="2" fill="#e8731a"/><rect x="0" y="-4.800" width="28" height="1" fill="#fff3d0"/>
       ${[2, 7, 12, 17, 22].map(c => `<rect x="${c}" y="-8.800" width="3.800" height="3.400" rx=".6" fill="#ffe9a6"/>`).join("")}<circle cx="6" cy="-.3" r="1.300" fill="#111"/><circle cx="22" cy="-.3" r="1.300" fill="#111"/><circle cx="28.300" cy="-3" r="1" fill="#fff8d0"/></g></g>
 `; $("riva").innerHTML = `
     <!-- la riva con la neve -->
-    <path d="M-20 218C60 198 140 214 210 210 290 205 340 196 420 208V260H-20Z" fill="url(#pNeve)"/>
-    <path d="M-20 218C60 198 140 214 210 210 290 205 340 196 420 208" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.600"/>
-    <path d="M120 232q30-8 60 0M230 240q34-9 70-2M40 246q26-6 50 0" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.200" stroke-linecap="round"/>
-    ${pino(34, 226, .95)}${pino(372, 214, .85)}${pino(8, 236, .7)}${pino(396, 226, .62)}
+    <path d="M-20 212C50 200 120 212 200 207 280 202 350 199 420 206V260H-20Z" fill="#8a9edb"/><path d="M-20 212C50 200 120 212 200 207 280 202 350 199 420 206" fill="none" stroke="#f3f7ff" stroke-width="1.500"/>
+    <!-- lo steccato innevato -->
+    ${Array.from({ length: 34 }, (_, i) => { const x = -14 + i * 13, y = 211 - 3.500 * Math.sin(i * .33); return `<path d="M${x} ${(y - 6.200).toFixed(1)}l13 ${(-3.500 * (Math.sin((i + 1) * .33) - Math.sin(i * .33))).toFixed(1)}m-13 4 13 ${(-3.500 * (Math.sin((i + 1) * .33) - Math.sin(i * .33))).toFixed(1)}" stroke="#4a3526" stroke-width="1.500"/><rect x="${x - 1.200}" y="${(y - 11).toFixed(1)}" width="2.400" height="12" rx=".5" fill="#5c422f"/><rect x="${x + .2}" y="${(y - 11).toFixed(1)}" width="1" height="12" fill="#8a6848"/><ellipse cx="${x}" cy="${(y - 11).toFixed(1)}" rx="2.300" ry="1.300" fill="#fff"/><path d="M${x + 1.500} ${(y - 7.100).toFixed(1)}l10 ${(-3.500 * (Math.sin((i + 1) * .33) - Math.sin(i * .33)) * .8).toFixed(1)}" stroke="#f1f5ff" stroke-width="1" stroke-linecap="round"/>`; }).join("")}
+    ${pino(34, 224, .8)}${pino(392, 216, .62)}${pino(372, 219, .92)}
+    <path d="M-20 224C40 208 110 220 190 217 270 213 340 207 420 217V260H-20Z" fill="url(#rDuna)"/>
+    <path d="M150 219Q230 210 300 214 260 222 210 226 170 226 150 219Z" fill="#fff" opacity=".5"/><path d="M-20 238Q60 224 150 236T330 232 420 236V260H-20Z" fill="#e8effe" opacity=".75"/><path d="M-20 250Q90 240 200 249T420 246V260H-20Z" fill="#fff" opacity=".6"/>
+    <path d="M120 233q30-7 62 0M226 241q36-8 74-1M36 247q28-6 54 0" fill="none" stroke="#8ea2dc" stroke-width="1.300" stroke-linecap="round" opacity=".55"/>
+    <!-- le impronte, dal pupazzo all'albero -->
+    ${Array.from({ length: 11 }, (_, i) => { const x = 292 - i * 11.500, y = 240 + Math.sin(i * .5) * 3 + (i % 2 ? 2.300 : 0); return `<ellipse cx="${x}" cy="${y.toFixed(1)}" rx="2.900" ry="1.100" fill="#7387c8" opacity=".6"/><path d="M${x - 2.600} ${(y + .9).toFixed(1)}q2.600 1.100 5.200 0" stroke="#fff" stroke-width=".6" fill="none" opacity=".9"/>`; }).join("")}
+    <!-- brillii sulla neve -->
+    ${Array.from({ length: 46 }, (_, i) => { const x = caso() * 400, y = 222 + caso() * 36, r = .4 + caso() * .6; return i % 6 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff"/>` : `<path class="lucina" style="animation-delay:-${(caso() * 1.500).toFixed(1)}s" d="M${x.toFixed(1)} ${(y - 2.400).toFixed(1)}l.5 1.900 1.900.5-1.900.5-.5 1.900-.5-1.900-1.900-.5 1.900-.5z" fill="#fff"/>`; }).join("")}
+    ${pino(4, 240, 1.050)}${pino(404, 238, .95)}
+    <g id="lamp" transform="translate(268 226)"><ellipse cx="0" cy="8" rx="34" ry="6.500" fill="url(#pLuce)"/><ellipse cx="0" cy="1" rx="6" ry="1.800" fill="#3f4f92" opacity=".6"/><path d="M-3.200 0h6.400l-1.600-6h-3.200z" fill="#15172e"/><rect x="-1" y="-56" width="2" height="51" fill="#1b1e3a"/><rect x=".2" y="-56" width=".7" height="51" fill="#5f6cab"/><path d="M-7-51.500H7M-7-51.500q0 4 3 4M7-51.500q0 4-3 4" stroke="#1b1e3a" stroke-width="1.200" fill="none"/>
+      <circle cx="0" cy="-63" r="20" fill="url(#pLuce)"/><path d="M-3.600-57h7.200l1.600-9h-10.400z" fill="#ffe9ae"/><path d="M-3.600-57h7.200l1.600-9h-10.400zM0-57v-9" fill="none" stroke="#15172e" stroke-width=".8"/><path d="M-6.500-66h13l-4-4.500h-5z" fill="#15172e"/><path d="M-6.800-66q1.200-4.500 6.800-5.500 5.600 1 6.800 5.500-3.400-1.600-6.800-.5-3.400-1.100-6.800.5z" fill="#f6f9ff"/>
+      <circle cx="0" cy="-44" r="5" fill="none" stroke="#2a7a4a" stroke-width="2.200"/><path d="M0-39.500l-3.600-2 .4 4zM0-39.500l3.600-2-.4 4z" fill="#d62828"/><circle cx="0" cy="-39.500" r="1.100" fill="#ffd166"/></g>
     <g id="pup" transform="translate(308 220)">${pupazzo(0, 0, 1.050)}</g>`; /* l'albero addobbato non è più nel paesaggio: è quello grande, che si costruisce davanti (alberoSvg) */
 }
 /* una renna: f = scurezza (0 vicina, 1 lontana), r = ritardo del galoppo */
@@ -497,7 +538,7 @@ function misura() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWi
   { const h = Math.min(H * .545, W * 1.3), w = h * 220 / 400, cx = Math.max(w * .5 + 2, W * .3), base = H - SUOLO * .1; ALB = { cx, base, w, h, y: v => base - (380 - v) / 400 * h, x: v => cx + (v - 110) / 400 * h }; const a = $("albero"); a.style.width = w.toFixed(1) + "px"; a.style.height = h.toFixed(1) + "px"; a.style.transform = `translate3d(${(cx - w / 2).toFixed(1)}px,${(base - h * 380 / 400).toFixed(1)}px,0)`;
     /* il paesaggio è tagliato ai lati (riempie in altezza): lo si fa scorrere verso destra di quel che avanza, così la Mole esce da dietro l'albero; il pupazzo va sempre a destra */
     const sc = Math.max(W / 400, SUOLO / 260), avanza = Math.max(0, (400 * sc - W) / 2) / sc, dx = Math.min(avanza, Math.max(0, (cx + w * .36 - W / 2 + 30 * sc) / sc)); ["monti", "suolo", "riva"].forEach(q => $(q).setAttribute("viewBox", `${(-dx).toFixed(1)} 0 400 260`));
-    const pu = document.getElementById("pup"); if (pu) pu.setAttribute("transform", `translate(${(200 - dx + (Math.max(cx + w * .5 + 34, W * .87) - W / 2) / sc).toFixed(1)} 221)`); }
+    const pu = document.getElementById("pup"); if (pu) { const px = 200 - dx + (Math.max(cx + w * .5 + 34, W * .87) - W / 2) / sc; pu.setAttribute("transform", `translate(${px.toFixed(1)} 224)`); $("lamp").setAttribute("transform", `translate(${(px - 36).toFixed(1)} 223)`); } }
   [cielo, tela].forEach(c => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }); alone.width = Math.max(2, Math.round(W / 5)); alone.height = Math.max(2, Math.round(H / 5)); gc.setTransform(DPR, 0, 0, DPR, 0, 0); g.setTransform(DPR, 0, 0, DPR, 0, 0);
   astri.length = 0; for (let i = 0; i < 130; i++) astri.push({ x: Math.random() * W, y: Math.random() * H * .72, r: rnd(.4, 1.25), f: rnd(.6, 2.4), p: rnd(0, TAU), c: scegli(["#fff", "#fff", "#dfe8ff", "#fff3d6", "#cfe0ff"]), croce: Math.random() < .08 });
   fiocchi.length = 0; for (let i = 0; i < (PIANO ? 0 : 54); i++) { const vicino = i % 3 === 0; fiocchi.push({ x: Math.random() * W, y: Math.random() * H, r: vicino ? rnd(2, 3.4) : rnd(.8, 1.9), v: vicino ? rnd(34, 58) : rnd(14, 30), o: rnd(0, TAU), a: vicino ? .55 : .75 }); } misuraDavanti(); }
