@@ -521,20 +521,36 @@
     await gh("/gists/" + k.gist, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(c)]: { content: testo } } }) }, k.token);
     return "FM2:" + b64u(new TextEncoder().encode(JSON.stringify({ g: k.gist, i: ik, c })));
   }
+  /* legge e apre un file di invito dallo spazio (senza chiave GitHub): lo usano la consegna vera e quella di prova */
+  async function leggiInvito(g, file, ik) {
+    let r; try { r = await fetch(API + "/gists/" + g, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }); } catch (e) { throw new Error("serve internet per collegarsi: riprova tra poco"); }
+    if (r.status === 404) throw new Error(USATO);
+    if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub chiede di aspettare un po': riprova tra qualche minuto" : "errore " + r.status);
+    const f = ((await r.json()).files || {})[file]; if (!f) throw new Error(USATO);
+    let txt = f.content; if (f.truncated && f.raw_url) txt = await (await grezzo(f.raw_url)).text();
+    const scade = scadenzaInvito(txt); if (!scade || scade < Date.now()) throw new Error(USATO);
+    if (/^FMI\.\d+\.FM1\.z\./.test(txt) && typeof DecompressionStream === "undefined") throw new Error("Family serve iOS 16.4 o più recente: aggiorna l'iPhone e riapri il link");
+    let d = null; try { d = await decifra(txt.slice(txt.indexOf(".", 4) + 1), ik); } catch (e) {} // chiave diversa: l'invito è stato sostituito
+    if (!d || typeof d !== "object") throw new Error(USATO);
+    return d;
+  }
+  /* 🧪 prova di consegna (22/12/2026): stessa strada della consegna vera (link, Safari, icona, invito letto e aperto dallo spazio), ma l'invito
+     «inv-p.fmi» contiene solo «prova»: nessuna chiave, nessun ingresso occupato. L'app si apre poi sulla famiglia finta della dimostrazione. */
+  const GIORNI_PROVA = 3;
+  async function linkProva(c) { const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia"); if (k.me !== "r") throw new Error("solo Regia crea i link"); if (!CODICI.includes(c) || c === "r") throw new Error("ingresso non riconosciuto");
+    const ik = b64u(rnd(32)), scade = Date.now() + GIORNI_PROVA * 864e5;
+    await gh("/gists/" + k.gist, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile("p")]: { content: "FMI." + scade + "." + await cifra({ prova: 1, scade }, ik) } } }) }, k.token);
+    return new URL("../family/" + c + "/#PROVA." + b64u(new TextEncoder().encode(JSON.stringify({ g: k.gist, i: ik }))), location.href).href; }
+  async function verificaProva(s) { let o = null; try { o = JSON.parse(new TextDecoder().decode(unb64u(String(s || "").replace(/^#?PROVA\./, "")))); } catch (e) {}
+    if (!o || typeof o.g !== "string" || !/^[A-Za-z0-9]{1,64}$/.test(o.g) || typeof o.i !== "string") throw new Error("link di prova incompleto: rifallo da Regia");
+    let d; try { d = await leggiInvito(o.g, invitoFile("p"), o.i); } catch (e) { throw new Error(e.message === USATO ? "questo link di prova è scaduto o è stato sostituito: rifallo da Regia" : e.message); }
+    if (d.prova !== 1) throw new Error("link di prova incompleto: rifallo da Regia"); return true; }
   /* dall'invito al codice di collegamento: lo spazio si legge senza chiave GitHub (gist segreto, si trova solo conoscendone l'indirizzo) */
   async function apriInvito(s) {
     const m = /FM2:([A-Za-z0-9_-]+)/.exec(String(s || "")); if (!m) throw new Error("codice non riconosciuto");
     let o = null; try { o = JSON.parse(new TextDecoder().decode(unb64u(m[1]))); } catch (e) {}
     if (!o || typeof o.g !== "string" || !/^[A-Za-z0-9]{1,64}$/.test(o.g) || typeof o.i !== "string" || !CODICI.includes(o.c) || o.c === "r") throw new Error("codice incompleto");
-    let r; try { r = await fetch(API + "/gists/" + o.g, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }); } catch (e) { throw new Error("serve internet per collegarsi: riprova tra poco"); }
-    if (r.status === 404) throw new Error(USATO);
-    if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub chiede di aspettare un po': riprova tra qualche minuto" : "errore " + r.status);
-    const f = ((await r.json()).files || {})[invitoFile(o.c)]; if (!f) throw new Error(USATO);
-    let txt = f.content; if (f.truncated && f.raw_url) txt = await (await grezzo(f.raw_url)).text();
-    const scade = scadenzaInvito(txt); if (!scade || scade < Date.now()) throw new Error(USATO);
-    if (/^FMI\.\d+\.FM1\.z\./.test(txt) && typeof DecompressionStream === "undefined") throw new Error("Family serve iOS 16.4 o più recente: aggiorna l'iPhone e riapri il link");
-    let d = null; try { d = await decifra(txt.slice(txt.indexOf(".", 4) + 1), o.i); } catch (e) {} // chiave diversa: l'invito è stato sostituito
-    if (!d || typeof d.codice !== "string") throw new Error(USATO);
+    const d = await leggiInvito(o.g, invitoFile(o.c), o.i); if (typeof d.codice !== "string") throw new Error(USATO);
     const v = leggiCodice(d.codice); if (v.c !== o.c || v.g !== o.g) throw new Error("codice incompleto");
     return d.codice;
   }
@@ -1546,7 +1562,10 @@
         ${tutti[k] && tutti[k].prof && (tutti[k].prof.nome || tutti[k].prof.foto) ? `<p class="mut">Ha scelto ${[tutti[k].prof.nome ? "il nome «" + esc(tutti[k].prof.nome) + "»" : "", tutti[k].prof.foto ? "la sua foto" : ""].filter(Boolean).join(" e ")}: vale la sua scelta.</p>` : ""}
         ${STATO.nuoveChiavi[k] ? `<div class="card" style="border-color:#ff9f0a"><p style="color:inherit">⚠️ Il file di questo ingresso è firmato con una chiave nuova (telefono nuovo o ricollegato?). Finché non la accetti i suoi dati restano quelli di prima.</p><button class="mini" data-accchiave="${k}">Accetta la chiave nuova</button></div>` : ""}
         <button class="w alt" data-qr="${k}">Mostra il link di installazione</button><div data-out="${k}"></div></div>`).join("") +
-      `<h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div>
+      `<h2>Prova la consegna</h2><div class="card" id="fmProva"><h3>🧪 Link di prova</h3><p>Ripete la consegna com'è davvero: QR, Safari, icona sulla schermata Home, benvenuto e collegamento. Usa una famiglia finta: non occupa l'ingresso di nessuno e non tocca i dati veri. Per provare usa questo, non i link qui sopra.</p>
+        <label class="mut" for="fmPrK" style="display:block;margin:8px 0 4px">Quale app vuoi provare</label><select id="fmPrK" style="width:100%;min-height:44px;font-size:16px">${CODICI.filter(k => k !== "r").map(k => `<option value="${k}">${k.toUpperCase()} · ${esc(nome(k))}</option>`).join("")}</select>
+        <button class="w alt" data-a="provaLink">Mostra il link di prova</button><div id="fmPrOut"></div></div>
+      <h2>Sicurezza</h2><div class="card"><p>Telefono perso: rigenera la chiave su GitHub (account dedicato), poi «Rinnova lo spazio» e ricollega tutti con i nuovi codici. Il vecchio spazio viene cancellato.</p><button class="w alt" data-a="rinnova">Rinnova lo spazio</button><p id="fmErr" class="mut"></p></div>
       <div class="card"><h3>🛟 Copia di ripristino</h3><p>Una volta al giorno Regia salva su questo telefono una copia dello spazio di famiglia (le ultime ${MAX_COPIE}). Se lo spazio viene cancellato o rovinato, da qui lo rimetti com'era. Le copie sono cifrate: senza la chiave di famiglia sono illeggibili, quindi il file esportato si può tenere in File o in iCloud.</p>
         <div id="fmCopie"><p class="mut">…</p></div><button class="w alt" data-a="copiaOra">Salva una copia adesso</button><label class="btn w alt file" style="display:block;text-align:center">Ripristina da un file esportato<input type="file" accept="application/json,.json" id="fmCopiaFile"></label><p id="fmCopieErr" class="mut"></p></div>
       <div class="card"><h3>Codice di riserva di Regia</h3><p>Serve a ripristinare Regia su questo o su un altro iPhone.</p><button class="w alt" data-a="riserva">Mostra il codice di riserva</button><div id="fmRis"></div></div><h2>Versioni</h2><div id="fmVer"></div>`;
@@ -1573,6 +1592,14 @@
           <div style="display:flex;gap:6px;margin-top:8px"><button class="mini" data-copia="${k}">Copia il link</button>${navigator.share ? `<button class="mini alt" data-invia="${k}">Invia…</button>` : ""}</div>
           <p class="mut">Vale una volta sola e per ${GIORNI_INVITO} giorni: appena l'app si collega non apre più niente, e se tocchi di nuovo «Mostra il link» quello di prima smette di funzionare. Finché non viene usato apre la famiglia: mostralo di persona o mandalo solo a lui o lei.</p>
           <details><summary class="mut">Codice da incollare a mano</summary><p class="code">${esc(cod)}</p></details>`; return; }
+      if (e.target.closest('[data-a="provaLink"]')) { const k = el.querySelector("#fmPrK").value, out = el.querySelector("#fmPrOut"); out.innerHTML = `<p class="mut">Preparo il link…</p>`;
+        let link = ""; try { link = await linkProva(k); } catch (x) { out.innerHTML = `<p class="mut">Non riuscito: ${esc(x.message || x)}. Serve internet: riprova.</p>`; return; }
+        LINK_FATTI.prova = link; let svg = ""; try { const g = qrcode(0, "L"); g.addData(link); g.make(); svg = g.createSvgTag(3, 2); } catch (x) {}
+        out.innerHTML = `<p class="mut"><b>Prova con l'app ${k.toUpperCase()}</b>: inquadra il QR con la Fotocamera di un iPhone (anche il tuo, col QR aperto su un altro schermo), poi segui le istruzioni della pagina.</p><div class="qr">${svg}</div>
+          <div style="display:flex;gap:6px;margin-top:8px"><button class="mini" data-a="provaCopia">Copia il link</button>${navigator.share ? `<button class="mini alt" data-a="provaInvia">Invia…</button>` : ""}</div>
+          <p class="mut">Sull'iPhone che stai usando: «Copia il link», poi incollalo in Safari. Vale ${GIORNI_PROVA} giorni, anche più volte. A prova finita tieni premuta l'icona sulla Home e toglila.</p>`; return; }
+      const pcp = e.target.closest('[data-a="provaCopia"]'); if (pcp) { try { await navigator.clipboard.writeText(LINK_FATTI.prova); pcp.textContent = "Copiato ✓"; } catch (x) { pcp.textContent = "Copia non riuscita"; } return; }
+      if (e.target.closest('[data-a="provaInvia"]')) { try { await navigator.share({ title: "Family · prova", text: "Prova di consegna di Family: apri in Safari", url: LINK_FATTI.prova }); } catch (x) {} return; }
       const ac = e.target.closest("[data-accchiave]"); if (ac) { const k = ac.dataset.accchiave; if (mio.chiavi[k]) { const ve = OGG(jget(K("vecchie"), {})); ve[k] = mio.chiavi[k]; jset(K("vecchie"), ve); } mio.chiavi[k] = STATO.nuoveChiavi[k]; tocca("chiavi", k); delete STATO.nuoveChiavi[k]; salvaMio(); await sync(); uiCollegamenti(el, qrcode); return; }
       const cp = e.target.closest("[data-copia]"); if (cp) { try { await navigator.clipboard.writeText(LINK_FATTI[cp.dataset.copia] || await linkInstallazione(cp.dataset.copia)); cp.textContent = "Copiato ✓"; } catch (x) { cp.textContent = "Copia non riuscita"; } return; }
       const iv = e.target.closest("[data-invia]"); if (iv) { try { await navigator.share({ title: "Family", text: "La tua Family: apri in Safari e aggiungi alla schermata Home 🎁", url: LINK_FATTI[iv.dataset.invia] || await linkInstallazione(iv.dataset.invia) }); } catch (x) {} return; }
@@ -1875,7 +1902,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     return { prepara, leggi, cerca, lungo, versoIlCivico, indirizzo, piano, TIPI };
   })();
 
-  window.FM = { orari, orologio, vie: VIE, sfondi: SFONDI, leggibili, accento, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
+  window.FM = { verificaProva, linkProva, orari, orologio, vie: VIE, sfondi: SFONDI, leggibili, accento, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const ora = Date.now(); mio.moduli[k] = Object.assign({}, scelteRegia(k), Object.fromEntries((ids || []).map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries((ids || []).map(id => [id, ora]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */

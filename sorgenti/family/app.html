@@ -196,13 +196,19 @@ window.FM_NS = P.code; // memoria propria di questo ingresso: non tocca le altre
 const $ = id => document.getElementById(id);
 /* Dimostrazione (indirizzo che finisce con #demo): l'app di questo ingresso con una famiglia finta, senza collegamento e senza rete.
    Serve a vedere come funziona. Usa una memoria a parte («fmd-») e non parte se su questo browser l'app vera è già collegata. */
+/* 🧪 Prova di consegna (#PROVA.…, il link lo fa Regia → Collegamenti): dimostrazione, ma con tutti i passaggi della consegna vera
+   (pagina «Installa» in Safari, icona, benvenuto, invito letto dallo spazio). In Safari l'indirizzo resta intero, così lo salva l'icona. */
+const SULLA_HOME = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const PROVA = (() => { try { const m = /^#PROVA\.([A-Za-z0-9_-]{8,})$/.exec(location.hash); if (/^#demo\b/i.test(location.hash)) sessionStorage.removeItem("fm-prova-" + P.code);
+  if (m) { sessionStorage.setItem("fm-prova-" + P.code, m[1]); sessionStorage.setItem("fm-demo-" + P.code, "1"); if (SULLA_HOME) history.replaceState(null, "", location.pathname); else { localStorage.removeItem("fmd-" + P.code + "-browserOk"); const mf = document.querySelector('link[rel="manifest"]'); if (mf) mf.remove(); } }
+  return sessionStorage.getItem("fm-prova-" + P.code) || ""; } catch (e) { return ""; } })();
 const DEMO = (() => { try { if (/^#demo\b/i.test(location.hash)) { sessionStorage.setItem("fm-demo-" + P.code, "1"); history.replaceState(null, "", location.pathname); }
   return sessionStorage.getItem("fm-demo-" + P.code) === "1" && !localStorage.getItem("fm-" + P.code + "-cfg"); } catch (e) { return false; } })();
 window.FM_DEMO = DEMO;
 const PRE = (DEMO ? "fmd-" : "fm-") + P.code + "-";
 const L = { get(k, d) { try { const v = localStorage.getItem(PRE + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
             set(k, v) { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch (e) {} } };
-const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const standalone = SULLA_HOME;
 
 /* ---------- Face ID (dallo stesso schema di Muoviti: passkey del telefono, nessun server) ---------- */
 const Lock = (function () {
@@ -476,6 +482,12 @@ function wizard(el) {
       <div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, legge come tutti la chat di famiglia (è una sola, per tutti) e vede tutto il calendario, ${SENZA_CK ? "" : "check-in, "}linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili. Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>
       <button class="w" data-a="ok">Ho letto e accetto, entro</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
+  } else if (passo === "collega" && DEMO && PROVA) {
+    el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p id="err" class="mut" role="status">Mi collego…</p><div id="prT"></div></div>`;
+    const va = async () => { const er = el.querySelector("#err"), t = el.querySelector("#prT"); er.textContent = "Mi collego…"; t.innerHTML = "";
+      try { await FM.verificaProva(PROVA); er.textContent = "✓ Invito ricevuto e aperto: la consegna funziona. Da qui in poi la famiglia è finta."; t.innerHTML = `<button class="w" data-a="entra">Entra nell'app di prova</button>`; }
+      catch (x) { er.textContent = "Non riuscito: " + x.message; t.innerHTML = `<button class="w" data-a="riprova">Riprova</button>`; } };
+    el.onclick = e => { if (e.target.closest('[data-a="entra"]')) fine(); else if (e.target.closest('[data-a="riprova"]')) va(); }; va();
   } else if (passo === "collega" && DEMO) { fine(); /* nella dimostrazione non c'è niente da collegare */
   } else if (passo === "collega") {
     el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra Marco dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
@@ -720,9 +732,9 @@ $("fmDis").addEventListener("keydown", e => { const g = e.target.closest && e.ta
 function render() {
   const el = $("main"), fine = L.get("passo", 0) >= PASSI.length && FM.cfg();
   if (fine && !L.get("guida", 0)) pagina = "guida"; /* finita la preparazione, la prima pagina è «Come funziona», con la lettera */
-  if (!standalone && !L.get("browserOk", false) && !DEMO) {
+  if (!standalone && !L.get("browserOk", false) && (!DEMO || PROVA)) {
     $("nav").hidden = true; disPagina(false);
-    el.innerHTML = `<p class="big">Installa Family</p>${L.get("codice", null) ? `<div class="card"><h3>🎁 Questo è il tuo link personale</h3><p>Installala da questa pagina: l'app si collegherà alla famiglia da sola.</p></div>` : ""}<div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari. Se non lo vedi, tieni premuto sull'indirizzo della pagina oppure tocca il tasto alla sua sinistra.<br>2. Scorri e scegli <b>«Aggiungi alla schermata Home»</b>; se c'è l'interruttore dell'app web, lascialo acceso.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
+    el.innerHTML = `<p class="big">Installa Family</p>${PROVA ? `<div class="card"><h3>🧪 Prova di consegna</h3><p>Stessi passaggi della consegna vera, con una famiglia finta.</p></div>` : L.get("codice", null) ? `<div class="card"><h3>🎁 Questo è il tuo link personale</h3><p>Installala da questa pagina: l'app si collegherà alla famiglia da sola.</p></div>` : ""}<div class="card"><p style="color:inherit">1. Tocca <b>Condividi</b> in Safari. Se non lo vedi, tieni premuto sull'indirizzo della pagina oppure tocca il tasto alla sua sinistra.<br>2. Scorri e scegli <b>«Aggiungi alla schermata Home»</b>; se c'è l'interruttore dell'app web, lascialo acceso.<br>3. Apri Family dalla nuova icona.</p></div><p class="mut" style="margin:12px 4px">Va aperta dall'icona: i dati dell'app restano lì, separati da Safari.</p><button class="w alt" data-a="b">Continua nel browser (solo per prova)</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="b"]')) { L.set("browserOk", true); render(); } }; return;
   }
   el.onchange = null; el.onclick = null; el.dataset.giro = String(+(el.dataset.giro || 0) + 1);
@@ -884,7 +896,7 @@ async function controlla() {
       if (n < 1 && !attivo) { try { sessionStorage.setItem(k, "1"); } catch (e) {} location.reload(); } } } catch (e) {}
 }
 if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});
-if (DEMO) { const b = document.createElement("button"); b.id = "demoP"; b.type = "button"; b.textContent = "🧪 Demo ↻"; b.setAttribute("aria-label", "Dimostrazione: ricomincia da capo"); b.setAttribute("style", "position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 78px);z-index:70;border:0;border-radius:var(--r-m,14px);padding:7px 12px;background:#1c1c1e;color:#fff;font:700 12px -apple-system,system-ui,sans-serif;opacity:.88;box-shadow:var(--om-2,0 4px 16px rgba(0,0,0,.28))");
+if (DEMO) { const b = document.createElement("button"); b.id = "demoP"; b.type = "button"; b.textContent = PROVA ? "🧪 Prova ↻" : "🧪 Demo ↻"; b.setAttribute("aria-label", "Dimostrazione: ricomincia da capo"); b.setAttribute("style", "position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 78px);z-index:70;border:0;border-radius:var(--r-m,14px);padding:7px 12px;background:#1c1c1e;color:#fff;font:700 12px -apple-system,system-ui,sans-serif;opacity:.88;box-shadow:var(--om-2,0 4px 16px rgba(0,0,0,.28))");
   b.onclick = () => { if (!confirm("Ricominciare la dimostrazione da capo? (Sono dati finti: non tocca nessuna app vera.)")) return; try { Object.keys(localStorage).filter(k => k.startsWith("fmd-" + P.code + "-")).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); }; document.body.appendChild(b); }
 controlla(); document.addEventListener("visibilitychange", () => { if (!document.hidden) controlla(); });
 </script>

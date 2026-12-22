@@ -1149,3 +1149,10 @@ Prova: `dispositivi_t` (ogni ingresso sul suo schermo, tutte le pagine e i modul
 - **Installazione con iOS 27**: Condividi in Safari può essere nascosto; la pagina di installazione e Regia dicono dove cercarlo.
 - Prova `consegna_sei_t`: tutta la consegna per i sei ingressi (QR di Regia → Safari → icona → collegata, con nome e modulo → riapertura).
 - `barzellette_t`: un tocco che cade a cavallo di un ridisegno va perso (raro: basta ritoccare); la prova ora ritocca, come farebbe una persona.
+
+## Link di prova della consegna (22/12/2026)
+Regia → 🔗 Collegamenti → «🧪 Prova la consegna»: si sceglie l'app (A–F) e si ha un QR `…/family/<lettera>/#PROVA.<spazio e chiave usa e getta>`.
+Ripete la consegna vera (pagina «Installa» in Safari, icona, benvenuto, invito letto e aperto dallo spazio), poi entra nella dimostrazione
+(`DEMO`, memoria `fmd-…`). L'invito `inv-p.fmi` contiene solo `{prova:1}`: niente chiavi, nessun ingresso occupato, nessuna chiave nuova da
+accettare. Vale 3 giorni e più volte; rifarlo sostituisce quello di prima. Per provare non si usano i link veri: il telefono di prova
+prenderebbe il posto di quello della persona. Funzioni `linkProva`, `verificaProva`, `leggiInvito` in `motore.js`; prova `prova_consegna_t`.
