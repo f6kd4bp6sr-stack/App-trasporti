@@ -73,6 +73,11 @@
     if (soloMemoria(S)) return ["mem", `Il collegamento funziona, ma in ${quanti(sec, "secondo", "secondi")} nessun mezzo ha mandato la posizione (di notte è normale)`];
     if (S.messaggi) return ["att", `Arrivano dati (${S.messaggi} messaggi) ma non riconosco le posizioni`];
     return ["ko", "Non arrivano posizioni" + (S.errore ? ": " + S.errore : S.accettato ? ": collegato, ma nessun mezzo" : "")]; }
+  /* linea per linea (23/12/2026, chiesto da Marco: «verifica la ricezione di tutte le linee»): le linee che l'app conosce (le sa dopo che la mappa di
+     «Cerca» è stata aperta) e che durante la prova non hanno avuto nessun mezzo, né vivo né ricordato dal server. null: non si sa quali linee conosce */
+  function mancanti(S) { if (!G || !G.nomi || !G.nomi.size) return null; const sentite = new Set(lineeDi(S.vivi).concat(lineeDi(S.memoria))); return [...G.nomi.keys()].filter(t => !sentite.has(t)).map(t => G.nomi.get(t)); }
+  function perLinea(S) { const mn = mancanti(S); if (mn === null) return "Linea per linea: per saperlo apri prima la mappa di «Cerca», poi rifai la prova.";
+    const n = G.nomi.size; return mn.length ? `Linea per linea: ${n - mn.length} linee su ${n} hanno almeno un mezzo; senza nessun dato di posizione adesso ${mn.length}: ${mn.slice(0, 14).join(", ")}${mn.length > 14 ? "…" : ""}.` : `Linea per linea: tutte le ${n} linee che l'app conosce hanno almeno un mezzo.`; }
   function dettagli(S) { const v = Object.keys(S.vivi).length, m = soloMemoria(S);
     return `Muoversi a Torino: ${S.messaggi} messaggi${S.byte ? " (" + kb(S.byte) + ")" : ""} in ${quanti(secondi(S), "secondo", "secondi")}${S.primoMs ? ", il primo dopo " + (S.primoMs / 1000).toFixed(1).replace(".", ",") + " s" : ""}.` +
       (m ? ` Il server ricorda l'ultima posizione di ${quanti(m, v ? "altro mezzo" : "mezzo", v ? "altri mezzi" : "mezzi")}.` : "") +
@@ -117,9 +122,13 @@
   const temaDi = n => String(n).replace(/\s+/g, "").replace(/^STAR/i, "ST").replace(/[\/+]$/, "B");
   const VIVO = 90000, RICORDATO = 15000;
   let G = null;
-  function segui(linee, su, inVista) { const m = new Map(); (linee || []).forEach(n => m.set(temaDi(n), String(n)));
+  /* linee: quelle delle fermate in elenco («mie»). altro.tutte: ogni linea che l'app conosce (23/12/2026, chiesto da Marco: sulla mappa devono
+     esserci tutte le linee, non solo quelle delle fermate in elenco); altro.polso: una funzione chiamata una volta al secondo con { va, linee }
+     (va: il collegamento sta dando posizioni; linee: i nomi delle linee che in questo momento hanno almeno un mezzo), per poter dire «nessun dato
+     di posizione per la linea…». Al server non cambia niente: si ascolta comunque tutta la città */
+  function segui(linee, su, inVista, altro) { const m = new Map(), o = altro || {}; (linee || []).forEach(n => m.set(temaDi(n), String(n)));
     if (!G) G = { ws: null, pronto: false, mezzi: {}, riprova: 0, attesa: 0, sentito: 0, ping: 0, ultimo: null, D: { aperture: 0, accettate: 0, rifiuti: 0, messaggi: 0, quando: 0, tutti: 0, mezzi: 0 }, tm: setInterval(passo, 1000) };
-    G.linee = m; G.su = su; G.inVista = inVista; G.ultimo = null; /* chi disegna può essere cambiato: al prossimo passo riceve l'elenco anche se è uguale */
+    G.linee = m; G.nomi = new Map((o.tutte || []).map(n => [temaDi(n), String(n)])); G.polso = typeof o.polso === "function" ? o.polso : null; G.su = su; G.inVista = inVista; G.ultimo = null; /* chi disegna può essere cambiato: al prossimo passo riceve l'elenco anche se è uguale */
     if (!G.ws) passo(); }
   const spedisci = b => { try { if (G.ws && G.ws.readyState === 1) G.ws.send(b); } catch (e) {} };
   const perso = () => Object.values(G.mezzi).forEach(v => { v.vivo = false; }); /* senza collegamento nessuna posizione è fresca: un mezzo già passato non deve sembrare in arrivo */
@@ -128,7 +137,7 @@
     g.D.aperture++; try { ws = new WebSocket(MATO, "mqtt"); } catch (e) { return; }
     ws.binaryType = "arraybuffer"; g.ws = ws; g.pronto = false; g.iscritto = false; g.sentito = Date.now();
     const leggi = lettore((tipo, corpo) => { if (g.ws !== ws) return; const t = tipo >> 4;
-      if (t === 2) { if (corpo[1] !== 0) { try { ws.close(); } catch (e) {} return; } g.pronto = true; g.ping = Date.now(); g.D.accettate++; g.m0 = g.D.messaggi; spedisci(ISCRIVI(1, ["#"])); return; } /* tutte le linee, sempre: mai una linea per nome */
+      if (t === 2) { if (corpo[1] !== 0) { try { ws.close(); } catch (e) {} return; } g.pronto = true; g.ping = g.accettato = Date.now(); g.D.accettate++; g.m0 = g.D.messaggi; spedisci(ISCRIVI(1, ["#"])); return; } /* tutte le linee, sempre: mai una linea per nome */
       if (t === 9) { if ([...corpo.subarray(2)].some(c => c === 0x80)) g.D.rifiuti++; else g.iscritto = true; return; } /* 0x80: il server non lascia ascoltare. Non si ripiega sulle singole linee: direbbero la zona */
       if (t === 13) g.attesa = 0; /* la risposta al «ci sei?» arriva dopo mezzo minuto di collegamento: regge, la prossima volta si riprova subito.
         (Non basta che arrivino dati: un server che li manda e poi chiude verrebbe richiamato ogni tre secondi) */
@@ -151,10 +160,15 @@
     if (!serve) G.bisogno = 0; else { if (!G.bisogno) G.bisogno = ora;
       if (G.pronto && G.D.messaggi > G.m0) { segna(true, Object.keys(G.mezzi).length); G.bisogno = ora; } else if (ora - G.bisogno > M.vuoto) { vuoto(G.pronto && G.iscritto); G.bisogno = ora; } }
     Object.keys(G.mezzi).forEach(k => { const v = G.mezzi[k]; if (ora - v.t > (v.vivo ? VIVO : RICORDATO)) delete G.mezzi[k]; });
-    /* si ricordano i mezzi di tutta la città (cambiando zona quelli di lì ci sono già), si disegnano quelli delle linee in elenco, col nome scritto come lo scriviamo noi */
-    const L = Object.values(G.mezzi).filter(v => G.linee.has(v.linea)).map(v => ({ id: v.id, testo: G.linee.get(v.linea), lat: v.lat, lon: v.lon, dir: v.dir, vivo: v.vivo })), k = L.map(v => v.id + " " + v.lat + " " + v.lon + (v.vivo ? "" : "?")).join("|");
-    if (serve && G.pronto) { G.D.quando = ora; G.D.tutti = Object.keys(G.mezzi).length; G.D.mezzi = L.length; }
-    if (k !== G.ultimo) { G.ultimo = k; try { G.su(L); } catch (e) {} } }
+    /* si ricordano i mezzi di tutta la città (cambiando zona quelli di lì ci sono già) e alla mappa si passano quelli di tutte le linee che l'app
+       conosce, col nome scritto come lo scriviamo noi: «mia» dice se la linea passa dalle fermate in elenco (quelli si vedono sempre; gli altri
+       solo finché la mappa non è troppo lontana, lo decide mappa.js). Una linea che l'app non conosce non si disegna */
+    const L = Object.values(G.mezzi).filter(v => G.linee.has(v.linea) || G.nomi.has(v.linea)).map(v => ({ id: v.id, testo: G.linee.get(v.linea) || G.nomi.get(v.linea), lat: v.lat, lon: v.lon, dir: v.dir, vivo: v.vivo, mia: G.linee.has(v.linea) })),
+      k = L.map(v => v.id + " " + v.lat + " " + v.lon + (v.vivo ? "" : "?") + (v.mia ? "" : "~")).join("|");
+    if (serve && G.pronto) { G.D.quando = ora; G.D.tutti = Object.keys(G.mezzi).length; G.D.mezzi = L.filter(v => v.mia).length; }
+    if (k !== G.ultimo) { G.ultimo = k; try { G.su(L); } catch (e) {} }
+    /* il polso: «va» quando su questo collegamento le posizioni sono già arrivate e c'è stato il tempo perché arrivassero tutte quelle che il server ricorda (M.assesto) */
+    if (G.polso) { try { G.polso({ va: !!(serve && G.pronto && G.D.messaggi > G.m0 && ora - G.accettato > M.assesto), linee: new Set(L.map(v => v.testo)) }); } catch (e) {} } }
   /* in secondo piano si chiude subito; tornando si riapre senza aspettare il secondo, ma un attimo dopo: prima l'app decide che pagina mostrare
      (quella di Marco, ripresa dopo cinque minuti, torna a Oggi: lì la mappa non è in vista e non ci si deve collegare) */
   document.addEventListener("visibilitychange", () => { if (document.hidden) passo(); else setTimeout(passo, 0); });
@@ -173,8 +187,8 @@
   async function prova() { if (corre) return; corre = true;
     const vedi = S => { html = `<p class="mut">${S.accettato ? "Collegato" : S.aperto ? "Mi presento al server" : "Mi collego"} · ${quanti(new Set(Object.keys(S.vivi).concat(Object.keys(S.memoria))).size, "mezzo", "mezzi")} finora…</p>`; disegna(); };
     try { vedi({ vivi: {}, memoria: {} }); const gtt = ufficiale(), S = await ascolta(vedi, M.durata), g = await gtt, [cls, t] = esito(S), d = dettagli(S), dm = diario(); if (cls === "ok" || cls === "mem") segna(true, Object.keys(S.vivi).length + soloMemoria(S)); else vuoto(cls === "ko" && S.accettato && !S.errore); /* anche la prova accende la spia */
-      copia = ["Prova posizioni mezzi " + new Date().toLocaleString("it-IT"), t, d, "linee: " + lineeDi(S.vivi).concat(lineeDi(S.memoria).filter(l => !lineeDi(S.vivi).includes(l)).map(l => "(" + l + ")")).slice(0, 120).join(" "), "esempi:", ...S.esempi, "feed ufficiale GTT: " + g, dm].join("\n");
-      html = `<p style="font-weight:700;margin:10px 0 4px" data-esito="${cls}">${esc(t)}</p><p class="mut">${esc(d)}<br>Feed ufficiale GTT: ${esc(g)}.<br>${esc(dm)}</p><button class="mini" data-mezzi="copia">Copia il risultato</button><p class="mut">Copialo e incollalo a Claude: contiene solo dati dei mezzi.</p>`;
+      copia = ["Prova posizioni mezzi " + new Date().toLocaleString("it-IT"), t, d, "linee: " + lineeDi(S.vivi).concat(lineeDi(S.memoria).filter(l => !lineeDi(S.vivi).includes(l)).map(l => "(" + l + ")")).slice(0, 120).join(" "), "esempi:", ...S.esempi, "feed ufficiale GTT: " + g, dm, perLinea(S), "linee senza posizioni: " + ((mancanti(S) || ["(non si sa: aprire prima la mappa)"]).join(" ") || "nessuna")].join("\n");
+      html = `<p style="font-weight:700;margin:10px 0 4px" data-esito="${cls}">${esc(t)}</p><p class="mut">${esc(d)}<br>Feed ufficiale GTT: ${esc(g)}.<br>${esc(dm)}<br>${esc(perLinea(S))}</p><button class="mini" data-mezzi="copia">Copia il risultato</button><p class="mut">Copialo e incollalo a Claude: contiene solo dati dei mezzi.</p>`;
     } catch (e) { html = `<p class="mut">La prova non è partita: riprova.</p>`; } finally { corre = false; disegna(); } }
   document.addEventListener("click", async e => { const c = e.target.closest && e.target.closest("[data-mezzi-scheda] [data-mezzi]"); if (!c) return;
     if (c.dataset.mezzi === "prova") prova();
@@ -183,5 +197,5 @@
   function scheda(el) { if (!el) return;
     el.innerHTML = `<div class="card" data-mezzi-scheda><h3>🚍 Prova posizioni mezzi</h3><p>Ascolta per ${DURATA / 1000} secondi le posizioni di bus e tram e dice se questo iPhone le riceve. Si collega e ascolta soltanto: non manda la tua posizione.</p><button class="w alt" data-mezzi="prova"${corre ? " disabled" : ""}>${tasto()}</button><div data-mezzi-esito role="status">${html}</div><p class="mut" style="margin-top:10px"><b>Giorno per giorno</b>, visto da questo iPhone a mappa aperta: <span data-mezzi-giorni>${giorniHtml()}</span><br>🟢 arrivano · 🔴 non arrivano · ⚪ mappa non aperta quel giorno</p></div>`;
     const out = el.querySelector("[data-mezzi-esito]"); if (out) out._h = html; }
-  const M = window.FM_MEZZI = { scheda, ascolta, posizione, lettore, pacchetto, durata: DURATA, vuoto: 30000, spia, segui, temaDi, stato: () => G && { aperto: !!G.ws, pronto: G.pronto, linee: [...G.linee.keys()], mezzi: Object.keys(G.mezzi).length, attesa: G.attesa, diario: Object.assign({}, G.D) } };
+  const M = window.FM_MEZZI = { scheda, ascolta, posizione, lettore, pacchetto, durata: DURATA, vuoto: 30000, assesto: 8000, spia, segui, temaDi, stato: () => G && { aperto: !!G.ws, pronto: G.pronto, linee: [...G.linee.keys()], mezzi: Object.keys(G.mezzi).length, attesa: G.attesa, diario: Object.assign({}, G.D) } };
 })();

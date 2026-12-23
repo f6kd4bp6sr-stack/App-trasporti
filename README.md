@@ -64,6 +64,14 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 
 ## Mezzi in movimento sulla mappa (23/12/2026)
 
+- **Tutte le linee** (23/12/2026 sera, chiesto da Marco: guardando la mappa mancava il 10, che passava lì accanto ma non dalle fermate in
+  elenco). Sulla mappa si vedono i mezzi di tutte le linee che l'app conosce e che stanno nella parte di mappa che si guarda, da 0,2 punti per
+  metro in su (`S_MEZZI` in `mappa.js`); più da lontano sarebbero troppi e restano solo quelli delle linee delle fermate in elenco (`mia`).
+  Al server non cambia niente (si ascolta comunque tutta la città) e non c'è un byte in più. `stato().mezzi` sono quelli delle linee in
+  elenco, `stato().altri` gli altri.
+- **Linee senza posizione** (chiesto da Marco): scelta una fermata, se il collegamento dà posizioni ma per una sua linea non ne arriva nessuna,
+  sulla mappa compare «Nessun dato di posizione ora per la linea …» (notturne, scolastiche e sostitutivi esclusi: quasi sempre non girano).
+  La prova in Regia → Collegamenti dice linea per linea quante ne arrivano e quali no.
 - Sulla mappa di «Cerca» compaiono da soli i mezzi delle linee che passano dalle fermate in elenco: una targhetta col numero della linea e una
   punta dalla parte verso cui vanno (`mezzi()` in `mappa.js`). Sbiaditi finché la posizione è solo l'ultima che il server ricorda (spariscono
   dopo 15 secondi se non si fanno sentire), pieni quando arriva una posizione nuova; via dopo 90 secondi di silenzio o quando il mezzo esce.

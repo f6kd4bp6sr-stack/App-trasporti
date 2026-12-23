@@ -333,6 +333,10 @@
   const SEZ = [["fermate", "📍", "Fermate vicine"], ["linee", "🚌", "Linee"], ["agenzie", "🏢", "Agenzie"], ["gestione", "⚙️", "Gestione"]];
   const CORPO = { cerca: () => sezCerca(), fermate: () => sezFermate(), linee: () => sezLinee(), agenzie: () => sezAgenzie(), gestione: () => sezGestione(), oggi: () => sezOggi() };
   const vivo = sez => { const el = VIC.els[sez]; return el && el.isConnected ? el : null; };
+  /* l'avviso sulla mappa: quali, tra le linee tenute d'occhio, in questo momento non hanno nessun mezzo che manda la posizione */
+  function senzaPosizioni(m, p) { const a = m.el.querySelector("[data-mezzi-senza]"); if (!a) return;
+    const manca = p.va ? (m._scelte || []).filter(n => !p.linee.has(n)) : [], t = !manca.length ? "" : manca.length === 1 ? "Nessun dato di posizione ora per la linea " + manca[0] : "Nessun dato di posizione ora per le linee " + manca.slice(0, 5).join(", ") + (manca.length > 5 ? " e altre " + (manca.length - 5) : "");
+    if (a.textContent !== t) a.textContent = t; if (a.hidden !== !t) a.hidden = !t; }
   function montaMappa(el, sez) {
     const ph = el.querySelector(".vc-mappa2"); if (!ph || !VIC.mappaDati || !window.FM_MAPPA) return;
     const M = VIC.mappe || (VIC.mappe = {}); let m = M[sez];
@@ -364,7 +368,17 @@
           const r = m.el.getBoundingClientRect(), D = document.documentElement, x0 = Math.max(r.left, 0), x1 = Math.min(r.right, D.clientWidth), y0 = Math.max(r.top, 0), y1 = Math.min(r.bottom, D.clientHeight);
           if (x1 - x0 < 2 || y1 - y0 < 2) return false;
           const qui = y => { const p = document.elementFromPoint((x0 + x1) / 2, y); return !!p && m.el.contains(p); };
-          return qui(y0 + (y1 - y0) * 0.25) || qui(y0 + (y1 - y0) * 0.75); });
+          return qui(y0 + (y1 - y0) * 0.25) || qui(y0 + (y1 - y0) * 0.75); },
+        /* tutte le linee che l'app conosce (sulla mappa si vedono anche i mezzi delle linee che non passano dalle fermate in elenco), e il polso per l'avviso qui sotto */
+        { tutte: VIC.dati.linee.filter(l => l[1] !== "metro").map(l => l[0]), polso: p => senzaPosizioni(m, p) });
+    /* (23/12/2026, chiesto da Marco: «segnala che non ci sono dati di posizione per la linea selezionata») scelta una fermata, si tengono d'occhio
+       le sue linee: se il collegamento dà posizioni ma per una di queste non ne arriva nessuna, lo si dice sulla mappa (così non sembra un guasto
+       dell'app: è il mezzo che non manda dove si trova). Senza una fermata scelta niente avviso; le notturne, le scolastiche e i sostitutivi non
+       contano: quasi sempre non sono in giro, e l'avviso ci sarebbe a ogni ora */
+    if (sez === "cerca" && VIC.opz.mezzi && window.FM_MEZZI) { const scelta = lista.find(x => String(x.f[0]) === String(VIC.sel));
+      m._scelte = [...new Set((scelta ? lineeDi(scelta.f) : []).filter(l => l[1] !== "metro" && !/notturna|scolastico|speciale|sostitutivo/i.test(l[2] || "")).map(l => l[0]))];
+      if (!m.el.querySelector("[data-mezzi-senza]")) { const a = document.createElement("span"); a.dataset.mezziSenza = ""; a.setAttribute("role", "status"); a.hidden = true;
+        a.style.cssText = "position:absolute;left:6px;bottom:24px;max-width:calc(100% - 64px);font-size:11px;line-height:1.25;padding:3px 7px;border-radius:9px;background:rgba(255,255,255,.92);color:#333;box-shadow:0 1px 3px rgba(0,0,0,.2);pointer-events:none"; m.el.appendChild(a); } }
   }
   function rendi(sez) {
     const el = vivo(sez); if (!el) return;

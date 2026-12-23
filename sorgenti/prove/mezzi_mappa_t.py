@@ -30,6 +30,9 @@ def scritta(dove): return "(()=>{const e=document.querySelector('%s .vc-mezzi');
 def spia(dove): return "(()=>{const e=document.querySelector('%s [data-mezzi-spia]');return e?[e.textContent,e.dataset.c,e.title]:null})()"%dove
 def spia_e(dove,segno): return "()=>{const e=document.querySelector('%s [data-mezzi-spia]');return !!e&&e.textContent==='%s'}"%(dove,segno)
 GIORNI="JSON.parse(localStorage.getItem('fm-mezzi-giorni')||'{}')"
+# l'avviso sulla mappa «Nessun dato di posizione ora per la linea…» (23/12/2026): [nascosto, testo] e i nomi delle linee che elenca
+def senza(dove): return "(()=>{const e=document.querySelector('%s .fm-mappa [data-mezzi-senza]');return e?[e.hidden,e.textContent]:null})()"%dove
+def linee_senza(av): return [x for x in re.split(r', | e altre \d+',re.sub(r'^Nessun dato di posizione ora per l[ae] line[ae] ','',av[1])) if x] if av and not av[0] else []
 def tema(n): return re.sub(r'[/+]$','B',re.sub(r'^STAR','ST',re.sub(r'\s+','',n),flags=re.I))
 def nomi(codici):
     """le linee (non la metro) delle fermate in elenco, nell'ordine dell'elenco, come le scriviamo noi"""
@@ -131,6 +134,7 @@ async def main():
             '/20/9075':[45.12027,7.71072,261,None,28693059,0,1541],'/SE1/9118':[45.12019,7.71079,354,None,28699600,1,1364]})
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(900); await R.evaluate(VIA)
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1800); await R.evaluate(VIA)
+        await R.evaluate("FM_MEZZI.assesto=1200") # quanto si aspetta, dopo il collegamento, prima di dire che una linea non manda posizioni (nell'app 8 secondi)
         atteso(await R.evaluate("['63/','13+','16 CD','STAR 2','10N','SE1','58/','4'].map(FM_MEZZI.temaDi)")==['63B','13B','16CD','ST2','10N','SE1','58B','4'], 'il nome della linea come lo usa il server: barrato e «più» diventano B, niente spazi, STAR n diventa STn')
         # ---- 1. da Oggi (la mappa non è in vista) non parte nessun collegamento ----
         await R.wait_for_timeout(1500)
@@ -152,12 +156,28 @@ async def main():
             f'la spia: arrivate le posizioni, il pallino sulla mappa è verde e il diario segna oggi, con quanti mezzi: {sp} {g}')
         dove=await R.evaluate("(()=>{const p=document.querySelector('%s .fm-mappa [data-mezzi-spia]'),m=document.querySelector('%s .fm-mappa');if(!p||!m)return null;const a=p.getBoundingClientRect(),b=m.getBoundingClientRect(),e=document.elementFromPoint(a.left+a.width/2,a.top+a.height/2);return [a.width,a.height,b.right-a.right,b.bottom-a.bottom,a.bottom<=innerHeight,!!e&&(e===p||e.closest('.fm-mappa')===m)]})()"%(MV,MV))
         atteso(dove is not None and 14<=dove[0]<=30 and 14<=dove[1]<=30 and 4<=dove[2]<=20 and 4<=dove[3]<=20 and dove[4] and dove[5], f'la spia sta sulla mappa, in basso a destra, e si vede senza scorrere: {dove}')
+        await R.wait_for_timeout(2300); av=await R.evaluate(senza(MV)); atteso(av is not None and av[0] and av[1]=='', f"senza una fermata scelta nessun avviso di linee senza posizioni: {av}")
         # ---- 3. posizioni nuove: il mezzo diventa pieno e si sposta; ne arriva uno nuovo; quelli delle altre linee arrivano ma non si disegnano ----
         p0=m.get('/15/2801',{'x':0,'y':0}); F.pubblica('/15/2801',[45.0719,7.6866,45,20,1,0,5]); F.pubblica('/55/901',[45.0707,7.6872,0,10,1,1,5]); F.pubblica('/99/1',[45.0712,7.6851,0,0,1,0,5])
         ok=await finche(R,mezzi(MV,"di('/15/2801')&&di('/15/2801').vivo&&di('/55/901')&&di('/55/901').vivo")); await R.wait_for_timeout(300)
         s=await R.evaluate(stato(MV)); m={g['id']:g for g in s['mezzi']}; p1=m.get('/15/2801',p0)
         atteso(ok and (abs(p1['x']-p0['x'])>3 or abs(p1['y']-p0['y'])>3) and '/99/1' not in m and not m['/13B/2851']['vivo'] and await R.evaluate("FM_MEZZI.stato().mezzi")==7, f'con le posizioni nuove il mezzo diventa pieno e si sposta ({p0["x"]:.0f},{p0["y"]:.0f} → {p1["x"]:.0f},{p1["y"]:.0f}); la linea che qui non passa non si disegna')
         await R.evaluate("document.querySelector('%s .fm-mappa').scrollIntoView({block:'center',behavior:'instant'})"%MV); await R.wait_for_timeout(300); await R.screenshot(path=TMP+'/mezzi-mappa.png')
+        # ---- 3b. (23/12/2026, chiesto da Marco: «che ci siano tutte le linee») anche i mezzi delle linee che non passano dalle fermate in elenco si vedono, finché la mappa non è troppo lontana ----
+        DENTRO=lambda s,lista: sum(1 for g in lista if -30<g['x']<s['w']+30 and -20<g['y']<s['h']+20)
+        F.pubblica('/ZZ9/1',[45.0710,7.6858,0,0,1,0,5]); await R.wait_for_timeout(1300) # una linea che l'app non conosce: il suo mezzo non si disegna
+        s=await R.evaluate(stato(MV)); altri={g['id'] for g in s['altri']}
+        atteso(altri=={'/20/9075','/SE1/9118','/99/1'} and not any(g['id']=='/ZZ9/1' for g in s['mezzi']) and await R.evaluate("FM_MEZZI.stato().mezzi")==8, f'alla mappa arrivano anche i mezzi delle altre linee che l\'app conosce (due lontani e il 99 qui vicino), non quello di una linea che non conosce: {altri}')
+        F.pubblica('/20/777',[45.0709,7.6855,90,10,1,0,5]); ok=await finche(R,"()=>{const e=document.querySelector('%s .fm-mappa'),s=e._mappa.stato(),g=s.altri.find(g=>g.id==='/20/777');return !!g&&g.x>0&&g.x<s.w&&g.y>0&&g.y<s.h&&g.testo==='20'&&g.vivo}"%MV); await R.wait_for_timeout(300)
+        s=await R.evaluate(stato(MV)); SG=await R.evaluate("FM_MAPPA.soglie")
+        atteso(ok and s['s']>=SG['mezzi'] and DENTRO(s,s['altri'])>=2 and s['ultimo']['mezzi']==DENTRO(s,s['mezzi'])+DENTRO(s,s['altri']) and not any(g['id']=='/20/777' for g in s['mezzi']), f"i mezzi delle altre linee che stanno nella parte di mappa che si guarda sono disegnati anche loro, col numero della loro linea: {s['ultimo']['mezzi']} disegnati, {DENTRO(s,s['mezzi'])} delle linee in elenco e {DENTRO(s,s['altri'])} delle altre")
+        passi=0
+        while (await R.evaluate(stato(MV)))['s']>=SG['mezzi'] and passi<8: await R.evaluate("document.querySelector('%s .fm-mappa [data-mz=\"-\"]').click()"%MV); await R.wait_for_timeout(350); passi+=1
+        await R.wait_for_timeout(700); s=await R.evaluate(stato(MV))
+        atteso(s['s']<SG['mezzi'] and DENTRO(s,s['altri'])>=1 and s['ultimo']['mezzi']==DENTRO(s,s['mezzi'])>=2, f"da lontano ({s['s']:.2f} punti per metro) restano solo i mezzi delle linee delle fermate in elenco: {s['ultimo']['mezzi']} disegnati, {DENTRO(s,s['altri'])} di altre linee in vista e non disegnati")
+        for _ in range(passi): await R.evaluate("document.querySelector('%s .fm-mappa [data-mz=\"+\"]').click()"%MV); await R.wait_for_timeout(350)
+        F.pubblica('/ZZ9/1',None); F.pubblica('/20/777',None); via=await finche(R,"()=>{const s=document.querySelector('%s .fm-mappa')._mappa.stato();return !s.altri.some(g=>g.id==='/20/777')}"%MV)
+        atteso(via and (await R.evaluate(stato(MV)))['s']>=SG['mezzi'], 'uscito il mezzo dell\'altra linea, e la mappa è tornata vicina come prima')
         # ---- 4. quelli solo ricordati, mai sentiti, spariscono dopo un quarto di minuto ----
         await R.evaluate(SALTO%16000); ok=await finche(R,mezzi(MV,"!id.includes('/13B/2851')&&!id.includes('/56/12')"))
         atteso(ok and await R.evaluate(ora(MV,"id.includes('/15/2801')&&id.includes('/55/901')")) and await R.evaluate("FM_MEZZI.stato().mezzi")==3, 'i mezzi solo ricordati spariscono dopo 15 secondi (anche dalla memoria); quelli che si sono fatti sentire restano')
@@ -256,13 +276,14 @@ async def main():
         await R.wait_for_function("()=>!document.querySelector('[data-mezzi=prova]').disabled&&!!document.querySelector('[data-esito]')",timeout=30000); t=await R.inner_text('[data-mezzi-esito]')
         atteso(re.search(r"Mezzi sulla mappa, da quando l'app è aperta: collegato \d+ volte su \d+; l'ultima volta, alle \d\d:\d\d, \d+ mezzi ascoltati in città, 42 sulle linee delle fermate in elenco; \d+ posizioni ricevute; il server ha rifiutato l'ascolto\.",t) is not None and F.n('APRE')==n+1,
             f'la prova in Regia riporta anche il diario dei mezzi sulla mappa: {t[-330:]!r}')
+        atteso(re.search(r"Linea per linea: (\d+ linee su \d+ hanno almeno un mezzo; senza nessun dato di posizione adesso \d+: \S|tutte le \d+ linee che l'app conosce hanno almeno un mezzo)",t) is not None, f'la prova in Regia dice anche, linea per linea, quante linee mandano posizioni e quali no: {t[-420:]!r}')
         gg=await R.inner_text('[data-mezzi-giorni]'); scheda=await R.inner_text('[data-mezzi-scheda]')
         atteso(gg.startswith('🟢 oggi · ') and gg.count(' · ')==6 and sum(gg.count(x) for x in '🟢🔴⚪')==7 and 'Giorno per giorno' in scheda and '🟢 arrivano · 🔴 non arrivano · ⚪ mappa non aperta quel giorno' in scheda,
             f'in Regia la scheda dei mezzi dice giorno per giorno se le posizioni sono arrivate (sette giorni, oggi verde): {gg!r}')
         atteso(not eR, f'app di Marco: nessun errore: {eR[:3]}')
         # ---- 13. app personali: l'interruttore MEZZI_VIVI (sorgenti/family/app.html) dice se hanno già i mezzi sulla mappa ----
         P,eP=await entra(b,R,'a'); F2=Finto(); F2.mem.update({'/15/2801':[45.0716,7.6861,45,20,1,0,5],'/99/1':[45.0712,7.6850,0,0,1,0,5]}); await P.route_web_socket(MEZZI_FINTI,F2.su); await P.add_init_script(SPIA_WS)
-        await P.reload(); await P.wait_for_timeout(1500); await P.evaluate(VIA); await P.evaluate("apri('casa')"); await P.wait_for_timeout(600)
+        await P.reload(); await P.wait_for_timeout(1500); await P.evaluate(VIA); await P.evaluate("FM_MEZZI.assesto=1200"); await P.evaluate("apri('casa')"); await P.wait_for_timeout(600)
         accesi=await P.evaluate("MEZZI_VIVI"); print('app personali, mezzi sulla mappa:', 'accesi' if accesi else 'spenti')
         atteso(await P.evaluate("typeof FM_MEZZI==='object'&&typeof FM_MEZZI.segui==='function'") and F2.ev==[], 'app personali: mezzi.js è caricato e da Oggi non parte nessun collegamento')
         await P.evaluate("document.querySelector('#nav [data-k=trasporti]').click()"); await P.wait_for_function(vicine(FA),timeout=15000); await P.evaluate(VIA)
@@ -277,6 +298,19 @@ async def main():
             atteso(ok and F2.n('APRE')==1 and F2.di('ISCRIVE')==[['#']] and await P.evaluate(SOCK)==[1] and sc[0] and 'Muoversi a Torino' in sc[1], f'Family (accesi): un collegamento, «tutte le linee», sulla mappa il mezzo della linea di qui e la fonte scritta sotto ({F2.ev[:3]})')
             F2.pubblica('/15/2801',[45.0719,7.6866,45,20,1,0,5]); atteso(await finche(P,mezzi(FA,"di('/15/2801').vivo")), 'Family (accesi): con la posizione nuova il mezzo diventa pieno')
             atteso(await P.evaluate("document.querySelector('[data-mezzi-spia]')") is None and '🟢' not in sc[1], 'Family: il pallino della spia c\'è solo nell\'app di Marco')
+            # l'avviso «nessun dato di posizione»: solo per le linee della fermata scelta che di solito girano (niente notturne, scolastiche, sostitutivi)
+            DE={l[0]:l[2] or '' for l in DATI['linee']}; gira=lambda c:[l for l in nomi([c]) if l!='15' and not re.search('notturna|scolastico|speciale|sostitutivo',DE[l],re.I)]
+            await P.wait_for_timeout(2300); av=await P.evaluate(senza(FA)); s=await P.evaluate(stato(FA)); buone=[x for x in s['segni'] if gira(x['id']) and 20<x['x']<s['w']-70 and 30<x['y']<s['h']-40]
+            g=next((x for x in buone if len(gira(x['id']))<len([l for l in nomi([x['id']]) if l!='15'])),buone[0] if buone else None)
+            atteso(av is not None and av[0] and g is not None, f"Family (accesi): senza una fermata scelta nessun avviso: {av}")
+            if g:
+                rc=await P.evaluate("(()=>{const r=document.querySelector('%s .fm-mappa canvas').getBoundingClientRect();return [r.left,r.top]})()"%FA); await P.touchscreen.tap(rc[0]+g['x'],rc[1]+g['y']); await P.wait_for_timeout(1700)
+                scelta=await P.evaluate("(()=>{const c=document.querySelector('.vc-card.sel');return c?c.dataset.cod:null})()"); av=await P.evaluate(senza(FA)); sue=gira(scelta) if scelta else []
+                atteso(bool(sue) and linee_senza(av)==sue[:5], f"Family (accesi): scelta la fermata {scelta} ({nomi([scelta]) if scelta else ''}), l'avviso dice le sue linee senza posizioni: {av}")
+                if sue:
+                    F2.pubblica('/%s/901'%tema(sue[0]),[45.0719,7.6860,0,10,1,1,5]); await P.wait_for_timeout(1500); av=await P.evaluate(senza(FA))
+                    atteso(sue[0] not in linee_senza(av) and av[0]==(len(sue)==1), f"arrivata la posizione di un {sue[0]}, esce dall'avviso: {av}"); F2.pubblica('/%s/901'%tema(sue[0]),None)
+                await P.evaluate("window.scrollTo(0,0)"); await P.wait_for_timeout(400)
             await P.evaluate("apri('casa')"); chiuso=await aspetta(P,lambda:F2.aperti()==0,2500); await P.wait_for_timeout(1300); n=F2.n('APRE')
             await P.evaluate("document.querySelector('#nav [data-k=trasporti]').click()"); await P.wait_for_function(vicine(FA),timeout=15000)
             atteso(chiuso and n==1 and await aspetta(P,lambda:F2.n('APRE')==2 and F2.aperti()==1,4000) and await finche(P,mezzi(FA,"id.includes('/15/2801')")), 'Family (accesi): uscendo da Trasporti il collegamento si chiude, rientrando si riapre')
