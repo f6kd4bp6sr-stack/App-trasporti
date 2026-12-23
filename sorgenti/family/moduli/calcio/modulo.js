@@ -150,7 +150,9 @@
 .fm .ca .ca-pal{display:flex;gap:4px;align-items:center}.fm .ca .ca-pal i{width:6px;height:6px;border-radius:50%;background:var(--fm-mut);opacity:.45;transition:transform .2s}.fm .ca .ca-pal i.on{opacity:1;background:var(--a);transform:scale(1.4)}
 .fm .ca .ca-strq{min-width:46px;font-size:12px;text-align:center;color:var(--fm-mut);font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.fm .ca .ca-pal i{transition:none}}
-:is(html,#fmRegia).ca-campo .fm .ca .ca-strt,:is(html,#fmRegia).ca-campo .fm .ca .ca-strq{color:#fff;text-shadow:0 1px 2px rgba(0,40,14,.6)}
+/* sul campo i titoli delle file e il «2 di 6» stanno su una pastiglia verde scuro, come la riga sotto il nome della squadra: le righe bianche del campo passano anche lì sotto, e la scritta deve leggersi lo stesso (sfondi_t) */
+:is(html,#fmRegia).ca-campo .fm .ca .ca-strt,:is(html,#fmRegia).ca-campo .fm .ca .ca-strq{color:#fff;background:rgba(0,40,14,.7);border-radius:999px}
+:is(html,#fmRegia).ca-campo .fm .ca .ca-strt{display:table;margin:2px 0 6px;padding:3px 10px}:is(html,#fmRegia).ca-campo .fm .ca .ca-strq{padding:3px 8px}
 :is(html,#fmRegia).ca-campo .fm .ca .ca-fr{background:rgba(255,255,255,.93);color:#143d20;box-shadow:0 6px 10px -6px rgba(0,30,10,.7)}
 :is(html,#fmRegia).ca-campo .fm .ca .ca-pal i{background:#fff;opacity:.55}:is(html,#fmRegia).ca-campo .fm .ca .ca-pal i.on{background:#fff;opacity:1;box-shadow:0 0 0 2px rgba(0,40,14,.5)}
 .fm .ca .ca-su{display:flex;align-items:center;gap:8px;margin:0 0 8px}.fm .ca .ca-su .mut{flex:1;min-width:0;font-size:13px;line-height:1.25}.fm .ca .ca-su button{flex:none;padding:8px 12px;font-size:14px;border-radius:10px}
