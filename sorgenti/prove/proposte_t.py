@@ -9,6 +9,7 @@ async def main():
     async with async_playwright() as pw:
         b=await pw.chromium.launch(); R,eR=await ctx(b); await R.set_viewport_size({'width':393,'height':852})
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
+        await R.evaluate("localStorage.setItem('fm-r-natale26','1')") # la cena di Natale che Regia mette da sola in calendario qui non serve: il 23 dicembre sarebbe una seconda cena «di domani», con il suo promemoria
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         await R.evaluate("FM.impostaNome('b','Bice'); FM.impostaNome('c','Carlo'); FM.sync()"); await R.wait_for_timeout(1300)
         B,eB=await entra(b,R,'b'); await B.set_viewport_size({'width':393,'height':852}); C,eC=await entra(b,R,'c'); await C.set_viewport_size({'width':320,'height':667})

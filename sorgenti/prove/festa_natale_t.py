@@ -41,6 +41,8 @@ async def main():
         await F.evaluate("__festa.avanti(4.4)"); await F.wait_for_timeout(700); a1=await F.evaluate("__festa.stato().albero"); atteso('s4' in a1 and 'luci' in a1 and 'punta' not in a1, 'poi i quattro palchi e le luci: '+a1)
         await F.evaluate("__festa.avanti(__festa.stato().tempi.albero-__festa.stato().orologio+.1)"); await F.wait_for_timeout(900); a2=await F.evaluate("__festa.stato().albero")
         atteso(all(x in a2 for x in ['palle','punta','accesa']), 'l\'albero finisce con le palline e la stella accesa in punta: '+a2)
+        # la stella arriva in punta con un movimento di 1,35 s: si misura quando è ferma (misurata in volo dava un paio di punti in meno, e la prova falliva a tratti)
+        await F.wait_for_function("()=>{const p=document.querySelector('#albero .punta polygon');if(!p)return false;const t=p.getBoundingClientRect().top,ferma=window.__pt!==undefined&&Math.abs(window.__pt-t)<.2;window.__pt=t;return ferma}",polling=250,timeout=6000)
         r=await F.evaluate("(()=>{const a=document.getElementById('albero').getBoundingClientRect(),p=document.querySelector('#albero .punta polygon').getBoundingClientRect();return [Math.round(a.left),Math.round(a.right),Math.round(a.bottom),Math.round(p.top),innerWidth,innerHeight]})()"); print('albero sullo schermo:', r)
         atteso(r[0]>=0 and r[1]<=r[4] and r[2]<=r[5] and r[3]>r[5]*.4, 'l\'albero sta tutto nello schermo, in basso, e lascia libero il cielo per la scritta: '+str(r))
         # 17/12/2026: albero più grande e più ricco (cinque palchi, perline, addobbi vari), senza «filter» che su iPhone lo faceva scattare; la Mole resta visibile

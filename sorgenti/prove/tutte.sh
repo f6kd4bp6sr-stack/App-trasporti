@@ -3,6 +3,9 @@
 # Uso: sh sorgenti/prove/tutte.sh [nome_prova ...]     (prima: python3 sorgenti/family/pubblica.py && python3 sorgenti/muoviti/pubblica.py)
 # Servono python3 con playwright (pip install playwright && playwright install chromium). Niente esce in rete: GitHub e GTT sono finti.
 QUI=$(cd "$(dirname "$0")" && pwd); RADICE=$(cd "$QUI/../.." && pwd); PORTA=8766; cd "$RADICE" || exit 2
+# Dalle 2 alle 5 l'app di Marco non chiede gli orari a GTT (lo fa apposta: di notte non passa niente) e le prove degli orari non possono passare.
+# Di notte, quindi, le prove girano con l'orologio di Tokyo: stesso giorno, tarda mattina. Per provare con l'ora vera: PROVE_ORA_VERA=1 sh sorgenti/prove/tutte.sh
+ORA=$(date +%H); if [ -z "$PROVE_ORA_VERA" ] && [ "$ORA" -ge 1 ] && [ "$ORA" -lt 5 ]; then export TZ=Asia/Tokyo; echo "(notte: le prove girano con l'ora di Tokyo, $(date '+%d/%m %H:%M'))"; fi
 python3 -m http.server $PORTA >/dev/null 2>&1 & SRV=$!; trap 'kill $SRV 2>/dev/null' EXIT INT TERM; sleep 1
 if [ $# -gt 0 ]; then PROVE="$*"; else PROVE=$(cd "$QUI" && ls *_t.py | sed 's/\.py$//'); fi
 ROTTE=0; TOT=0
