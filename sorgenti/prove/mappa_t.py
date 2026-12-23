@@ -62,10 +62,12 @@ async def main():
         atteso(s['x']-s0['x']>1500 and len(nuovi)>=1 and len(set(RICH))==len(RICH) and all(k in s['riquadri'] for k in s['servono']), f"trascinando verso est la mappa si sposta ({round(s['x']-s0['x'])} m) e arrivano solo i riquadri nuovi: {nuovi}")
         atteso(await R.evaluate('scrollY')==y0 and 'Cerca' in await R.evaluate("[...document.querySelectorAll('.pgt button')].find(x=>x.classList.contains('on')||x.getAttribute('aria-selected')==='true')?.textContent||'Cerca'"), 'mentre si trascina la mappa la pagina sotto non si muove')
         # ---- 4. i tasti: − allontana (da lontano basta la città, un file solo), ◎ riporta su di me, + avvicina (i nomi restano) ----
+        # dal 23/12/2026 la finestra della mappa è più alta: al primo passo indietro possono servire fino a 8 riquadri prima che basti la città
+        # (a seconda di quanto in fretta arrivano i tocchi: 1 richiesta oppure 9). Il limite dice solo «pochi riquadri, non una griglia intera»
         prima=len(RICH)
         for k in range(9): await R.evaluate("document.querySelector('.fm-mappa [data-mz=\"-\"]').click()")
         await R.wait_for_timeout(1800); s=await R.evaluate(ST)
-        atteso(s['ultimo']['lontano'] and s['citta'] and [x for x in RICH[prima:] if 'citta' in x] and len(RICH)-prima<=8 and await colori(R)>=4 and s['ultimo']['luoghi']>=5, f"da lontano si disegna la città intera da un file solo, con i nomi dei comuni: {RICH[prima:]} {s['ultimo']}")
+        atteso(s['ultimo']['lontano'] and s['citta'] and [x for x in RICH[prima:] if 'citta' in x] and len(RICH)-prima<=12 and await colori(R)>=4 and s['ultimo']['luoghi']>=5, f"da lontano si disegna la città intera da un file solo, con i nomi dei comuni: {RICH[prima:]} {s['ultimo']}")
         await R.evaluate("document.querySelector('.fm-mappa [data-mz=\"c\"]').click()"); await R.wait_for_timeout(1200); s=await R.evaluate(ST)
         atteso(abs(s['x']-s0['x'])<5 and abs(s['s']-s0['s'])<.001 and not s['ultimo']['lontano'], '◎ riporta la mappa su di me, com\'era all\'inizio')
         for k in range(3): await R.evaluate("document.querySelector('.fm-mappa [data-mz=\"+\"]').click()")

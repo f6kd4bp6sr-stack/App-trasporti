@@ -84,10 +84,15 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
   riaprire. Un pacchetto più grande di 64 KB non è una posizione: si chiude e si riprova.
 - È un'eccezione, decisa da Marco, alla regola «dati esterni solo a richiesta» (regola 9 di `REGOLE.md`). Uso privato in famiglia, senza scopo
   di lucro; la fonte è scritta sotto la mappa e in Gestione. Il servizio non è documentato e può cambiare o chiudere senza avviso: in quel caso
-  la mappa resta com'era, senza mezzi.
+  la mappa resta com'era, senza mezzi (restano gli arrivi GTT alle fermate; il diario in Regia dice che il collegamento non riesce).
+- Fonte ufficiale, per un eventuale ripiego: il feed GTFS-Realtime delle posizioni di GTT
+  (`https://percorsieorari.gtt.to.it/das_gtfsrt/vehicle_position.aspx`), sul portale open data del Comune («Feed GTFS Real-Time trasporti
+  GTT», aperTO, dal gennaio 2020; licenza GTT: uso non commerciale con citazione). Una pagina web non lo può leggere da sola (il server non
+  lo permette ai browser): servirebbe un ripetitore, cioè un piccolo programma fuori dal telefono che lo legge e lo ripassa. Una copia fatta
+  da GitHub ogni tanti minuti non va bene: mostrerebbe i mezzi dove non sono più. Non costruito: decide Marco (verifica del 23/12/2026).
 - Acceso nell'app di Marco con `mezzi:true` in `OPZ_VIC` (`sorgenti/muoviti/index.html`); nelle app personali con `MEZZI_VIVI` in
-  `sorgenti/family/app.html` (un punto solo). Pubblicato prima solo nell'app di Marco, poi acceso nelle app personali (tutte e due le volte il
-  23/12/2026, dopo il controllo completo). Le app personali ricevono `mezzi.js` e il permesso di collegarsi (`wss://mapi.5t.torino.it`
+  `sorgenti/family/app.html` (un punto solo). Pubblicato prima solo nell'app di Marco (23/12/2026); nelle app personali si accende con la
+  pubblicazione successiva, dopo il controllo completo. Le app personali ricevono `mezzi.js` e il permesso di collegarsi (`wss://mapi.5t.torino.it`
   nella pagina) già a interruttore spento. Il diario di `segui()` (collegamenti riusciti, mezzi ascoltati e disegnati) si legge nel risultato
   della prova in Regia.
 - Prove: `mezzi_mappa_t` (un server finto fatto come quello vero). In tutte le prove ogni contesto nasce con un server dei mezzi finto e muto
@@ -95,3 +100,21 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 - Dati salvati: nessuno, né sul telefono né altrove.
 - Per tornare indietro: `MEZZI_VIVI = false` (app personali) o togliere `mezzi:true` (app di Marco) e una pubblicazione; per tutto,
   `git revert` dei commit di questa modifica su main.
+
+## Stress test finale (23/12/2026)
+`sh sorgenti/prove/tutte.sh stress_finale` (circa 5 minuti; non fa parte delle prove di ogni pubblicazione). Sette telefoni insieme, Regia e i
+sei ingressi, su un GitHub finto che fa come quello vero nei giorni peggiori: lento, in errore una volta su quattro, una pausa imposta a un
+telefono («troppe richieste»). Risultato del 23/12/2026, sulla versione con la mappa più alta e i mezzi accesi ovunque: nessun problema.
+- Nessun messaggio perso, doppio o tornato dopo la cancellazione: circa 150 messaggi scritti, corretti e cancellati a raffica, telefoni senza
+  rete, uno richiuso subito dopo aver scritto, uno con la memoria piena, uno con la memoria svuotata dal sistema, tutti e sette riaperti
+  insieme. Riallineati in 2-3 secondi.
+- Carico: 500 messaggi in chat, aperta in 0,1 s. Caso peggiore, 300 messaggi da 2000 caratteri di lettere a caso: il file pesa 637 KB, sotto
+  il megabyte oltre il quale GitHub taglia (e oltre il quale l'app lo riprende intero dall'altro indirizzo).
+- 25 giri di tutte le pagine e di tutte le schede: nessun errore, niente esce di lato, memoria misurata dopo la pulizia da 10,9 a 11,3 MB.
+- Consegna con la rete a singhiozzo: due tentativi falliti («Non riuscito: errore 502»), al terzo si entra con lo stesso link; il link usato
+  non apre più niente su un altro telefono.
+- Mezzi sulla mappa: circa 100 posizioni al secondo per 30 secondi (come il server vero), 400 mezzi ricordati e 60 disegnati, 60 ridisegni
+  al secondo, nessun blocco, memoria ferma.
+- Da sistemare con calma (non è una perdita di dati): se il sistema svuota la memoria dell'app, questa resta collegata grazie alla seconda
+  copia del collegamento e ritrova tutto, ma ripropone il benvenuto e poi «Collegati alla famiglia»: per rientrare si tocca «Annulla, resto
+  collegato». Lasciato com'è alla vigilia della consegna: tocca il codice dei primi passi.
