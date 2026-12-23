@@ -17,10 +17,15 @@ from playwright.async_api import Browser as _Browser
 MEZZI_FINTI = re.compile(r'mapi\.5t')
 if not getattr(_Browser, '_senza_mezzi', False):
     _contesto_vero, _pagina_vera = _Browser.new_context, _Browser.new_page
+    # «Si parte»: il riquadro che l'app di Marco apre da sola da un quarto d'ora prima a un quarto d'ora dopo l'ora di uscita (7:00 e 14:00,
+    # lunedì, mercoledì e venerdì). Una prova cominciata poco prima delle 6:45 o delle 13:45 se lo trovava davanti a metà strada, la prima volta
+    # che l'app «tornava in primo piano»: pagina coperta, tocchi a vuoto (successo a mezzi_mappa_t il 23/12/2026 alle 13:45). Nelle prove il
+    # riquadro risulta quindi già visto per oggi: non si apre più da solo, e chi lo vuole provare lo apre col suo tasto.
+    NIENTE_SI_PARTE = "try{if(/\\/muoviti\\//.test(location.pathname)){const k=new Date().toDateString();localStorage.setItem('mv-pop-A',k);localStorage.setItem('mv-pop-R',k)}}catch(e){}"
     async def _contesto(self, *a, **k):
-        c = await _contesto_vero(self, *a, **k); await c.route_web_socket(MEZZI_FINTI, lambda ws: None); return c
+        c = await _contesto_vero(self, *a, **k); await c.route_web_socket(MEZZI_FINTI, lambda ws: None); await c.add_init_script(NIENTE_SI_PARTE); return c
     async def _pagina(self, *a, **k):
-        p = await _pagina_vera(self, *a, **k); await p.context.route_web_socket(MEZZI_FINTI, lambda ws: None); return p
+        p = await _pagina_vera(self, *a, **k); await p.context.route_web_socket(MEZZI_FINTI, lambda ws: None); await p.context.add_init_script(NIENTE_SI_PARTE); return p
     _Browser.new_context, _Browser.new_page, _Browser._senza_mezzi = _contesto, _pagina, True
     # cintura e bretelle: anche un contesto nato in un altro modo non trova la strada per il server vero (il nome non si risolve)
     from playwright.async_api import BrowserType as _Tipo

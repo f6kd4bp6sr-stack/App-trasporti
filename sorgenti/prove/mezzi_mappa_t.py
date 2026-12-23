@@ -185,6 +185,9 @@ async def main():
         await va_e_torna('mappa chiusa col suo tasto',ev("document.querySelector('%s [data-a=mappa]').click()"%MV),ev("document.querySelector('%s [data-a=mappa]').click()"%MV))
         await va_e_torna('ricerca scritta nella casella (la mappa lascia il posto ai risultati)',lambda:R.fill(MV+' #vcQ','castello'),lambda:R.fill(MV+' #vcQ',''))
         await va_e_torna('menu aperto sopra la mappa',lambda:R.click('#mvMenuBtn'),lambda:R.click('#fmMenu .mchiudi'))
+        # il riquadro «Si parte» (intorno all'ora di uscita si apre anche da solo) copre la mappa: finché è aperto non si ascolta
+        await va_e_torna('riquadro «Si parte» davanti alla mappa',ev("document.getElementById('stato').click()"),ev("document.getElementById('popX').click()"))
+        atteso(await R.evaluate("document.getElementById('pop').hidden"), 'il riquadro «Si parte» è di nuovo chiuso')
         await R.evaluate("document.activeElement&&document.activeElement.blur()")
         # la pagina scorsa fin sotto la mappa (si leggono gli orari delle fermate): la mappa non è più sullo schermo e non si ascolta; tornando su, sì
         await R.set_viewport_size({'width':390,'height':520}); await R.wait_for_timeout(400)
