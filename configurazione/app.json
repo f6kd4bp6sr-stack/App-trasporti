@@ -28,27 +28,32 @@
    "tipo": "ingresso",
    "colore": "#d9534f",
    "percorso": true,
+   "senza": ["checkin"],
    "dispositivi": [["iPhone 18 Pro", 402, 874]]
   },
   "b": {
    "tipo": "ingresso",
    "colore": "#2e86de",
+   "senza": ["checkin"],
    "dispositivi": [["iPhone 14", 390, 844]]
   },
   "c": {
    "tipo": "ingresso",
    "colore": "#1e9e5a",
+   "senza": ["checkin"],
    "dispositivi": [["iPhone 17 Pro", 402, 874]]
   },
   "d": {
    "tipo": "ingresso",
    "colore": "#8e44ad",
    "percorso": true,
+   "senza": ["checkin"],
    "dispositivi": [["iPhone 17 Pro", 402, 874]]
   },
   "e": {
    "tipo": "ingresso",
    "colore": "#ff5fa2",
+   "senza": ["checkin"],
    "dispositivi": [["iPhone 15", 393, 852]]
   },
   "f": {

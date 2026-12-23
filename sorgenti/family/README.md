@@ -743,6 +743,8 @@ chiaro e scuro. Nessun errore di programma; corretti i difetti confermati (`beta
   anche proposte e sondaggi (`FM.inSospeso`); «Proponi» con la data svuotata dice «Manca il giorno».
 - **Pagine affiancate** (Calendario, Turni, Calcio): `.calp` non scorre più in verticale, il contenuto non sparisce.
 - **Calendario**: senza titolo e con invitati si chiede conferma; chi risponde «No» non porta niente.
+- **Check-in tolto da tutte le app** (23/12/2026, deciso da Marco): `"senza": ["checkin"]` a ogni ingresso; per rimetterlo a qualcuno basta toglierlo
+  lì. I dati salvati restano. Per chiedere una chiamata c'è «📞 Chiamami» nella chat. Prima:
 - **Check-in**: «🆘 Chiamami» delle ultime 3 ore sta in cima a Oggi degli altri (Regia compresa) finché chi l'ha mandato
   non ne fa un altro; dopo il tocco compare «Inviato ✓»; il doppio tocco non ne manda due; il riquadro dice che cosa.
 - **Muoviti**: «Cambia» tiene la palina finché non se ne salva un'altra (con «Annulla»); palina vuota: avviso; niente
