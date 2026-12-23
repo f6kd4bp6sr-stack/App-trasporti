@@ -1,8 +1,7 @@
 # Trasloco da mie-app
 
-**Stato: passi 1–6 fatti il 20/12/2026**: codice e storia qui, prove passate, pubblicazione accesa. Restano la prova sui telefoni (7) e lo spegnimento in mie-app (8).
+**Stato: trasloco concluso il 23/12/2026.** In mie-app Family, Muoviti, Carte, Festa e Stampa non ci sono più (ultima versione di là: commit `58d46ea` di mie-app).
 Le app non sono ancora rilasciate, quindi il cambio di indirizzo non obbliga nessuno a reinstallare.
-Fino al passo 7 le app restano pubblicate da mie-app come oggi.
 
 Decisioni prese (20/12/2026):
 - nome e indirizzo restano `App-trasporti` → `https://f6kd4bp6sr-stack.github.io/App-trasporti/`;
@@ -21,7 +20,7 @@ Decisioni prese (20/12/2026):
 | 5 | Ramo «migrazione» inviato e unito in `main` (nessuna pubblicazione: Pages spento, lavori solo a mano) | Claude | fatto il 20/12/2026 |
 | 6 | GitHub → Settings → Pages → origine «GitHub Actions»; accendere gli orari nei due lavori automatici. Facoltativa la chiave segreta `NOMI_PRIVATI` per il controllo dei nomi (i nomi non stanno mai nel repository) | Marco (Pages), Claude (orari) | fatto il 20/12/2026 |
 | 7 | Prima pubblicazione; prova su iPhone e iPad: Regia, un ingresso, Festa, Carte | Marco | da fare |
-| 8 | In mie-app: spegnere «Avvisi GTT» e «Fermate GTT», togliere le cartelle spostate (sorgenti e pubblicate), lasciare un `LEGGIMI` che rimanda qui senza indirizzi | Claude, con l'ok di Marco | da fare |
+| 8 | In mie-app: spegnere «Avvisi GTT» e «Fermate GTT», togliere le cartelle spostate (sorgenti e pubblicate), lasciare un `LEGGIMI` che rimanda qui senza indirizzi (la riga è nel README) | Claude, con l'ok di Marco | fatto il 23/12/2026 |
 | 9 | Aggiornare la skill app-family (dove sta il codice, indirizzi) e il documento di consegne | Marco (la skill è sua) | da fare |
 
 ## Adeguamenti del passo 3 (fatti)

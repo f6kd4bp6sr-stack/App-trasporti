@@ -2,7 +2,7 @@
 
 Casa nuova di **Family**, di **Muoviti** (con le pagine Marco e Regia) e delle app collegate (Festa, Stampa, Carte).
 
-> **Stato: pubblicato da qui dal 20/12/2026.** Le copie vecchie in `mie-app` si spengono con il passo 8 di [MIGRAZIONE.md](MIGRAZIONE.md).
+> **Stato: pubblicato da qui dal 20/12/2026.** Le copie vecchie in `mie-app` sono state tolte il 23/12/2026 ([MIGRAZIONE.md](MIGRAZIONE.md)).
 
 ## Le app
 
