@@ -866,7 +866,7 @@ sfondoMv();sfCard();
 // «🔍 Cerca» (fermate vicine, preferite, vie e linee in una casella sola) e, in «⋯», Gestione e Agenzie: vicino.js con le stesse opzioni delle app personali
 // (unica: una sola casella; daSoli: gli orari si chiedono da soli, con la riga di stato al posto di «Aggiorna orario»). Si disegnano quando apri la pagina.
 const inMuoviti=()=>!(window.FM_TAB&&FM_TAB()!=="muoviti");
-const OPZ_VIC=()=>({dati:"fermate.json",strade:"strade.json",mappa:"mappa/",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),unica:true,daSoli:true,mappaPrima:true,attiva:()=>!!window.FM_TAB&&FM_TAB()==="muoviti"&&pagina()===PG.cerca/* solo con Muoviti davvero in vista: all'avvio (si parte da Oggi) la posizione non si chiede */,vai:()=>{const b=document.querySelector('.pgt [data-p="'+PG.cerca+'"]');if(b&&pagina()!==PG.cerca)b.click()}});
+const OPZ_VIC=()=>({dati:"fermate.json",strade:"strade.json",mappa:"mappa/",avvisi:()=>avvisi.linee.filter(a=>!scad(a)),unica:true,daSoli:true,mappaPrima:true,mezzi:true,attiva:()=>!!window.FM_TAB&&FM_TAB()==="muoviti"&&pagina()===PG.cerca/* solo con Muoviti davvero in vista: all'avvio (si parte da Oggi) la posizione non si chiede */,vai:()=>{const b=document.querySelector('.pgt [data-p="'+PG.cerca+'"]');if(b&&pagina()!==PG.cerca)b.click()}});
 window.mvOpzVic=OPZ_VIC;// le stesse opzioni per il riquadro «Fermate vicine» di Oggi
 function vicine(i){if(!window.VICINO)return;if(i===PG.cerca)VICINO.pagina("cerca",$("vic-fermate"),OPZ_VIC());if(i===PG.altro){VICINO.pagina("gestione",$("vic-gestione"),OPZ_VIC());VICINO.pagina("agenzie",$("vic-agenzie"),OPZ_VIC())}}
 // la metro: aprendo la sua pagina gli orari si chiedono da soli (linea aperta e lettura più vecchia di un minuto: lo dice data-auto)

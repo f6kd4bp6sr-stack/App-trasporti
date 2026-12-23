@@ -4,7 +4,8 @@
    (memoria «fm-mappa»: non si riscarica più, nemmeno dopo un aggiornamento dell'app, finché non esce una versione nuova dei dati).
    Da lontano si usa un file solo (citta.json) con le strade principali. Nessuna posizione esce dal telefono: si chiedono solo i riquadri.
    Uso: const m = FM_MAPPA.crea({ base: "mappa/", tocco: id => …, ko: () => … }); contenitore.appendChild(m.el);
-        m.vista(lat, lon, raggioInMetri); m.segni([{ id, lat, lon, testo, sel }], [lat, lon] dove sono io); m.stato() per le prove. */
+        m.vista(lat, lon, raggioInMetri); m.segni([{ id, lat, lon, testo, sel }], [lat, lon] dove sono io); m.stato() per le prove.
+        m.mezzi([{ id, lat, lon, testo, dir, vivo }]): i mezzi in movimento (li manda mezzi.js), ridisegnati a ogni elenco nuovo. */
 (function () {
   const CACHE = "fm-mappa", LONTANO = 0.09, S_MIN = 0.007, S_MAX = 3, S_ALTRE = 0.3, MAX_RIQUADRI = 16;
   const TESS = {}; let IND = null, indIn = null, CITTA = null, cittaIn = null, BASE = "", scaricati = 0, daMemoria = 0;
@@ -127,6 +128,16 @@
         ctx.beginPath(); ctx.arc(x, y, gr ? 10 : 4.5, 0, 7); ctx.fillStyle = T.fondo; ctx.fill(); ctx.lineWidth = gr ? 2 : 1.8; ctx.strokeStyle = acc; ctx.stroke(); if (gr) { ctx.fillStyle = T.testo; ctx.fillText(String(g.id).slice(0, 4), x, y + .5); } }); }
       segni.forEach(g => { const x = X(g.x), y = Y(g.y); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return; ctx.beginPath(); ctx.arc(x, y, g.sel ? 14 : 11, 0, 7); ctx.fillStyle = acc; ctx.fill(); ctx.lineWidth = g.sel ? 3 : 1.5; ctx.strokeStyle = "#fff"; ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.font = "700 " + (g.sel ? 10 : 8.5) + "px -apple-system,system-ui,sans-serif"; ctx.fillText(String(g.testo || "").slice(0, 4), x, y + .5); });
+      /* i mezzi in movimento: una targhetta col numero della linea e una punta dalla parte verso cui vanno (dir: gradi da nord, in senso orario);
+         sbiadita finché la posizione è solo l'ultima che il server ricorda */
+      if (mezzi.length) { ctx.font = "700 11px -apple-system,system-ui,sans-serif"; const cm = scuro ? "#f2f2f7" : "#1f2937", ct = scuro ? "#1c1c1e" : "#fff";
+        mezzi.forEach(g => { const x = X(g.x), y = Y(g.y); if (x < -30 || x > W + 30 || y < -20 || y > H + 20) return;
+          const t = String(g.testo || "").slice(0, 6), w = Math.max(22, ctx.measureText(t).width + 10), h = 18, q = 7; ctx.globalAlpha = g.vivo ? 1 : 0.45; ctx.fillStyle = cm;
+          /* la punta parte dal bordo della targhetta, nel punto dove la direzione lo attraversa (così resta attaccata anche in diagonale) */
+          if (typeof g.dir === "number" && isFinite(g.dir)) { const a = g.dir * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a), d = Math.min(w / 2 / Math.max(1e-6, Math.abs(ux)), h / 2 / Math.max(1e-6, Math.abs(uy))) - 2;
+            ctx.beginPath(); ctx.moveTo(x + ux * (d + 9), y + uy * (d + 9)); ctx.lineTo(x + ux * d - uy * 6, y + uy * d + ux * 6); ctx.lineTo(x + ux * d + uy * 6, y + uy * d - ux * 6); ctx.closePath(); ctx.fill(); }
+          ctx.beginPath(); ctx.moveTo(x - w / 2 + q, y - h / 2); ctx.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, q); ctx.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, q); ctx.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, q); ctx.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, q); ctx.closePath();
+          ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = scuro ? "#1c1c1e" : "#fff"; ctx.stroke(); ctx.fillStyle = ct; ctx.fillText(t, x, y + .5); ctx.globalAlpha = 1; }); }
       if (io) { const x = X(io[0]), y = Y(io[1]); ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = "#0a84ff"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke(); }
       const testo = errore || (mancano > 0 || (lontano && !CITTA) ? "Carico la mappa…" : ""); if (st.textContent !== testo) st.textContent = testo;
       el._ultimo = { scritte, luoghi, pezzi: pezzi.length, lontano, altre };
@@ -153,18 +164,20 @@
     function torna() { if (!IND || !casa.ll) return; spostata = false; const m = metri(casa.ll); misura(); V.x = m[0]; V.y = m[1]; V.s = Math.min(W || 340, H || 340) / 2 / Math.max(80, casa.r); V.pronta = true; stretta(); chiedi(); }
     let oss = null; try { oss = new ResizeObserver(() => chiedi()); oss.observe(el); } catch (e) {}
     const pronto = indice(opz.base || "mappa/").then(() => { if (casa.ll && !V.pronta) torna(); aggSegni(); chiedi(); }).catch(() => { errore = "La mappa non è disponibile adesso."; st.textContent = errore; if (typeof opz.ko === "function") try { opz.ko(); } catch (e) {} });
-    let grezzi = [], ioLL = null, tutteLL = [], tutte = [];
+    let grezzi = [], ioLL = null, tutteLL = [], tutte = [], mezziLL = [], mezzi = [];
+    function aggMezzi() { if (!IND) return; mezzi = mezziLL.map(g => { const m = metri([g.lat, g.lon]); return { id: g.id, testo: g.testo, dir: g.dir, vivo: g.vivo !== false, x: m[0], y: m[1] }; }); }
     function aggSegni() { if (!IND) return; segni = grezzi.map(g => { const m = metri([g.lat, g.lon]); return { id: g.id, testo: g.testo, sel: !!g.sel, x: m[0], y: m[1] }; }); io = ioLL ? metri(ioLL) : null;
-      const miei = new Set(segni.map(g => String(g.id))); tutte = tutteLL.filter(g => !miei.has(String(g.id))).map(g => { const m = metri([g.lat, g.lon]); return { id: g.id, x: m[0], y: m[1] }; }); }
+      const miei = new Set(segni.map(g => String(g.id))); tutte = tutteLL.filter(g => !miei.has(String(g.id))).map(g => { const m = metri([g.lat, g.lon]); return { id: g.id, x: m[0], y: m[1] }; }); aggMezzi(); }
     return el._mappa = { el, pronto,
       /* dove guardare: la prima volta ci si mette lì; dopo, la vista resta dove l'ha lasciata chi la usa (il tasto ◎ ci torna) */
       vista(lat, lon, raggio, forza) { casa.ll = [lat, lon]; casa.r = raggio || 400; if (IND && (forza || !V.pronta)) torna(); },
       segni(lista, me) { grezzi = lista || []; ioLL = me || null; aggSegni(); chiedi(); },
       /* tutte le fermate che l'app conosce: da vicino si vedono (pallini piccoli) anche quelle fuori dall'elenco, e si possono toccare */
       tutte(lista) { tutteLL = lista || []; aggSegni(); chiedi(); },
+      mezzi(lista) { mezziLL = lista || []; aggMezzi(); chiedi(); },
       spostata: () => spostata,
       ridisegna: chiedi,
-      stato: () => ({ pronta: !!IND && V.pronta, x: V.x, y: V.y, s: V.s, w: W, h: H, riquadri: Object.keys(TESS).filter(k => TESS[k].stato === "ok"), servono: servono(), citta: !!CITTA, scaricati, daMemoria, disegni, segni: segni.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })), altre: tutte.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })).filter(g => g.x > 8 && g.x < W - 60 && g.y > 8 && g.y < H - 8).slice(0, 40), errore, ultimo: el._ultimo || null, v: IND && IND.v }),
+      stato: () => ({ pronta: !!IND && V.pronta, x: V.x, y: V.y, s: V.s, w: W, h: H, riquadri: Object.keys(TESS).filter(k => TESS[k].stato === "ok"), servono: servono(), citta: !!CITTA, scaricati, daMemoria, disegni, segni: segni.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })), altre: tutte.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })).filter(g => g.x > 8 && g.x < W - 60 && g.y > 8 && g.y < H - 8).slice(0, 40), errore, ultimo: el._ultimo || null, v: IND && IND.v, mezzi: mezzi.map(g => ({ id: g.id, testo: g.testo, vivo: g.vivo, x: X(g.x), y: Y(g.y) })) }),
       chiudi() { vivo = false; try { if (oss) oss.disconnect(); } catch (e) {} }
     };
   }

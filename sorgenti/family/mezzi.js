@@ -1,4 +1,5 @@
-/* 🚍 Dove sono i mezzi adesso (22/12/2026). Per ora c'è solo la PROVA, in Regia → Collegamenti: dice se questo iPhone riceve le posizioni e da chi.
+/* 🚍 Dove sono i mezzi adesso (22/12/2026). Due cose: la PROVA in Regia → Collegamenti (dice se questo iPhone riceve le posizioni e da chi) e,
+   dal 23/12/2026, i MEZZI SULLA MAPPA (segui, più sotto): quelli delle linee delle fermate in elenco, finché la mappa è in vista.
    Due fonti pubbliche:
    · «Muoversi a Torino» (5T): un collegamento che resta aperto (MQTT 3.1.1 dentro un WebSocket) e manda la posizione di ogni mezzo.
      Non è documentato e non ha una licenza dichiarata: può cambiare senza avviso. Indirizzo e formato sono stati controllati a dicembre 2026
@@ -7,7 +8,8 @@
      l'ultima posizione che ricorda di ogni mezzo (messaggi «in memoria»), poi quelle nuove; un messaggio vuoto dice che il mezzo è uscito.
    · il feed ufficiale GTT (GTFS-realtime; licenza GTT: uso non commerciale, citando la fonte): una pagina web di solito non lo può leggere;
      la prova lo conferma dal telefono.
-   Si ascolta soltanto, per pochi secondi e solo quando si tocca il tasto: non parte niente dal telefono, nemmeno la posizione. */
+   Si ascolta soltanto: al server si dicono le linee che interessano, mai la posizione del telefono. La prova parte col tasto e dura pochi secondi;
+   i mezzi sulla mappa arrivano da soli finché la mappa è davanti agli occhi (scelta di Marco, 23/12/2026: eccezione alla regola 9 di REGOLE.md). */
 (function () {
   const MATO = "wss://mapi.5t.torino.it/scre", GTT = "https://percorsieorari.gtt.to.it/das_gtfsrt/vehicle_position.aspx";
   const DURATA = 20000, MASSIMO = 20000, ALCUNE = ["2", "3", "4", "10", "15"], enc = new TextEncoder(), dec = new TextDecoder();
@@ -72,6 +74,59 @@
     return `Muoversi a Torino: ${S.messaggi} messaggi${S.byte ? " (" + kb(S.byte) + ")" : ""} in ${quanti(secondi(S), "secondo", "secondi")}${S.primoMs ? ", il primo dopo " + (S.primoMs / 1000).toFixed(1).replace(".", ",") + " s" : ""}.` +
       (m ? ` Il server ricorda l'ultima posizione di ${quanti(m, v ? "altro mezzo" : "mezzo", v ? "altri mezzi" : "mezzi")}.` : "") +
       (!S.tutte ? ` Il server non lascia ascoltare tutte le linee insieme: ascoltate solo ${ALCUNE.join(", ")}.` : S.alcune ? ` Da «tutte le linee» non arrivava niente: aggiunte ${ALCUNE.join(", ")}.` : ""); }
+  /* ---------- i mezzi sulla mappa ----------
+     Chi disegna la mappa chiama segui(linee, su, inVista): linee = i nomi delle linee come li scriviamo noi (i più vicini per primi);
+     su(elenco) riceve i mezzi da disegnare ogni volta che cambiano, al massimo una volta al secondo; inVista() dice se la mappa è davvero
+     davanti agli occhi. Finché non lo è, o l'app è in secondo piano, o manca la rete, il collegamento resta chiuso e l'elenco è vuoto.
+     Un mezzo «vivo» ha mandato la posizione da quando ascoltiamo; uno solo «ricordato» dal server (potrebbe essere fermo da ore) si mostra
+     sbiadito per pochi secondi e poi sparisce, se non si fa sentire. Se il collegamento cade si riprova, aspettando ogni volta il doppio (3 s … 60 s).
+     Le linee chieste si aggiornano al massimo una volta al secondo (mentre si scrive nella casella l'elenco cambia a ogni lettera).
+     G.D è un piccolo diario (quante volte ci si è collegati, quante linee, quanti mezzi): lo mostra la prova in Regia, per capire dal telefono se qualcosa non va. */
+  /* il nome della linea come lo usa il server: senza spazi, «barrato» e «più» diventano B, STAR n diventa STn (controllato sulle 81 linee viste il 23/12/2026) */
+  const temaDi = n => String(n).replace(/\s+/g, "").replace(/^STAR/i, "ST").replace(/[\/+]$/, "B");
+  const VIVO = 90000, RICORDATO = 15000, MAX_LINEE = 24;
+  let G = null;
+  function segui(linee, su, inVista) { const m = new Map(); (linee || []).slice(0, MAX_LINEE).forEach(n => m.set(temaDi(n), String(n)));
+    if (!G) G = { ws: null, pronto: false, iscritte: new Set(), mezzi: {}, riprova: 0, attesa: 0, sentito: 0, ping: 0, n: 1, ultimo: null, D: { aperture: 0, accettate: 0, rifiuti: 0, messaggi: 0, quando: 0, linee: 0, mezzi: 0 }, tm: setInterval(passo, 1000) };
+    G.linee = m; G.su = su; G.inVista = inVista; G.ultimo = null; /* chi disegna può essere cambiato: al prossimo passo riceve l'elenco anche se è uguale */
+    if (!G.ws) passo(); }
+  const spedisci = b => { try { if (G.ws && G.ws.readyState === 1) G.ws.send(b); } catch (e) {} };
+  function stacca() { const ws = G.ws; if (!ws) return; G.ws = null; G.pronto = false; try { if (ws.readyState === 1) ws.send(new Uint8Array([0xE0, 0])); } catch (e) {} try { ws.close(); } catch (e) {} }
+  function attacca() { const g = G; let ws; g.attesa = Math.min(60000, g.attesa ? g.attesa * 2 : 3000); g.riprova = Date.now() + g.attesa; /* se va male, la prossima prova è più in là */
+    try { ws = new WebSocket(MATO, "mqtt"); } catch (e) { return; }
+    ws.binaryType = "arraybuffer"; g.ws = ws; g.pronto = false; g.iscritte = new Set(); g.sentito = Date.now(); g.D.aperture++;
+    const leggi = lettore((tipo, corpo) => { if (g.ws !== ws) return; const t = tipo >> 4;
+      if (t === 2) { if (corpo[1] !== 0) { try { ws.close(); } catch (e) {} return; } g.pronto = true; g.ping = Date.now(); g.D.accettate++; iscrizioni(); return; }
+      if (t === 9) { for (let i = 2; i < corpo.length; i++) if (corpo[i] === 0x80) g.D.rifiuti++; return; } /* 0x80: il server non lascia ascoltare quella linea */
+      if (t === 3 || t === 13) g.attesa = 0; /* arrivano dati (o la risposta al «ci sei?»): il collegamento regge, la prossima volta si riprova subito */
+      if (t !== 3) return;
+      const n = corpo[0] << 8 | corpo[1], tema = dec.decode(corpo.subarray(2, 2 + n)), txt = dec.decode(corpo.subarray(2 + n + (tipo & 6 ? 2 : 0))).trim(), linea = tema.split("/").filter(Boolean)[0];
+      if (!txt) { delete g.mezzi[tema]; return; } if (!g.linee.has(linea)) return;
+      let j = null; try { j = JSON.parse(txt); } catch (e) {} const p = posizione(j); if (!p) return;
+      const vivo = !(tipo & 1), prima = g.mezzi[tema]; if (!vivo && prima && prima.vivo) return; /* una posizione ricordata non scavalca una fresca */
+      g.D.messaggi++; g.mezzi[tema] = { id: tema, linea, lat: p[0], lon: p[1], dir: Array.isArray(j) && typeof j[2] === "number" ? j[2] : null, vivo, t: Date.now() }; });
+    ws.onopen = () => { if (g.ws === ws) ws.send(CONNETTI()); };
+    ws.onmessage = e => { if (g.ws !== ws) return; g.sentito = Date.now(); try { leggi(typeof e.data === "string" ? enc.encode(e.data) : new Uint8Array(e.data)); } catch (x) { try { ws.close(); } catch (y) {} } };
+    ws.onerror = ws.onclose = () => { if (g.ws === ws) { g.ws = null; g.pronto = false; } }; }
+  /* le linee cambiano mentre ci si sposta: ci si iscrive alle nuove e si lasciano quelle che non servono più, senza richiudere */
+  function iscrizioni() { if (!G.pronto) return; const nuove = [...G.linee.keys()].filter(l => !G.iscritte.has(l)), via = [...G.iscritte].filter(l => !G.linee.has(l)), num = () => (G.n = G.n % 60000 + 1);
+    if (nuove.length) { spedisci(ISCRIVI(num(), nuove.map(l => "/" + l + "/#"))); nuove.forEach(l => G.iscritte.add(l)); }
+    if (via.length) { const k = num(); spedisci(pacchetto(0xA2, [k >> 8, k & 255, ...via.flatMap(l => testo("/" + l + "/#"))])); via.forEach(l => G.iscritte.delete(l)); } }
+  function passo() { if (!G) return; const ora = Date.now(); let serve = false; try { serve = G.linee.size > 0 && !document.hidden && navigator.onLine !== false && !!G.inVista(); } catch (e) {}
+    if (!serve) { stacca(); G.mezzi = {}; G.attesa = 0; G.riprova = 0; }
+    else if (!G.ws) { if (ora >= G.riprova) attacca(); }
+    else if (G.pronto) { iscrizioni(); if (ora - G.ping > 30000) { G.ping = ora; spedisci(new Uint8Array([0xC0, 0])); } /* «ci sei?»: il server risponde, e si capisce se il collegamento è caduto in silenzio */
+      if (ora - G.sentito > 75000) stacca(); }
+    else if (ora - G.sentito > 20000) stacca(); /* aperto ma il server non saluta */
+    Object.keys(G.mezzi).forEach(k => { const v = G.mezzi[k]; if (!G.linee.has(v.linea) || ora - v.t > (v.vivo ? VIVO : RICORDATO)) delete G.mezzi[k]; });
+    if (serve && G.pronto) { G.D.quando = ora; G.D.linee = G.iscritte.size; G.D.mezzi = Object.keys(G.mezzi).length; }
+    const L = Object.values(G.mezzi).map(v => ({ id: v.id, testo: G.linee.get(v.linea) || v.linea, lat: v.lat, lon: v.lon, dir: v.dir, vivo: v.vivo })), k = L.map(v => v.id + " " + v.lat + " " + v.lon + (v.vivo ? "" : "?")).join("|");
+    if (k !== G.ultimo) { G.ultimo = k; try { G.su(L); } catch (e) {} } }
+  document.addEventListener("visibilitychange", passo); /* in secondo piano si chiude subito; tornando si riapre senza aspettare il secondo */
+  const diario = () => { const d = G && G.D; if (!d || !d.aperture) return "Mezzi sulla mappa: da quando l'app è aperta non sono ancora stati chiesti.";
+    return "Mezzi sulla mappa, da quando l'app è aperta: " + (d.accettate ? "collegato " + quanti(d.accettate, "volta", "volte") + " su " + d.aperture : "collegamento non riuscito (" + quanti(d.aperture, "tentativo", "tentativi") + ")") +
+      (d.quando ? "; l'ultima volta, alle " + new Date(d.quando).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) + ", " + quanti(d.linee, "linea chiesta", "linee chieste") + " e " + quanti(d.mezzi, "mezzo seguito", "mezzi seguiti") : "") +
+      "; " + quanti(d.messaggi, "posizione ricevuta", "posizioni ricevute") + (d.rifiuti ? "; il server ha rifiutato " + quanti(d.rifiuti, "linea", "linee") : "") + "."; };
   /* ---------- la scheda in Regia. Lo stato sta qui e non nella scheda: Regia ridisegna la pagina (e ne prepara copie fuori pagina) a ogni
      sincronizzazione, e la prova in corso o il suo risultato non devono sparire. Per questo i tocchi si ascoltano una volta sola, sul documento,
      e a ogni novità si aggiornano tutte le schede che sono in pagina in quel momento ---------- */
@@ -82,9 +137,9 @@
     b.disabled = corre; b.textContent = tasto(); if (out._h !== html) { out._h = html; out.innerHTML = html; } }); }
   async function prova() { if (corre) return; corre = true;
     const vedi = S => { html = `<p class="mut">${S.accettato ? "Collegato" : S.aperto ? "Mi presento al server" : "Mi collego"} · ${quanti(new Set(Object.keys(S.vivi).concat(Object.keys(S.memoria))).size, "mezzo", "mezzi")} finora…</p>`; disegna(); };
-    try { vedi({ vivi: {}, memoria: {} }); const gtt = ufficiale(), S = await ascolta(vedi, M.durata), g = await gtt, [cls, t] = esito(S), d = dettagli(S);
-      copia = ["Prova posizioni mezzi " + new Date().toLocaleString("it-IT"), t, d, "linee: " + lineeDi(S.vivi).concat(lineeDi(S.memoria).filter(l => !lineeDi(S.vivi).includes(l)).map(l => "(" + l + ")")).slice(0, 120).join(" "), "esempi:", ...S.esempi, "feed ufficiale GTT: " + g].join("\n");
-      html = `<p style="font-weight:700;margin:10px 0 4px" data-esito="${cls}">${esc(t)}</p><p class="mut">${esc(d)}<br>Feed ufficiale GTT: ${esc(g)}.</p><button class="mini" data-mezzi="copia">Copia il risultato</button><p class="mut">Copialo e incollalo a Claude: contiene solo dati dei mezzi.</p>`;
+    try { vedi({ vivi: {}, memoria: {} }); const gtt = ufficiale(), S = await ascolta(vedi, M.durata), g = await gtt, [cls, t] = esito(S), d = dettagli(S), dm = diario();
+      copia = ["Prova posizioni mezzi " + new Date().toLocaleString("it-IT"), t, d, "linee: " + lineeDi(S.vivi).concat(lineeDi(S.memoria).filter(l => !lineeDi(S.vivi).includes(l)).map(l => "(" + l + ")")).slice(0, 120).join(" "), "esempi:", ...S.esempi, "feed ufficiale GTT: " + g, dm].join("\n");
+      html = `<p style="font-weight:700;margin:10px 0 4px" data-esito="${cls}">${esc(t)}</p><p class="mut">${esc(d)}<br>Feed ufficiale GTT: ${esc(g)}.<br>${esc(dm)}</p><button class="mini" data-mezzi="copia">Copia il risultato</button><p class="mut">Copialo e incollalo a Claude: contiene solo dati dei mezzi.</p>`;
     } catch (e) { html = `<p class="mut">La prova non è partita: riprova.</p>`; } finally { corre = false; disegna(); } }
   document.addEventListener("click", async e => { const c = e.target.closest && e.target.closest("[data-mezzi-scheda] [data-mezzi]"); if (!c) return;
     if (c.dataset.mezzi === "prova") prova();
@@ -93,5 +148,5 @@
   function scheda(el) { if (!el) return;
     el.innerHTML = `<div class="card" data-mezzi-scheda><h3>🚍 Prova posizioni mezzi</h3><p>Ascolta per ${DURATA / 1000} secondi le posizioni di bus e tram e dice se questo iPhone le riceve. Si collega e ascolta soltanto: non manda la tua posizione.</p><button class="w alt" data-mezzi="prova"${corre ? " disabled" : ""}>${tasto()}</button><div data-mezzi-esito role="status">${html}</div></div>`;
     const out = el.querySelector("[data-mezzi-esito]"); if (out) out._h = html; }
-  const M = window.FM_MEZZI = { scheda, ascolta, posizione, lettore, pacchetto, durata: DURATA };
+  const M = window.FM_MEZZI = { scheda, ascolta, posizione, lettore, pacchetto, durata: DURATA, segui, temaDi, stato: () => G && { aperto: !!G.ws, pronto: G.pronto, iscritte: [...G.iscritte], mezzi: Object.keys(G.mezzi).length, attesa: G.attesa, diario: Object.assign({}, G.D) } };
 })();

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Family">
 <meta name="theme-color" content="__COLORE__">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://site.api.espn.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://site.api.espn.com wss://mapi.5t.torino.it; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Family</title>
@@ -244,6 +244,7 @@ const Lock = (function () {
 <script src="avvisi.js?v=__VER__"></script>
 <script src="vicino.js?v=__VER__"></script>
 <script src="mappa.js?v=__VER__"></script>
+<script src="mezzi.js?v=__VER__"></script>
 <script src="percorso.js?v=__VER__"></script>
 <script src="disegni.js?v=__VER__"></script>
 <script src="festa.js?v=__VER__"></script>
@@ -371,6 +372,9 @@ let pgT = 0, palCambio = "";
    false = come prima (Trasporti si riapre dov'era, la posizione si chiede solo col tasto). Nell'app di Marco è sempre acceso (muoviti/index.html).
    Acceso il 23/12/2026, dopo la pubblicazione nella sola app di Marco */
 const MAPPA_PRIMA = true;
+/* interruttore: i mezzi in movimento sulla mappa di «Cerca» (mezzi.js; posizioni di Muoversi a Torino, ascoltate solo finché la mappa è in vista).
+   false = la mappa resta com'era, senza collegamenti. Nell'app di Marco è acceso dal 23/12/2026 (muoviti/index.html) */
+const MEZZI_VIVI = false;
 /* elenco «Scegli la fermata» per la palina di andata o ritorno: le fermate dove passa la linea, divise per direzione (fermate.json, da vicino.js);
    vuoto finché l'elenco non è caricato o se la linea non è tra quelle di GTT: resta il numero della palina scritto a mano */
 function sceltaFermata(lin, i, j, vecchia) { const D = window.VICINO && VICINO.fermateDi ? VICINO.fermateDi(lin) : null; if (!D || !D.length) return "";
@@ -379,7 +383,7 @@ const nomePalina = (lin, pal) => { const ro = rotta(lin, pal); return ro ? ro.v.
 function riempiFermate(el) { el.querySelectorAll("[data-palbox]").forEach(b => { if (b.firstChild) return; const [i, j] = b.dataset.palbox.split("-").map(Number), l = linee()[i]; if (!l) return; const h = sceltaFermata(l.lin, i, j, (l.pal || [])[j] || ""); if (!h) return;
     b.innerHTML = h; const d = b.parentNode.querySelector(".palnum"), a = document.activeElement; if (d && !(a && d.contains(a))) d.open = false; });
   el.querySelectorAll("[data-nomepal]").forEach(x => { if (x.textContent) return; const [lin, pal] = x.dataset.nomepal.split("|"), n = nomePalina(lin, pal); if (n) x.textContent = " · " + n; }); }
-const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", mappa: "../../muoviti/mappa/", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, mappaPrima: MAPPA_PRIMA, attiva: () => pagina === "trasporti" && pgT === linee().length });
+const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", mappa: "../../muoviti/mappa/", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, mappaPrima: MAPPA_PRIMA, mezzi: MEZZI_VIVI, attiva: () => pagina === "trasporti" && pgT === linee().length });
 function uiTrasporti(el) {
   const L0 = linee(), iC = L0.length, iR = iC + 1, iM = iC + NP + 1, iA = iM + 1, pagine = iA + 1; // le mie linee, 🔍 Cerca (fermate vicine e linee insieme), (Percorso), Metro, ⋯ (aggiungi una linea, gestione, agenzie)
   pgT = Math.max(0, Math.min(pgT, pagine - 1));
@@ -664,7 +668,7 @@ const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: F
    ogni cosa. Compare da sola alla prima apertura (una volta); dopo resta nel menu. */
 const GUIDA = () => [
   ["casa", "🏠", "Oggi", "La tua giornata in una pagina: «🚋 I miei mezzi» con i minuti che mancano (si aggiornano da soli), i messaggi nuovi, il prossimo appuntamento."],
-  ["trasporti", "🚋", "Muoviti", "In alto le schede, su una riga: le tue linee, «🔍 Cerca» (" + (MAPPA_PRIMA ? "si apre qui: la mappa della tua zona, le fermate vicine, " : "fermate vicine, ") + "vie e linee in una casella sola)" + (NP ? ", «🧭 Percorso»" : "") + ", «Ⓜ️ Metro» e «⋯ Altro» per aggiungere una linea. Gli orari veri arrivano e si aggiornano da soli; per rifarli subito trascina la pagina in basso."],
+  ["trasporti", "🚋", "Muoviti", "In alto le schede, su una riga: le tue linee, «🔍 Cerca» (" + (MAPPA_PRIMA ? "si apre qui: la mappa della tua zona, le fermate vicine, " : "fermate vicine, ") + "vie e linee in una casella sola" + (MEZZI_VIVI ? "; sulla mappa si vedono anche bus e tram in movimento" : "") + ")" + (NP ? ", «🧭 Percorso»" : "") + ", «Ⓜ️ Metro» e «⋯ Altro» per aggiungere una linea. Gli orari veri arrivano e si aggiornano da soli; per rifarli subito trascina la pagina in basso."],
   ["messaggi", "💬", "Messaggi", "Una sola chat per tutta la famiglia. «🍝 Proponi» una cena o una festa e ognuno risponde con un tocco; «📊 Sondaggio» per decidere insieme. Tocca un messaggio per ❤️, rispondere o fissarlo in alto. ✓ è partito, ✓✓ l'hanno letto; 🕓 aspetta la rete e parte da solo. Gli indirizzi internet si aprono con un tocco."],
   ["calendario", "🗓️", "Calendario", "Cene, feste e impegni. In «＋ Nuovo» lo vede tutta la famiglia; se tocchi dei nomi lo vedono solo loro. Rispondi «✓ Ci sono» e scrivi che cosa porti."],
   ["checkin", "📍", "Check-in", "Un tocco per dire «🚶 Parto», «📍 Sono arrivato», «👍 Tutto ok» o «🆘 Chiamami»: lo vedono tutti in Oggi."]

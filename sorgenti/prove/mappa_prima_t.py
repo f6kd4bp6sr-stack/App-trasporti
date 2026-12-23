@@ -56,12 +56,14 @@ async def feed(route,G):
     if G['modo']=='giu': return await route.abort()
     await route.fulfill(status=200,content_type='application/octet-stream',body=b'x'*5000,headers={'access-control-allow-origin':'*' if G['modo']=='cors' else 'https://un-altro-sito.invalid'}) # senza un'intestazione Playwright metterebbe da solo il permesso
 def statico():
-    """le pagine costruite: i due indirizzi dei mezzi sono permessi solo nell'app di Marco (dove c'è Regia); le app personali non li hanno e non ricevono mezzi.js.
+    """le pagine costruite: i due indirizzi dei mezzi sono permessi nell'app di Marco (dove c'è Regia); le app personali hanno solo quello di
+    Muoversi a Torino, per i mezzi sulla mappa (mezzi_mappa_t), e non il feed GTT che serve alla prova in Regia.
     (il server finto prende il posto di WebSocket nella pagina, quindi il permesso della pagina va guardato qui)"""
     csp=lambda h: re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"',h).group(1)
     mv=(RAD/'muoviti'/'index.html').read_text(encoding='utf-8'); fa=(RAD/'family'/'a'/'index.html').read_text(encoding='utf-8')
     atteso('wss://mapi.5t.torino.it' in csp(mv) and 'https://percorsieorari.gtt.to.it' in csp(mv) and "'./mezzi.js'" in (RAD/'muoviti'/'sw.js').read_text(encoding='utf-8') and (RAD/'muoviti'/'mezzi.js').exists(), 'app di Marco: la pagina può collegarsi ai due servizi dei mezzi e mezzi.js è tra i file tenuti sul telefono')
-    atteso('5t.torino' not in csp(fa) and 'percorsieorari' not in csp(fa) and 'mezzi.js' not in fa and not (RAD/'family'/'a'/'mezzi.js').exists(), 'app personali: nessun indirizzo dei mezzi permesso, mezzi.js non c\'è')
+    atteso('wss://mapi.5t.torino.it' in csp(fa) and 'percorsieorari' not in csp(fa) and 'ui.collegamenti' not in (RAD/'family'/'a'/'app.js').read_text(encoding='utf-8') and 'ui.collegamenti' in mv,
+        "app personali: permesso solo l'indirizzo di Muoversi a Torino (mezzi sulla mappa), non il feed GTT; la pagina Collegamenti con la prova c'è solo nell'app di Marco")
 async def main():
     global ctx
     async def senza_permesso(b): return await ctx3(b, geo=False)

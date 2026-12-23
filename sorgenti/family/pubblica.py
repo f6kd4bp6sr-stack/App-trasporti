@@ -50,7 +50,7 @@ def sw(cache):
     return f"""// Family: funziona anche senza internet. Cache {cache}
 const CACHE = '{cache}';
 const PREF = CACHE.replace(/-[0-9a-f]+$/, '-');
-const FILES = ['./', './index.html', './avvio.js', './profilo.js', './app.js', './motore.js', './vicino.js', './mappa.js', './percorso.js', './disegni.js', './festa.js', './avvisi.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './avvio.js', './profilo.js', './app.js', './motore.js', './vicino.js', './mappa.js', './mezzi.js', './percorso.js', './disegni.js', './festa.js', './avvisi.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {{ cache: 'reload' }})))).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREF) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 const SCOPE = new URL(self.registration.scope).pathname;
@@ -97,6 +97,8 @@ def main():
     controlla_js(vicino, "vicino.js")
     mappa = (SRC / "mappa.js").read_text(encoding="utf-8")  # la mappa di Torino a riquadri (i dati stanno in muoviti/mappa/), la stessa in Muoviti
     controlla_js(mappa, "mappa.js")
+    mezzi = (SRC / "mezzi.js").read_text(encoding="utf-8")  # i mezzi in movimento sulla mappa (23/12/2026), lo stesso file di Muoviti
+    controlla_js(mezzi, "mezzi.js")
     percorso = (SRC / "percorso.js").read_text(encoding="utf-8")  # «Da dove a dove»: il percorso con i cambi (per chi ha "percorso" nel profilo)
     controlla_js(percorso, "percorso.js")
     disegni = (SRC / "disegni.js").read_text(encoding="utf-8")  # disegni animati delle pagine, gli stessi di Muoviti
@@ -107,9 +109,9 @@ def main():
     controlla_js(festa, "festa.js")
     mods = b"".join(f.read_bytes() for f in sorted((SRC / "moduli").rglob("*")) if f.is_file())
     perc = json.loads((SRC / "percorsi.json").read_text(encoding="utf-8"))  # elenchi delle fermate GTT per la simulazione del viaggio
-    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + mappa.encode() + percorso.encode() + disegni.encode() + festa.encode() + avvisi.encode() + mods + JSQR.read_bytes() + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes() + LOCK.read_bytes() + COMPRIMI.read_bytes()).hexdigest()[:10]
+    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + mappa.encode() + mezzi.encode() + percorso.encode() + disegni.encode() + festa.encode() + avvisi.encode() + mods + JSQR.read_bytes() + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes() + LOCK.read_bytes() + COMPRIMI.read_bytes()).hexdigest()[:10]
     html_c = comprimi_html(html, "app.html")
-    motore_c, vicino_c, mappa_c, percorso_c, disegni_c, festa_c, avvisi_c, jsqr_c = (comprimi(x, n) for x, n in ((motore, "motore.js"), (vicino, "vicino.js"), (mappa, "mappa.js"),
+    motore_c, vicino_c, mappa_c, mezzi_c, percorso_c, disegni_c, festa_c, avvisi_c, jsqr_c = (comprimi(x, n) for x, n in ((motore, "motore.js"), (vicino, "vicino.js"), (mappa, "mappa.js"), (mezzi, "mezzi.js"),
         (percorso, "percorso.js"), (disegni, "disegni.js"), (festa, "festa.js"), (avvisi, "avvisi.js"), (JSQR.read_text(encoding="utf-8"), "jsqr.js")))
     for m in MEMBRI:
         p = dict(m, ruolo="membro", titolo="Family")
@@ -128,6 +130,7 @@ def main():
         (d / "motore.js").write_text(motore_c, encoding="utf-8")
         (d / "vicino.js").write_text(vicino_c, encoding="utf-8")
         (d / "mappa.js").write_text(mappa_c, encoding="utf-8")
+        (d / "mezzi.js").write_text(mezzi_c, encoding="utf-8")
         (d / "percorso.js").write_text(percorso_c, encoding="utf-8")
         (d / "disegni.js").write_text(disegni_c, encoding="utf-8")
         (d / "festa.js").write_text(festa_c, encoding="utf-8")

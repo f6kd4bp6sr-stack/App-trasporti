@@ -10,6 +10,18 @@ def atteso(ok, cosa):
     if not ok: FALLITI.append(cosa); print("FALLITO:", cosa)
 import asyncio, json, re, datetime
 from playwright.async_api import async_playwright
+# (23/12/2026) i mezzi in movimento sulla mappa arrivano da soli da «Muoversi a Torino» (mezzi.js): nelle prove quel collegamento non deve mai
+# uscire dal computer. Ogni contesto nasce quindi con un server finto che apre e tace; la prova che vuole un server che risponde lo mette sulla
+# sua pagina (mezzi_mappa_t, mappa_prima_t): quello della pagina viene prima di questo.
+from playwright.async_api import Browser as _Browser
+MEZZI_FINTI = re.compile(r'mapi\.5t')
+if not getattr(_Browser, '_senza_mezzi', False):
+    _contesto_vero, _pagina_vera = _Browser.new_context, _Browser.new_page
+    async def _contesto(self, *a, **k):
+        c = await _contesto_vero(self, *a, **k); await c.route_web_socket(MEZZI_FINTI, lambda ws: None); return c
+    async def _pagina(self, *a, **k):
+        p = await _pagina_vera(self, *a, **k); await p.context.route_web_socket(MEZZI_FINTI, lambda ws: None); return p
+    _Browser.new_context, _Browser.new_page, _Browser._senza_mezzi = _contesto, _pagina, True
 G={}; N=[0]
 def hhmm(d): t=datetime.datetime.now()+datetime.timedelta(minutes=d); return t.strftime('%H:%M')
 async def gh(route):
