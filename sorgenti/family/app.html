@@ -373,8 +373,9 @@ let pgT = 0, palCambio = "";
    Acceso il 23/12/2026, dopo la pubblicazione nella sola app di Marco */
 const MAPPA_PRIMA = true;
 /* interruttore: i mezzi in movimento sulla mappa di «Cerca» (mezzi.js; posizioni di Muoversi a Torino, ascoltate solo finché la mappa è in vista).
-   false = la mappa resta com'era, senza collegamenti. Nell'app di Marco è acceso dal 23/12/2026 (muoviti/index.html) */
-const MEZZI_VIVI = false;
+   false = la mappa resta com'era, senza collegamenti. Nell'app di Marco è acceso dal 23/12/2026 (muoviti/index.html).
+   Acceso anche qui il 23/12/2026, dopo la pubblicazione nella sola app di Marco */
+const MEZZI_VIVI = true;
 /* elenco «Scegli la fermata» per la palina di andata o ritorno: le fermate dove passa la linea, divise per direzione (fermate.json, da vicino.js);
    vuoto finché l'elenco non è caricato o se la linea non è tra quelle di GTT: resta il numero della palina scritto a mano */
 function sceltaFermata(lin, i, j, vecchia) { const D = window.VICINO && VICINO.fermateDi ? VICINO.fermateDi(lin) : null; if (!D || !D.length) return "";
@@ -454,7 +455,7 @@ window.FM_RAPIDI = () => { const v = [];
   return v.sort((a, b) => a.m - b.m).slice(0, 2).map(x => x.t); };
 /* (12/12/2026) i disegni con i tasti in cima alle pagine dei mezzi non ci sono più: ripetevano le linguette e i comandi della pagina */
 function aggiornaLive(el) { el.querySelectorAll("[data-live]").forEach(b => { const [p, l, j] = b.dataset.live.split("|"); b.innerHTML = liveHtml(p, l, j === undefined || j === "" ? null : +j); });
-  el.querySelectorAll("[data-avv]").forEach(b => { b.innerHTML = avvLinea(b.dataset.avv); }); aggiornaStato(el); }
+  el.querySelectorAll(".pg>[data-avv]").forEach(b => { b.innerHTML = avvLinea(b.dataset.avv); }); aggiornaStato(el); } /* solo il riquadro degli avvisi in cima alla pagina di una linea: in «Cerca» il tasto «Avvisi sulle linee della fermata» ha lo stesso attributo (col numero della fermata) e veniva riscritto, ogni mezzo minuto, con gli avvisi di una linea che non esiste (23/12/2026) */
 /* avvisi GTT della linea (scioperi per tutte): da avvisi.js, chiesti insieme agli orari e una volta al giorno all'apertura */
 function avvLinea(lin) { if (!window.FM_AVVISI) return ""; const d = FM_AVVISI.dati(), L = FM_AVVISI.attivi().filter(a => a.linee.includes("*") || a.linee.includes(String(lin).toUpperCase()));
   const quando = a => { if (a.da == null) return ""; const g = new Date(a.da), o = new Date(); o.setHours(0, 0, 0, 0); const k = Math.round((new Date(g).setHours(0, 0, 0, 0) - o) / 864e5);
