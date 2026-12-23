@@ -98,7 +98,7 @@
   function giorniHtml() { const g = giorni(), out = [];
     for (let i = 0; i < 7; i++) { const d = new Date(Date.now() - i * 86400000); out.push(SPIA[coloreDi(g[giorno(d.getTime())])] + " " + (i ? d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric" }) : "oggi")); }
     return out.join(" · "); }
-  /* le spie che sono in pagina in questo momento (il pallino sotto la mappa di Marco, i giorni nella scheda di Regia) seguono il diario */
+  /* le spie che sono in pagina in questo momento (il pallino sulla mappa di Marco, i giorni nella scheda di Regia) seguono il diario */
   function spie() { const s = spia(), h = giorniHtml();
     document.querySelectorAll("[data-mezzi-spia]").forEach(el => { if (el.dataset.c === s.colore && el.title === s.testo) return; el.dataset.c = s.colore; el.textContent = s.segno; el.title = s.testo; el.setAttribute("aria-label", s.testo); });
     document.querySelectorAll("[data-mezzi-giorni]").forEach(el => { if (el.textContent !== h) el.textContent = h; }); }

@@ -26,7 +26,7 @@ def vicine(dove): return "()=>{const m=document.querySelector('%s .fm-mappa');re
 def mezzi(dove,cond): return "()=>{const e=document.querySelector('%s .fm-mappa'),m=e&&e._mappa?e._mappa.stato().mezzi:[],id=m.map(g=>g.id),di=k=>m.find(g=>g.id===k);return !!(%s)}"%(dove,cond)
 def ora(dove,cond): return "("+mezzi(dove,cond)+")()"
 def scritta(dove): return "(()=>{const e=document.querySelector('%s .vc-mezzi');return e?[!e.hidden&&e.offsetHeight>0,e.textContent]:[false,'']})()"%dove
-# la spia (23/12/2026): il pallino sotto la mappa di Marco, [segno, colore, spiegazione]; e il diario dei giorni che tiene il telefono
+# la spia (23/12/2026): il pallino sulla mappa di Marco, [segno, colore, spiegazione]; e il diario dei giorni che tiene il telefono
 def spia(dove): return "(()=>{const e=document.querySelector('%s [data-mezzi-spia]');return e?[e.textContent,e.dataset.c,e.title]:null})()"%dove
 def spia_e(dove,segno): return "()=>{const e=document.querySelector('%s [data-mezzi-spia]');return !!e&&e.textContent==='%s'}"%(dove,segno)
 GIORNI="JSON.parse(localStorage.getItem('fm-mezzi-giorni')||'{}')"
@@ -148,8 +148,10 @@ async def main():
             f'dei {tutti} mezzi che il server ricorda si disegnano, sbiaditi, solo i tre delle linee delle fermate in elenco, col nome della linea come lo scriviamo noi: {m}')
         sc=await R.evaluate(scritta(MV)); atteso(sc[0] and 'bus e tram in movimento (fonte: Muoversi a Torino)' in sc[1], f'sotto la mappa c\'è scritto che cosa sono le targhette e da dove vengono le posizioni: {sc}')
         sp=await R.evaluate(spia(MV)); g=list((await R.evaluate(GIORNI)).values())
-        atteso(sp is not None and sp[0]=='🟢' and sp[1]=='verde' and re.search(r"oggi arrivano \(l'ultima volta alle \d\d:\d\d\)",sp[2]) is not None and len(g)==1 and g[0].get('ok') and 3<=g[0].get('n',0)<=6 and not g[0].get('ko') and '🟢' in sc[1],
-            f'la spia: arrivate le posizioni, il pallino sotto la mappa è verde e il diario segna oggi, con quanti mezzi: {sp} {g}')
+        atteso(sp is not None and sp[0]=='🟢' and sp[1]=='verde' and re.search(r"oggi arrivano \(l'ultima volta alle \d\d:\d\d\)",sp[2]) is not None and len(g)==1 and g[0].get('ok') and 3<=g[0].get('n',0)<=6 and not g[0].get('ko') and '🟢' not in sc[1],
+            f'la spia: arrivate le posizioni, il pallino sulla mappa è verde e il diario segna oggi, con quanti mezzi: {sp} {g}')
+        dove=await R.evaluate("(()=>{const p=document.querySelector('%s .fm-mappa [data-mezzi-spia]'),m=document.querySelector('%s .fm-mappa');if(!p||!m)return null;const a=p.getBoundingClientRect(),b=m.getBoundingClientRect(),e=document.elementFromPoint(a.left+a.width/2,a.top+a.height/2);return [a.width,a.height,b.right-a.right,b.bottom-a.bottom,a.bottom<=innerHeight,!!e&&(e===p||e.closest('.fm-mappa')===m)]})()"%(MV,MV))
+        atteso(dove is not None and 14<=dove[0]<=30 and 14<=dove[1]<=30 and 4<=dove[2]<=20 and 4<=dove[3]<=20 and dove[4] and dove[5], f'la spia sta sulla mappa, in basso a destra, e si vede senza scorrere: {dove}')
         # ---- 3. posizioni nuove: il mezzo diventa pieno e si sposta; ne arriva uno nuovo; quelli delle altre linee arrivano ma non si disegnano ----
         p0=m.get('/15/2801',{'x':0,'y':0}); F.pubblica('/15/2801',[45.0719,7.6866,45,20,1,0,5]); F.pubblica('/55/901',[45.0707,7.6872,0,10,1,1,5]); F.pubblica('/99/1',[45.0712,7.6851,0,0,1,0,5])
         ok=await finche(R,mezzi(MV,"di('/15/2801')&&di('/15/2801').vivo&&di('/55/901')&&di('/55/901').vivo")); await R.wait_for_timeout(300)

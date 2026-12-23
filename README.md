@@ -85,8 +85,8 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 - È un'eccezione, decisa da Marco, alla regola «dati esterni solo a richiesta» (regola 9 di `REGOLE.md`). Uso privato in famiglia, senza scopo
   di lucro; la fonte è scritta sotto la mappa e in Gestione. Il servizio non è documentato e può cambiare o chiudere senza avviso: in quel caso
   la mappa resta com'era, senza mezzi (restano gli arrivi GTT alle fermate; il diario in Regia dice che il collegamento non riesce).
-- **La spia** (chiesta da Marco, 23/12/2026): giorno per giorno, le posizioni arrivano o no? Un pallino sotto la mappa dell'app di Marco
-  (`spia:true` in `OPZ_VIC`) e, in Regia → Collegamenti, gli ultimi sette giorni nella scheda «Prova posizioni mezzi»: 🟢 l'ultima volta di
+- **La spia** (chiesta da Marco, 23/12/2026): giorno per giorno, le posizioni arrivano o no? Un pallino sulla mappa dell'app di Marco, in basso a destra
+  (`spia:true` in `OPZ_VIC`; sta sulla mappa perché la riga sotto, sul telefono, finisce sotto la barra) e, in Regia → Collegamenti, gli ultimi sette giorni nella scheda «Prova posizioni mezzi»: 🟢 l'ultima volta di
   oggi le posizioni sono arrivate; 🔴 la mappa le ha chieste per mezzo minuto e non è arrivato niente; ⚪ quel giorno nessuno le ha chieste.
   Si ricava da quello che l'app vede a mappa aperta e dalla prova in Regia: nessun collegamento in più, niente esce dal telefono. Il diario
   (14 giorni, `fm-mezzi-giorni`) lo tiene `mezzi.js` su ogni telefono; lo mostra solo l'app di Marco. Limite: dice quello che ha visto quel

@@ -182,9 +182,7 @@
      dopo ogni disegno della pagina, sempre la stessa (così resta dove l'hai trascinata). Se i suoi dati non arrivano si torna alla mappa tonda di prima. */
   /* (23/12/2026) dove la mappa mostra anche i mezzi in movimento (opz.mezzi, mezzi.js) lo si dice sotto, con la fonte: la riga c'è sempre quando ci sono
      fermate in elenco, così la pagina non si sposta quando arriva il primo mezzo */
-  /* (23/12/2026, chiesto da Marco) solo nella sua app (opz.spia): un pallino che dice se oggi le posizioni dei mezzi arrivano (verde) o no (rosso); lo tiene aggiornato mezzi.js */
-  const spiaMezzi = () => { if (!VIC.opz.spia || !FM_MEZZI.spia) return ""; const s = FM_MEZZI.spia(); return `<span data-mezzi-spia data-c="${s.colore}" role="img" title="${esc(s.testo)}" aria-label="${esc(s.testo)}">${s.segno}</span> `; };
-  const fonteMezzi = lista => VIC.opz.mezzi && window.FM_MEZZI && lista.length ? ` <span class="vc-mezzi">${spiaMezzi()}🚍 Le targhette con la punta sono bus e tram in movimento (fonte: Muoversi a Torino).</span>` : "";
+  const fonteMezzi = lista => VIC.opz.mezzi && window.FM_MEZZI && lista.length ? ` <span class="vc-mezzi">🚍 Le targhette con la punta sono bus e tram in movimento (fonte: Muoversi a Torino).</span>` : "";
   function mappaHtml(lista, centro) {
     if (window.FM_MAPPA && VIC.opz.mappa && !VIC.mappaKo && mappaPrima() && (!centro || !lista.length)) { const z = zona(); VIC.mappaDati = { lista, centro: centro || z || TORINO, provvisoria: !centro };
       return `<div class="vc-mappa2"></div><p class="mut" style="font-size:11px;line-height:1.3;text-align:center;margin:2px 0 6px">${centro ? "Tu sei il punto blu. Trascina la mappa e tocca una fermata per vederne gli orari." : (z ? "L'ultima zona vista" : "Il centro di Torino") + ": con la tua posizione la mappa si sposta dove sei. Tocca una fermata per vederne gli orari."}${fonteMezzi(lista)}</p>`; }
@@ -342,6 +340,12 @@
       tocco: cod => { VIC.sel = String(cod); VIC.extra = VIC.sel; rendi(sez); const c = vivo(sez) && vivo(sez).querySelector(`.vc-card[data-cod="${CSS.escape(VIC.sel)}"]`); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); },
       ko: () => { VIC.mappaKo = true; delete M[sez]; if (vivo(sez)) rendi(sez); } });
     ph.replaceWith(m.el); const { lista, centro, provvisoria } = VIC.mappaDati;
+    /* (23/12/2026, chiesto da Marco) la spia dei mezzi, solo nella sua app (opz.spia): un pallino sulla mappa, in basso a destra, verde se oggi le
+       posizioni arrivano, rosso se no, grigio se nessuno le ha ancora chieste. Qui nasce col colore di adesso; poi lo tiene aggiornato mezzi.js.
+       Sta sulla mappa e non nella riga sotto, che sul telefono finisce sotto la barra: una spia si deve vedere senza scorrere */
+    if (sez === "cerca" && VIC.opz.spia && VIC.opz.mezzi && window.FM_MEZZI && FM_MEZZI.spia) { let p = m.el.querySelector("[data-mezzi-spia]");
+      if (!p) { p = document.createElement("span"); p.dataset.mezziSpia = ""; p.setAttribute("role", "img"); p.style.cssText = "position:absolute;right:10px;bottom:8px;font-size:13px;line-height:1;padding:4px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 1px 3px rgba(0,0,0,.25);pointer-events:none"; m.el.appendChild(p); }
+      const sp = FM_MEZZI.spia(); p.dataset.c = sp.colore; p.textContent = sp.segno; p.title = sp.testo; p.setAttribute("aria-label", sp.testo); }
     /* con «mappaPrima» la mappa va sulla posizione appena arriva e quando la si rileva col tasto; poi segue uno spostamento di più di 150 m
        solo se nel frattempo nessuno l'ha trascinata o ingrandita (il tasto ◎ riporta sempre su di sé) */
     const segue = mappaPrima() && (!m.dove || m.provv !== !!provvisoria || VIC.centra || (distanza(m.dove, centro) > 150 && !(m.spostata && m.spostata())));
