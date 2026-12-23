@@ -65,7 +65,8 @@ nav[hidden]{display:none}
 /* 🎨 colori tenui dello sfondo (solo su questo telefono) */
 .sfp{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.fm .sfp button{width:58px;height:58px;min-height:58px;padding:0 0 5px;border-radius:var(--r-m,14px);border:2px solid var(--fm-line);background-size:cover!important;display:flex;align-items:flex-end;justify-content:center;font:600 12px -apple-system,system-ui,sans-serif;color:#5f5f66}
 .fm .sfp button[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
-#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-90px);z-index:9;background:var(--fm-ink);color:var(--fm-bg);font:600 14px -apple-system,system-ui,sans-serif;padding:8px 16px;border-radius:var(--r-l,20px);transition:transform .15s;pointer-events:none;box-shadow:var(--om-2,0 4px 16px rgba(0,0,0,.28))}#ptr.on{transform:translate(-50%,0)}
+/* a riposo sta tutto sopra lo schermo, qualunque sia la sua altezza e la tacca del telefono, e non si vede (come nell'app di Marco) */
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,calc(-100% - env(safe-area-inset-top) - 40px));opacity:0;white-space:nowrap;z-index:9;background:var(--fm-ink);color:var(--fm-bg);font:600 14px -apple-system,system-ui,sans-serif;padding:8px 16px;border-radius:var(--r-l,20px);transition:transform .15s,opacity .15s;pointer-events:none;box-shadow:var(--om-2,0 4px 16px rgba(0,0,0,.28))}#ptr.on{transform:translate(-50%,0);opacity:1}
 .fm .pgt button[aria-selected=true]{background:var(--tb,var(--c));border-color:var(--td,var(--c));color:var(--tf,#fff);font-weight:800;box-shadow:var(--om-1,0 1px 4px rgba(0,0,0,.15))}
 .pager{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:flex-start}.pager::-webkit-scrollbar{display:none}
 .pager>.pg{flex:0 0 100%;scroll-snap-align:start;min-width:0;padding:0 1px}
@@ -109,6 +110,8 @@ html.con-sfondo .fm .tile,html.con-sfondo .fm .oggi-tram,html.con-sfondo .fm .vc
 #menu .pann{position:absolute;overscroll-behavior:contain;top:0;right:0;bottom:0;width:min(320px,84vw);background:var(--fm-bg);border-left:1px solid var(--fm-line);padding:calc(env(safe-area-inset-top) + 14px) 10px calc(env(safe-area-inset-bottom) + 14px);overflow-y:auto;animation:daDx .25s ease-out}
 @keyframes daDx{from{transform:translateX(100%)}to{transform:none}}
 #menu h2{margin:4px 10px 10px;font-size:22px}#menu .pann button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--fm-ink);font:500 17px -apple-system,system-ui,sans-serif;padding:12px 10px;border-radius:var(--r-m,14px);text-align:left}
+/* la ✕ è un quadrato da 44 punti a destra: senza questa regola prendeva quella delle voci (larga quanto il menu) e il segno finiva sopra il titolo */
+#menu .mtesta .mchiudi{display:block;width:44px;margin-left:auto;padding:0;background:color-mix(in srgb,currentColor 12%,transparent);font-size:18px;line-height:44px;text-align:center}
 #menu .pann button.on{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-weight:700}#menu .pann button span{font-size:22px;width:28px;text-align:center}
 #menu hr{border:0;border-top:1px solid var(--fm-line);margin:8px 10px}
 html.locked body>*:not(#lockScr){visibility:hidden!important}

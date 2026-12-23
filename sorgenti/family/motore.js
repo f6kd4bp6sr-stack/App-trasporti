@@ -1336,8 +1336,7 @@
     el.innerHTML = sosHtml() + telefonoHtml() + statoHtml() + `<div class="card">` + CODICI.filter(k => k !== "r").map(k => { const d = dati[k], ck = ultCk[k], rqN = d ? (d.rq || []).filter(r => !risDi(r.id)).length : 0;
       return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${d ? "visto " + ora(d.at) + (ck ? " · " + esc(CK[ck.k] || ck.k) + " " + ora(ck.t) : "") : "non collegato"}</small></div>${rqN ? `<span class="tag acc">${rqN} ${rqN === 1 ? "idea" : "idee"}</span>` : d ? `${Date.now() - (d.at || 0) < 2 * 864e5 ? `<span class="tag ok">attivo</span>` : `<span class="tag">fermo</span>`}` : `<span class="tag">—</span>`}</div>`; }).join("") + `</div>` +
       (prossimaCena() ? `<h2>Prossima cena</h2><div class="card cena"><h3>${/^\p{Extended_Pictographic}/u.test(titoloEv(prossimaCena())) ? "" : "🍝 "}${esc(titoloEv(prossimaCena()))}</h3><p>${quandoTxt(prossimaCena().q)}${prossimaCena().d ? " · 📍 " + esc(prossimaCena().d) : ""}</p><p>${(() => { const c = prossimaCena(), si = Object.entries(risposteCena(c.id)).filter(([, v]) => v && v.s === "si").map(([k]) => nome(k)), n = presenti(c); return n ? n + " " + (n === 1 ? "presente" : "presenti") + (si.length ? ": " + esc(si.join(", ")) : "") : "Nessuno ha ancora risposto «Ci sono»"; })()}</p></div>` : "") +
-      `<h2>Check-in</h2><div id="fmCkBox"></div>`;
-    const box = el.querySelector("#fmCkBox"); uiCheckin(box); box.classList.remove("fm");
+      ""; /* la sezione Check-in non c'è più nell'app di Marco (23/12/2026, chiesto da lui): resta l'ultimo di ciascuno nella sua riga qui sopra, e «🆘 Chiamami» in cima */
   }
   function uiRichiesteRegia(el) {
     stile(); el.classList.add("fm");

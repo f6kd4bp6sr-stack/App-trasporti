@@ -2,8 +2,8 @@ import os
 QUI = os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(QUI, 'base.py'), encoding='utf-8').read())
 import asyncio, datetime, json
-"""Calcio, le schede della squadra del cuore (23/12/2026): sotto la testata due file da scorrere col dito (scelta di Marco: la «B»). Sopra le
-notizie utili prese dai dati già letti (prossima partita o partita in corso, classifica con chi sta davanti e dietro, ultime partite, chi segna,
+"""Calcio, le schede della squadra del cuore (23/12/2026): sotto le informazioni sulla partita due file da scorrere col dito (scelta di Marco: la «B»). Sopra le
+notizie utili prese dai dati già letti (classifica con chi sta davanti e dietro, ultime partite, chi segna,
 chi manca, i numeri); sotto, «Lo sapevi?», le curiosità sulla squadra, ognuna con la fonte. Si controlla: che ogni scheda dica quello che dicono i dati e non compaia quando il dato
 manca; che le curiosità siano quelle del file (venti squadre vere, almeno tre a testa, fonte e indirizzo), tre per volta e a rotazione;
 che scorrendo cambino pallini e frecce senza trascinarsi dietro la pagina delle squadre; che passando da una scheda all'altra si chieda
@@ -37,6 +37,10 @@ async def ctx_calcio(b):
     """come ctx3, ma il servizio dei risultati è finto già prima che l'app si apra (all'apertura il Calcio si aggiorna da solo)"""
     p, e = await ctx3(b); await p._c.route(ESPN_RE, espn2); return p, e
 P0 = "document.querySelectorAll('.ca-pag .calpg')[0]"
+# le schede delle due file: quante, l'opacità più bassa dello sfondo, il contrasto più basso delle scritte, la luminosità dello sfondo (i colori passano da un canvas: vanno bene anche color-mix)
+PIENE = """(()=>{const g=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true}),rgba=c=>{g.clearRect(0,0,1,1);g.fillStyle=c;g.fillRect(0,0,1,1);const d=g.getImageData(0,0,1,1).data;return [d[0],d[1],d[2],d[3]/255]},
+  L=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};let alfa=1,min=99,luce=0,n=0;
+  document.querySelectorAll('.ca-sk').forEach(k=>{n++;const s=getComputedStyle(k),b=rgba(s.backgroundColor);alfa=Math.min(alfa,s.backgroundImage==='none'?b[3]:0);luce=L(b);k.querySelectorAll('p,b,a,span').forEach(x=>{if(!x.textContent.trim())return;const t=L(rgba(getComputedStyle(x).color)),q=(Math.max(t,luce)+.05)/(Math.min(t,luce)+.05);min=Math.min(min,q)})});return {n,alfa:+alfa.toFixed(2),min:+min.toFixed(1),luce:+luce.toFixed(2)}})()"""
 TIPI = "[..." + P0 + ".querySelectorAll('.ca-str')].map(s=>[...s.children].map(c=>c.dataset.k))"
 TESTI = "k=>[..." + P0 + ".querySelectorAll('.ca-sk')].filter(c=>c.dataset.k===k).map(c=>[...c.children].map(x=>x.textContent.replace(/\\s+/g,' ').trim()).join(' | '))"
 DOVE = "(()=>{const b=" + P0 + ".querySelector('.ca-strb'),f=b.querySelectorAll('[data-strv]');return [b.querySelector('.ca-strq').textContent,[...b.querySelectorAll('.ca-pal i')].findIndex(i=>i.classList.contains('on')),f[0].getAttribute('aria-disabled')==='true',f[1].getAttribute('aria-disabled')==='true']})()"  # [conto, pallino acceso, freccia «precedente» spenta, freccia «successiva» spenta]
@@ -49,7 +53,7 @@ SEGNO = "document.querySelector('.ca-str')._segno"  # un segno sulla striscia: s
 RICH = lambda: sum(1 for x in CH if not str(x).isdigit())  # solo le richieste del calcio: le paline GTT finiscono nello stesso elenco (base.py)
 async def scorri(E, dx, sel='.ca-str'):
     """un dito che trascina la striscia di lato (dx negativo: verso la scheda dopo): tocchi veri, uno dopo l'altro, così scorre il browser e non la prova"""
-    r = await E.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.width,r.height]}", sel)
+    r = await E.evaluate("s=>{document.querySelector(s).scrollIntoView({block:'center',behavior:'instant'});const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.top,r.width,r.height]}", sel)
     x = r[0] + r[2] * (.8 if dx < 0 else .2); y = r[1] + r[3] / 2; n = max(6, abs(dx) // 20); cdp = await E._c.new_cdp_session(E)
     await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
     for k in range(1, n + 1): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x + dx * k / n, 'y': y}]}); await E.wait_for_timeout(16)
@@ -75,10 +79,14 @@ async def main():
         await apri_calcio(E); await E.wait_for_timeout(1500); await E.click('[data-tifo="111"]'); await E.wait_for_timeout(2500)
         # ---- 1. sotto la testata due file: sopra le notizie, sotto le curiosità; ogni scheda dice quello che dicono i dati ----
         tipi = await E.evaluate(TIPI); tit = await E.evaluate("[..." + P0 + ".querySelectorAll('.ca-strt')].map(x=>x.textContent)"); print('schede:', tipi, tit)
-        atteso(tipi == [['classifica', 'prossima', 'forma', 'gol', 'fuori', 'numeri'], ['cur', 'cur', 'cur']] and tit == ['Notizie', '💡 Lo sapevi?'], f'squadra del cuore: due file di schede, ognuna col suo titolo: sopra le notizie (la prima è la classifica: la prossima partita ha già la sua scheda grande subito sotto), sotto le curiosità: {tipi} {tit}')
-        atteso(await E.evaluate("(()=>{const p=" + P0 + ",e=p.querySelector('.ca-eroe'),s=[...p.querySelectorAll('.ca-strb')],g=p.querySelector('.ca-big'),b=x=>x.getBoundingClientRect();return s.length===2&&b(e).bottom<=b(s[0]).top+1&&b(s[0]).bottom<=b(s[1]).top+1&&b(s[1]).bottom<=b(g).top+1})()"), 'le due file stanno sotto la testata della squadra, una sopra l\'altra, e sopra la scheda della partita')
-        t = (await E.evaluate(TESTI, 'prossima'))[0]; print('prossima:', t); gg = ((datetime.datetime.now() + datetime.timedelta(minutes=5000)).date() - datetime.date.today()).days  # la partita finta è tra 5000 minuti: tre o quattro giorni di calendario, secondo l'ora
-        atteso('Juventus – Atalanta' in t and 'In casa' in t and f'tra {gg} giorni' in t and '🏟️ Stadio di prova, Torino' in t and 'DAZN' in t, 'prossima partita: avversaria, in casa, giorno e ora, tra quanti giorni, stadio e dove vederla')
+        atteso(tipi == [['classifica', 'forma', 'gol', 'fuori', 'numeri'], ['cur', 'cur', 'cur']] and tit == ['Notizie', '💡 Lo sapevi?'], f'squadra del cuore: due file di schede, ognuna col suo titolo: sopra le notizie (la prima è la classifica: la partita sta nella scheda grande subito sopra), sotto le curiosità: {tipi} {tit}')
+        atteso(await E.evaluate("(()=>{const p=" + P0 + ",e=p.querySelector('.ca-eroe'),s=[...p.querySelectorAll('.ca-strb')],g=[...p.querySelectorAll('.ca-big')],b=x=>x.getBoundingClientRect();return s.length===2&&b(e).bottom<=b(g[0]).top+1&&g.every(x=>b(x).bottom<=b(s[0]).top+1)&&b(s[0]).bottom<=b(s[1]).top+1&&[...p.querySelectorAll('.card')].filter(x=>!x.closest('.ca-strb')&&/Ultime partite|Classifica|Giocatori/.test((x.querySelector('h3')||{}).textContent||'')).every(x=>b(s[1]).bottom<=b(x).top+1)})()"), 'le due file stanno sotto la testata della squadra, una sopra l\'altra, e sopra la scheda della partita')
+        t = await E.evaluate(P0 + ".querySelector('.ca-big').innerText.replace(/\\s+/g,' ')"); atteso('PROSSIMA PARTITA' in t.upper() and 'Juventus' in t and 'Atalanta' in t and 'Stadio di prova' in t and 'DAZN' in t, 'la prossima partita sta nella scheda grande, sopra le due file, e non si ripete tra le notizie: ' + t)
+        # leggibilità (dal telefono di Marco: verde su verde con le righe del campo sotto il testo): schede piene e testo ben staccato, al chiaro e allo scuro
+        for tema in ('chiaro', 'scuro'):
+            v0 = await E.evaluate("document.documentElement.dataset.tema||''"); await E.evaluate("t=>{document.documentElement.dataset.tema=t}", tema); await E.wait_for_timeout(400); q = await E.evaluate(PIENE); await E.evaluate("t=>{if(t)document.documentElement.dataset.tema=t;else delete document.documentElement.dataset.tema}", v0)
+            atteso(q['n'] >= 8 and q['alfa'] == 1 and q['min'] >= 9 and (q['luce'] > .75 if tema == 'chiaro' else q['luce'] < .1), f'tema {tema}: le schede delle due file sono piene (niente campo sotto il testo) e ogni scritta ha contrasto di almeno 9 a 1: {q}')
+        await E.wait_for_timeout(300)
         t = (await E.evaluate(TESTI, 'classifica'))[0]; print('classifica:', t)
         atteso('3ª con 36 punti' in t and 'Davanti: Inter, 2 punti sopra' in t and 'Dietro: Napoli, 2 punti sotto' in t and 'In zona Champions' in t, 'classifica: posizione e punti, chi sta davanti e chi dietro con la distanza, la zona')
         t = (await E.evaluate(TESTI, 'forma'))[0]; print('ultime:', t)
@@ -94,22 +102,22 @@ async def main():
         atteso(len(lk) == 3 and all(x[0] == J['u'] and x[1] == '_blank' and x[2] == 'noopener' and x[3] >= 44 for x in lk), f'la fonte si può aprire (pagina a parte, tocco da 44 punti): {lk[:1]}')
         acc = await E.evaluate("[..." + P0 + ".querySelectorAll('.ca-strb')].map(b=>{const s=b.querySelector('.ca-str'),c=s.children[0],f=[...b.querySelectorAll('.ca-fr')].map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),x.getAttribute('aria-label')]});return [s.getAttribute('role'),s.getAttribute('aria-roledescription'),s.getAttribute('aria-label'),s.tabIndex,c.getAttribute('aria-label'),f,b.querySelectorAll('.ca-pal i').length,b.querySelector('.ca-strq').getAttribute('role'),getComputedStyle(s).overscrollBehaviorX,getComputedStyle(s).scrollSnapType]})"); print('accessibilità:', acc)
         FR = [[44, 44, 'Scheda precedente'], [44, 44, 'Scheda successiva']]
-        atteso(len(acc) == 2 and acc[0][:5] == ['group', 'carosello', 'Notizie: Juventus: 6 schede, si scorrono di lato', 0, '1 di 6'] and acc[1][:5] == ['group', 'carosello', 'Curiosità: Juventus: 3 schede, si scorrono di lato', 0, '1 di 3'] and [a[6] for a in acc] == [6, 3] and all(a[5] == FR and a[7] == 'status' and a[8] == 'contain' and 'x mandatory' in a[9] for a in acc),
+        atteso(len(acc) == 2 and acc[0][:5] == ['group', 'carosello', 'Notizie: Juventus: 5 schede, si scorrono di lato', 0, '1 di 5'] and acc[1][:5] == ['group', 'carosello', 'Curiosità: Juventus: 3 schede, si scorrono di lato', 0, '1 di 3'] and [a[6] for a in acc] == [5, 3] and all(a[5] == FR and a[7] == 'status' and a[8] == 'contain' and 'x mandatory' in a[9] for a in acc),
             'ogni fila ha nome e ruolo, un pallino per scheda, due frecce da 44 punti con la loro etichetta, la posizione detta a chi non vede')
         pr = await E.evaluate(CHK); atteso(not pr, f'impaginazione a 402 punti: {pr}'); await E.screenshot(path=os.path.join(TMP, 'calcio_schede_1.png'))
         # ---- 2. si scorre: con le frecce e col dito; pallini, conto e frecce seguono; la pagina delle squadre non si muove ----
-        atteso(await E.evaluate(DOVE) == ['1 di 6', 0, True, False], 'all\'inizio: prima scheda, freccia «precedente» spenta')
-        atteso(await E.evaluate("(()=>{const b=document.querySelector('.ca-fr[data-strv=\"-1\"]');b.focus();const r=[document.activeElement===b,b.disabled];b.click();return r})()") == [True, False] and await E.evaluate(DOVE) == ['1 di 6', 0, True, False], 'la freccia spenta resta un tasto (chi usa la tastiera non perde il posto) e toccarla non fa niente')
-        await E.click('.ca-fr[data-strv="1"]'); await E.wait_for_timeout(900); atteso(await E.evaluate(DOVE) == ['2 di 6', 1, False, False], 'freccia «successiva»: seconda scheda, pallino e conto la seguono: ' + str(await E.evaluate(DOVE)))
-        await scorri(E, -300); d = await E.evaluate(DOVE); atteso(d[1] == 2 and d[0] == '3 di 6', f'trascinando col dito si passa alla scheda dopo: {d}')
+        atteso(await E.evaluate(DOVE) == ['1 di 5', 0, True, False], 'all\'inizio: prima scheda, freccia «precedente» spenta')
+        atteso(await E.evaluate("(()=>{const b=document.querySelector('.ca-fr[data-strv=\"-1\"]');b.focus();const r=[document.activeElement===b,b.disabled];b.click();return r})()") == [True, False] and await E.evaluate(DOVE) == ['1 di 5', 0, True, False], 'la freccia spenta resta un tasto (chi usa la tastiera non perde il posto) e toccarla non fa niente')
+        await E.click('.ca-fr[data-strv="1"]'); await E.wait_for_timeout(900); atteso(await E.evaluate(DOVE) == ['2 di 5', 1, False, False], 'freccia «successiva»: seconda scheda, pallino e conto la seguono: ' + str(await E.evaluate(DOVE)))
+        await scorri(E, -300); d = await E.evaluate(DOVE); atteso(d[1] == 2 and d[0] == '3 di 5', f'trascinando col dito si passa alla scheda dopo: {d}')
         await scorri(E, 300); d = await E.evaluate(DOVE); atteso(d[1] == 1, f'e trascinando all\'indietro si torna a quella prima: {d}')
-        await E.evaluate("(()=>{const s=document.querySelector('.ca-str');s.scrollTo({left:s.scrollWidth,behavior:'instant'})})()"); await E.wait_for_timeout(500); atteso(await E.evaluate(DOVE) == ['6 di 6', 5, False, True], 'in fondo: ultima scheda, freccia «successiva» spenta: ' + str(await E.evaluate(DOVE)))
+        await E.evaluate("(()=>{const s=document.querySelector('.ca-str');s.scrollTo({left:s.scrollWidth,behavior:'instant'})})()"); await E.wait_for_timeout(500); atteso(await E.evaluate(DOVE) == ['5 di 5', 4, False, True], 'in fondo: ultima scheda, freccia «successiva» spenta: ' + str(await E.evaluate(DOVE)))
         await scorri(E, -320); await scorri(E, -320)
         atteso(await E.evaluate("[Math.round(document.querySelector('.ca-pag').scrollLeft),document.querySelector('.ca-tabs .on').textContent.trim()]") == [0, 'Juventus'], 'tirando ancora dall\'ultima scheda la pagina delle squadre resta ferma (non si finisce sulla Serie A)')
         await E.evaluate("(()=>{const s=document.querySelector('.ca-str');s.scrollTo({left:0,behavior:'instant'})})()"); await E.wait_for_timeout(500)
         # le due file scorrono ognuna per conto suo: la freccia delle curiosità porta alla seconda curiosità, le notizie restano dov'erano
         atteso(await E.evaluate(DOVEC) == ['1 di 3', 0, True, False], 'curiosità, all\'inizio: prima scheda'); await E.evaluate(AVANTI_C); await E.wait_for_timeout(900)
-        atteso(await E.evaluate(DOVEC) == ['2 di 3', 1, False, False] and await E.evaluate(DOVE) == ['1 di 6', 0, True, False], f'la fila delle curiosità scorre per conto suo: {await E.evaluate(DOVEC)}, notizie {await E.evaluate(DOVE)}')
+        atteso(await E.evaluate(DOVEC) == ['2 di 3', 1, False, False] and await E.evaluate(DOVE) == ['1 di 5', 0, True, False], f'la fila delle curiosità scorre per conto suo: {await E.evaluate(DOVEC)}, notizie {await E.evaluate(DOVE)}')
         # ---- 3. passando da una scheda all'altra si chiede il normale aggiornamento, col suo limite: niente richieste in più ----
         PV = "FM.moduli.calcio.prova"
         await E.evaluate(PV + ".memoria().t.tutto=Date.now()"); n = RICH(); s0 = await E.evaluate(PV + ".stato().slide|0")
@@ -124,7 +132,7 @@ async def main():
         d0 = await E.evaluate(DOVE); await E.evaluate(SEGNO + "=1")
         await E.evaluate("document.querySelector('.ca-fr[data-strv=\"-1\"]').click();void FM.moduli.calcio.aggiorna(true)"); await E.wait_for_timeout(1800); d = await E.evaluate(DOVE)
         atteso(d0[1] == 2 and d[1] == 1 and await E.evaluate(VISTA) == 1 and await E.evaluate(SEGNO) != 1, f'freccia e aggiornamento nello stesso momento: la pagina si ridisegna a scorrimento finito e si resta sulla scheda scelta: da {d0[0]} a {d[0]}')
-        await E.evaluate(SEGNO + "=2"); r = await E.evaluate("(()=>{const r=document.querySelector('.ca-str').getBoundingClientRect();return [r.left+r.width*.7,r.top+r.height/2]})()"); cdp = await E._c.new_cdp_session(E)
+        await E.evaluate(SEGNO + "=2"); r = await E.evaluate("(()=>{document.querySelector('.ca-str').scrollIntoView({block:'center',behavior:'instant'});const r=document.querySelector('.ca-str').getBoundingClientRect();return [r.left+r.width*.7,r.top+r.height/2]})()"); cdp = await E._c.new_cdp_session(E)
         await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': r[0], 'y': r[1]}]}); await E.evaluate("void FM.moduli.calcio.aggiorna(true)")
         for k in range(1, 31): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': r[0] - 3 * k, 'y': r[1]}]}); await E.wait_for_timeout(30)
         sotto = await E.evaluate(SEGNO); await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await cdp.detach(); await E.wait_for_timeout(1500); d = await E.evaluate(DOVE)
@@ -139,7 +147,7 @@ async def main():
         d0 = await E.evaluate(DOVE); await E.evaluate("apri('casa')"); await E.wait_for_timeout(500); await apri_calcio(E); await E.wait_for_timeout(1200); cu = await E.evaluate(TESTI, 'cur'); d = await E.evaluate(DOVE)
         atteso(d0[1] > 0 and d[:2] == d0[:2] and await E.evaluate(VISTA) == d[1] and (await E.evaluate(DOVEC))[:2] == ['2 di 3', 1] and len(cu) == 3 and all(FRASE(J['c'][i]) in cu[i] for i in range(3)), f'uscendo dalla pagina e tornando subito si ritrovano le due file dov\'erano, con le stesse curiosità: {d0[0]} → {d[0]}')
         await E.evaluate("apri('casa')"); await E.wait_for_timeout(500); await E.evaluate(PV + ".stato().vista=Date.now()-2*60000"); await apri_calcio(E); await E.wait_for_timeout(1200)  # come se la pagina fosse rimasta chiusa due minuti
-        cu = await E.evaluate(TESTI, 'cur'); atteso(len(cu) == 3 and all(FRASE(J['c'][(2 + i) % m]) in cu[i] for i in range(3)) and (await E.evaluate(DOVE))[0] == '1 di 6' and (await E.evaluate(DOVEC))[0] == '1 di 3', 'tornando dopo più di un minuto è una visita nuova: si parte dalla prima scheda delle due file e le curiosità sono le tre che vengono dopo')
+        cu = await E.evaluate(TESTI, 'cur'); atteso(len(cu) == 3 and all(FRASE(J['c'][(2 + i) % m]) in cu[i] for i in range(3)) and (await E.evaluate(DOVE))[0] == '1 di 5' and (await E.evaluate(DOVEC))[0] == '1 di 3', 'tornando dopo più di un minuto è una visita nuova: si parte dalla prima scheda delle due file e le curiosità sono le tre che vengono dopo')
         for _ in range(2): await E.evaluate(AVANTI_C); await E.wait_for_timeout(700)
         atteso(await E.evaluate(PV + ".memoria().cur['111']") == 5 % m, f'lette anche queste tre, si riparte da quella dopo (finite le {m}, il giro ricomincia dalla prima): ' + str(await E.evaluate(PV + ".memoria().cur")))
         await E.reload(); await E.wait_for_timeout(2500); await apri_calcio(E); await E.wait_for_timeout(1500); cu = await E.evaluate(TESTI, 'cur'); atteso(len(cu) == 3 and FRASE(J['c'][5 % m]) in cu[0], 'anche dopo aver richiuso e riaperto l\'app')
@@ -154,14 +162,14 @@ async def main():
             await E.set_viewport_size({'width': W, 'height': H}); await E.wait_for_timeout(500); pr = await E.evaluate(CHK); atteso(not pr, f'impaginazione a {W} punti: {pr}')
             for _ in range(6): await E.evaluate("document.querySelector('.ca-fr[data-strv=\"1\"]').click()"); await E.wait_for_timeout(120)
             for _ in range(3): await E.evaluate(AVANTI_C); await E.wait_for_timeout(120)
-            await E.wait_for_timeout(600); pr = await E.evaluate(CHK); atteso(not pr and (await E.evaluate(DOVE))[0] == '6 di 6' and (await E.evaluate(DOVEC))[0] == '3 di 3', f'e sull\'ultima scheda delle due file, a {W} punti: {pr} {await E.evaluate(DOVE)} {await E.evaluate(DOVEC)}')
+            await E.wait_for_timeout(600); pr = await E.evaluate(CHK); atteso(not pr and (await E.evaluate(DOVE))[0] == '5 di 5' and (await E.evaluate(DOVEC))[0] == '3 di 3', f'e sull\'ultima scheda delle due file, a {W} punti: {pr} {await E.evaluate(DOVE)} {await E.evaluate(DOVEC)}')
             if W == 402: await E.screenshot(path=os.path.join(TMP, 'calcio_schede_B.png'))
             await E.evaluate("document.querySelectorAll('.ca-str').forEach(s=>s.scrollTo({left:0,behavior:'instant'}))"); await E.wait_for_timeout(400)
         await E.set_viewport_size({'width': 402, 'height': 874})
-        # ---- 7. si gioca: niente scheda della prossima partita, e per prima viene la scheda «In corso»; il limite dell'aggiornamento scende a un minuto ----
+        # ---- 7. si gioca: la partita in corso sta nella scheda grande, non tra le notizie; il limite dell'aggiornamento scende a un minuto ----
         F, eF = await entra(b, R, 'e'); await F.set_viewport_size({'width': 402, 'height': 874}); await apri_calcio(F); await F.wait_for_timeout(1500); await F.click('[data-tifo="110"]'); await F.wait_for_timeout(2500)
-        tipi = await F.evaluate(TIPI); t = (await F.evaluate(TESTI, 'viva') or [''])[0]; print('si gioca:', tipi, t)
-        atteso(len(tipi) == 2 and tipi[0][:2] == ['viva', 'classifica'] and 'prossima' not in tipi[0] and tipi[1] == ['cur', 'cur', 'cur'] and "In corso · 62'" in t and 'Milan 1–1 Inter' in t, f'partita in corso: la prima notizia dice minuto e risultato, poi viene la classifica; le curiosità restano nella loro fila: {tipi}')
+        tipi = await F.evaluate(TIPI); t = await F.evaluate(P0 + ".querySelector('.ca-big').innerText.replace(/\\s+/g,' ')"); print('si gioca:', tipi, t)
+        atteso(len(tipi) == 2 and tipi[0][0] == 'classifica' and 'viva' not in tipi[0] and 'prossima' not in tipi[0] and tipi[1] == ['cur', 'cur', 'cur'] and "IN CORSO · 62'" in t.upper() and '1–1' in t and 'Milan' in t and 'Inter' in t, f'partita in corso: minuto e risultato stanno nella scheda grande, sopra le due file, e non si ripetono tra le notizie; le curiosità restano nella loro fila: {tipi}')
         await F.evaluate(PV + ".memoria().t.tutto=Date.now()-30000"); n = RICH(); await F.click('.ca-fr[data-strv="1"]'); await F.wait_for_timeout(900); atteso(RICH() == n, 'si gioca, dati di mezzo minuto fa: scorrendo non si richiede')
         await F.evaluate(PV + ".memoria().t.tutto=Date.now()-2*60000"); await F.click('.ca-fr[data-strv="1"]'); await F.wait_for_timeout(1500); atteso(RICH() - n >= 4, f'si gioca, dati di due minuti fa: scorrendo si aggiorna ({RICH() - n} richieste)')
         # ---- 8. quando un dato manca la scheda non c'è: niente è inventato ----
