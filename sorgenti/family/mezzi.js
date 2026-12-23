@@ -8,8 +8,9 @@
      l'ultima posizione che ricorda di ogni mezzo (messaggi «in memoria»), poi quelle nuove; un messaggio vuoto dice che il mezzo è uscito.
    · il feed ufficiale GTT (GTFS-realtime; licenza GTT: uso non commerciale, citando la fonte): una pagina web di solito non lo può leggere;
      la prova lo conferma dal telefono.
-   Si ascolta soltanto, e sempre tutte le linee insieme: al server non arrivano né la posizione del telefono né le linee che interessano
-   (da quelle si capirebbe all'incirca la zona). La prova parte col tasto e dura pochi secondi;
+   Si ascolta soltanto, e per la mappa sempre tutte le linee insieme: al server non arrivano né la posizione del telefono né le linee che
+   interessano (da quelle si capirebbe all'incirca la zona). La prova in Regia parte col tasto e dura pochi secondi; se «tutte le linee» non
+   rispondono prova cinque linee fisse (2, 3, 4, 10, 15), uguali per chiunque e dovunque: lo dice nel risultato, e la mappa non lo fa mai;
    i mezzi sulla mappa arrivano da soli finché la mappa è davanti agli occhi (scelta di Marco, 23/12/2026: eccezione alla regola 9 di REGOLE.md). */
 (function () {
   const MATO = "wss://mapi.5t.torino.it/scre", GTT = "https://percorsieorari.gtt.to.it/das_gtfsrt/vehicle_position.aspx";
@@ -24,6 +25,7 @@
     return dati => { const b = new Uint8Array(resto.length + dati.length); b.set(resto); b.set(dati, resto.length); let i = 0;
       while (i + 2 <= b.length) { let len = 0, molt = 1, k = i + 1, finito = false; while (k < b.length && k < i + 5) { const x = b[k++]; len += (x & 127) * molt; molt *= 128; if (x < 128) { finito = true; break; } }
         if (!finito && k >= i + 5) throw new Error("lunghezza non valida");
+        if (finito && len > 65536) throw new Error("pacchetto troppo grande"); /* una posizione sta in cento byte: un pacchetto enorme non è per noi, e non lo si scarica (chi ascolta chiude e riprova più tardi) */
         if (!finito || k + len > b.length) break; su(b[i], b.subarray(k, k + len)); i = k + len; }
       resto = b.slice(i); }; }
   /* dove si trova un mezzo: i primi due numeri del messaggio. Se un giorno arrivasse un oggetto al posto dell'elenco, si cerca una coppia di numeri vicini che cade nella zona di Torino */
@@ -80,8 +82,8 @@
      fermate in elenco; su(elenco) riceve i mezzi da disegnare ogni volta che cambiano, al massimo una volta al secondo; inVista() dice se la
      mappa è davvero davanti agli occhi. Finché non lo è, o l'app è in secondo piano, o manca la rete, il collegamento resta chiuso e l'elenco è vuoto.
      Al server si chiedono sempre TUTTE le linee della città («#») e si sceglie qui che cosa disegnare (scelta di Marco, 23/12/2026): chiedere
-     solo le linee delle fermate vicine direbbe a chi gestisce il server, all'incirca, in che zona è il telefono. Costa di più (circa 0,3 MB al
-     minuto): per questo si ascolta solo a mappa sullo schermo. È anche la strada provata sul server vero (prova del 23/12/2026, 390 mezzi).
+     solo le linee delle fermate vicine direbbe a chi gestisce il server, all'incirca, in che zona è il telefono. Costa di più (0,3 MB al minuto
+     di soli messaggi, fino a 1 MB contando l'involucro di rete: va misurato sul telefono): per questo si ascolta solo a mappa sullo schermo. È anche la strada provata sul server vero (prova del 23/12/2026, 390 mezzi).
      Un mezzo «vivo» ha mandato la posizione da quando ascoltiamo; uno solo «ricordato» dal server (potrebbe essere fermo da ore) si mostra
      sbiadito per pochi secondi e poi sparisce, se non si fa sentire. Se il collegamento cade i mezzi sbiadiscono subito (le posizioni non sono più
      fresche) e si riprova, aspettando ogni volta il doppio (3 s … 60 s): l'attesa riparte da capo solo quando il collegamento ha retto mezzo minuto.

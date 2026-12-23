@@ -68,22 +68,26 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
   punta dalla parte verso cui vanno (`mezzi()` in `mappa.js`). Sbiaditi finché la posizione è solo l'ultima che il server ricorda (spariscono
   dopo 15 secondi se non si fanno sentire), pieni quando arriva una posizione nuova; via dopo 90 secondi di silenzio o quando il mezzo esce.
 - `segui()` in `mezzi.js` tiene un solo collegamento con «Muoversi a Torino» e solo finché la mappa è davvero davanti agli occhi: pagina
-  «Cerca» aperta, app in primo piano, niente schermata di sblocco, mappa non chiusa e con almeno un pezzo sullo schermo (scorrendo la pagina
-  fin sotto la mappa si chiude), rete presente. Fuori da lì il collegamento è chiuso.
+  «Cerca» aperta con almeno una fermata di bus o tram in elenco, app in primo piano, niente schermata di sblocco, mappa non chiusa e con un
+  pezzo che si vede davvero (scorsa via, o coperta dalla testata, dal menu o dalla festa, non conta), rete presente. Fuori da lì il
+  collegamento è chiuso.
 - **Si ascoltano sempre tutte le linee della città** (`#`) e si sceglie sul telefono che cosa disegnare (scelta di Marco, 23/12/2026). Chiedere
   solo le linee delle fermate vicine era più leggero, ma da quelle chi gestisce il server può capire all'incirca la zona del telefono (qualche
-  centinaio di metri, misurato sull'elenco GTT): così al server non arrivano né coordinate né linee. Costa circa 0,3 MB al minuto di mappa
-  sullo schermo (in Gestione è scritto). È anche la strada provata sul server vero dall'iPhone di Marco. Se un giorno il server rifiutasse
+  centinaio di metri, misurato sull'elenco GTT): così al server non arrivano né coordinate né linee (vede, come ogni sito, l'indirizzo
+  internet del telefono e da quale sito arriva la richiesta). Costa 0,3 MB al minuto di soli messaggi, fino a 1 MB contando l'involucro di
+  rete (in Gestione è scritto «da 0,3 a 1 MB circa»; il dato vero va misurato sul telefono, dal contatore dei dati cellulare). È anche la strada provata sul server vero dall'iPhone di Marco. Se un giorno il server rifiutasse
   «tutte le linee» i mezzi non si vedrebbero: non si ripiega sulle singole linee.
 - I nomi: il server chiama le linee a modo suo (`63/` → `63B`, `13+` → `13B`, `16 CD` → `16CD`, `STAR 2` → `ST2`: `temaDi`); sulla mappa si
   scrivono come nel resto dell'app.
 - Se il collegamento cade i mezzi sbiadiscono subito e si riprova dopo 3, 6, 12… secondi (al massimo 60; l'attesa riparte da capo quando il
-  collegamento ha retto mezzo minuto); un silenzio di 75 secondi lo fa richiudere e riaprire.
+  collegamento ha retto mezzo minuto, o quando la mappa esce dallo schermo e ci torna); un silenzio di 75 secondi lo fa richiudere e
+  riaprire. Un pacchetto più grande di 64 KB non è una posizione: si chiude e si riprova.
 - È un'eccezione, decisa da Marco, alla regola «dati esterni solo a richiesta» (regola 9 di `REGOLE.md`). Uso privato in famiglia, senza scopo
   di lucro; la fonte è scritta sotto la mappa e in Gestione. Il servizio non è documentato e può cambiare o chiudere senza avviso: in quel caso
   la mappa resta com'era, senza mezzi.
 - Acceso nell'app di Marco con `mezzi:true` in `OPZ_VIC` (`sorgenti/muoviti/index.html`); nelle app personali con `MEZZI_VIVI` in
-  `sorgenti/family/app.html` (un punto solo). Le app personali ricevono `mezzi.js` e il permesso di collegarsi (`wss://mapi.5t.torino.it`
+  `sorgenti/family/app.html` (un punto solo). Pubblicato prima solo nell'app di Marco, poi acceso nelle app personali (tutte e due le volte il
+  23/12/2026, dopo il controllo completo). Le app personali ricevono `mezzi.js` e il permesso di collegarsi (`wss://mapi.5t.torino.it`
   nella pagina) già a interruttore spento. Il diario di `segui()` (collegamenti riusciti, mezzi ascoltati e disegnati) si legge nel risultato
   della prova in Regia.
 - Prove: `mezzi_mappa_t` (un server finto fatto come quello vero). In tutte le prove ogni contesto nasce con un server dei mezzi finto e muto
