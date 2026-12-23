@@ -1046,6 +1046,60 @@ Al posto della mappa tonda (solo strade principali) c'è una mappa vera, disegna
   vuoto, col numero quando si ingrandisce). Toccandone una, la sua carta con gli orari compare in cima all'elenco. Nessun dato in più: è `fermate.json`.
 - **Nomi:** una scritta si mette solo se sta tutta dentro la mappa e non finisce sotto i tasti.
 
+### Massimo dettaglio (23/12/2026)
+
+Chiesto da Marco: più nomi, luoghi utili, aree, isolati, edifici, «pesando i dettagli con la leggibilità» e valutando insieme i dati.
+- **Dati.** Li scarica GitHub (Actions → «Mappa: scarica i dati», a mano: `sorgenti/mappa/scarica.py`, tutto quello che Overture Maps ha nella
+  zona) nel ramo `mappa-grezzi`; da lì `python3 sorgenti/mappa/costruisci.py <cartella>` scrive `muoviti/mappa/` (un minuto e mezzo). Da questa
+  sessione Overture non è raggiungibile: per questo il lavoro a parte. Scelte e soglie in `sorgenti/mappa/LEGGIMI.md`, pesi in `pesi.json`.
+- **A strati, per scaricare solo quello che serve.** Riquadri di base da 2 km come prima (`i_j.json`), ora con le aree (bosco, prato, campi,
+  sport, cimitero, scuola, ospedale, piazza, industria, commercio, sosta, cantiere), gli **isolati** (gli edifici fusi in blocchi), binari del
+  tram, ciclabili, scalinate, fossi e i **luoghi** nuovi (musei, monumenti, teatri, cinema, biblioteche, chiese, scuole, farmacie, supermercati,
+  poste, piazze e acqua col nome). A parte, in riquadri da **1 km**, il dettaglio che si chiede solo da vicino: `d/I_J.json` (edifici uno per
+  uno, alberi, filari, fontanelle, bagni, attraversamenti, semafori, buche delle lettere) da 0,55 punti per metro in su, e `n/I_J.json` (i
+  numeri civici) da 1,5. L'indice dice quali esistono (`strati.d`, `strati.n`).
+- **Aggiunte scelte da Marco** dall'elenco di quello che c'è ancora nei dati (le voci 1, 5, 7 e 8): il **tracciato della metro** (classe
+  `metro` nei riquadri di base: tratteggiato, da 0,1 punti per metro), **statue, opere e belvedere** (punti `ar` 🗿 e `bv` 🔭 del dettaglio, da
+  0,9; i monumenti col nome c'erano già), le **banchine** di tram e treni (`bn` nel dettaglio, disegnate sopra le strade) e gli **edifici alti**
+  più scuri (`ea` da 25 m, `et` le torri da 45 m; tetti e tettoie no). Cancellate da Marco: le cime della collina (6) e bar, ristoranti, hotel,
+  banche e distributori (9): non sono mai entrati nei riquadri. Non scelte: ponti e gallerie, parcheggi e colonnine, giochi e aree cani.
+- **I riferimenti** (chiesto da Marco: «edifici grandi e statue devono fare da riferimento quando ci si orienta nella città»; alla verifica
+  non lo facevano: stesso colore delle case, la Mole nei dati è alta 15 metri, le statue erano un simbolo senza nome). Ora un edificio con un
+  nome che non è una casa (3130: stazioni, palazzi, chiese, scuole, ospedali, teatri, fabbriche) ha un colore suo (`en` nel dettaglio, tinta
+  `noto`); i 1308 da 1000 m² in su si vedono già a media distanza, da 0,2 punti per metro (classe `noto` nei riquadri di base, sopra gli isolati:
+  46 kB in tutto); quelli da 2500 m² in su, e le torri, se non hanno un tipo loro e lì non c'è già un altro luogo, hanno almeno il nome (luogo `r`, 297: i grattacieli,
+  le OGR, il Lingotto; non «Padiglione 16» o «Campanile», che da soli non dicono niente). Le statue e le opere con un nome sono luoghi `a` (119: simbolo 🗿 da 0,6, nome da 0,9); i «Monumento a…» restano `n` (da 0,3)
+  col simbolo della statua; quelle senza nome, o che non sono statue (targhe, murales), restano il punto `ar`. La metro è un tracciato solo:
+  dove le due gallerie corrono affiancate se ne tiene una, e il tratteggio ha le punte dritte (con quelle tonde i vuoti si chiudevano).
+- **La scorta** (deciso da Marco: «di default la zona centro e le zone limitrofe, all'occorrenza le altre»). Il quadrato di 8 km intorno a
+  piazza Castello (`indice.scorta`: da Madonna di Campagna e Barriera di Milano alle Molinette, da Parella alla collina) il telefono lo scarica
+  da solo, una volta per ogni versione dei dati, fino ai numeri civici: 144 file, 1,4 MB compressi. Il resto della città e i comuni vicini si
+  scaricano quando li si guarda, anche loro fino ai civici. Parte due secondi e mezzo dopo che la mappa è pronta, un file alla volta (prima la
+  base, poi gli edifici, poi i civici, dal centro verso fuori) senza aprirli; se la rete manca o un file non arriva si ferma, e riprende da lì
+  alla prossima apertura della mappa o al ritorno sull'app. Il segno che è fatta è `fm-mappa-scorta` (la versione dei dati) nella memoria del
+  telefono. È uguale per tutti: non dice dove si trova il telefono. Sono file nostri, sul nostro sito: nessun dato esterno.
+- **Versione dei dati**: giorno e ora (`2026-12-23.1517`), così due ricostruzioni nello stesso giorno non si confondono sui telefoni.
+- **Pesi** (compressi): base 4,1 MB in tutto (prima 1,6), un riquadro 7,6 kB di mediana e 48,3 al massimo; dettaglio 3,1 MB, al massimo 20 kB a
+  riquadro; civici 1,3 MB, al massimo 11 kB. Una vista in piazza Castello a media distanza: 177 kB la prima volta (prima 88); avvicinandosi
+  fino a 61 kB in più, e 10 per i civici. Tutto resta sul telefono (memoria «fm-mappa»).
+- **Leggibilità** (`mappa.js`). Ogni cosa entra alla distanza a cui si legge: isolati da 0,14; nomi delle vie minori da 0,2, piccoli e chiari;
+  edifici da 0,55; alberi da 0,8; civici da 1,5. Le scritte si mettono a giri (comuni e stazioni, nomi dei corsi, musei e piazze, vie minori,
+  il resto) e ognuna occupa una fila di cerchi lungo il testo: chi arriva dopo e trova il posto preso non si scrive. I luoghi piccoli (farmacie,
+  supermercati, poste) da media distanza hanno solo il simbolo; il nome da vicino. Semafori e panchine solo da vicinissimo.
+- **Disegno.** Le superfici sono forme pronte (una per classe e per riquadro) riempite spostando il foglio: 1700 edifici si disegnano in 2 ms
+  sul computer delle prove. In memoria restano al massimo 24 riquadri di dettaglio; uno che non arriva si riprova dopo mezzo minuto.
+- **Nessun interruttore** (deciso da Marco): edifici e numeri civici ovunque, comuni vicini compresi. `DETTAGLIO` e `CIVICI` sono stati tolti.
+- **Fonti.** Nell'angolo «© OpenStreetMap · Overture Maps» (dall'indice, `credito`); il testo intero (`fonte`: OpenStreetMap, Overture, Microsoft
+  per gli edifici, ANNCSU per i civici, Overture Places per alcuni luoghi) in Gestione → Dati. Farmacie, forze dell'ordine, mercati e quasi tutti
+  i supermercati vengono solo da Overture Places (meno sicuri di OpenStreetMap): entrano solo con fiducia alta e nome che dice che cosa sono.
+- **Prove:** `mappa_dettaglio_t` (mappa finta: che cosa si chiede a ogni distanza, colori ai posti giusti, metro, edifici alti, banchine, il
+  dettaglio anche lontano dal centro), `mappa_scorta_t` (mappa finta: la scorta parte da sola, in ordine, una volta; dopo un intoppo riprende;
+  senza rete c'è), `mappa_t` (i tetti dei pesi, le fonti, e la scorta coi dati veri: 144 file sotto 1,6 MB, poi senza rete fino ai civici),
+  `sorgenti/mappa/costruisci.py --controlla` (anelli, riquadri, nomi: nessuna via persa rispetto a prima). Nelle altre prove la scorta risulta
+  già fatta (`base.py`), così chi conta le richieste della mappa misura solo quello che si guarda.
+- **Per tornare indietro:** un indice senza `scorta` toglie la scorta, uno senza `strati` toglie edifici e civici; per tutto, `git revert` (i
+  riquadri di prima tornano con la versione dei dati di prima).
+
 ## Rifinitura grafica e di programmazione (18/12/2026)
 - **Script fuori dalla pagina.** `pubblica.py` toglie i tre script dalla pagina e li scrive come `avvio.js`, `profilo.js`, `app.js` accanto a
   `index.html` (con `?v=` della versione). Così la regola di sicurezza della pagina non permette più script scritti dentro la pagina

@@ -7,12 +7,37 @@ da lontano basta un file solo (citta.json). Un tocco su una fermata la sceglie. 
 RAD=pathlib.Path(__file__).resolve().parents[2]
 VIA="document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())"
 ST="document.querySelector('.fm-mappa')._mappa.stato()"
+def scorta_file(I):
+    """i file della scorta, nell'ordine in cui l'app li scarica: prima la base, poi gli edifici, poi i civici, ogni volta dal centro verso fuori"""
+    z=I['scorta']; mx,my=(z[0]+z[2])/2,(z[1]+z[3])/2; st=I.get('strati') or {}
+    def pezzi(chiavi,lato,dove):
+        v=[]
+        for k in chiavi:
+            x,y=[int(t)*lato for t in k.split('_')]
+            if z[0]<=x<z[2] and z[1]<=y<z[3]: v.append(((x+lato/2-mx)**2+(y+lato/2-my)**2, dove+k+'.json'))
+        return [f for _,f in sorted(v,key=lambda t:t[0])]
+    return pezzi(I['celle'],I['km']*1000,'')+pezzi(st.get('d',[]),I.get('kd',1)*1000,'d/')+pezzi(st.get('n',[]),I.get('kd',1)*1000,'n/')
 def dati():
     M=RAD/'muoviti'/'mappa'; I=json.load(open(M/'indice.json',encoding='utf-8'))
     atteso(I['km']==2 and len(I['celle'])>300 and 'OpenStreetMap' in I['fonte'] and all((M/(c+'.json')).exists() for c in I['celle']) and (M/'citta.json').exists(), f"l'indice elenca i riquadri e ci sono tutti: {len(I['celle'])}")
     import gzip
     pesi=sorted(len(gzip.compress((M/(c+'.json')).read_bytes())) for c in I['celle']); tot=sum(pesi)+len(gzip.compress((M/'citta.json').read_bytes()))
-    atteso(pesi[-1]<32000 and tot<2200000, f'nessun riquadro pesa più di 32 kB compresso e tutta la mappa (prima cintura e fascia fino a Caluso) sta sotto 2,2 MB: il più grande {pesi[-1]}, tutto {tot}')
+    # dal 23/12/2026 la mappa è al massimo dettaglio (aree, isolati, luoghi; a parte, da vicino, edifici e civici): i tetti sono quelli misurati allora, con un po' di margine
+    atteso(pesi[-1]<60000 and tot<4800000, f'nessun riquadro di base pesa più di 60 kB compresso e tutta la base (prima cintura e fascia fino a Caluso) sta sotto 4,8 MB: il più grande {pesi[-1]}, tutto {tot}')
+    st=I.get('strati') or {}; D=[len(gzip.compress((M/'d'/(c+'.json')).read_bytes())) for c in st.get('d',[])]; N=[len(gzip.compress((M/'n'/(c+'.json')).read_bytes())) for c in st.get('n',[])]
+    atteso(I.get('kd')==1 and len(D)>1000 and len(N)>1000 and max(D)<26000 and max(N)<15000 and sum(D)<3600000 and sum(N)<1600000,
+        f"il dettaglio sta in riquadri a parte da 1 km: {len(D)} di edifici (il più grande {max(D)}, in tutto {sum(D)}) e {len(N)} di civici (il più grande {max(N)}, in tutto {sum(N)})")
+    # la scorta (23/12/2026, deciso da Marco): il centro e i quartieri attorno, che il telefono scarica da solo una volta. Quanto pesa si è deciso insieme: ha un tetto
+    sc=scorta_file(I); peso=sum(len(gzip.compress((M/f).read_bytes())) for f in sc)
+    atteso(I.get('scorta')==[-4000,-4000,4000,4000] and len(sc)==144 and [f for f in sc if '/' not in f]==sc[:16] and sc[0] in ('0_0.json','-1_0.json','0_-1.json','-1_-1.json') and peso<1600000,
+        f"la scorta è il quadrato di 8 km intorno al centro: {len(sc)} file (16 di base, poi edifici, poi civici), {peso} byte compressi, sotto 1,6 MB")
+    atteso('Overture' in I['fonte'] and 'ANNCSU' in I['fonte'] and 'Microsoft' in I['fonte'] and I.get('credito','').startswith('© OpenStreetMap'), 'le fonti dei dati nuovi sono scritte nell\'indice, e la riga corta per l\'angolo della mappa')
+    # i riferimenti (23/12/2026, chiesto da Marco): gli edifici con un nome hanno un colore loro (i grandi già nei riquadri di base), le statue e i grattacieli il nome
+    tutti=[p for k in ('0_0','-1_0','0_-1','-1_-1') for p in json.load(open(M/(k+'.json'),encoding='utf-8')).get('p',[])]; d0=json.load(open(M/'d'/'0_0.json',encoding='utf-8')); nomi=[p[1] for p in tutti]
+    atteso('noto' in json.load(open(M/'0_0.json',encoding='utf-8'))['c'] and len(d0.get('en',[]))>=20 and sum(1 for p in tutti if p[0]=='a')>=15 and any(p[0]=='r' and p[1]=='Grattacielo Intesa Sanpaolo' for p in tutti) and any(p[0]=='a' and p[1]=='Polluce' for p in tutti) and 'Monumento a Emanuele Filiberto' in nomi and 'Mole Antonelliana' in nomi,
+        f"in centro ci sono gli edifici di riferimento ({len(d0.get('en',[]))} nel riquadro di piazza Castello), le statue col nome ({sum(1 for p in tutti if p[0]=='a')}), i grattacieli e i monumenti: {[p[1] for p in tutti if p[0] in 'ar'][:12]}")
+    atteso('Porta Nuova' in nomi and 'Porta Susa' in nomi and not [n for n in nomi if n.startswith('Torino Porta')] and not [p[1] for p in tutti if p[0]=='r' and re.fullmatch(r'(Campanile|Padiglione \d+|Laboratori \w\d)',p[1])],
+        f"un edificio che ha già il suo luogo non ha un secondo nome (le stazioni), e i nomi che da soli non dicono niente restano fuori: {[n for n in nomi if n.startswith('Torino Porta')]}")
     c=json.load(open(M/'0_0.json',encoding='utf-8')); atteso('Via Roma' in c['n'] and 'Via Po' in c['n'] and len(c['e'])>50 and 'residential' in c['c'] and 'sent' in c['c'] and 'serv' in c['c'], 'il riquadro del centro ha le vie piccole, i vialetti, le strade di servizio, i nomi (via Roma, via Po) e le scritte')
     P=[p for k in I['celle'] for p in json.load(open(M/(k+'.json'),encoding='utf-8')).get('p',[])]; T={p[1] for p in P if p[0]=='T'}; C={p[1] for p in P if p[0]=='C'}
     atteso({'Porta Nuova','Porta Susa','Settimo Torinese','Chivasso','Montanaro','Rodallo','Caluso'}<=T and {'Torino','Rivoli','Collegno','Moncalieri','Venaria Reale','Settimo Torinese','Chivasso','Caluso'}<=C and any(p[0]=='H' and 'Molinette' in p[1] for p in P) and sum(1 for p in P if p[0]=='M')>=20 and sum(1 for p in P if p[0]=='Q')>=60, f'i luoghi: le stazioni fino a Caluso, i comuni della cintura, la metro, gli ospedali, i quartieri: {len(P)}')
@@ -99,5 +124,20 @@ async def main():
         await E.touchscreen.tap(r[0]+g['x'], r[1]+g['y']); await E.wait_for_timeout(500)
         atteso(await E.evaluate(f"!!document.querySelector('.vc-card.sel[data-cod=\"{g['id']}\"]')"), f"anche qui un tocco sulla fermata {g['id']} la sceglie")
         atteso(not eE, 'app personale: nessun errore: '+str(eE))
+        # ---- 8. la scorta, coi dati veri: il centro e i quartieri attorno si scaricano da soli, una volta; poi lì la mappa c'è, fino ai civici, anche senza rete ----
+        I=json.load(open(RAD/'muoviti'/'mappa'/'indice.json',encoding='utf-8')); sc=scorta_file(I)
+        await R.reload(); await R.wait_for_timeout(900); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"); await R.evaluate(VIA); await apri_mappa(R, False); RICH.clear()
+        fatta=await R.evaluate("(async()=>{localStorage.removeItem('fm-mappa-scorta');return await FM_MAPPA.scorta()})()")  # nelle prove risulta già fatta (base.py): qui si toglie il segno e la si fa davvero
+        NEL_TELEFONO="async([lista,v])=>{const c=await caches.open('fm-mappa');let n=0;for(const f of lista)if(await c.match('mappa/'+f+'?v='+v))n++;return n}"
+        chieste=[x.split('?')[0] for x in RICH]; dentro=await R.evaluate(NEL_TELEFONO,[sc,I['v']])
+        atteso(fatta is True and dentro==len(sc)==144 and len(chieste)==len(set(chieste)) and set(chieste)<=set(sc) and len(chieste)>=120 and await R.evaluate("localStorage.getItem('fm-mappa-scorta')")==I['v'],
+            f"la scorta si scarica tutta, ogni file una volta sola (quelli già guardati non si richiedono): sul telefono {dentro} di {len(sc)}, chiesti ora {len(chieste)}")
+        atteso(chieste==[f for f in sc if f in set(chieste)], 'la scorta arriva in ordine: prima la base, poi gli edifici, poi i civici, dal centro verso fuori')
+        RICH.clear(); ancora=await R.evaluate("FM_MAPPA.scorta()"); atteso(ancora is True and not RICH, f'fatta una volta, la scorta non si richiede più: {RICH[:3]}')
+        await R._c.route(re.compile(r'.*/muoviti/mappa/.*'), lambda route: route.abort())
+        # senza rete, in un posto della scorta mai guardato prima (2,5 km dal centro), da vicinissimo: strade, edifici e numeri civici vengono dal telefono
+        await R.evaluate("document.querySelector('.fm-mappa')._mappa.vista(45.09,7.66,60,true)"); await R.wait_for_function("()=>{const s=document.querySelector('.fm-mappa')._mappa.stato();return s.ultimo&&s.ultimo.edifici>0&&s.ultimo.civici>0}", timeout=10000); s=await R.evaluate(ST)
+        atteso(s['s']>=1.5 and s['ultimo']['edifici']>20 and s['ultimo']['civici']>5 and s['ultimo']['scritte']>=1 and not RICH and not s['errore'], f"senza rete, nella scorta, la mappa c'è fino ai numeri civici: {s['ultimo']} rete {RICH[:3]} {s['errore']}")
+        atteso(not eR, 'la scorta: nessun errore: '+str(eR))
         await b.close()
 asyncio.run(main())

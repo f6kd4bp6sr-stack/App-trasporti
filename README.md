@@ -89,7 +89,7 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
   (`https://percorsieorari.gtt.to.it/das_gtfsrt/vehicle_position.aspx`), sul portale open data del Comune («Feed GTFS Real-Time trasporti
   GTT», aperTO, dal gennaio 2020; licenza GTT: uso non commerciale con citazione). Una pagina web non lo può leggere da sola (il server non
   lo permette ai browser): servirebbe un ripetitore, cioè un piccolo programma fuori dal telefono che lo legge e lo ripassa. Una copia fatta
-  da GitHub ogni tanti minuti non va bene: mostrerebbe i mezzi dove non sono più. Non costruito: decide Marco (verifica del 23/12/2026).
+  da GitHub ogni tanti minuti non va bene: mostrerebbe i mezzi dove non sono più. Non costruito: Marco ha deciso (23/12/2026) di non farlo adesso; se quel canale si spegnesse, lo si costruisce allora.
 - Acceso nell'app di Marco con `mezzi:true` in `OPZ_VIC` (`sorgenti/muoviti/index.html`); nelle app personali con `MEZZI_VIVI` in
   `sorgenti/family/app.html` (un punto solo). Pubblicato prima solo nell'app di Marco (23/12/2026); nelle app personali si accende con la
   pubblicazione successiva, dopo il controllo completo. Le app personali ricevono `mezzi.js` e il permesso di collegarsi (`wss://mapi.5t.torino.it`
