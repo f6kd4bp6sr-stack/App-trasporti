@@ -19,9 +19,9 @@ Decisioni prese (20/12/2026):
 | 4 | Controllo completo in locale (`sh sorgenti/controlla.sh`) | Claude | fatto il 20/12/2026 |
 | 5 | Ramo «migrazione» inviato e unito in `main` (nessuna pubblicazione: Pages spento, lavori solo a mano) | Claude | fatto il 20/12/2026 |
 | 6 | GitHub → Settings → Pages → origine «GitHub Actions»; accendere gli orari nei due lavori automatici. Facoltativa la chiave segreta `NOMI_PRIVATI` per il controllo dei nomi (i nomi non stanno mai nel repository) | Marco (Pages), Claude (orari) | fatto il 20/12/2026 |
-| 7 | Prima pubblicazione; prova su iPhone e iPad: Regia, un ingresso, Festa, Carte | Marco | da fare |
+| 7 | Prima pubblicazione; prova su iPhone e iPad: Regia, un ingresso, Festa, Carte | Marco | chiuso da Marco il 23/12/2026 |
 | 8 | In mie-app: spegnere «Avvisi GTT» e «Fermate GTT», togliere le cartelle spostate (sorgenti e pubblicate), lasciare un `LEGGIMI` che rimanda qui senza indirizzi (la riga è nel README) | Claude, con l'ok di Marco | fatto il 23/12/2026 |
-| 9 | Aggiornare la skill app-family (dove sta il codice, indirizzi) e il documento di consegne | Marco (la skill è sua) | da fare |
+| 9 | Aggiornare la skill app-family (dove sta il codice, indirizzi) e il documento di consegne | Marco (la skill è sua) | testo nuovo della skill consegnato a Marco il 23/12/2026, da caricare |
 
 ## Adeguamenti del passo 3 (fatti)
 - `sorgenti/family/pubblica.py` legge gli ingressi da `configurazione/app.json` (colore, «percorso», «senza»); nessuna linea o fermata

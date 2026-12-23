@@ -95,7 +95,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 button.tasto{min-height:46px;padding:0 20px;border:1px solid rgba(255,255,255,.22);border-radius:23px;background:rgba(255,255,255,.14);color:#fff;font:700 16px -apple-system,system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 button.tasto:active{background:rgba(255,255,255,.3)}
 #suono,#salta{position:absolute;top:max(12px,env(safe-area-inset-top));z-index:5;min-height:40px;min-width:40px;padding:0 12px;border:0;border-radius:20px;background:rgba(255,255,255,.12);color:#fff;font:700 15px -apple-system,system-ui,sans-serif}
-#suono{right:max(12px,env(safe-area-inset-right))}#salta{left:max(12px,env(safe-area-inset-left))}
+#suono{right:max(12px,env(safe-area-inset-right))}/* con la lettera aperta il tasto sta sotto il foglio, accanto alla canzone: in alto finiva sopra la carta e non si vedeva */#lettera #suono{position:static;min-height:46px;min-width:52px;border:1px solid rgba(255,255,255,.22);border-radius:23px;background:rgba(255,255,255,.14)}#salta{left:max(12px,env(safe-area-inset-left))}
 #slitta{position:absolute;left:0;top:0;width:min(94vw,460px);pointer-events:none;will-change:transform} /* senza «filter»: con le zampe che galoppano faceva ridisegnare l'ombra a ogni fotogramma */
 #slitta svg{display:block;width:100%;height:auto;overflow:visible}
 #slitta .zampa{transform-origin:0 0;animation:galoppo .5s ease-in-out infinite alternate}
@@ -684,8 +684,8 @@ function spettacolo() { coda.length = 0; const L = (t, tipo, x, y, tinta, m) => 
   tra(T_BABBO, babbo); }
 /* la lettera: i fuochi smettono (niente più lanci; quello che è in aria si spegne da solo) e parte la canzone */
 function mostraLettera() { coda.length = 0; razzi.length = 0; scritte.length = 0; sgombra(); alberoIntero(); $("salta").hidden = true; BU.classList.add("via"); setTimeout(() => { BU.hidden = true; }, 800);
-  const l = $("lettera"); l.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => l.classList.add("su"))); attiva = false; if (AC) { if (AC.state !== "running") { try { AC.resume(); } catch (e) {} } setTimeout(() => suona(quale), 500); } }
-function parti() { suonoAvvia(); fermaMusica(); sgombra(); AL.className = ""; cometa = false; BU.hidden = true; BU.className = ""; attiva = true; $("regalo").classList.add("aperto"); $("intro").classList.add("via"); const l = $("lettera"); l.classList.remove("su"); l.hidden = true; $("salta").hidden = false; stelle.length = razzi.length = scritte.length = 0; spettacolo(); }
+  const l = $("lettera"); l.querySelector(".tasti").append($("suono")); l.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => l.classList.add("su"))); attiva = false; if (AC) { if (AC.state !== "running") { try { AC.resume(); } catch (e) {} } setTimeout(() => suona(quale), 500); } }
+function parti() { suonoAvvia(); fermaMusica(); sgombra(); AL.className = ""; cometa = false; BU.hidden = true; BU.className = ""; attiva = true; $("regalo").classList.add("aperto"); $("intro").classList.add("via"); const l = $("lettera"); l.classList.remove("su"); l.hidden = true; document.body.append($("suono")); $("salta").hidden = false; stelle.length = razzi.length = scritte.length = 0; spettacolo(); }
 
 $("regalo").onclick = parti; $("salta").onclick = () => { suonoAvvia(); mostraLettera(); };
 $("suono").onclick = () => { muto = !muto; $("suono").textContent = muto ? "🔇" : "🔊"; $("suono").setAttribute("aria-label", muto ? "Suono spento" : "Suono acceso"); if (master) master.gain.value = muto ? 0 : .6; else if (!muto) suonoAvvia();
