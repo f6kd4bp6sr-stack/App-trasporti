@@ -65,16 +65,18 @@ servizio che manda notifiche, che qui non c'è). Il ritardo dipende dalla fonte:
 
 ## Le schede della squadra del cuore (23/12/2026)
 
-Sotto la testata della squadra del cuore (solo lei: le altre squadre seguite e la pagina Serie A restano com'erano) c'è una striscia
-di schede da scorrere col dito, una alla volta: un pallino per scheda, «2 di 9», due frecce da 44 punti. Dentro la striscia il dito
-non si porta dietro la pagina delle squadre (`overscroll-behavior-x: contain`); con «Riduci movimento» le frecce cambiano scheda di colpo.
+Sotto la testata della squadra del cuore (solo lei: le altre squadre seguite e la pagina Serie A restano com'erano) ci sono due file
+di schede da scorrere col dito, una scheda alla volta: sopra le **Notizie**, sotto **«💡 Lo sapevi?»** (scelta di Marco tra due proposte,
+23/12/2026: l'altra, una fila sola con notizie e curiosità alternate, è stata tolta). Ogni fila ha il suo titolo, un pallino per scheda,
+«2 di 6», due frecce da 44 punti, e scorre per conto suo. Dentro una fila il dito non si porta dietro la pagina delle squadre
+(`overscroll-behavior-x: contain`); con «Riduci movimento» le frecce cambiano scheda di colpo. Una fila senza schede non c'è.
 
 - **Notizie utili** (`notizie(id)`): escono solo dai dati che il modulo ha già letto. Nell'ordine: partita in corso (minuto e
   risultato), classifica (posizione e punti, chi sta davanti e chi dietro con la distanza, la zona: stesse soglie dei colori della
   tabella), prossima partita (avversaria, in casa o in trasferta, giorno e ora, tra quanti giorni, stadio, dove vederla; non c'è
   mentre si gioca), ultime partite (i cinque esiti, il conto, i gol; la serie solo se c'è davvero), chi segna (i primi tre), chi manca,
   i numeri della stagione. **Se un dato manca la scheda non compare**: niente è inventato o riempito.
-- **Curiosità** («💡 Lo sapevi?»): stanno in `testi.json`, che `pubblica.py` mette accanto al modulo come `moduli/calcio-testi.json`
+- **Curiosità** (la fila «💡 Lo sapevi?»: il titolo sta sopra, le schede non lo ripetono): stanno in `testi.json`, che `pubblica.py` mette accanto al modulo come `moduli/calcio-testi.json`
   (come i testi delle barzellette: nessun file comune toccato). Se ne mostrano tre per volta; una curiosità arrivata sotto gli occhi
   è letta, e la volta dopo si riparte da quella che viene dopo (`cur`, sul telefono): non si ripetono finché non sono finite.
 - **Una visita**: finché dura, la striscia resta sulla scheda dov'era e le tre curiosità sono le stesse. Una visita nuova (prima
@@ -87,13 +89,9 @@ non si porta dietro la pagina delle squadre (`overscroll-behavior-x: contain`); 
   volta che la striscia viene disegnata; se non arriva, la striscia mostra solo le notizie e si riprova al massimo una volta al minuto.
 - Mentre la striscia è occupata (un dito sopra, al più 4 secondi, o uno scorrimento ancora in corso) la pagina non si ridisegna
   sotto: un aggiornamento arrivato in quel momento aspetta che sia ferma (`occupata()`, `riprendi()`), così la scheda scelta non si perde.
-- **Tastiera e lettori di schermo**: la striscia ha un nome («Notizie e curiosità: squadra: 9 schede») e si può mettere a fuoco; le
-  frecce sono tasti con la loro etichetta e la posizione («2 di 9») viene detta. Ai bordi la freccia è «spenta» con `aria-disabled`
+- **Tastiera e lettori di schermo**: ogni fila ha un nome («Notizie: squadra: 6 schede», «Curiosità: squadra: 3 schede») e si può mettere
+  a fuoco; le frecce sono tasti con la loro etichetta e la posizione («2 di 6») viene detta. Ai bordi la freccia è «spenta» con `aria-disabled`
   (non con `disabled`): resta un tasto, così chi usa la tastiera non perde il posto. Dopo un ridisegno il fuoco torna dov'era.
-
-### Le due varianti
-`VARIANTE` in `modulo.js`: **A** una fila sola, notizie e curiosità alternate; **B** due file, sopra «Notizie» e sotto «💡 Lo sapevi?».
-Per provarle: `FM.moduli.calcio.prova.variante("B")`. Sceglie Marco: scelta una, l'altra si toglie (con la sua parte di prova).
 
 ### Il file delle curiosità
 `testi.json`: `{ v, verificato, nota, squadre: { "<numero ESPN>": { nome, fonte, u, c: ["frase", …] } } }`. Una voce per ognuna

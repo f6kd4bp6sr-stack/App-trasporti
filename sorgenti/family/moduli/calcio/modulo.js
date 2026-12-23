@@ -242,7 +242,7 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
       <button type="button" class="mini alt" data-partita="${esc(p.id)}" style="margin-top:10px">${aperta === p.id ? "Chiudi" : "Formazioni"}</button>${aperta === p.id ? `<div data-formaz="${esc(p.id)}" style="text-align:left"><p class="mut" style="font-size:13px;margin:6px 0">Carico le formazioni…</p></div>` : ""}</div>`; };
   const tabella = (righe, mie, breve) => `<table><thead><tr><th></th><th style="text-align:left">Squadra</th><th>G</th>${breve ? "" : "<th>V</th><th>N</th><th>P</th>"}<th>Gol</th><th>Pt</th></tr></thead><tbody>${righe.map(r => `<tr class="${mie.includes(r.id) ? "mia " : ""}${r.pos <= 4 ? "z1" : r.pos <= 6 ? "z2" : r.pos >= 18 ? "z3" : ""}"><td class="pos">${r.pos || ""}</td><td class="sq">${img(r.logo)}${esc(r.nome)}</td><td>${r.g}</td>${breve ? "" : `<td>${r.v}</td><td>${r.n}</td><td>${r.p}</td>`}<td>${r.gf}:${r.gs}</td><td class="pt">${r.pt}</td></tr>`).join("")}</tbody></table>`;
   /* ---------- le schede della squadra del cuore (23/12/2026): notizie utili e curiosità, da scorrere col dito ----------
-     Sotto la testata della squadra del cuore c'è una striscia di schede (una alla volta, con i pallini e due frecce).
+     Sotto la testata della squadra del cuore ci sono due strisce di schede (una scheda alla volta, con i pallini e due frecce).
      - Le NOTIZIE escono solo dai dati che il modulo ha già letto: partita in corso o prossima, classifica con chi sta davanti e dietro,
        ultime partite, chi segna, chi manca, i numeri della stagione. Se un dato non c'è, la scheda non c'è: niente è inventato.
      - Le CURIOSITÀ stanno in «testi.json» (pubblicato accanto al modulo come calcio-testi.json): fatti storici con la fonte scritta sotto,
@@ -251,8 +251,8 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
        la pagina è rimasta chiusa per più di un minuto (STATO.vista).
      - Passando da una scheda all'altra si chiede anche il normale aggiornamento dei risultati, con il limite di sempre (una volta ogni
        5 minuti, ogni minuto se si gioca): nessuna richiesta in più.
-     VARIANTE: «A» una fila sola (notizie e curiosità alternate), «B» due file (sopra le notizie, sotto «Lo sapevi?»). Sceglie Marco: l'altra poi si toglie. */
-  let VARIANTE = "A"; const PER_VOLTA = 3;
+     Due file, una sopra l'altra (scelta di Marco, 23/12/2026): sopra le «Notizie», sotto «💡 Lo sapevi?». Ognuna si scorre per conto suo. */
+  const PER_VOLTA = 3;
   let CUR = null, curIn = null, curT = 0, strPos = {}, curOrd = {};
   /* la striscia è occupata quando c'è un dito sopra (al più 4 secondi) o sta ancora scorrendo: in quel momento la pagina non si ridisegna
      sotto, perché uno scorrimento interrotto a metà finirebbe sulla scheda sbagliata. Appena è ferma, il ridisegno rimandato si fa. */
@@ -292,14 +292,13 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
   function curiose(id) { const s = curiositaDi(id); if (!s) return []; const m = s.c.length;
     if (!curOrd[id] || curOrd[id].m !== m) { const da = ((M.cur[id] | 0) % m + m) % m; curOrd[id] = { m, max: -1, v: Array.from({ length: Math.min(PER_VOLTA, m) }, (_, k) => (da + k) % m) }; }
     return curOrd[id].v.map(n => { const x = typeof s.c[n] === "string" ? { t: s.c[n] } : s.c[n] || {}, fonte = x.fonte || s.fonte, u = x.u || s.u;
-      return { k: "cur", n, eti: "💡 Lo sapevi?", corpo: `<p class="tx">${esc(x.t)}</p><p class="fo">Fonte: ${fonte ? (u && /^https:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(fonte)} ↗</a>` : esc(fonte)) : "non indicata"}</p>` }; }).filter(c => c.corpo.indexOf('<p class="tx"></p>') < 0); }
+      return { k: "cur", n, corpo: `<p class="tx">${esc(x.t)}</p><p class="fo">Fonte: ${fonte ? (u && /^https:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(fonte)} ↗</a>` : esc(fonte)) : "non indicata"}</p>` }; }).filter(c => c.corpo.indexOf('<p class="tx"></p>') < 0); }
   function striscia(id, fila, carte, etichetta) { const key = id + ":" + fila, n = carte.length, at = Math.max(0, Math.min(strPos[key] | 0, n - 1));
     return `<div class="ca-strb"><div class="ca-str" data-str="${esc(key)}" tabindex="0" role="group" aria-roledescription="carosello" aria-label="${esc(etichetta)}: ${plur(n, "scheda", "schede")}${n > 1 ? ", si scorrono di lato" : ""}">${carte.map((c, i) => `<div class="card ca-sk" data-k="${c.k}"${c.n != null ? ` data-n="${c.n}"` : ""} role="group" aria-roledescription="scheda" aria-label="${i + 1} di ${n}">${fila === "c" ? "" : `<p class="eti">${c.eti}</p>`}${c.corpo}</div>`).join("")}</div>${n > 1 ? `
       <div class="ca-strn"><button type="button" class="ca-fr" data-strv="-1" aria-label="Scheda precedente" aria-disabled="${at <= 0}">‹</button><span class="ca-pal" aria-hidden="true">${carte.map((_, i) => `<i${i === at ? ' class="on"' : ""}></i>`).join("")}</span><span class="ca-strq" role="status">${at + 1} di ${n}</span><button type="button" class="ca-fr" data-strv="1" aria-label="Scheda successiva" aria-disabled="${at >= n - 1}">›</button></div>` : ""}</div>`; }
-  function schedeHtml(id) { const N = notizie(id), K = curiose(id), nome = nomeSq(id); if (!N.length && !K.length) return "";
-    if (VARIANTE === "B") return (N.length ? `<p class="ca-strt">Notizie</p>` + striscia(id, "n", N, "Notizie: " + nome) : "") + (K.length ? `<p class="ca-strt">💡 Lo sapevi?</p>` + striscia(id, "c", K, "Curiosità: " + nome) : ""); /* nella fila «c» le schede non ripetono il titolo */
-    const T = []; for (let i = 0; i < Math.max(N.length, K.length); i++) { if (N[i]) T.push(N[i]); if (K[i]) T.push(K[i]); }
-    return `<p class="ca-strt">Notizie e curiosità</p>` + striscia(id, "t", T, "Notizie e curiosità: " + nome); }
+  /* due file: le notizie (fila «n») e, sotto, le curiosità (fila «c»: il titolo sta sopra la fila, le schede non lo ripetono). Una fila senza schede non c'è */
+  function schedeHtml(id) { const N = notizie(id), K = curiose(id), nome = nomeSq(id);
+    return (N.length ? `<p class="ca-strt">Notizie</p>` + striscia(id, "n", N, "Notizie: " + nome) : "") + (K.length ? `<p class="ca-strt">💡 Lo sapevi?</p>` + striscia(id, "c", K, "Curiosità: " + nome) : ""); }
   const pocoMovimento = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
   /* dopo ogni ridisegno: ogni striscia torna sulla scheda dov'era, i pallini e le frecce la seguono */
   function legaStrisce(el, fuoco) { el.querySelectorAll(".ca-str").forEach(st => { const key = st.dataset.str, id = key.split(":")[0], box = st.parentElement, carte = [...st.children], pal = [...box.querySelectorAll(".ca-pal i")], q = box.querySelector(".ca-strq"), fr = [...box.querySelectorAll("[data-strv]")];
@@ -422,5 +421,5 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
   /* anche con un'altra pagina aperta: se una partita seguita è in corso (o sta per cominciare) si legge il risultato ogni minuto, così il fischio arriva */
   setInterval(() => { try { if (!document.hidden && (FM.moduliAttivi(FM.io()) || []).includes(ID) && inCorso()) aggiorna(false, false).catch(() => {}); } catch (e) {} }, 60000);
   FM.moduli[ID].prova = { leggiClassifica, leggiPartite, leggiRosa, leggiFormazioni, memoria: () => M, scelte, stato: () => STATO, tv, cittaIt,
-    notizie: id => notizie(id).map(c => c.k), curiosita: () => CUR, variante: v => { if (v === "A" || v === "B") { VARIANTE = v; strPos = {}; avvisa(); } return VARIANTE; } };
+    notizie: id => notizie(id).map(c => c.k), curiosita: () => CUR, ridisegna: avvisa };
 })();
