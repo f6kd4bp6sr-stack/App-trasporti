@@ -1,0 +1,40 @@
+# I dati grezzi della mappa di «Cerca» (Torino, prima cintura, fascia fino a Caluso), al massimo dettaglio, da Overture Maps:
+# strade, acque, parchi e aree, luoghi, edifici, numeri civici. Parte solo a mano (Actions → «Mappa: scarica i dati» → Run workflow).
+# Non tocca main e non pubblica niente: i dati vanno nel ramo «mappa-grezzi» (un solo commit, riscritto ogni volta), da cui la mappa
+# si costruisce con sorgenti/mappa/costruisci.py. Deciso da Marco il 23/12/2026: da qui Overture non è raggiungibile, da GitHub sì.
+# Dati: Overture Maps Foundation; in gran parte da OpenStreetMap (© OpenStreetMap contributors, ODbL).
+name: "Mappa: scarica i dati"
+on:
+  workflow_dispatch:
+    inputs:
+      temi: { description: "vuoto = tutti; oppure alcuni tra: seg acqua uso terra infra div confini luoghi edifici civici", default: "" }
+permissions: { contents: write }
+concurrency: mappa-dati
+jobs:
+  dati:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Scarica i dati della zona
+        env: { TEMI: "${{ inputs.temi }}" }
+        run: |
+          pip install -q pyarrow fsspec aiohttp
+          # se è stato chiesto solo qualche tema, gli altri si riprendono dal ramo com'erano
+          mkdir dati
+          if [ -n "$TEMI" ] && git fetch -q --depth 1 origin mappa-grezzi 2>/dev/null; then git archive FETCH_HEAD | tar -x -C dati; fi
+          python3 sorgenti/mappa/scarica.py dati $TEMI
+      - name: Metti i dati nel ramo mappa-grezzi
+        if: always()
+        run: |
+          [ -f dati/riassunto.json ] || { echo "nessun dato scaricato"; exit 1; }
+          cd dati
+          git init -q -b mappa-grezzi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898296+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Dati grezzi della mappa da Overture Maps (© OpenStreetMap contributors, ODbL)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" mappa-grezzi
+          du -sh . | cut -f1
