@@ -60,7 +60,7 @@ async def main():
         atteso(await E.evaluate("pagina") == 'trasporti' and await E.evaluate("pgT") == 1 and await E.evaluate("document.querySelector('.pgt button[aria-selected=true]').getAttribute('aria-label')") == 'Linea 60', 'un tocco sulla riga del 60 apre la linea 60 in Muoviti')
 
         # ---- 2. la striscia non c'è più nemmeno su Calendario e Messaggi ----
-        for pg in ('calendario', 'messaggi'):
+        for pg in ('calendario',): # i Messaggi (modulo spento) li guarda messaggi_modulo_t
             await E.evaluate(f"apri('{pg}')"); await E.wait_for_timeout(700); atteso(await E.evaluate(STRISCIA) == [0, 0], f'{pg}: niente striscia di tasti disegnati in cima')
 
         # ---- 3. Muoviti: una sola riga di linguette ----

@@ -129,5 +129,15 @@
     ],
     "evidenza": true,
     "barra": true
+  },
+  {
+    "id": "messaggi",
+    "nome": "Messaggi",
+    "icona": "💬",
+    "descrizione": "La chat di famiglia, con proposte e sondaggi: una sola, tra chi ha il modulo (e tu)",
+    "sezione": "pagina",
+    "pagina": true,
+    "per": [],
+    "stato": "spento"
   }
 ]

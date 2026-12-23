@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 """Stress test (16/12/2026): quello che si rompeva sotto carico.
 Memoria del telefono piena: avviso in Oggi e nessun messaggio perso (alla riapertura il proprio file su GitHub, più nuovo, si unisce);
 il file troppo grande di un altro che non si scarica non ferma la sincronizzazione; GitHub che chiede una pausa (troppe richieste) viene

@@ -150,6 +150,7 @@ def main():
     MOD = OUT / "moduli"; shutil.rmtree(MOD, ignore_errors=True); MOD.mkdir()
     cat = json.loads((SRC / "moduli/catalogo.json").read_text(encoding="utf-8"))
     for voce in cat:
+        if voce.get("pagina"): continue  # una pagina del motore che si accende come un modulo (Messaggi): nessun file da pubblicare
         f = SRC / "moduli" / voce["id"] / "modulo.js"
         if voce["id"].startswith("_") or not f.exists(): sys.exit(f"ampliamento «{voce['id']}» nel catalogo senza cartella")
         js = f.read_text(encoding="utf-8"); controlla_js(js, str(f)); (MOD / (voce["id"] + ".js")).write_text(comprimi(js, str(f)), encoding="utf-8")

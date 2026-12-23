@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 import asyncio
 """Le correzioni fatte prima di pubblicare: due dispositivi della stessa persona, conversazione che si aggiorna mentre si scrive,
 modulo del calendario che non si azzera, lettere in bozza che restano sul telefono di Regia, busta che torna se non è stata chiusa,

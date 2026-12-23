@@ -1,6 +1,7 @@
 import os
 QUI=os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(QUI, 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 exec(open(os.path.join(QUI, 'leggibile.py'), encoding='utf-8').read())
 _c=open(os.path.join(QUI, 'calcio_t.py'), encoding='utf-8').read().split('\n'); exec('\n'.join(_c[2:_c.index('async def main():')]))  # i dati finti del calcio (espn)
 import asyncio

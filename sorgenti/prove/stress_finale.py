@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 import asyncio, random, time, re, json
 """Stress test finale di Family (23/12/2026), alla vigilia della consegna. Non è tra le prove di ogni pubblicazione (dura qualche minuto):
     sh sorgenti/prove/tutte.sh stress_finale

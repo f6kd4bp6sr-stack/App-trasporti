@@ -519,7 +519,7 @@
       <button type="button" class="alt bz-capitolo" data-bz="indice"></button>
       <div class="bz-foglio" data-bz="foglio"></div>
       <div class="bz-nav"><button type="button" data-bz="ind">‹ Indietro</button><button type="button" data-bz="av">Avanti ›</button></div>
-      <div class="bz-az"><button type="button" class="alt" data-bz="caso">🎲 A caso</button><button type="button" class="alt" data-bz="racc">📣 Raccontala alla famiglia</button></div>
+      <div class="bz-az"><button type="button" class="alt" data-bz="caso">🎲 A caso</button>${FM.chatAttiva && FM.chatAttiva() ? `<button type="button" class="alt" data-bz="racc">📣 Raccontala alla famiglia</button>` : ""}</div>
       <div class="card bz-siti" id="bzSiti"><h3>🔗 Altre barzellette: i siti</h3><p class="mut">Un tocco apre il sito, fuori dall'app. I testi sono dei loro editori: qui non li copiamo.</p>${sitiHtml()}</div></div>`;
     disegnaOggi(); disegnaCapitolo(); disegnaLibro("");
   }

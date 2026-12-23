@@ -180,7 +180,7 @@ a.tag.acc[href*="gtt.to.it"]{display:inline-block;padding:10px 14px;margin-top:4
   window.FM_SOCCORSO = function (perche) {
     const m = document.getElementById("main"); if (!m) return; nota(perche || "avvio non riuscito", "soccorso");
     m.innerHTML = '<div class="card" style="margin-top:24px"><h3>😕 Family non è partita</h3><p>Succede di rado, per esempio dopo un aggiornamento a metà. I tuoi dati sono al sicuro: restano su questo telefono e nella famiglia.</p>' +
-      '<p><button type="button" data-s="riprova" style="width:100%;min-height:48px">↻ Riprova</button></p><p><button type="button" data-s="pulita" class="alt" style="width:100%;min-height:48px">🧹 Riparti pulita</button></p><p class="mut">«Riparti pulita» scarica di nuovo l\'app; non cancella messaggi, liste o impostazioni.</p></div>';
+      '<p><button type="button" data-s="riprova" style="width:100%;min-height:48px">↻ Riprova</button></p><p><button type="button" data-s="pulita" class="alt" style="width:100%;min-height:48px">🧹 Riparti pulita</button></p><p class="mut">«Riparti pulita» scarica di nuovo l\'app; non cancella appuntamenti, liste o impostazioni.</p></div>';
     m.onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; if (b.dataset.s === "riprova") return location.reload();
       Promise.all([navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))) : 0, window.caches ? caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))) : 0]).catch(() => {}).then(() => location.reload()); };
   };
@@ -473,11 +473,13 @@ function avvPercorso(lin) { if (!window.FM_AVVISI) return ""; const vuole = (lin
 
 /* ---------- primo avvio ---------- */
 const TESTO_BENVENUTO = () => ({ titolo: "Benvenuto in Family",
-  testo: "Un regalo di Natale di Marco: la chat di famiglia, il calendario con le cene, i tuoi mezzi GTT in tempo reale e un'app che cresce con le tue idee." });
+  testo: "Un regalo di Natale di Marco: il calendario con le cene, i tuoi mezzi GTT in tempo reale e un'app che cresce con le tue idee." });
 /* dal 20/12/2026 niente questionario alla consegna: letto il benvenuto e collegato il telefono si entra subito nell'app.
    «foto» e «aspetto» restano, ma si aprono solo dalle Impostazioni; le richieste passano da «Le mie idee». */
 const PASSI = ["benvenuto", "collega", "foto", "aspetto"];
 const opz = (nome, valori, scelto, multi, etichette) => `<div class="opz" data-opz="${nome}" data-multi="${multi ? 1 : ""}">${valori.map(v => `<button type="button" data-v="${ESC(v)}" aria-pressed="${multi ? (scelto || []).includes(v) : scelto === v}">${ESC((etichette || {})[v] || v)}</button>`).join("")}</div>`;
+/* Messaggi è un modulo (FM.chatAttiva()): dove Regia non l'ha dato non compare da nessuna parte */
+const senzaChat = o => { if (FM.chatAttiva()) return o; const v = Object.assign({}, o); delete v.messaggi; return v; };
 const PAGNOMI = { casa: "Oggi", messaggi: "Messaggi", trasporti: "Muoviti", calendario: "Calendario" };
 const EVID = { mezzi: "Prossimo mezzo", messaggi: "Messaggi", cena: "Calendario e cene", idee: "Le mie idee" };
 function wizard(el) {
@@ -488,7 +490,7 @@ function wizard(el) {
   if (passo === "benvenuto") {
     el.innerHTML = barra + `<p class="big">${TESTO_BENVENUTO().titolo} 🎁</p>
       <div class="card"><p style="color:inherit">${TESTO_BENVENUTO().testo}</p></div>
-      <div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, legge come tutti la chat di famiglia (è una sola, per tutti) e vede tutto il calendario, linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili. Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>
+      <div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, ${FM.chatAttiva() ? "legge come tutti la chat di famiglia (è una sola) e " : ""}vede tutto il calendario, linee, preferenze, idee e le statistiche d'uso (aperture e sezioni visitate). Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili. Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>
       <button class="w" data-a="ok">Ho letto e accetto, entro</button>`;
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { FM.profilo({ consenso: Date.now() }); avanti(); } };
   } else if (passo === "collega" && DEMO && PROVA) {
@@ -507,7 +509,7 @@ function wizard(el) {
   } else if (passo === "foto") {
     const f = FM.fotoDi(P.code);
     el.innerHTML = barra + `<p class="big">Nome e foto</p><div class="card"><p class="q" style="margin-top:0">Il tuo nome</p><input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}" placeholder="Come ti chiamano in famiglia"></div><div class="card" style="text-align:center">${f ? `<img src="${ESC(f)}" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">` : `<div style="width:120px;height:120px;border-radius:50%;background:var(--fm-acc-p,var(--c));margin:0 auto;display:grid;place-items:center;color:#fff;font-size:48px">🙂</div>`}
-      <p>${f ? "Te l'ha scelta Marco: puoi tenerla o cambiarla." : "La vedranno gli altri accanto al tuo nome, nei messaggi e nella cena."}</p><label class="btn w file" style="display:block">📷 ${f ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="pf"></label></div><button class="w" data-a="ok">Fatto</button>`;
+      <p>${f ? "Te l'ha scelta Marco: puoi tenerla o cambiarla." : "La vedranno gli altri accanto al tuo nome, nel calendario e nella cena."}</p><label class="btn w file" style="display:block">📷 ${f ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="pf"></label></div><button class="w" data-a="ok">Fatto</button>`;
     el.onchange = async e => { if (e.target.id === "pf" && e.target.files[0]) { const ff = e.target.files[0], n = el.querySelector("#mioNome").value; try { await fotoProfiloLocale(ff); } catch (x) {} wizard(el); el.querySelector("#mioNome").value = n; } };
     const salvaNome = () => { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); };
     el.onclick = e => { if (e.target.closest('[data-a="ok"]')) { salvaNome(); fine(); } };
@@ -518,8 +520,8 @@ function wizard(el) {
       <p class="q">Sfondo</p>${opz("tema", ["chiaro", "auto", "scuro"], v.tema, false, { auto: "come l'iPhone", chiaro: "chiaro", scuro: "scuro" })}${sceltaTinta()}
       <p class="q">Foto di sfondo (facoltativa)</p><div style="display:flex;gap:8px"><label class="btn mini file">📷 ${L.get("sfondo", "") ? "Cambia foto" : "Scegli una foto"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button type="button" class="mini alt" data-a="sfvia">Togli</button>` : ""}</div>
       <p class="q">Grandezza del testo</p>${opz("testo", ["normale", "grande", "molto grande"], v.testo)}
-      <p class="q">Quando apro Family voglio vedere</p>${opz("inizio", Object.keys(PAGNOMI), v.inizio, false, PAGNOMI)}
-      <p class="q">In primo piano nella mia home</p>${opz("evidenza", Object.keys(EVID), v.evidenza, true, EVID)}
+      <p class="q">Quando apro Family voglio vedere</p>${opz("inizio", Object.keys(senzaChat(PAGNOMI)), v.inizio, false, PAGNOMI)}
+      <p class="q">In primo piano nella mia home</p>${opz("evidenza", Object.keys(senzaChat(EVID)), v.evidenza, true, EVID)}
       <p class="q">La userò</p>${opz("uso", ["ogni giorno", "qualche volta a settimana", "ogni tanto"], v.uso)}
       <p class="q">La vorrei</p>${opz("stile", ["semplice", "ordinata", "colorata", "elegante", "divertente"], v.stile, true)}
       <p class="q">Avvisi</p>${opz("avvisi", ["mi piacerebbero le notifiche", "va bene così"], v.avvisi)}</div>
@@ -567,7 +569,7 @@ function uiCasa(el) {
      Ogni cosa una volta sola: niente striscia di tasti in cima, un solo riquadro per il prossimo appuntamento */
   const vicini = ev.includes("mezzi") || !ev.length;
   const pres = cena ? FM.presenti(cena) : 0;
-  const T = {
+  const T = senzaChat({
     messaggi: tile("messaggi", "💬 Messaggi", `<span class="gr">${n}</span>`, n ? "da leggere" : "nessuno nuovo", n ? "nuovo" : ""),
     /* un solo riquadro per l'appuntamento più vicino. Se è un invito a cui non ho risposto i tre tasti stanno qui dentro, a meno che in cima ci sia già
        il promemoria (oggi e domani) con gli stessi tasti; un altro invito più avanti senza risposta è una riga sola */
@@ -577,7 +579,7 @@ function uiCasa(el) {
       const t = tile("calendario", "🗓️ Calendario", pe ? `<b>${ESC(FM.titoloEv(pe))}</b>` : "<b>Niente in programma</b>", sotto, mio || altro ? "nuovo" : "");
       return tasti ? `<div class="tile tilew nuovo">${t.replace('class="tile nuovo"', 'class="tile"')}<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${ESC(pe.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>` : t; })(),
     idee: (() => { const n = FM.risposteNuove ? FM.risposteNuove() : 0; return n ? tile("idee", "💡 Le mie idee", `<b>Marco ti ha risposto</b>`, n === 1 ? "tocca per leggere" : n + " risposte nuove", "nuovo") : tile("idee", "💡 Le mie idee", "", "chiedi una funzione nuova"); })()
-  };
+  });
   const spesa = conLista() ? tile("spesa", "🛒 Lista della spesa", "", riass(["lista"]).join("") || "apri la lista") : "";
   const evid = inEvidenza(), evIds = evid.map(x => x.id);
   const diretti = evid.map(x => tile("mod:" + x.k + ":" + x.id, ESC(x.c.icona + " " + x.c.nome), "", riass([x.id]).join("") || "apri")).join("");
@@ -630,7 +632,7 @@ function uiImpostazioni(el) {
   el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${ESC(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
     <div class="card"><h3>Aspetto</h3><p>Lo sfondo: bianco, un colore tenue o una tua foto. Resta solo su questo telefono.</p>${sceltaTinta()}<div style="display:flex;gap:8px;margin:8px 0"><label class="btn mini file">🖼️ ${L.get("sfondo", "") ? "Cambia la foto di sfondo" : "Foto di sfondo"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button class="mini alt" data-a="sfvia">Togli</button>` : ""}</div><button class="w alt" data-a="aspetto">Cambia colore, testo e pagina iniziale</button></div>
     <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
-    ${FM.puoPallino() ? `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk() ? "Attivo: sull'icona compare il numero delle novità (messaggi da leggere, cene a cui rispondere). Si aggiorna ogni volta che apri o chiudi Family." : "Mostra sull'icona di Family il numero delle novità. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk() ? "" : `<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>` : ""}
+    ${FM.puoPallino() ? `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk() ? "Attivo: sull'icona compare il numero delle novità (" + (FM.chatAttiva() ? "messaggi da leggere, " : "") + "cene a cui rispondere). Si aggiorna ogni volta che apri o chiudi Family." : "Mostra sull'icona di Family il numero delle novità. L'iPhone chiede il permesso per le notifiche."}</p>${FM.badgeOk() ? "" : `<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>` : ""}
     ${FM.sfondi.scheda()}
     ${FM.suoni.scheda()}
     <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
@@ -655,6 +657,7 @@ const PAGINE = {
   messaggi: { i: "💬", n: "Messaggi", f: el => FM.ui.messaggi(el) },
   calendario: { i: "🗓️", n: "Calendario", f: el => FM.ui.calendario(el) }
 };
+const pagine = () => senzaChat(PAGINE);
 const VECCHIE = { cena: "calendario", foto: "casa", moduli: "casa" }; // pagine di prima, ricordate da chi aveva già installato
 /* ---------- ampliamenti accesi da Regia: sezioni 💞 Noi due e 🧩 Altro (motore comune) ---------- */
 /* Gli ampliamenti li assegna solo Regia (niente pagina «Moduli» nelle app). Dal 16/12/2026 Regia può dare a chiunque anche quelli
@@ -665,16 +668,16 @@ const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: F
 /* 📖 Come funziona: in alto la lettera personale (quando Regia l'ha consegnata), poi che cosa c'è nell'app, con un tocco per aprire
    ogni cosa. Compare da sola alla prima apertura (una volta); dopo resta nel menu. */
 const GUIDA = () => [
-  ["casa", "🏠", "Oggi", "La tua giornata in una pagina: «🚋 I miei mezzi» con i minuti che mancano (si aggiornano da soli), i messaggi nuovi, il prossimo appuntamento."],
+  ["casa", "🏠", "Oggi", "La tua giornata in una pagina: «🚋 I miei mezzi» con i minuti che mancano (si aggiornano da soli)" + (FM.chatAttiva() ? ", i messaggi nuovi" : "") + " e il prossimo appuntamento."],
   ["trasporti", "🚋", "Muoviti", "In alto le schede, su una riga: le tue linee, «🔍 Cerca» (" + (MAPPA_PRIMA ? "si apre qui: la mappa della tua zona, le fermate vicine, " : "fermate vicine, ") + "vie e linee in una casella sola" + (MEZZI_VIVI ? "; sulla mappa si vedono anche bus e tram in movimento" : "") + ")" + (NP ? ", «🧭 Percorso»" : "") + ", «Ⓜ️ Metro» e «⋯ Altro» per aggiungere una linea. Gli orari veri arrivano e si aggiornano da soli; per rifarli subito trascina la pagina in basso."],
   ["messaggi", "💬", "Messaggi", "Una sola chat per tutta la famiglia. «🍝 Proponi» una cena o una festa e ognuno risponde con un tocco; «📊 Sondaggio» per decidere insieme. Tocca un messaggio per ❤️, rispondere o fissarlo in alto. ✓ è partito, ✓✓ l'hanno letto; 🕓 aspetta la rete e parte da solo. Gli indirizzi internet si aprono con un tocco."],
   ["calendario", "🗓️", "Calendario", "Cene, feste e impegni. In «＋ Nuovo» lo vede tutta la famiglia; se tocchi dei nomi lo vedono solo loro. Rispondi «✓ Ci sono» e scrivi che cosa porti."]
-].concat(sezioniAttive().map(k => [k, FM.SEZIONI[k].i, FM.nomeSezione(k), FM.idsSezione(k).map(id => { const c = (FM.catalogo() || []).find(m => m.id === id); return c ? c.icona + " " + c.nome + ": " + c.descrizione : ""; }).filter(Boolean).join(" · ") || "Le cose pensate per te."]), [
+].filter(v => v[0] !== "messaggi" || FM.chatAttiva()).concat(sezioniAttive().map(k => [k, FM.SEZIONI[k].i, FM.nomeSezione(k), FM.idsSezione(k).map(id => { const c = (FM.catalogo() || []).find(m => m.id === id); return c ? c.icona + " " + c.nome + ": " + c.descrizione : ""; }).filter(Boolean).join(" · ") || "Le cose pensate per te."]), [
   ["idee", "💡", "Le mie idee", "Manca qualcosa? Scrivilo qui: arriva a " + FM.nome("r") + ", che lo costruisce."],
   ["imp", "⚙️", "Impostazioni", "Nome e foto, aspetto (colori, sfondo, grandezza del testo), blocco con Face ID, pallino delle novità sull'icona."]]);
 function uiGuida(el) { const lett = FM.lettera ? FM.lettera(P.code).trim() : "", prima = !L.get("guida", 0);
   el.innerHTML = (lett ? `<div class="card g-lett"><h3>📩 La tua lettera</h3><div class="g-carta">${ESC(lett).split(/\n{2,}/).map(p => "<p>" + p.replace(/\n/g, "<br>") + "</p>").join("")}</div><button type="button" class="w alt" data-g="busta">✉️ Riapri la busta</button></div>` : "") +
-    `<p class="big" style="margin:14px 4px 4px">Come funziona la tua app</p><p class="mut" style="margin:0 4px 10px">Tocca una voce per aprirla. In basso trovi sempre Oggi, Muoviti, Messaggi e Calendario; il resto è nel menu ☰ in alto. Per aggiornare una pagina trascinala in basso.</p>` +
+    `<p class="big" style="margin:14px 4px 4px">Come funziona la tua app</p><p class="mut" style="margin:0 4px 10px">Tocca una voce per aprirla. In basso trovi sempre Oggi, Muoviti${FM.chatAttiva() ? ", Messaggi" : ""} e Calendario; il resto è nel menu ☰ in alto. Per aggiornare una pagina trascinala in basso.</p>` +
     GUIDA().map(v => `<button type="button" class="card g-voce" data-g="${ESC(v[0])}"><span class="g-i">${ESC(v[1])}</span><span class="g-t"><b>${ESC(v[2])}</b><small>${ESC(v[3])}</small></span><i>›</i></button>`).join("") +
     `<div class="card"><h3>🔒 Solo nostra</h3><p>Quello che scriviamo viaggia cifrato: fuori dalla famiglia non lo legge nessuno. Niente pubblicità, niente estranei.</p></div>` +
     `<button type="button" class="w" data-g="casa">${prima ? "Ho capito, entro" : "Vai a Oggi"}</button>`;
@@ -706,12 +709,12 @@ addEventListener("scroll", () => { const h = document.querySelector("header"); i
    della zona («🔍 Cerca»), con le fermate vicine: una ricerca o un percorso lasciati aperti si chiudono (VICINO.daCapo). Le mie linee restano a un tocco.
    Da Oggi un mezzo preciso apre ancora la sua pagina (lì si sceglie pgT e si chiama apri() senza passare di qui). Chi è già in Trasporti resta dov'è. */
 const mappaPrima = k => { if (MAPPA_PRIMA && (VECCHIE[k] || k) === "trasporti" && pagina !== "trasporti") { pgT = linee().length; L.set("pgT", pgT); if (window.VICINO && VICINO.daCapo) VICINO.daCapo(); } };
-function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = PAGINE[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); ricorda(); render(); scrollTo(0, 0); if (pagina !== eraPagina) entrata(); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona(mezzoPagina(pgT) || "trasporti"); }
+function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = pagine()[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); ricorda(); render(); scrollTo(0, 0); if (pagina !== eraPagina) entrata(); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona(mezzoPagina(pgT) || "trasporti"); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
 /* la barra in basso: le quattro pagine e, per chi ce l'ha, il primo ampliamento in evidenza (Calcio, Barzellette), così si trova subito */
 function disNav() { const n = FM.nonLetti(), x = inEvidenza().find(y => y.c.barra), suMod = x && pagina === x.k && FM.sezioneAperta() === x.id;
-  const h = Object.keys(PAGINE).map(k => `<button data-k="${k}" class="${k === pagina && !suMod ? "on" : ""}"><span>${ESC(PAGINE[k].i)}</span>${ESC(PAGINE[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("") +
+  const h = Object.keys(pagine()).map(k => `<button data-k="${k}" class="${k === pagina && !suMod ? "on" : ""}"><span>${ESC(PAGINE[k].i)}</span>${ESC(PAGINE[k].n)}${k === "messaggi" && n ? `<em>${n}</em>` : ""}</button>`).join("") +
     (x ? `<button data-m="${ESC(x.k + ":" + x.id)}" class="${suMod ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.breve || x.c.nome)}</button>` : "");
   const nav = $("nav"); if (nav.dataset.h !== h) { nav.dataset.h = h; nav.innerHTML = h; nav.classList.toggle("c5", !!x); } }
 window.FM_DIS_RINFRESCA = () => { if (!$("nav").hidden) { disPagina(true); disNav(); } }; // un modulo (Turni) chiede di ridisegnare il disegno in alto dopo un salvataggio
@@ -750,8 +753,8 @@ function render() {
   el.onchange = null; el.onclick = null; el.dataset.giro = String(+(el.dataset.giro || 0) + 1);
   if (!fine) { $("nav").hidden = true; $("titolo").textContent = "Family"; disPagina(false); FM.sfondi.metti(null); return wizard(el); }
   $("nav").hidden = false;
-  const VOCI = Object.assign({}, PAGINE, vociSezioni());
-  if (FM.SEZIONI[pagina] && !VOCI[pagina]) pagina = "casa";
+  const VOCI = Object.assign({}, pagine(), vociSezioni());
+  if ((FM.SEZIONI[pagina] || pagina === "messaggi") && !VOCI[pagina]) pagina = "casa";
   const pg = VOCI[pagina] || NASCOSTE[pagina] || PAGINE.casa;
   $("titolo").textContent = pg.n;
   FM.sfondi.metti(pagina === "trasporti" || pagina === "messaggi" ? FM.sfondi.di(pagina) : null); /* sfondi di pagina: la città per i trasporti, la carta da lettere per i messaggi */
@@ -774,7 +777,7 @@ $("nav").addEventListener("click", e => { const b = e.target.closest("button"); 
 /* ampliamenti «in evidenza» nel catalogo (Calcio, Libro delle barzellette): un tocco e si aprono, da Oggi e dal menu */
 const inEvidenza = () => sezioniAttive().flatMap(k => FM.idsSezione(k).map(id => ({ k, id, c: (FM.catalogo() || []).find(m => m.id === id) }))).filter(x => x.c && x.c.evidenza && (!x.c.proprietario || x.c.proprietario === P.code)); /* l'angolo di un altro resta nella sua sezione */
 function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; const era = pagina === k && FM.sezioneAperta() === id; apri(k); FM.apriModulo(id); render(); if (!era) entrata(); if (!era && FM.suoni.nomi().includes(id)) FM.suoni.suona(id); }
-function vociMenu() { return Object.assign({}, PAGINE, vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
+function vociMenu() { return Object.assign({}, pagine(), vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
 function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
   const ev = inEvidenza();
   /* una sezione i cui ampliamenti hanno tutti la loro voce (Turni e Calcio in «Per me») non ha bisogno della propria */

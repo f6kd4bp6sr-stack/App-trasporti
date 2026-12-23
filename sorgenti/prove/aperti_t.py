@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 """Difetti aperti corretti (12/12/2026): «Lo vedono» nel calendario (Tutti acceso, i nomi invitano); messaggi senza rete in attesa
 (🕓) che partono da soli; indirizzi toccabili nei messaggi; Carte: la patta nello storico e «annulla» esatto al limite −99; Turni:
 inizio = fine non vale 24 ore, permesso e malattia nel riepilogo, ore vere nella notte del cambio dell'ora; il velo di benvenuto una

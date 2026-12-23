@@ -10,7 +10,7 @@
 5. **Una sola implementazione.** Carte da sola usa gli stessi file di Family; niente copie da allineare a mano.
 6. **Installazione solo di persona**, da Regia → Collegamenti. Nessuna pagina pubblica deve rivelare dove girano le app.
 7. **Niente PIN.** Sicurezza da installazione controllata e copia di ripristino.
-8. **Una sola chat di famiglia.**
+8. **Una sola chat di famiglia.** Dal 23/12/2026 è un modulo («Messaggi»), spento per tutti: lo assegna Regia, se e quando Marco vuole.
 9. **Dati esterni solo a richiesta** (orari col tasto, avvisi una volta al giorno), tranne i file preparati dai lavori automatici.
    Eccezione decisa da Marco il 23/12/2026: i mezzi in movimento sulla mappa di «Cerca» arrivano da soli (Muoversi a Torino), ma solo finché la
    mappa è sullo schermo: chiudendola, cambiando pagina o uscendo dall'app il collegamento si chiude. Si ascoltano tutte le linee insieme:

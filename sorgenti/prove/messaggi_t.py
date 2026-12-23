@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 import asyncio
 """Messaggi: una sola chat di famiglia. Tutti scrivono; ognuno modifica ed elimina i propri messaggi quando vuole;
 reazione, risposta, fissato in alto, bozza. I messaggi a una sola persona della versione precedente non si vedono più."""

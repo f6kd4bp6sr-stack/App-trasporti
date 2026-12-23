@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 import asyncio, re
 """Testi scritti dalle persone mostrati come testo, mai come codice (19/12/2026). Chi scrive in chat, nelle idee, nel profilo,
 in una cena o in un sondaggio un pezzo di HTML con dentro un comando non deve poter far eseguire niente sugli altri telefoni:

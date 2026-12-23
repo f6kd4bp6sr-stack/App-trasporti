@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 # Prova del «Libro delle barzellette» (sezione ⭐ angolo di b): dati (le classiche più le raccolte di casa, dal 17/12/2026), barzelletta del giorno,
 # risposta coperta, pagine, indice dei capitoli, scioglilingua, preferite e segnalibro dopo la riapertura, «Raccontala alla famiglia»,
 # impaginazione a 320/375/393 punti (indice e ogni capitolo).

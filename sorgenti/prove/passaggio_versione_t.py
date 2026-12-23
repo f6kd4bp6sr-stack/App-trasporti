@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 import asyncio, re, sys, json, pathlib, subprocess, shutil, threading, http.server
 """Passaggio di versione (23/12/2026): i telefoni hanno la versione pubblicata, con i loro dati, e ricevono quella nuova da soli.
 Qui si costruisce la versione pubblicata (origin/main) in una cartella a parte e la si usa come su un telefono vero: lo spazio di famiglia,

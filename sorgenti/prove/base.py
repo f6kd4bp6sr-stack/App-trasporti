@@ -69,8 +69,10 @@ async def ctx(b):
     await c.route(SENZA_FEED, senza_feed)
     p=await c.new_page(); errs=[]; p.on('pageerror',lambda e:errs.append(str(e))); p.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     return p,errs
+CON_MESSAGGI = False # i Messaggi sono un modulo spento per tutti (23/12/2026): le prove che usano la chat mettono True, e Regia li dà a ogni app che entra
 async def assegna(R, k):
     """Regia assegna a «k» i moduli che il catalogo consiglia per lui: dal 20/12/2026 niente si accende da solo."""
+    if CON_MESSAGGI: await R.evaluate("k=>FM.assegnaModuli(k,['messaggi'])", k)
     await R.evaluate("""async k=>{const c=await fetch('/family/moduli/catalogo.json',{cache:'no-store'}).then(r=>r.json());FM.assegnaModuli(k,c.filter(m=>!m.nascosto&&(m.per||[]).includes(k)).map(m=>m.id))}""", k)
 def paline_di(lin):
     """due fermate qualsiasi della linea (a metà di ciascuna direzione), dai dati pubblici GTT: per le prove che servono linee con le paline"""

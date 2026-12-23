@@ -79,8 +79,7 @@ async def main():
         atteso(await M.evaluate("[document.documentElement.dataset.tema,localStorage.getItem('mv-tema'),(document.querySelector('#fmCorpo [data-mvtema=auto]')||{getAttribute:()=>''}).getAttribute('aria-pressed')]") == ['chiaro', None, 'true'], 'dalle Impostazioni si torna ad Automatico (qui: chiaro, come l\'iPhone)')
         # ---- 5. la striscia in cima: via da Oggi, Messaggi e Bacheca; resta dove porta dati (Calendario, Turni) ----
         DIS = "(()=>{const d=document.getElementById('fmDis');return [d.querySelectorAll('[data-vai]').length,Math.round(d.getBoundingClientRect().height)]})()"
-        await M.click('#fmTab [data-t=oggi]'); await M.wait_for_timeout(600); atteso(await M.evaluate(DIS) == [0, 0] and await M.locator('#fmCorpo .oggi-griglia .tile').count() >= 4, 'Oggi di Marco: niente striscia di tasti in cima (ripeteva i riquadri e la barra in basso); i riquadri ci sono')
-        await M.click('#fmTab [data-t=messaggi]'); await M.wait_for_timeout(600); atteso(await M.evaluate(DIS) == [0, 0], 'Messaggi di Marco: niente striscia in cima')
+        await M.click('#fmTab [data-t=oggi]'); await M.wait_for_timeout(600); atteso(await M.evaluate(DIS) == [0, 0] and await M.locator('#fmCorpo .oggi-griglia .tile').count() >= 2, 'Oggi di Marco: niente striscia di tasti in cima (ripeteva i riquadri e la barra in basso); i riquadri ci sono')
         await menu(M, 'bacheca'); atteso(await M.evaluate(DIS) == [0, 0] and await M.locator('#fmChips button').count() >= 8, 'Bacheca di Regia: niente disegno con le etichette finte; le pagine restano nelle linguette e nel menu')
         await M.click('#fmTab [data-t=calendario]'); await M.wait_for_timeout(700); atteso((await M.evaluate(DIS))[1] > 60, 'Calendario: la settimana in cima resta')
         # ---- 2. Collegamenti si aggiorna da sola, senza far perdere quello che Marco sta facendo ----
@@ -114,6 +113,8 @@ async def main():
         la2 = await R.evaluate('FM.linkInstallazione("a")'); await A.evaluate("c=>FM.collega(c,'a')", la2); await A.wait_for_timeout(1300); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1000)
         atteso((await R.evaluate(STATO, 'a')).startswith('collegato') and await R.locator('#mvRicoll').count() == 0, 'quando Anna apre il nuovo invito torna «collegato» (da sola, a pagina aperta) e l\'avviso sparisce: ' + await R.evaluate(STATO, 'a'))
         # ---- 1. tema scuro e chiaro: ogni pagina si legge, a 393 e a 320 (compresi i moduli comuni aperti dentro Muoviti) ----
+        await R.evaluate("FM.assegnaModuli('a',['messaggi']); FM.sync()"); await R.wait_for_timeout(900); await A.evaluate("FM.sync()"); await A.wait_for_timeout(900)
+        await R.click('#fmTab [data-t=messaggi]'); await R.wait_for_timeout(600); atteso(await R.evaluate(DIS) == [0, 0], 'Messaggi di Marco (modulo acceso): niente striscia in cima')
         await A.evaluate("FM.invia('Ciao a tutti!')"); await A.evaluate("FM.sync()"); await A.wait_for_timeout(700)
         await R.evaluate("FM.nuovoEvento({id:'e1',k:'cena',n:'Pizza',q:'2026-12-14T20:00',d:'da noi',per:'tutti'})"); await R.evaluate("FM.sync()"); await R.wait_for_timeout(900)
         for scuro, w in ((True, 393), (True, 320), (False, 393)):

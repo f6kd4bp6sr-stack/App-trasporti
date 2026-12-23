@@ -380,6 +380,7 @@ GitHub con una sola chiave per tutti; al massimo 300 messaggi propri conservati;
 Safari dopo l'installazione; il PIN di blocco non ha un numero massimo di tentativi.
 
 ## Messaggi: una sola chat di famiglia (8/12/2026)
+> Dal 23/12/2026 è un modulo spento per tutti, che assegna Regia: vedi il README in cima al repository.
 Sostituisce «Messaggi compatti» e tutto quello che riguardava più conversazioni (a due, di gruppo, elenco, ricerca, ✏️ Nuovo,
 silenzia, archivia, «Messaggi di tutti» in Regia): il codice è stato tolto, non nascosto.
 - **Una chat, tutti dentro.** 💬 Messaggi apre subito «👪 Famiglia» con la casella per scrivere. Serve a mettersi d'accordo (la cena,

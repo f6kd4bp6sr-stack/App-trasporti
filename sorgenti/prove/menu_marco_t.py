@@ -21,7 +21,7 @@ async def main():
         atteso(await P.evaluate("(()=>{const k=Object.keys(localStorage).find(k=>/(^|[^a-z])mio$/.test(k));return !('ck' in JSON.parse(localStorage.getItem(k)))&&!('ck' in FM.mio())})()"), 'i vecchi check-in salvati sul telefono si cancellano da soli')
         await P.evaluate("FM.sync()"); await P.wait_for_timeout(1500); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1500)
         await R.evaluate("localStorage.setItem('fm-sub-oggi','checkin')"); await R.reload(); await R.wait_for_timeout(1500); await R.evaluate(VIA)  # un telefono che l'ultima volta stava su Check-in
-        t = await R.inner_text('#fmCorpo'); atteso(len(t.strip()) > 60 and 'Messaggi' in t and 'Check-in' not in t, 'app di Marco, Oggi: niente riquadro Check-in, e la pagina ricordata che non c\'è più non lascia vuoto: ' + t[:120].replace('\n', ' '))
+        t = await R.inner_text('#fmCorpo'); atteso(len(t.strip()) > 60 and 'Calendario' in t and 'Check-in' not in t, 'app di Marco, Oggi: niente riquadro Check-in, e la pagina ricordata che non c\'è più non lascia vuoto: ' + t[:120].replace('\n', ' '))
         await R.evaluate("document.getElementById('fmMenuBtn').click()"); await R.wait_for_timeout(500); v = await R.evaluate("[...document.querySelectorAll('#fmMenuV button')].map(b=>b.dataset.k)")
         atteso('checkin' not in v and 'Check-in' not in await R.inner_text('#fmMenuV') and {'oggi', 'turni', 'imp', 'bacheca'} <= set(v), f'app di Marco: nel menu non c\'è Check-in, il resto sì: {v}')
         await bordi(R, 'app di Marco', '#fmMenu'); await R.screenshot(path=os.path.join(TMP, 'menu_marco.png'))

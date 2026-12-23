@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 """Correzioni del beta test (12/12/2026): la casella dei messaggi si svuota all'invio anche se il cursore resta dentro; le pagine
 affiancate non scorrono in verticale; nell'Agenda di coppia il giro di «chi se ne occupa» passa da tutte le scelte e gli impegni
 oltre i 30 giorni restano in vista; «Cambia» non cancella la palina; niente linee doppie."""

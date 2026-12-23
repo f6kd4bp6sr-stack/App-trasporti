@@ -2,7 +2,7 @@ import os, json
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 """Ogni app sullo schermo del suo telefono (20/12/2026), tutti con iOS 27 o seguenti.
 L'app sta sulla schermata Home, quindi usa tutto lo schermo: misure in punti dello schermo intero (non quelle di Safari con le barre).
-Per ogni ingresso: Oggi, Muoviti (ogni linguetta), Messaggi, Calendario, Impostazioni, ogni modulo consigliato, in chiaro e in scuro.
+Per ogni ingresso: Oggi, Muoviti (ogni linguetta), Calendario, Impostazioni, ogni modulo consigliato, in chiaro e in scuro.
 Niente deve uscire di lato né restare tagliato; la barra in basso deve stare nello schermo. Regia anche su iPad, in verticale e in orizzontale."""
 # i telefoni stanno in configurazione/app.json (misure dalle pagine ufficiali Apple, controllate il 20/12/2026):
 # 2532×1170 pixel = 390×844 punti (iPhone 14, con la tacca); 2556×1179 = 393×852 (iPhone 15, 16); 2622×1206 = 402×874 (iPhone 16 Pro, 17 Pro, 18 Pro).
@@ -23,7 +23,7 @@ async def main():
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         for k, tel, W, H in SCHERMI:
             E, eE = await entra(b, R, k); await E.set_viewport_size({'width': W, 'height': H}); await E.evaluate(VIA)
-            pag = [('Oggi', "apri('casa')"), ('Messaggi', "apri('messaggi')"), ('Calendario', "apri('calendario')"), ('Impostazioni', "apri('imp')")]
+            pag = [('Oggi', "apri('casa')"), ('Calendario', "apri('calendario')"), ('Impostazioni', "apri('imp')")]
             pag += [(i, f"apriAmpliamento('{s}','{i}')") for s, i in await E.evaluate("sezioniAttive().flatMap(s=>FM.idsSezione(s).map(i=>[s,i]))")]
             for tema in ('light', 'dark'):
                 await E.emulate_media(color_scheme=tema)

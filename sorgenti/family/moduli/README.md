@@ -32,6 +32,8 @@ sorgenti/family/moduli/
 
 Un ampliamento può esporre, oltre a `riassunto()` e `pagina(el)`: `tasti()` e `azione(nome)` (i tasti animati in cima alla pagina, vedi il README di Family), `aggiorna(forza)` (usata da «trascina verso il basso») e `apertura()` (chiamata all'apertura dell'app e quando ci si torna: per chi legge dati da fuori, come Calcio).
 
+`"pagina": true` (con `"sezione": "pagina"`) è una pagina del motore che si accende come un modulo: oggi solo `messaggi`. Non ha cartella né `modulo.js`.
+
 ## Accensione
 Il campo `per` del catalogo accende l'ampliamento di partenza per quelle lettere (es. `"per": ["a"]`). Quando Regia accende o spegne un ampliamento per un membro in «Moduli», vale la sua scelta per quell'ampliamento; gli altri continuano a seguire il catalogo.
 

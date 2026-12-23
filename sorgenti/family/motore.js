@@ -63,7 +63,7 @@
     const altri = CODICI.filter(c => c !== "r" && c !== NS), u = T[altri[0]], v = T[altri[1]], si = { s: "si", p: "", t: ora }, natale = new Date().getFullYear() + "-12-24T19:00";
     T.r.nomi = nomi; T.r.cene = [{ id: "demonatale", t: ora - 9e8, q: natale, k: "cena", n: "Cena di Natale", d: "a casa", x: "", per: "tutti" }]; T.r.rsvp = { demosab: si };
     T.r.msgs = [{ id: "dm2", t: ora - 69e5, a: "tutti", x: "Buongiorno a tutti! Chi c'è stasera?" }, { id: "dm4", t: ora - 18e5, a: "tutti", x: "📊 Cosa mangiamo? (Pizza / Sushi / Grigliata)", sd: { q: "Cosa mangiamo?", o: ["Pizza", "Sushi", "Grigliata"] } }];
-    T.r.lettere = { [NS]: { x: "Ciao " + nomi[NS] + ",\nquesta è una lettera di prova: qui comparirà quella vera, scritta per te.\n\nNell'app trovi la chat di famiglia, il calendario con le cene e i tuoi mezzi con gli orari veri.\n\nBuon Natale!", t: ora, ok: true } };
+    T.r.lettere = { [NS]: { x: "Ciao " + nomi[NS] + ",\nquesta è una lettera di prova: qui comparirà quella vera, scritta per te.\n\nNell'app trovi il calendario con le cene e i tuoi mezzi con gli orari veri.\n\nBuon Natale!", t: ora, ok: true } };
     u.msgs = [{ id: "dm1", t: ora - 72e5, a: "tutti", x: "Buongiorno famiglia! ☀️" }, { id: "dm3", t: ora - 36e5, a: "tutti", x: "🍝 Cena: domani alle 20:00 · da noi. Ci siete?", ev: "demosab" }];
     u.cene = [{ id: "demosab", t: ora - 36e5, q: g(1) + "T20:00", k: "cena", n: "", d: "da noi", x: "", per: "tutti" }]; u.rsvp = { demosab: si, demonatale: si }; u.voti = { dm4: { i: 1, t: ora } };
     v.msgs = [{ id: "dm5", t: ora - 9e5, a: "tutti", x: "Io ci sono, porto il dolce 🍰" }]; v.rsvp = { demosab: si }; v.voti = { dm4: { i: 0, t: ora } };
@@ -364,7 +364,7 @@
   /* ---------- azioni ---------- */
   /* un messaggio nella chat di famiglia (l'unica): risp = id del messaggio a cui si risponde */
   function invia(testo, risp) {
-    testo = String(testo || "").trim().slice(0, 2000); if (!testo) return;
+    testo = String(testo || "").trim().slice(0, 2000); if (!testo || !chatAttiva()) return;
     const m = { id: id(), t: Date.now(), a: CHAT, x: testo }; if (risp && typeof risp === "string") m.r = risp.slice(0, 40);
     mio.msgs.push(m); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto();
   }
@@ -466,7 +466,12 @@
   /* vista di Marco dentro Muoviti: «regia» vede tutto il calendario, «marco» solo ciò che riguarda Marco */
   let VISTA = "regia";
   const tuttoVisibile = () => io() === "r" && VISTA === "regia";
+  /* 💬 i Messaggi sono un modulo (23/12/2026, deciso da Marco): spenti per tutti finché Regia non li dà a qualcuno in «Moduli». Li vede chi li ha;
+     Regia li vede quando li ha almeno una persona. Da spenti la chat è vuota ovunque (niente numeri né avvisi); i dati già scritti restano dove sono */
+  const haMessaggi = c => c === "r" ? CODICI.some(k => k !== "r" && haMessaggi(k)) : moduliAttivi(c).includes("messaggi");
+  const chatAttiva = () => { const me = io(); return !!me && haMessaggi(me); };
   function messaggi() {
+    if (!chatAttiva()) return [];
     const out = [];
     for (const [da, d] of Object.entries(tutto())) (d.msgs || []).forEach(m => { if (m.a === CHAT) out.push(Object.assign({}, m, { da, chat: CHAT })); });
     return out.sort((x, y) => x.t - y.t || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
@@ -476,7 +481,7 @@
      la data di prima (e quella sincronizzata, per un telefono nuovo) vale come «già letto fin qui» */
   const nonLetti = () => { const me = io(), fin = Math.max(+(jget(LETTI, {})[CHAT]) || 0, +(OGG(mio.lett)[CHAT]) || 0), v = jget(K("vistiM"), {})[CHAT], visti = Array.isArray(v) ? v : [];
     return messaggi().filter(m => m.da !== me && m.t > fin && !visti.includes(m.id)).length; };
-  const membriChat = () => CODICI.filter(c => c === io() || c === "r" || tutti[c]);
+  const membriChat = () => CODICI.filter(c => haMessaggi(c) && (c === io() || c === "r" || tutti[c]));
   /* si segnano letti solo i messaggi davvero mostrati (per id), e solo con l'app davanti agli occhi: non in secondo piano né bloccata */
   const segnaLetto = () => { if (document.hidden || document.documentElement.classList.contains("locked")) return;
     const altri = messaggi().filter(m => m.da !== io()), ultimo = altri.reduce((t, m) => Math.max(t, m.t), 0);
@@ -1603,9 +1608,9 @@
     const attiviOggi = dati.filter(x => x.g[giornoIso(oggi)]).length, attivi7 = dati.filter(x => x.a7).length, max = Math.max(1, ...dati.flatMap(x => giorni.map(d => +x.g[d] || 0)));
     const NS2 = { casa: "Home", messaggi: "Messaggi", trasporti: "Trasporti", foto: "Foto", cena: "Cena", idee: "Idee", imp: "Impostazioni", noi: "Noi due", angolo: "Angolo", mio: "Per me", altro: "Altro" };
     const barre = x => `<div style="display:flex;align-items:flex-end;gap:3px;height:44px;margin:8px 0 2px">${giorni.map(d => { const v = +x.g[d] || 0; return `<div title="${d}: ${v}" style="flex:1;height:${Math.max(3, Math.round(v / max * 44))}px;border-radius:3px;background:${v ? "var(--a)" : "var(--fm-line,#e3e0da)"}"></div>`; }).join("")}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>14 giorni fa</span><span>oggi</span></div>`;
-    el.innerHTML = `<div class="card"><h3>📊 La famiglia</h3><p style="color:inherit">Attivi oggi: <b>${attiviOggi}</b> su ${membri.length} · negli ultimi 7 giorni: <b>${attivi7}</b></p><p>Messaggi negli ultimi 7 giorni: ${dati.reduce((s, x) => s + x.msg7, 0) + (mio.msgs || []).filter(m => m.t > dopo(7)).length} · idee ricevute: ${dati.reduce((s, x) => s + x.idee, 0)}</p></div>` +
+    el.innerHTML = `<div class="card"><h3>📊 La famiglia</h3><p style="color:inherit">Attivi oggi: <b>${attiviOggi}</b> su ${membri.length} · negli ultimi 7 giorni: <b>${attivi7}</b></p><p>${chatAttiva() ? `Messaggi negli ultimi 7 giorni: ${dati.reduce((s, x) => s + x.msg7, 0) + (mio.msgs || []).filter(m => m.t > dopo(7)).length} · idee` : "Idee"} ricevute: ${dati.reduce((s, x) => s + x.idee, 0)}</p></div>` +
       dati.map(x => `<div class="card"><div class="row" style="border:0">${av(x.k)}<div class="t"><b>${esc(nome(x.k))}</b><small>${x.d ? "ultimo invio " + ora(x.d.at) + " · versione " + esc(String(x.d.ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
-        ${x.d ? barre(x) + `<div class="rsvp"><span class="tag">aperture 7 gg: ${x.a7}</span><span class="tag">30 gg: ${x.a30}</span><span class="tag">giorni attivi: ${x.gg30}/30</span><span class="tag">messaggi 7 gg: ${x.msg7}</span><span class="tag">idee: ${x.idee}</span></div>
+        ${x.d ? barre(x) + `<div class="rsvp"><span class="tag">aperture 7 gg: ${x.a7}</span><span class="tag">30 gg: ${x.a30}</span><span class="tag">giorni attivi: ${x.gg30}/30</span>${haMessaggi(x.k) ? `<span class="tag">messaggi 7 gg: ${x.msg7}</span>` : ""}<span class="tag">idee: ${x.idee}</span></div>
         ${x.sez.length ? `<p>Più usate: ${x.sez.map(([s2, n]) => esc(NS2[s2] || s2) + " (" + (+n || 0) + ")").join(", ")}</p>` : ""}${STATO.scartati[x.k] ? `<p style="color:#ff9f0a">⚠️ ultimi dati scartati: firma non valida o chiave nuova (vedi Collegamenti)</p>` : ""}` : ""}</div>`).join("") +
       `<p class="mut" style="margin:6px 4px">Le statistiche arrivano con la sincronizzazione di ciascuno: aperture dell'app e sezioni visitate, niente di più.</p>`;
   }
@@ -1810,7 +1815,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     function scegli(sez, v) { if (!SCELTE[sez]) return; const d = leggi(); d[sez] = v; try { localStorage.setItem("fm-sfondi", JSON.stringify(d)); } catch (e) {} }
     /* la scheda «Sfondi delle pagine» delle Impostazioni (la stessa in Family e nell'app di Marco): solo le pagine che uno ha */
     function scheda(tutte) { stile(); let att = []; try { att = window.FM.moduliAttivi(window.FM.io()); } catch (e) {}
-      const sez = Object.keys(SCELTE).filter(k => tutte || k === "trasporti" || k === "messaggi" || att.includes(k));
+      const sez = Object.keys(SCELTE).filter(k => tutte || k === "trasporti" || (k === "messaggi" ? window.FM.chatAttiva() : att.includes(k)));
       return `<div class="card" id="sfScheda"><h3>Sfondi delle pagine</h3><p>Un disegno leggero dietro alcune pagine: scegli quale, oppure nessuno. Resta solo su questo telefono.</p>${sez.map(k => { const S = SCELTE[k], ora = di(k);
         return `<div class="sf-riga"><b>${S[0]}</b>${S.slice(1).concat([["no", "Nessuno"]]).map(x => { const on = (ora || "no") === x[0]; return `<button type="button" class="mini${on ? "" : " alt"}" data-a="sfondo" data-sf="${k}:${x[0]}" aria-pressed="${on}">${x[1]}</button>`; }).join("")}</div>`; }).join("")}</div>`; }
     function azione(b) { if (!b || !b.dataset || b.dataset.a !== "sfondo") return false; const p = String(b.dataset.sf || "").split(":"); scegli(p[0], p[1]); try { if (window.mvSfondo) window.mvSfondo(); } catch (e) {} return true; }
@@ -1883,7 +1888,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const ora = Date.now(); mio.moduli[k] = Object.assign({}, scelteRegia(k), Object.fromEntries((ids || []).map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries((ids || []).map(id => [id, ora]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
     apriModulo: mid => { if (mid !== sezAperta) aperture++; sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
-    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
+    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
     aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
     chiudiChat: () => { chatAperta = false; msgTutti = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };

@@ -5,6 +5,7 @@
 # impaginazione, testo tagliato, tasti piccoli o senza nome, immagini rotte, id doppi, poco contrasto, tempi lenti. Non cambia niente.
 import os, sys, asyncio, json, re, pathlib, collections, time
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 VIA="document.querySelectorAll('.benv,.fm-festa,.fm-busta,#pop').forEach(x=>x.hidden=true)"
 NOMI={'a':'Anna','b':'Bice','c':'Carlo','d':'Dario','e':'Elena','f':'Franco'}
 ZONA="#fmRegia *,#fmMenu .pann *"

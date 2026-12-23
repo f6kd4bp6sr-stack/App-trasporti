@@ -23,7 +23,7 @@
     const io_ = chi.includes(io), altriC = chi.filter(c => c !== io && nomeDi(c)), altri = altriC.map(nomeDi);
     if (md === "12-24") return { k: "natale-" + anno, titolo: "Buon Natale!", sotto: "Auguri da tutta la famiglia 🎄" + (io_ ? " e tanti auguri di buon compleanno 🎂" : altri.length ? " · oggi è anche il compleanno di " + elenco(altri) + " 🎂" : "") };
     if (io_) { const n = nomeDi(io); return { k: "comp-" + io + "-" + anno, anni: anni(io), titolo: "Tanti auguri" + (n ? ", " + n : "") + "!", sotto: "Buon compleanno da tutta la famiglia 🎂" + (altri.length ? " · oggi festeggia anche " + elenco(altri) : "") }; }
-    if (altri.length) return { k: "comp-" + chi.join("") + "-" + anno, anni: altri.length === 1 ? anni(altriC[0]) : null, titolo: "Oggi è il compleanno di " + elenco(altri) + "!", sotto: "Scrivi i tuoi auguri in Messaggi 💬🎂" };
+    if (altri.length) return { k: "comp-" + chi.join("") + "-" + anno, anni: altri.length === 1 ? anni(altriC[0]) : null, titolo: "Oggi è il compleanno di " + elenco(altri) + "!", sotto: FM.chatAttiva && FM.chatAttiva() ? "Scrivi i tuoi auguri in Messaggi 💬🎂" : "Non dimenticare gli auguri 🎂" };
     return null;
   }
 

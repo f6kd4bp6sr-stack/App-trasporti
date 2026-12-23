@@ -115,6 +115,17 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 - Per tornare indietro: `MEZZI_VIVI = false` (app personali) o togliere `mezzi:true` (app di Marco) e una pubblicazione; per tutto,
   `git revert` dei commit di questa modifica su main.
 
+## Messaggi: un modulo, spento per tutti (23/12/2026)
+Deciso da Marco: per ora niente Messaggi in nessuna app, con la possibilità di darli in futuro da Regia → 🧩 Moduli → «Messaggi».
+- La chat è rimasta nel motore; nel catalogo ha la voce `messaggi` con `"pagina": true` (una pagina del motore: nessun `modulo.js`).
+  `FM.chatAttiva()` dice se chi usa l'app ce l'ha; Marco la vede quando l'ha almeno una persona. Partecipa alla chat solo chi ha il modulo.
+- Da spenta non compare da nessuna parte: barra, menu, Oggi, guida, benvenuto, scelte dell'aspetto, sfondi, statistiche, «Raccontala alla
+  famiglia» nelle Barzellette. Cene e feste si propongono e si rispondono dal Calendario, come prima.
+- Dati salvati: nessuno cambia forma e niente si cancella; i messaggi già scritti tornano se il modulo si riaccende.
+- Da sapere, prima di riaccenderla: un messaggio scritto senza rete e arrivato dopo che si è già letta la chat non conta come «da leggere»
+  (`nonLetti` in `motore.js` guarda la data prima dell'elenco dei visti).
+- Prova: `messaggi_modulo_t`; le prove della chat mettono `CON_MESSAGGI = True` (`base.py`).
+
 ## Stress test finale (23/12/2026)
 `sh sorgenti/prove/tutte.sh stress_finale` (circa 5 minuti; non fa parte delle prove di ogni pubblicazione). Sette telefoni insieme, Regia e i
 sei ingressi, su un GitHub finto che fa come quello vero nei giorni peggiori: lento, in errore una volta su quattro, una pausa imposta a un

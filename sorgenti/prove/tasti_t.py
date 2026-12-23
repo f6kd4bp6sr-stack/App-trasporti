@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 import asyncio
 """Tasti funzione animati in cima alla pagina (FM_DISEGNI.tasti): sono abbastanza grandi, portano i dati veri e ognuno fa quello che dice.
 (12/12/2026, «Trasporti e Oggi più semplici») Nelle app personali la striscia resta solo negli ampliamenti con tasti propri (Calcio, Carte,

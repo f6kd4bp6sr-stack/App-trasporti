@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 """Tendine e trascina-per-aggiornare: «Prima di cominciare» delle Carte mostra le 5 buone abitudini e resta aperta (o chiusa)
 quando la pagina si ridisegna, anche dopo la chat; un tocco fuori dai tasti non cambia il numero dei giocatori; il tavolo si apre senza errori;
 trascinando in basso (ingresso e parte Family della Regia) si controllano insieme versione, dati e modulo: «Aggiornato ✓», e con una versione nuova la pagina si ricarica."""
