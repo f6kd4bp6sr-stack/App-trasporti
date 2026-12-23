@@ -40,9 +40,6 @@ async def main():
         for _ in range(3): await A.evaluate("FM.sync()"); await A.wait_for_timeout(700)
         atteso(await A.evaluate("JSON.stringify(FM.mio().uso)") == u0, 'tre sincronizzazioni di fila non contano aperture dell\'app (prima ognuna ne contava una e faceva riscrivere il file)')
 
-        # ---- lo stesso check-in toccato tre volte di fila parte una volta sola ----
-        n0 = await A.evaluate("FM.mio().ck.length"); await A.evaluate("FM.checkin('parto',''); FM.checkin('parto',''); FM.checkin('parto','')")
-        atteso(await A.evaluate("FM.mio().ck.length") == n0 + 1, 'tre tocchi di fila su «Parto» mandano un solo check-in')
         # ---- memoria piena: avviso, e il messaggio non si perde ----
         await A.evaluate("""window._si = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (String(v).length > 60) { const e = new Error('piena'); e.name = 'QuotaExceededError'; throw e; } return window._si.call(this, k, v); }; 0""")
         await A.evaluate("FM.invia('scritto con la memoria piena')"); await A.wait_for_timeout(300); await A.evaluate("FM.sync()"); await A.wait_for_timeout(1200)

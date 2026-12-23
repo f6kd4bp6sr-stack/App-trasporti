@@ -85,7 +85,7 @@ async def main():
         atteso(await A.evaluate("pagina") == await A.evaluate("pref().inizio||'casa'") and await A.evaluate("pagina") == 'casa', 'dopo più di 30 minuti l\'avvio è a freddo: vale la scelta «Quando apro Family voglio vedere»')
         # ---- 9. la guida dice quello che l'app fa ----
         await A.evaluate("apri('guida')"); await A.wait_for_timeout(500); g = await A.inner_text('#main')
-        atteso('Aggiorna orario' not in g and '🔄' not in g and 'I miei mezzi' in g and 'Cerca' in g and 'Metro' in g and 'Altro' in g and 'trascina' in g.lower() and 'sono a casa' not in g and 'Sono arrivato' in g, 'la guida parla delle schede di Muoviti, di «I miei mezzi» e del trascinare, non di tasti che non ci sono più')
+        atteso('Aggiorna orario' not in g and '🔄' not in g and 'I miei mezzi' in g and 'Cerca' in g and 'Metro' in g and 'Altro' in g and 'trascina' in g.lower() and 'sono a casa' not in g and 'Sono arrivato' not in g and 'Check-in' not in g, 'la guida parla delle schede di Muoviti, di «I miei mezzi» e del trascinare, non di tasti che non ci sono più')
         atteso(not await A.evaluate(CHK), 'guida: impaginazione ' + str(await A.evaluate(CHK)))
         # ---- 10. la metro legge dal lettore unico: una richiesta sola per stazione, la stessa memoria di FM.orari ----
         n0 = len(CH); t1 = await A.evaluate("Promise.all([FM.metroPassaggi('8224','BENGASI',true), FM.orari('8224')]).then(([t,o])=>[t.length, o.src, FM.orari.nota('8224').ts>0])")

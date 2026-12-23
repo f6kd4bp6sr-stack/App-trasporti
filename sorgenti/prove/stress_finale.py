@@ -43,7 +43,7 @@ async def raw(route):
 # ---------- che cosa vede ogni telefono ----------
 DIG = """(()=>{const T=Object.assign({},FM.tutti(),{[FM.io()]:FM.mio()}),o={};
  for(const k of Object.keys(T).sort()){const d=T[k]||{};o[k]={m:(d.msgs||[]).map(m=>[m.id,m.x]),r:Object.entries(d.reaz||{}).filter(([,v])=>v&&v.e).map(([i,v])=>[i,v.e]).sort(),
-  v:Object.entries(d.voti||{}).filter(([,v])=>v&&v.i>=0).map(([i,v])=>[i,v.i]).sort(),c:(d.cene||[]).map(c=>[c.id,c.q]).sort(),rs:Object.entries(d.rsvp||{}).map(([i,v])=>[i,v.s,v.p]).sort(),ck:(d.ck||[]).length}}
+  v:Object.entries(d.voti||{}).filter(([,v])=>v&&v.i>=0).map(([i,v])=>[i,v.i]).sort(),c:(d.cene||[]).map(c=>[c.id,c.q]).sort(),rs:Object.entries(d.rsvp||{}).map(([i,v])=>[i,v.s,v.p]).sort()}}
  return JSON.stringify(o)})()"""
 MSG = "FM.messaggi().map(m=>[m.da,m.id,m.x])"
 SYNC = "(async()=>{try{await FM.sync();return FM.stato.fase}catch(e){return 'errore: '+e.message}})()"

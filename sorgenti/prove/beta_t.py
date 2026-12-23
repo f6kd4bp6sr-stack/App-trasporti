@@ -2,7 +2,7 @@ import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 """Correzioni del beta test (12/12/2026): la casella dei messaggi si svuota all'invio anche se il cursore resta dentro; le pagine
 affiancate non scorrono in verticale; nell'Agenda di coppia il giro di «chi se ne occupa» passa da tutte le scelte e gli impegni
-oltre i 30 giorni restano in vista; «Cambia» non cancella la palina; niente linee doppie; «🆘 Chiamami» in evidenza in Oggi."""
+oltre i 30 giorni restano in vista; «Cambia» non cancella la palina; niente linee doppie."""
 VIA = "document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())"
 async def main():
     async with async_playwright() as pw:
@@ -38,11 +38,6 @@ async def main():
         atteso(await B.evaluate("!!document.querySelector('[data-cambia=\"0-0\"]')") and await B.evaluate("linee()[0].pal[0]") == '597', 'Annulla tiene la palina')
         await B.evaluate("document.querySelector('#nuovaL').value='4'; document.querySelector('[data-a=linea]').click()"); await B.wait_for_timeout(400)
         atteso(await B.evaluate("linee().length") == 1, 'la linea già presente non si aggiunge due volte')
-        # ---- Chiamami: in evidenza nell'Oggi di Regia ----
-        await B.evaluate("FM.checkin('aiuto','')"); await B.wait_for_timeout(200)
-        for X in (B, R): await X.evaluate("FM.sync()"); await X.wait_for_timeout(800)
-        atteso('chiede una chiamata' in await R.evaluate("FM.promemoriaHtml()"), 'il Chiamami di Bice è in evidenza da Marco')
-        atteso('chiede una chiamata' not in await B.evaluate("FM.promemoriaHtml()"), 'chi l\'ha mandato non lo vede come avviso')
         # ---- due telefoni sulla stessa lettera: il secondo è avvisato, Regia pure; accettato il nuovo, è avvisato il vecchio ----
         for X in (A, R): await X.evaluate("FM.sync()"); await X.wait_for_timeout(800)
         A2, eA2 = await entra(b, R, 'a'); await A2.evaluate(VIA)

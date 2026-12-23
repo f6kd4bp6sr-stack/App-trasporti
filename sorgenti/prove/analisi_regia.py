@@ -65,7 +65,7 @@ async def main():
         for k in 'adb':
             X,e=await entra(b,R,k)
             await X.evaluate(f"FM.invia('Ciao da {NOMI[k]}, ci vediamo a cena? Porto il pane e qualcosa di dolce per tutti quanti 🍰')")
-            await X.evaluate("FM.checkin('arrivato','')"); await X.wait_for_timeout(5200)
+            await X.wait_for_timeout(5200)
             await X.evaluate(f"FM.richiesta('Vorrei una pagina con le ricette della nonna, con le foto e la lista della spesa che si riempie da sola ({NOMI[k]})')")
             await X.evaluate("FM.sync()"); await X.wait_for_timeout(1500)
             for x in e: nota('membro '+k,'errore in pagina (membro)', x)

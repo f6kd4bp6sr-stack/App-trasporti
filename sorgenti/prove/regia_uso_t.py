@@ -3,7 +3,6 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), e
 """Uso reale della Regia (17/12/2026): le correzioni nate dalla prova d'uso con tre collaudatori.
 1. idee: la risposta di Marco si legge intera; il membro sa che Marco ha risposto (riquadro e pallino) finché non apre «Le mie idee»;
    il numero sulla linguetta «Richieste» si spegne subito; la risposta scritta si salva uscendo dal campo; il numero c'è anche nel menu ☰;
-2. 🆘 «Chiamami» in cima alla Bacheca, con la nota; Oggi di Regia mette gli avvisi prima del conto di Natale;
 3. un appuntamento di Bice solo per Carlo: Marco non è tra gli invitati e la Regia lo dice;
 4. Turni in Regia: il disegno in alto è la settimana della persona scelta, non quella di Marco;
 5. Collegamenti: un nome già usato da un altro non si salva; Moduli: i moduli nascosti non compaiono;
@@ -60,16 +59,6 @@ async def main():
         await R.fill('[data-rr]', 'Buona idea, ci penso'); await R.press('[data-rr]', 'Tab'); await R.wait_for_timeout(600)
         rr = await R.evaluate("FM.richieste().filter(x=>x.x.includes('nonna')&&x.x.includes('chiamare')).map(x=>x.ris&&x.ris.r)")
         atteso(rr == ['Buona idea, ci penso'], 'la risposta scritta si salva uscendo dal campo, senza toccare uno stato: ' + str(rr))
-        # ---- 2. aiuto ----
-        await B.evaluate("FM.checkin('aiuto','bus guasto a Moncalieri')"); await giro(B, R)
-        await menu(R, 'regia', 'bacheca')
-        primo = await R.evaluate("(()=>{const c=document.querySelector('#fmCorpo').firstElementChild;return [c.getAttribute('role'),c.innerText]})()")
-        atteso(primo[0] == 'alert' and 'Bice chiede una chiamata' in primo[1] and 'bus guasto' in primo[1], 'Bacheca: l\'aiuto di Bice in cima, con la nota: ' + str(primo))
-        atteso(await R.evaluate("FM.sosAttivi()") == 1, 'l\'aiuto conta nel pallino dell\'icona')
-        await menu(R, 'oggi', 'oggi')
-        ordine = await R.evaluate("(()=>{const t=document.querySelector('#fmCorpo').innerText;return [t.indexOf('chiede una chiamata'),t.search(/Natale|giorni/)]})()")
-        atteso(ordine[0] >= 0 and (ordine[1] < 0 or ordine[0] < ordine[1]), 'Oggi di Regia: l\'aiuto prima del conto di Natale: ' + str(ordine))
-        await B.evaluate("FM.checkin('arrivato','')"); await giro(B, R)
         # ---- 3. appuntamento di Bice solo per Carlo ----
         dom = await B.evaluate("(()=>{const d=new Date(Date.now()+3*864e5);d.setHours(18,0,0,0);return FM.iso(d)+'T18:00'})()")
         await B.evaluate(f"FM.nuovoEvento({{q:'{dom}',k:'festa',n:'Festa a sorpresa',per:['c']}})"); await giro(B, C, R)

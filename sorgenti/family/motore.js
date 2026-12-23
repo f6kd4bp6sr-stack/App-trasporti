@@ -17,7 +17,7 @@
   const API = "https://api.github.com", CFG = K("cfg"), MIO = K("mio"), TUTTI = K("tutti"), LETTI = K("letti");
   const CODICI = ["r", "a", "b", "c", "d", "e", "f"];
   const COLORI = { r: "#ff7a33", a: "#d9534f", b: "#2e86de", c: "#1e9e5a", d: "#8e44ad", e: "#ff5fa2", f: "#0e9aa7" };
-  const MAXMSG = 300, MAXCK = 60, MAXRQ = 100;
+  const MAXMSG = 300, MAXRQ = 100;
 
   /* ---------- memoria ---------- */
   const jget = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -50,8 +50,8 @@
   function setCfg(c) { if (DEMO) return; if (c) jset(CFG, c); else { try { localStorage.removeItem(CFG); } catch (e) {} } idb(c ? JSON.stringify(c) : null); }
   async function ripristina() { if (DEMO) return; try { if (!localStorage.getItem(CFG)) { let v = await idb(); if (!v && NS) { const w = await idb(undefined, "family"); try { if (w && JSON.parse(w).me === NS) v = w; } catch (e) {} } if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], ck: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, lettere: {}, voti: {}, decisi: {}, tk: {}, uso: { g: {}, s: {} } });
-  let mio = Object.assign(vuoto(""), jget(MIO, {}));
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, lettere: {}, voti: {}, decisi: {}, tk: {}, uso: { g: {}, s: {} } });
+  let mio = Object.assign(vuoto(""), jget(MIO, {})); if (mio.ck) { delete mio.ck; jset(MIO, mio); } /* i vecchi check-in (funzione tolta il 23/12/2026, dati compresi) si cancellano da soli, qui e nello spazio di famiglia */
   ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.moduliT || typeof mio.moduliT !== "object") mio.moduliT = {}; if (!mio.scelte || typeof mio.scelte !== "object") mio.scelte = {}; if (!mio.modT || typeof mio.modT !== "object") mio.modT = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
   if (!mio.tk || typeof mio.tk !== "object") mio.tk = {};
   /* nomi, compleanni, foto iniziali e chiavi sono valori semplici: l'ora dell'ultima modifica (o cancellazione) sta in tk, così due
@@ -215,7 +215,7 @@
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
-        const impronta = x => JSON.stringify([x.msgs, x.ck, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.lettere, x.voti, x.decisi]);
+        const impronta = x => JSON.stringify([x.msgs, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.lettere, x.voti, x.decisi]);
         /* il file l'ha scritto un altro dispositivo con la stessa lettera e questa versione non è ancora stata unita: si unisce sempre
            (non solo se «più nuova»: due salvataggi quasi insieme, o un orologio un po' indietro, non devono far perdere niente) */
         if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)) || (rem.w === DEV && (rem.at || 0) > (mio.at || 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
@@ -225,7 +225,7 @@
           if (tolti.length) { const mod = Object.assign({}, d.mod); tolti.forEach(mid => delete mod[mid]); tutti[L] = Object.assign({}, d, { mod }); } } } catch (e) {}
         jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
-        const h = JSON.stringify([mio.msgs, mio.ck, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere, mio.voti, mio.decisi]);
+        const h = JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere, mio.voti, mio.decisi]);
         if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); } // stessi dati dell'altro dispositivo: niente da rimandare
         if (!STATO.sostituito && (unito || indietro || impr(h) !== ultimoPush || !(g.files || {})[c.me + ".fm"])) {
           mio.at = Date.now(); mio.w = DEV; salvaMio();
@@ -249,7 +249,7 @@
     if (!d || typeof d !== "object" || Array.isArray(d)) return null; const o = Object.assign({}, d), lim = Date.now() + 5 * 60000;
     const ok = x => x && typeof x === "object" && !Array.isArray(x) && typeof x.id === "string" && x.id.length <= 60;
     o.msgs = Array.isArray(d.msgs) ? d.msgs.filter(x => ok(x) && typeof x.x === "string" && typeof x.a === "string") : [];
-    o.ck = Array.isArray(d.ck) ? d.ck.filter(x => ok(x) && typeof x.k === "string") : [];
+    delete o.ck; /* i check-in non ci sono più */
     o.rq = Array.isArray(d.rq) ? d.rq.filter(x => ok(x) && typeof x.x === "string") : [];
     o.cene = Array.isArray(d.cene) ? d.cene.filter(x => ok(x) && typeof x.q === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x.q)) : [];
     o.msgs = o.msgs.filter(x => typeof x.t === "number").map(x => x.t > lim ? Object.assign({}, x, { t: Date.now() }) : x); /* orologio avanti: l'ora non può stare nel futuro */
@@ -278,7 +278,7 @@
   function unisci(remoto, locale) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale
     const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
     out.via = [...via].slice(-500);
-    ["msgs", "ck", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || 0) >= (v.get(x.id).ed || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
+    delete out.ck; ["msgs", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || 0) >= (v.get(x.id).ed || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
     /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
     ["ris", "reaz", "fiss", "rsvp", "scelte", "lettere", "voti", "decisi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
@@ -405,9 +405,6 @@
   const inSospeso = () => { const me = io(); if (!me) return 0; const ora = Date.now(); let n = cene().filter(x => new Date(x.q).getTime() > ora && invitati(x).includes(me) && !(OGG(mio.rsvp)[x.id] || {}).s).length;
     try { n += messaggi().filter(m => m.sd && !decisoDi(m.id) && votiDi(m.id)[me] == null).length; } catch (e) {} return n; };
   /* il riquadro del promemoria per la pagina Oggi (vuoto se non c'è niente a cui rispondere); i tre tasti rispondono subito, da qualunque pagina */
-  /* «🆘 Chiamami» delle ultime 3 ore, in cima a Oggi di tutti gli altri: resta finché chi l'ha mandato non fa un altro check-in */
-  const sosHtml = () => { try { const me = io(), ora0 = Date.now(), visti = {}; return ultimiCheckin(30).filter(x => { const primo = !visti[x.da]; visti[x.da] = 1; return primo && x.k === "aiuto" && x.da !== me && ora0 - x.t < 3 * 3600e3; })
-    .map(x => `<div class="card" role="alert" style="border:2px solid #dc2626;background:color-mix(in srgb,#dc2626 12%,var(--fm-bg,#fff))"><b style="color:inherit">🆘 ${esc(nome(x.da))} chiede una chiamata</b><p style="margin:4px 0 0;color:inherit">${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</p></div>`).join(""); } catch (e) { return ""; } };
   /* due telefoni sulla stessa lettera: chi non è riconosciuto lo legge chiaro, e Regia sa che deve decidere */
   const telefonoHtml = () => { try { const riq = t => `<div class="card" role="alert" style="border:2px solid #ff9f0a;background:color-mix(in srgb,#ff9f0a 12%,var(--fm-bg,#fff))">${t}</div>`;
     if (io() === "r") { const L = Object.keys(STATO.nuoveChiavi || {}); return L.length ? riq(`<b style="color:inherit">⚠️ ${esc(L.map(nome).join(", "))}: telefono nuovo da accettare</b><p style="margin:4px 0 0;color:inherit">Si è collegato da un telefono diverso da quello che conosci. Finché non tocchi «Accetta la chiave nuova» in <b>Collegamenti</b>, quello che scrive da lì non arriva a nessuno. Se accetti, vale il telefono nuovo e quello di prima smette di funzionare.</p>`) : ""; }
@@ -416,15 +413,12 @@
     return STATO.altroTelefono ? riq(`<b style="color:inherit">⚠️ Questo telefono non è riconosciuto</b><p style="margin:4px 0 0;color:inherit">Per ${esc(nome(io()))} la famiglia riconosce un altro telefono: quello che scrivi da qui <b>non arriva agli altri</b>. Se questo è il telefono giusto, chiedi a ${esc(nome("r"))} di aprire Collegamenti e toccare «Accetta la chiave nuova».</p>`) : ""; } catch (e) { return ""; } };
   /* memoria del telefono piena: quello che scrivi resta solo finché l'app è aperta */
   const memoriaHtml = () => MEMPIENA ? `<div class="card" role="alert" style="border:2px solid #dc2626;background:color-mix(in srgb,#dc2626 12%,var(--fm-bg,#fff))"><b style="color:inherit">⚠️ La memoria di Safari per Family è piena</b><p style="margin:4px 0 0;color:inherit">Quello che scrivi arriva agli altri, ma su questo telefono non si salva. Togli qualche nota o voce vecchia che non serve più: l'avviso sparisce appena c'è di nuovo posto.</p></div>` : "";
-  const sosAttivi = () => { const h = sosHtml(); return h ? (h.match(/role="alert"/g) || []).length : 0; };
-  const promemoriaHtml = () => memoriaHtml() + telefonoHtml() + sosHtml() + promemoriaSolo();
+  const promemoriaHtml = () => memoriaHtml() + telefonoHtml() + promemoriaSolo();
   const promemoriaSolo = () => { try { return daRispondere().slice(0, 2).map(x => { const d = new Date(x.q), oggi = iso(d) === iso(new Date());
     return `<div class="card fm-prom"><span class="pr-t">⏰ ${oggi ? "Oggi" : "Domani"}: ${TIPI_CAL[tipoDi(x)].split(" ")[0]} ${esc(titoloEv(x))} alle ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}${x.d ? " · " + esc(x.d) : ""}</span><span class="pr-r manca">Non hai ancora risposto</span>` +
       `<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${esc(x.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>`; }).join(""); } catch (e) { return ""; } };
   document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-prs]"); if (b && io()) { e.stopPropagation(); rispondiCena(b.dataset.c, b.dataset.prs, ""); } }, true);
   function eliminaMsg(mid) { if (!mio.msgs.some(m => m.id === mid)) return; mio.msgs = mio.msgs.filter(m => m.id !== mid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([mid]).slice(-500); salvaMio(); avvisa(); presto(); }
-  /* lo stesso check-in toccato due o tre volte di fila (da Oggi o dalla pagina Check-in) parte una volta sola */
-  function checkin(k, x, pos) { const ul = mio.ck[mio.ck.length - 1]; if (ul && ul.k === k && Date.now() - ul.t < 5000) return false; mio.ck.push({ id: id(), t: Date.now(), k, x: String(x || "").slice(0, 200), pos: pos || null }); mio.ck = mio.ck.slice(-MAXCK); salvaMio(); avvisa(); presto(); }
   function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
   function profilo(p) { mio.prof = Object.assign({}, mio.prof, p, { t: Date.now() }); salvaMio(); avvisa(); presto(); }
   function rispondi(rid, stato, testo) { mio.ris[rid] = { s: stato, r: String(testo || "").slice(0, 1000), t: Date.now() }; salvaMio(); avvisa(); presto(); }
@@ -618,11 +612,11 @@
 .fm :is(h2,h3,.big,.q,.tile b,.row .t>b,summary){text-shadow:var(--v-t)}
 .fm :is(.tile .gr,.prossimo,.mz-t b){text-shadow:var(--v-tn)}
 .fm .linea{text-shadow:0 1px 0 rgba(255,255,255,.25),0 -1px 1px rgba(0,0,0,.3)}
-.fm button.w:not(.alt),.fm button.mini:not(.alt),.fm .ckveloce button,.fm .ck button{text-shadow:0 1px 0 rgba(255,255,255,.22),0 -1px 1px rgba(0,0,0,.25)}
+.fm button.w:not(.alt),.fm button.mini:not(.alt){text-shadow:0 1px 0 rgba(255,255,255,.22),0 -1px 1px rgba(0,0,0,.25)}
 .fm .tilew .tile{box-shadow:none;background-image:none}
 /* la lucentezza dei tasti è fatta solo di ombre interne: così non copre il fondo proprio di un tasto (l'oro delle Carte, il verde del gol…) */
-.fm button.w:not(.alt),.fm .ckveloce button,.fm .ck button{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 16px 14px -12px rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.16),inset 0 -12px 12px -12px rgba(0,0,0,.2),0 8px 14px -8px rgba(0,0,0,.55)}
-.fm button.w:not(.alt):active,.fm .ckveloce button:active,.fm .ck button:active{box-shadow:inset 0 2px 5px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2)}
+.fm button.w:not(.alt){box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 16px 14px -12px rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.16),inset 0 -12px 12px -12px rgba(0,0,0,.2),0 8px 14px -8px rgba(0,0,0,.55)}
+.fm button.w:not(.alt):active{box-shadow:inset 0 2px 5px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2)}
 .fm button.alt{box-shadow:inset 0 1px 0 var(--v-l),inset 0 -1px 0 var(--v-o),0 4px 8px -6px rgba(0,0,0,.35)}
 .fm input,.fm textarea,.fm select{width:100%;font:16px -apple-system,system-ui,sans-serif;padding:11px 12px;border-radius:var(--r-m,14px);border:1px solid var(--fm-line,#e3e0da);background:var(--v-in);box-shadow:inset 0 2px 4px var(--v-o),0 1px 0 var(--v-ib);color:var(--fm-ink,#1c1c1e);box-sizing:border-box}
 .fm textarea{min-height:84px;resize:vertical}
@@ -666,7 +660,6 @@
 .fm .prform{margin:6px 0 0;padding:10px 12px}.fm .prform input{margin-top:8px}.fm .prform .ev-s{margin-top:8px}.fm .pr-b{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}
 .fm .rapidi button{flex:none;min-height:38px;border:0;border-radius:var(--r-m,14px);padding:8px 12px;background:var(--fm-line);color:var(--fm-ink);font:600 14px -apple-system,system-ui,sans-serif;white-space:nowrap}
 .fm .trova{animation:fmTrova 1.8s}@keyframes fmTrova{0%,60%{box-shadow:0 0 0 3px #ffd166}100%{box-shadow:0 0 0 0 transparent}}
-.fm .ck{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fm .ck button{padding:16px 8px;font-size:17px}
 .fm .qr{background:#fff;padding:10px;border-radius:var(--r-m,14px);display:inline-block}.fm .qr svg{display:block;width:220px;height:220px}
 .fm .code{font:12px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--fm-bg,#f6f4f0);padding:8px;border-radius:var(--r-s,10px);user-select:all;-webkit-user-select:all}
 .fm .back{background:none;color:var(--at,var(--a));padding:6px 0;font-size:16px}
@@ -713,7 +706,7 @@
 .fm details[data-k]>summary{min-height:44px;box-sizing:border-box;padding-top:11px;padding-bottom:11px;cursor:pointer}`;
   /* sezioni che si aprono e si chiudono toccando il titolo (h2); lo stato resta ricordato su questo telefono.
      I moduli per inserire (proponi, aggiungi, nuovo) e le parti di archivio partono chiusi. */
-  const CHIUSE_DI_PARTENZA = /^(proponi|aggiungi|nuov|cene passate|passati|fatte di recente|le attività|tutte le liste|interessi e tratte|sicurezza|versioni|ultimi check-in|check-in)/i;
+  const CHIUSE_DI_PARTENZA = /^(proponi|aggiungi|nuov|cene passate|passati|fatte di recente|le attività|tutte le liste|interessi e tratte|sicurezza|versioni)/i;
   function pieghe(root) {
     const stato = jget(K("pieghe"), {});
     root.querySelectorAll("h2").forEach(h => {
@@ -898,22 +891,6 @@
   }
   const personeScelte = (el, g) => [...el.querySelectorAll(`.persone[data-gruppo="${g}"] [data-pers][aria-pressed="true"]`)].map(x => x.dataset.pers);
 
-  const CK = { parto: "🚶 Parto", arrivato: "📍 Sono arrivato", ok: "👍 Tutto ok", aiuto: "🆘 Chiamami" };
-  function ultimiCheckin(n) {
-    const out = []; for (const [da, d] of Object.entries(tutto())) (d.ck || []).forEach(x => out.push(Object.assign({}, x, { da })));
-    return out.sort((x, y) => y.t - x.t).slice(0, n || 20);
-  }
-  const ckRiga = x => `<div class="row">${av(x.da)}<div class="t">${esc(nome(x.da))} · ${esc(CK[x.k] || x.k)}<small>${ora(x.t)}${x.x ? " · " + esc(x.x) : ""}</small></div></div>`;
-  function uiCheckin(el) {
-    stile(); el.classList.add("fm");
-    const ul = ultimiCheckin(15);
-    el.innerHTML = (`<div class="card"><h3>Fai sapere come stai</h3><input id="fmCkx" placeholder="Nota facoltativa (es. a casa di un amico)" maxlength="200"><div class="ck" style="margin-top:10px">${Object.keys(CK).map(k => `<button data-ck="${k}">${CK[k]}</button>`).join("")}</div></div>`) +
-      `<h2>Ultimi check-in</h2><div class="card">${ul.length ? ul.map(ckRiga).join("") : `<p class="mut">Nessun check-in.</p>`}</div>`;
-    el.onclick = e => { const b = e.target.closest("[data-ck]"); if (!b) return;
-      const x = el.querySelector("#fmCkx").value, k = b.dataset.ck;
-      if (el._ckUlt && el._ckUlt[0] === k && Date.now() - el._ckUlt[1] < 5000) return; el._ckUlt = [k, Date.now()]; /* il doppio tocco non ne manda due */
-      checkin(k, x, null); uiCheckin(el); const c = el.querySelector(".card"); if (c) c.insertAdjacentHTML("beforeend", `<p role="status" style="margin:10px 0 0;font-weight:700;color:inherit">Inviato ✓ ${esc(CK[k])} · lo vedono tutti in Oggi</p>`); };
-  }
 
   const STATI = { nuova: "nuova", approvata: "approvata", costruzione: "in costruzione", pubblicata: "pubblicata", rifiutata: "rifiutata" };
   const risDi = rid => { const src = io() === "r" ? mio : tutti.r; return (src && src.ris && src.ris[rid]) || null; };
@@ -1332,11 +1309,10 @@
     stile(); el.classList.add("fm");
     const c = cfg(), dati = tutti;
     if (!c || !c.gist) { el.innerHTML = `<div class="card"><h3>Family non è ancora attiva</h3><p>Vai in «Collegamenti» per creare lo spazio di famiglia con la chiave dell'account GitHub dedicato.</p></div>`; return; }
-    const ultCk = {}; ultimiCheckin(200).forEach(x => { if (!ultCk[x.da]) ultCk[x.da] = x; });
-    el.innerHTML = sosHtml() + telefonoHtml() + statoHtml() + `<div class="card">` + CODICI.filter(k => k !== "r").map(k => { const d = dati[k], ck = ultCk[k], rqN = d ? (d.rq || []).filter(r => !risDi(r.id)).length : 0;
-      return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${d ? "visto " + ora(d.at) + (ck && Date.now() - ck.t < 2 * 864e5 ? " · " + esc(CK[ck.k] || ck.k) + " " + ora(ck.t) : "") : "non collegato"}</small></div>${rqN ? `<span class="tag acc">${rqN} ${rqN === 1 ? "idea" : "idee"}</span>` : d ? `${Date.now() - (d.at || 0) < 2 * 864e5 ? `<span class="tag ok">attivo</span>` : `<span class="tag">fermo</span>`}` : `<span class="tag">—</span>`}</div>`; }).join("") + `</div>` +
+    el.innerHTML = telefonoHtml() + statoHtml() + `<div class="card">` + CODICI.filter(k => k !== "r").map(k => { const d = dati[k], rqN = d ? (d.rq || []).filter(r => !risDi(r.id)).length : 0;
+      return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${d ? "visto " + ora(d.at) : "non collegato"}</small></div>${rqN ? `<span class="tag acc">${rqN} ${rqN === 1 ? "idea" : "idee"}</span>` : d ? `${Date.now() - (d.at || 0) < 2 * 864e5 ? `<span class="tag ok">attivo</span>` : `<span class="tag">fermo</span>`}` : `<span class="tag">—</span>`}</div>`; }).join("") + `</div>` +
       (prossimaCena() ? `<h2>Prossima cena</h2><div class="card cena"><h3>${/^\p{Extended_Pictographic}/u.test(titoloEv(prossimaCena())) ? "" : "🍝 "}${esc(titoloEv(prossimaCena()))}</h3><p>${quandoTxt(prossimaCena().q)}${prossimaCena().d ? " · 📍 " + esc(prossimaCena().d) : ""}</p><p>${(() => { const c = prossimaCena(), si = Object.entries(risposteCena(c.id)).filter(([, v]) => v && v.s === "si").map(([k]) => nome(k)), n = presenti(c); return n ? n + " " + (n === 1 ? "presente" : "presenti") + (si.length ? ": " + esc(si.join(", ")) : "") : "Nessuno ha ancora risposto «Ci sono»"; })()}</p></div>` : "") +
-      ""; /* la sezione Check-in non c'è più nell'app di Marco (23/12/2026, chiesto da lui): e poi tolto da tutte le app: configurazione/app.json, «senza»). I dati salvati restano; l'ultimo di ciascuno si legge nella sua riga finché ha meno di due giorni, «🆘 Chiamami» in cima finché ha meno di tre ore */
+      "";
   }
   function uiRichiesteRegia(el) {
     stile(); el.classList.add("fm");
@@ -1622,10 +1598,10 @@
     const membri = CODICI.filter(k => k !== "r"), oggi = new Date(), giorni = [...Array(14)].map((_, i) => { const d = new Date(oggi); d.setDate(d.getDate() - 13 + i); return giornoIso(d); });
     const dopo = n => Date.now() - n * 864e5, dati = membri.map(k => { const d = tutti[k], u = (d && d.uso) || { g: {}, s: {} }, g = u.g || {};
       const ultimi = n => Object.keys(g).filter(x => x >= giornoIso(new Date(dopo(n - 1)))), aperture = n => ultimi(n).reduce((s, x) => s + (+g[x] || 0), 0);
-      return { k, d, g, a7: aperture(7), a30: aperture(30), gg30: ultimi(30).length, msg7: d ? (d.msgs || []).filter(m => m.a === CHAT && m.t > dopo(7)).length : 0, ck7: d ? (d.ck || []).filter(m => m.t > dopo(7)).length : 0,
+      return { k, d, g, a7: aperture(7), a30: aperture(30), gg30: ultimi(30).length, msg7: d ? (d.msgs || []).filter(m => m.a === CHAT && m.t > dopo(7)).length : 0,
         idee: d ? (d.rq || []).length : 0, sez: Object.entries(u.s || {}).sort((a, b) => b[1] - a[1]).slice(0, 3) }; });
     const attiviOggi = dati.filter(x => x.g[giornoIso(oggi)]).length, attivi7 = dati.filter(x => x.a7).length, max = Math.max(1, ...dati.flatMap(x => giorni.map(d => +x.g[d] || 0)));
-    const NS2 = { casa: "Home", messaggi: "Messaggi", trasporti: "Trasporti", foto: "Foto", cena: "Cena", checkin: "Check-in", idee: "Idee", imp: "Impostazioni", noi: "Noi due", angolo: "Angolo", mio: "Per me", altro: "Altro" };
+    const NS2 = { casa: "Home", messaggi: "Messaggi", trasporti: "Trasporti", foto: "Foto", cena: "Cena", idee: "Idee", imp: "Impostazioni", noi: "Noi due", angolo: "Angolo", mio: "Per me", altro: "Altro" };
     const barre = x => `<div style="display:flex;align-items:flex-end;gap:3px;height:44px;margin:8px 0 2px">${giorni.map(d => { const v = +x.g[d] || 0; return `<div title="${d}: ${v}" style="flex:1;height:${Math.max(3, Math.round(v / max * 44))}px;border-radius:3px;background:${v ? "var(--a)" : "var(--fm-line,#e3e0da)"}"></div>`; }).join("")}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>14 giorni fa</span><span>oggi</span></div>`;
     el.innerHTML = `<div class="card"><h3>📊 La famiglia</h3><p style="color:inherit">Attivi oggi: <b>${attiviOggi}</b> su ${membri.length} · negli ultimi 7 giorni: <b>${attivi7}</b></p><p>Messaggi negli ultimi 7 giorni: ${dati.reduce((s, x) => s + x.msg7, 0) + (mio.msgs || []).filter(m => m.t > dopo(7)).length} · idee ricevute: ${dati.reduce((s, x) => s + x.idee, 0)}</p></div>` +
       dati.map(x => `<div class="card"><div class="row" style="border:0">${av(x.k)}<div class="t"><b>${esc(nome(x.k))}</b><small>${x.d ? "ultimo invio " + ora(x.d.at) + " · versione " + esc(String(x.d.ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
@@ -1905,10 +1881,10 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
   window.FM = { verificaProva, linkProva, orari, orologio, vie: VIE, sfondi: SFONDI, leggibili, accento, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), ultimiCheckin, registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const ora = Date.now(); mio.moduli[k] = Object.assign({}, scelteRegia(k), Object.fromEntries((ids || []).map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries((ids || []).map(id => [id, ora]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
+    uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const ora = Date.now(); mio.moduli[k] = Object.assign({}, scelteRegia(k), Object.fromEntries((ids || []).map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries((ids || []).map(id => [id, ora]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
     apriModulo: mid => { if (mid !== sezAperta) aperture++; sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
-    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, CK, rispondiCena, checkin, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, sosAttivi, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
-    ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, checkin: uiCheckin, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
+    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
+    ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
     aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
     chiudiChat: () => { chatAperta = false; msgTutti = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();

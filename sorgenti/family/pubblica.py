@@ -20,13 +20,12 @@ def controlla_conf(c):
     for k, v in ing.items():
         if not re.fullmatch(r"[a-z]", k): sys.exit(f"configurazione/app.json: «{k}» non è una lettera sola (gli ingressi si chiamano solo con la lettera)")
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(v.get("colore", ""))): sys.exit(f"configurazione/app.json: ingresso {k}, colore non valido")
-        altro = set(v) - {"tipo", "colore", "percorso", "senza", "dispositivi"}
+        altro = set(v) - {"tipo", "colore", "percorso", "dispositivi"}
         if altro: sys.exit(f"configurazione/app.json: ingresso {k}, voci non previste: {sorted(altro)} (niente nomi, linee o fermate nella configurazione)")
-        if not set(v.get("senza", [])) <= {"checkin"}: sys.exit(f"configurazione/app.json: ingresso {k}, «senza» conosce solo checkin")
         for d in v.get("dispositivi", []):
             if not (isinstance(d, list) and len(d) == 3 and isinstance(d[0], str) and all(isinstance(x, int) and 300 <= x <= 1400 for x in d[1:])): sys.exit(f"configurazione/app.json: ingresso {k}, telefono scritto male: {d}")
 controlla_conf(CONF)
-MEMBRI = [dict({"code": k, "colore": v["colore"]}, **{x: v[x] for x in ("percorso", "senza") if x in v})
+MEMBRI = [dict({"code": k, "colore": v["colore"]}, **{x: v[x] for x in ("percorso",) if x in v})
           for k, v in CONF["app"].items() if v.get("tipo") == "ingresso"]
 
 def icona_svg(colore):
