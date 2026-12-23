@@ -181,9 +181,12 @@
       chiudi() { vivo = false; try { if (oss) oss.disconnect(); } catch (e) {} }
     };
   }
-  /* lo stile, una volta sola */
+  /* lo stile, una volta sola. (23/12/2026, chiesto da Marco) la finestra della mappa usa lo spazio fino alla barra in basso: l'altezza è
+     quella dello schermo meno quello che le sta sopra e sotto (testata, schede, casella, tasti, la riga di spiegazione ora più piccola, la
+     barra: 322 punti più i bordi sicuri del telefono). Su un iPhone 16 Pro circa 460 punti invece di 360. Mai meno di prima (telefoni
+     piccoli o di traverso restano com'erano), mai più di 560 (iPad) */
   function stile() { if (document.getElementById("fmMappaCss")) return; const s = document.createElement("style"); s.id = "fmMappaCss";
-    s.textContent = `.fm-mappa{position:relative;width:100%;height:min(62vh,360px);border-radius:16px;overflow:hidden;background:var(--fm-card,#eee);margin:0 0 4px;touch-action:none;-webkit-user-select:none;user-select:none}
+    s.textContent = `.fm-mappa{position:relative;width:100%;height:max(min(62vh,360px),min(560px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 322px)));border-radius:16px;overflow:hidden;background:var(--fm-card,#eee);margin:0 0 4px;touch-action:none;-webkit-user-select:none;user-select:none}
 .fm-mappa canvas{display:block;width:100%;height:100%;touch-action:none}
 .fm-mappa-t{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .fm-mappa-t button{width:40px;height:40px;border-radius:12px;border:0;background:var(--fm-bg,#fff);color:var(--fm-ink,#111);font-size:20px;font-weight:600;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0;margin:0}
