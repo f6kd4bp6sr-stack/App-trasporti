@@ -12,6 +12,8 @@
   /* niente squadre già pronte (10/12/2026): tutti cominciano scegliendo la squadra del cuore tra le venti della Serie A;
      poi se ne possono seguire altre (fino a quattro in tutto) e cambiare idea quando si vuole */
   const PRONTE = {}, MAXSQ = 4;
+  /* da dove arriva questo file: accanto c'è «calcio-testi.json», con le curiosità sulle squadre (sorgenti: testi.json) */
+  const QUI = (() => { try { return String(document.currentScript.src || "").replace(/[^/]*$/, ""); } catch (e) { return ""; } })();
   const NOME_IT = { "AC Milan": "Milan", "Internazionale": "Inter", "AS Roma": "Roma", "Hellas Verona": "Verona", "Inter Milan": "Inter" };
   const BASE = { "103": "Milan", "110": "Inter", "111": "Juventus" };
   const esc = t => FM.esc(t == null ? "" : String(t)), it = n => NOME_IT[n] || n || "";
@@ -26,8 +28,9 @@
   const oraHM = t => { const d = new Date(t); return due(d.getHours()) + ":" + due(d.getMinutes()); };
 
   /* ---------- memoria sul telefono: l'ultima copia dei dati pubblici ---------- */
-  let M = { t: {}, classifica: [], giornata: [], squadre: {}, rose: {}, formazioni: {}, stagione: "" };
+  let M = { t: {}, classifica: [], giornata: [], squadre: {}, rose: {}, formazioni: {}, stagione: "", cur: {} };
   try { const v = JSON.parse(localStorage.getItem(MEM) || "null"); if (v && typeof v === "object") M = Object.assign(M, v); } catch (e) {}
+  if (!M.cur || typeof M.cur !== "object") M.cur = {};
   const salva = () => { try { localStorage.setItem(MEM, JSON.stringify(M)); } catch (e) {} };
   const STATO = { inCorso: false, err: "" };
 
@@ -133,6 +136,25 @@
     try { if (ossCampo) ossCampo.disconnect(); } catch (e) {}
     ossCampo = new MutationObserver(() => { if (!el.isConnected) togliCampo(); }); ossCampo.observe(document.body, { childList: true, subtree: true }); }
   function stile() { if (document.getElementById("caStile")) return; const st = document.createElement("style"); st.id = "caStile"; st.textContent = `
+/* le schede della squadra del cuore: una striscia che si scorre di lato, senza tirarsi dietro la pagina delle squadre */
+.fm .ca .ca-strt{margin:2px 2px 6px;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--fm-mut)}
+.fm .ca .ca-str{position:relative;display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 1px 6px;border-radius:16px}.fm .ca .ca-str::-webkit-scrollbar{display:none}
+.fm .ca .ca-str:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.fm .ca .ca-str .ca-sk{flex:0 0 86%;box-sizing:border-box;margin:0;min-height:138px;scroll-snap-align:center;display:flex;flex-direction:column;gap:5px;padding:12px 14px;text-align:left}.fm .ca .ca-str .ca-sk:only-child{flex-basis:100%}
+.fm .ca .ca-sk p{margin:0;font-size:14px;line-height:1.35;overflow-wrap:anywhere}.fm .ca .ca-sk .eti{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--fm-mut)}
+.fm .ca .ca-sk .gr{font-size:18px;font-weight:800;line-height:1.2}.fm .ca .ca-sk .tx{font-size:15px;line-height:1.4}.fm .ca .ca-sk .mn{font-size:13px;color:var(--fm-mut)}
+.fm .ca .ca-sk .fo{margin-top:auto;padding-top:2px;font-size:12px;color:var(--fm-mut)}.fm .ca .ca-sk .fo a{display:inline-flex;align-items:center;min-height:44px;margin:-13px 0;color:inherit;font-weight:700;text-decoration:underline}
+.fm .ca .ca-skf{display:flex;gap:4px}.fm .ca .ca-skf i{width:22px;height:22px;border-radius:6px;font:800 12px/22px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;color:#fff}
+.fm .ca .ca-strn{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 10px}
+.fm .ca .ca-fr{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--fm-line);color:var(--fm-ink);font-size:24px;font-weight:700;line-height:1}.fm .ca .ca-fr[aria-disabled=true]{opacity:.35}
+.fm .ca .ca-pal{display:flex;gap:4px;align-items:center}.fm .ca .ca-pal i{width:6px;height:6px;border-radius:50%;background:var(--fm-mut);opacity:.45;transition:transform .2s}.fm .ca .ca-pal i.on{opacity:1;background:var(--a);transform:scale(1.4)}
+.fm .ca .ca-strq{min-width:46px;font-size:12px;text-align:center;color:var(--fm-mut);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.fm .ca .ca-pal i{transition:none}}
+/* sul campo i titoli delle file e il «2 di 6» stanno su una pastiglia verde scuro, come la riga sotto il nome della squadra: le righe bianche del campo passano anche lì sotto, e la scritta deve leggersi lo stesso (sfondi_t) */
+:is(html,#fmRegia).ca-campo .fm .ca .ca-strt,:is(html,#fmRegia).ca-campo .fm .ca .ca-strq{color:#fff;background:rgba(0,40,14,.7);border-radius:999px}
+:is(html,#fmRegia).ca-campo .fm .ca .ca-strt{display:table;margin:2px 0 6px;padding:3px 10px}:is(html,#fmRegia).ca-campo .fm .ca .ca-strq{padding:3px 8px}
+:is(html,#fmRegia).ca-campo .fm .ca .ca-fr{background:rgba(255,255,255,.93);color:#143d20;box-shadow:0 6px 10px -6px rgba(0,30,10,.7)}
+:is(html,#fmRegia).ca-campo .fm .ca .ca-pal i{background:#fff;opacity:.55}:is(html,#fmRegia).ca-campo .fm .ca .ca-pal i.on{background:#fff;opacity:1;box-shadow:0 0 0 2px rgba(0,40,14,.5)}
 .fm .ca .ca-su{display:flex;align-items:center;gap:8px;margin:0 0 8px}.fm .ca .ca-su .mut{flex:1;min-width:0;font-size:13px;line-height:1.25}.fm .ca .ca-su button{flex:none;padding:8px 12px;font-size:14px;border-radius:10px}
 .fm .ca .ca-err,:is(html,#fmRegia).ca-campo .fm .ca .ca-su .ca-err{display:inline;background:#fff;color:#9f1d15;border-radius:6px;padding:0 5px;font-weight:700;text-shadow:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .fm .ca .ca-tabs{display:flex;gap:6px;margin:0 0 8px;overflow-x:auto;scrollbar-width:none}.fm .ca .ca-tabs::-webkit-scrollbar{display:none}
@@ -221,7 +243,83 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
       ${p.stato === "pre" ? "" : marcatori(p)}${dove(p) ? `<p class="sotto">🏟️ ${esc(dove(p))}</p>` : ""}${tvRiga(p)}
       <button type="button" class="mini alt" data-partita="${esc(p.id)}" style="margin-top:10px">${aperta === p.id ? "Chiudi" : "Formazioni"}</button>${aperta === p.id ? `<div data-formaz="${esc(p.id)}" style="text-align:left"><p class="mut" style="font-size:13px;margin:6px 0">Carico le formazioni…</p></div>` : ""}</div>`; };
   const tabella = (righe, mie, breve) => `<table><thead><tr><th></th><th style="text-align:left">Squadra</th><th>G</th>${breve ? "" : "<th>V</th><th>N</th><th>P</th>"}<th>Gol</th><th>Pt</th></tr></thead><tbody>${righe.map(r => `<tr class="${mie.includes(r.id) ? "mia " : ""}${r.pos <= 4 ? "z1" : r.pos <= 6 ? "z2" : r.pos >= 18 ? "z3" : ""}"><td class="pos">${r.pos || ""}</td><td class="sq">${img(r.logo)}${esc(r.nome)}</td><td>${r.g}</td>${breve ? "" : `<td>${r.v}</td><td>${r.n}</td><td>${r.p}</td>`}<td>${r.gf}:${r.gs}</td><td class="pt">${r.pt}</td></tr>`).join("")}</tbody></table>`;
-  function paginaSquadra(id, mie) { const C = M.classifica, io = C.find(x => x.id === id), S = M.squadre[id] || { fatte: [], prossime: [] }, G = (M.giornata || []).filter(p => p.casa.id === id || p.fuori.id === id);
+  /* ---------- le schede della squadra del cuore (23/12/2026): notizie utili e curiosità, da scorrere col dito ----------
+     Sotto la testata della squadra del cuore ci sono due strisce di schede (una scheda alla volta, con i pallini e due frecce).
+     - Le NOTIZIE escono solo dai dati che il modulo ha già letto: partita in corso o prossima, classifica con chi sta davanti e dietro,
+       ultime partite, chi segna, chi manca, i numeri della stagione. Se un dato non c'è, la scheda non c'è: niente è inventato.
+     - Le CURIOSITÀ stanno in «testi.json» (pubblicato accanto al modulo come calcio-testi.json): fatti storici con la fonte scritta sotto,
+       una voce per squadra. Si leggono una volta, quando serve. Se ne mostrano tre per volta e girano: la volta dopo si riparte da quella
+       che viene dopo l'ultima letta, così non si ripetono finché non sono finite (M.cur, sul telefono). «La volta dopo» è una visita nuova:
+       la pagina è rimasta chiusa per più di un minuto (STATO.vista).
+     - Passando da una scheda all'altra si chiede anche il normale aggiornamento dei risultati, con il limite di sempre (una volta ogni
+       5 minuti, ogni minuto se si gioca): nessuna richiesta in più.
+     Due file, una sopra l'altra (scelta di Marco, 23/12/2026): sopra le «Notizie», sotto «💡 Lo sapevi?». Ognuna si scorre per conto suo. */
+  const PER_VOLTA = 3;
+  let CUR = null, curIn = null, curT = 0, strPos = {}, curOrd = {};
+  /* la striscia è occupata quando c'è un dito sopra (al più 4 secondi) o sta ancora scorrendo: in quel momento la pagina non si ridisegna
+     sotto, perché uno scorrimento interrotto a metà finirebbe sulla scheda sbagliata. Appena è ferma, il ridisegno rimandato si fa. */
+  let occFino = 0, rimandato = false, tRim = 0;
+  const occupata = () => Date.now() < occFino;
+  function riprendi() { clearTimeout(tRim); if (!rimandato) return; if (occupata()) { tRim = setTimeout(riprendi, Math.max(40, occFino - Date.now() + 10)); return; } rimandato = false; avvisa(); }
+  function leggiCuriosita() { if (CUR || curIn || !QUI || typeof fetch !== "function" || Date.now() - curT < 60000) return; curT = Date.now(); /* se non arriva si riprova, ma non più di una volta al minuto */
+    curIn = fetch(QUI + ID + "-testi.json").then(r => r.ok ? r.json() : null).then(j => { if (j && j.squadre && typeof j.squadre === "object") { CUR = j.squadre; avvisa(); } }).catch(() => {}).finally(() => { curIn = null; }); }
+  const soloLettere = t => String(t || "").toLowerCase().replace(/[^a-z]/g, "");
+  /* le curiosità di una squadra: solo se il nome scritto accanto al numero è ancora quello della classifica (meglio niente che la curiosità di un'altra) */
+  function curiositaDi(id) { const s = CUR && CUR[id]; if (!s || !Array.isArray(s.c) || !s.c.length) return null;
+    const c = M.classifica.find(x => x.id === id), a = soloLettere(c && c.nome), b = soloLettere(s.nome); if (c && (!b || !(a.includes(b) || b.includes(a)))) return null;
+    return s; }
+  const plur = (n, uno, tanti) => n + " " + (n === 1 ? uno : tanti);
+  function notizie(id) { const C = M.classifica, i = C.findIndex(x => x.id === id), io = C[i], S = M.squadre[id] || {}, G = (M.giornata || []).filter(p => p.casa.id === id || p.fuori.id === id), out = [];
+    const viva = G.find(p => p.stato === "in"), pr = (S.prossime || []).find(p => p.stato === "pre") || G.find(p => p.stato === "pre");
+    if (viva) out.push({ k: "viva", eti: "● In corso · " + esc(viva.min), corpo: `<p class="gr">${esc(viva.casa.nome)} ${esc(risultato(viva))} ${esc(viva.fuori.nome)}</p>${dove(viva) ? `<p>🏟️ ${esc(dove(viva))}</p>` : ""}` });
+    if (io && io.pos) { const sopra = C[i - 1], sotto = C[i + 1], q = k => C.length >= 18 ? C[k - 1] : null, a = n => n <= 0 ? "a pari punti" : "a " + plur(n, "punto", "punti");
+      const dist = n => n === 0 ? "a pari punti" : plur(Math.abs(n), "punto", "punti") + (n > 0 ? " sopra" : " sotto");
+      const zona = io.pos <= 4 ? "In zona Champions" : io.pos <= 6 ? "In zona Europa" + (q(4) ? ": la zona Champions è " + a(q(4).pt - io.pt) : "") : io.pos >= 18 ? "In zona retrocessione" + (q(17) ? ": la salvezza è " + a(q(17).pt - io.pt) : "") : [q(6) ? "La zona Europa è " + a(q(6).pt - io.pt) : "", q(18) ? "la zona retrocessione è " + (io.pt - q(18).pt <= 0 ? "a pari punti" : plur(io.pt - q(18).pt, "punto", "punti") + " sotto") : ""].filter(Boolean).join("; ");
+      out.push({ k: "classifica", eti: "🏆 Classifica", corpo: `<p class="gr">${io.pos}ª con ${plur(io.pt, "punto", "punti")}</p>${sopra ? `<p>▲ Davanti: <b>${esc(sopra.nome)}</b>, ${dist(sopra.pt - io.pt)}</p>` : `<p>▲ In testa alla classifica</p>`}${sotto ? `<p>▼ Dietro: <b>${esc(sotto.nome)}</b>, ${dist(sotto.pt - io.pt)}</p>` : ""}${zona ? `<p class="mn">${zona.charAt(0).toUpperCase() + zona.slice(1)}</p>` : ""}` }); }
+    /* la prossima partita viene dopo la classifica: subito sotto la striscia c'è già la sua scheda grande */
+    if (!viva && pr && !/POSTPONED/.test(pr.nomeStato) && !isNaN(new Date(pr.q))) { const d = new Date(pr.q), o = new Date(); o.setHours(0, 0, 0, 0); const g = new Date(d); g.setHours(0, 0, 0, 0); const n = Math.round((g - o) / 864e5);
+      out.push({ k: "prossima", eti: "📅 Prossima partita", corpo: `<p class="gr">${esc(pr.casa.nome)} – ${esc(pr.fuori.nome)}</p><p>${pr.casa.id === id ? "In casa" : "In trasferta"} · <b>${esc(giorno(d))}</b> alle <b>${oraHM(d)}</b>${n > 1 ? " · tra " + n + " giorni" : ""}</p>${dove(pr) ? `<p>🏟️ ${esc(dove(pr))}</p>` : ""}${tvBreve(pr) ? `<p>${esc(tvBreve(pr))}</p>` : ""}` }); }
+    const fatte = (S.fatte || []).filter(p => esito(p, id));
+    if (fatte.length >= 2) { const es = fatte.map(p => esito(p, id)), u = es.slice(0, 5), conta = x => u.filter(e => e === x).length, subiti = p => p.casa.id === id ? p.fuori.gol : p.casa.gol;
+      let fila = 1; while (fila < es.length && es[fila] === es[0]) fila++; let imb = 0; while (imb < es.length && es[imb] !== "P") imb++;
+      const gf = fatte.slice(0, 5).reduce((t, p) => t + (+mieGol(p, id) || 0), 0), gs = fatte.slice(0, 5).reduce((t, p) => t + (+subiti(p) || 0), 0), NOMI = { V: "vittorie", N: "pareggi", P: "sconfitte" };
+      const serie = fila >= 2 ? (fila === es.length ? "Almeno " : "") + fila + " " + NOMI[es[0]] + " di fila" : imb >= 3 ? "Senza sconfitte da " + (imb === es.length ? "almeno " : "") + imb + " partite" : "";
+      out.push({ k: "forma", eti: "📈 Ultime partite", corpo: `<div class="ca-skf" aria-label="Le ultime ${u.length}, a destra la più recente: ${u.slice().reverse().join(" ")}">${u.slice().reverse().map(f => `<i class="${f}">${f}</i>`).join("")}</div><p>Nelle ultime ${u.length}: <b>${conta("V")}</b> ${conta("V") === 1 ? "vinta" : "vinte"}, <b>${conta("N")}</b> ${conta("N") === 1 ? "pareggiata" : "pareggiate"}, <b>${conta("P")}</b> ${conta("P") === 1 ? "persa" : "perse"}</p><p>Gol: <b>${gf}</b> fatti, <b>${gs}</b> subiti</p>${serie ? `<p class="mn">${serie}</p>` : ""}` }); }
+    const R = (M.rose[id] || {}).v || [], mig = R.filter(g => g.gol > 0).sort((x, y) => y.gol - x.gol || y.ass - x.ass).slice(0, 3), fuori = R.filter(g => g.fuori);
+    if (mig.length) out.push({ k: "gol", eti: "⚽ Chi segna", corpo: mig.map((g, n) => `<p${n ? "" : ' class="gr"'}>${esc(g.nome)} · ${g.gol} gol${g.ass ? ` <span class="mn">· ${g.ass} assist</span>` : ""}</p>`).join("") });
+    if (fuori.length) out.push({ k: "fuori", eti: "🩹 Chi manca", corpo: fuori.slice(0, 4).map(g => `<p><b>${esc(g.nome)}</b> · ${esc(g.fuori)}${g.rientro ? " · dal " + esc(g.rientro.split("-").reverse().join("/")) : ""}</p>`).join("") + (fuori.length > 4 ? `<p class="mn">e ${fuori.length - 4 === 1 ? "un altro" : "altri " + (fuori.length - 4)}</p>` : "") });
+    if (io && io.g > 0) { const dr = io.gf - io.gs; out.push({ k: "numeri", eti: "🔢 I numeri", corpo: `<p class="gr">${plur(io.g, "partita", "partite")}: ${io.v} V · ${io.n} N · ${io.p} P</p><p>Gol: <b>${io.gf}</b> fatti, <b>${io.gs}</b> subiti (${dr > 0 ? "+" : ""}${dr})</p><p>Media: <b>${(io.pt / io.g).toFixed(2).replace(".", ",")}</b> punti a partita</p>` }); }
+    return out; }
+  /* le curiosità di questa visita: tre, a partire da quella dopo l'ultima letta; l'ordine resta fermo finché la pagina è aperta */
+  function curiose(id) { const s = curiositaDi(id); if (!s) return []; const m = s.c.length;
+    if (!curOrd[id] || curOrd[id].m !== m) { const da = ((M.cur[id] | 0) % m + m) % m; curOrd[id] = { m, max: -1, v: Array.from({ length: Math.min(PER_VOLTA, m) }, (_, k) => (da + k) % m) }; }
+    return curOrd[id].v.map(n => { const x = typeof s.c[n] === "string" ? { t: s.c[n] } : s.c[n] || {}, fonte = x.fonte || s.fonte, u = x.u || s.u;
+      return { k: "cur", n, corpo: `<p class="tx">${esc(x.t)}</p><p class="fo">Fonte: ${fonte ? (u && /^https:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(fonte)} ↗</a>` : esc(fonte)) : "non indicata"}</p>` }; }).filter(c => c.corpo.indexOf('<p class="tx"></p>') < 0); }
+  function striscia(id, fila, carte, etichetta) { const key = id + ":" + fila, n = carte.length, at = Math.max(0, Math.min(strPos[key] | 0, n - 1));
+    return `<div class="ca-strb"><div class="ca-str" data-str="${esc(key)}" tabindex="0" role="group" aria-roledescription="carosello" aria-label="${esc(etichetta)}: ${plur(n, "scheda", "schede")}${n > 1 ? ", si scorrono di lato" : ""}">${carte.map((c, i) => `<div class="card ca-sk" data-k="${c.k}"${c.n != null ? ` data-n="${c.n}"` : ""} role="group" aria-roledescription="scheda" aria-label="${i + 1} di ${n}">${fila === "c" ? "" : `<p class="eti">${c.eti}</p>`}${c.corpo}</div>`).join("")}</div>${n > 1 ? `
+      <div class="ca-strn"><button type="button" class="ca-fr" data-strv="-1" aria-label="Scheda precedente" aria-disabled="${at <= 0}">‹</button><span class="ca-pal" aria-hidden="true">${carte.map((_, i) => `<i${i === at ? ' class="on"' : ""}></i>`).join("")}</span><span class="ca-strq" role="status">${at + 1} di ${n}</span><button type="button" class="ca-fr" data-strv="1" aria-label="Scheda successiva" aria-disabled="${at >= n - 1}">›</button></div>` : ""}</div>`; }
+  /* due file: le notizie (fila «n») e, sotto, le curiosità (fila «c»: il titolo sta sopra la fila, le schede non lo ripetono). Una fila senza schede non c'è */
+  function schedeHtml(id) { const N = notizie(id), K = curiose(id), nome = nomeSq(id);
+    return (N.length ? `<p class="ca-strt">Notizie</p>` + striscia(id, "n", N, "Notizie: " + nome) : "") + (K.length ? `<p class="ca-strt">💡 Lo sapevi?</p>` + striscia(id, "c", K, "Curiosità: " + nome) : ""); }
+  const pocoMovimento = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
+  /* dopo ogni ridisegno: ogni striscia torna sulla scheda dov'era, i pallini e le frecce la seguono */
+  function legaStrisce(el, fuoco) { el.querySelectorAll(".ca-str").forEach(st => { const key = st.dataset.str, id = key.split(":")[0], box = st.parentElement, carte = [...st.children], pal = [...box.querySelectorAll(".ca-pal i")], q = box.querySelector(".ca-strq"), fr = [...box.querySelectorAll("[data-strv]")];
+      const centro = i => { const c = carte[i]; return c ? Math.max(0, Math.min(st.scrollWidth - st.clientWidth, c.offsetLeft - (st.clientWidth - c.offsetWidth) / 2)) : 0; };
+      const mostra = i => { pal.forEach((p, k) => p.classList.toggle("on", k === i)); if (q) q.textContent = (i + 1) + " di " + carte.length; if (fr[0]) fr[0].setAttribute("aria-disabled", i <= 0); if (fr[1]) fr[1].setAttribute("aria-disabled", i >= carte.length - 1); }; /* ai bordi la freccia è «spenta» ma resta un tasto: chi usa la tastiera non perde il posto */
+      /* una curiosità arrivata sotto gli occhi è letta: la prossima volta si riparte da quella dopo */
+      const letta = c => { const o = curOrd[id], s = curiositaDi(id); if (!c || c.dataset.k !== "cur" || !o || !s) return; const pos = o.v.indexOf(+c.dataset.n); if (pos <= o.max) return; o.max = pos; M.cur[id] = (o.v[0] + pos + 1) % o.m; salva(); };
+      let at = Math.max(0, Math.min(strPos[key] | 0, carte.length - 1)); st.scrollLeft = centro(at); mostra(at); letta(carte[at]);
+      let ts = 0, meta = -1, tm = 0; st.addEventListener("scroll", () => { occFino = Math.max(occFino, Date.now() + 180); /* più dell'attesa qui sotto: quando torna libera, la scheda nuova è già segnata */ clearTimeout(ts); ts = setTimeout(() => { if (!st.isConnected) return; let i = 0, d = Infinity; carte.forEach((c, k) => { const x = Math.abs(centro(k) - st.scrollLeft); if (x < d) { d = x; i = k; } });
+          if (i === meta) meta = -1; if (i === at) return; at = strPos[key] = i; mostra(i); letta(carte[i]); STATO.slide = (STATO.slide || 0) + 1; aggiorna(false, false).catch(() => {}); /* il normale aggiornamento, col suo limite */ }, 110); }, { passive: true });
+      /* le frecce: due tocchi svelti fanno due schede (si parte da dove si sta andando, non da dove si è ancora) */
+      fr.forEach(b => { b.onclick = () => { occFino = Math.max(occFino, Date.now() + 180); /* occupata da subito: il primo movimento arriva un attimo dopo il tocco */ meta = Math.max(0, Math.min(carte.length - 1, (meta >= 0 ? meta : at) + (+b.dataset.strv))); clearTimeout(tm); tm = setTimeout(() => { meta = -1; }, 1500); st.scrollTo({ left: centro(meta), behavior: pocoMovimento() ? "auto" : "smooth" }); }; });
+      /* il dito sulla striscia la tiene occupata; alzato, resta occupata il tempo dello scatto sulla scheda (lo scorrimento poi la tiene da sé) */
+      const giu = () => { occFino = Date.now() + 4000; }, su = () => { occFino = Date.now() + 450; riprendi(); };
+      st.addEventListener("touchstart", giu, { passive: true }); st.addEventListener("touchend", su, { passive: true }); st.addEventListener("touchcancel", su, { passive: true });
+      /* chi stava su una freccia o sulla striscia (tastiera, lettore di schermo) ci resta anche dopo il ridisegno */
+      if (fuoco && fuoco[0] === key) { const b = fuoco[1] ? fr.find(x => x.dataset.strv === fuoco[1]) : st; if (b) b.focus({ preventScroll: true }); } }); }
+
+  function paginaSquadra(id, mie, cuore) { const C = M.classifica, io = C.find(x => x.id === id), S = M.squadre[id] || { fatte: [], prossime: [] }, G = (M.giornata || []).filter(p => p.casa.id === id || p.fuori.id === id);
     const viva = G.find(p => p.stato === "in"), prossima = (S.prossime || [])[0] || G.find(p => p.stato === "pre"), ultima = (S.fatte || [])[0] || G.filter(p => p.stato === "post").slice(-1)[0];
     const arricchisci = p => p && (G.find(x => x.id === p.id) || p); /* la giornata porta anche i marcatori */
     const forma = (S.fatte || []).slice(0, 5).map(p => esito(p, id)).filter(Boolean).reverse();
@@ -229,7 +327,7 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
     const R = (M.rose[id] || {}).v || [], fuori = R.filter(g => g.fuori), tutta = !!rosaTutta[id];
     const gioc = g => `<div class="ca-g${g.fuori ? " ko" : ""}"><span class="n">${esc(g.n || "–")}</span><span class="nm">${esc(g.nome)}${g.fuori ? `<small>${g.fuori === "squalificato" ? "🟥" : "🩹"} ${esc(g.fuori)}${g.rientro ? " · dal " + esc(g.rientro.split("-").reverse().join("/")) : ""}</small>` : ""}</span><span class="st">${g.pres ? g.pres + " pres." : ""}${g.gol ? " · ⚽ " + g.gol : ""}${g.ass ? " · " + g.ass + " assist" : ""}${g.r === "G" && g.par ? " · 🧤 " + g.par : ""}${g.gia ? " · 🟨 " + g.gia : ""}${g.ros ? " · 🟥 " + g.ros : ""}</span></div>`;
     const migliori = R.filter(g => g.gol).sort((a, b) => b.gol - a.gol || b.ass - a.ass).slice(0, 5);
-    return `<div class="card ca-eroe"><div class="ca-testa">${img(logoSq(id))}<div><b>${esc(nomeSq(id))}</b><small>${io ? io.pos + "ª in classifica · " + io.pt + " punti · " + io.g + " partite" : "classifica non ancora letta"}</small>${forma.length ? `<div class="ca-forma" role="button" tabindex="0" data-a="legenda" aria-expanded="${legenda}" aria-label="Ultime partite: ${forma.join(" ")}. Tocca per ${legenda ? "chiudere" : "leggere"} la legenda">${forma.map(f => `<i class="${f}">${f}</i>`).join("")}<em>${legenda ? "×" : "?"}</em></div>${legenda ? `<div class="ca-leg"><span><i class="V">V</i> vinta</span><span><i class="N">N</i> pareggiata</span><span><i class="P">P</i> persa</span><span class="ca-legn">Le ultime ${forma.length} partite: a destra la più recente.</span></div>` : ""}` : ""}</div></div></div>` +
+    return `<div class="card ca-eroe"><div class="ca-testa">${img(logoSq(id))}<div><b>${esc(nomeSq(id))}</b><small>${io ? io.pos + "ª in classifica · " + io.pt + " punti · " + io.g + " partite" : "classifica non ancora letta"}</small>${forma.length ? `<div class="ca-forma" role="button" tabindex="0" data-a="legenda" aria-expanded="${legenda}" aria-label="Ultime partite: ${forma.join(" ")}. Tocca per ${legenda ? "chiudere" : "leggere"} la legenda">${forma.map(f => `<i class="${f}">${f}</i>`).join("")}<em>${legenda ? "×" : "?"}</em></div>${legenda ? `<div class="ca-leg"><span><i class="V">V</i> vinta</span><span><i class="N">N</i> pareggiata</span><span><i class="P">P</i> persa</span><span class="ca-legn">Le ultime ${forma.length} partite: a destra la più recente.</span></div>` : ""}` : ""}</div></div></div>` + (cuore ? schedeHtml(id) : "") +
       (viva ? grande(viva, id) : "") + (!viva && prossima ? grande(arricchisci(prossima), id) : "") + (!viva && ultima ? grande(arricchisci(ultima), id) : "") +
       ((S.fatte || []).length > 1 ? `<div class="card"><h3>Ultime partite</h3>${S.fatte.slice(viva ? 0 : 1, 6).map(p => rigaPartita(arricchisci(p), id)).join("")}</div>` : "") +
       ((S.prossime || []).length > 1 ? `<div class="card"><h3>Prossime partite</h3>${S.prossime.slice(viva ? 0 : 1, 5).map(p => rigaPartita(p, "")).join("")}</div>` : "") +
@@ -269,8 +367,14 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
       if (a === "partita") { mostra(".ca-big"); return; }
       if (a === "giocatori") { rosaTutta[s.squadre[pag] || s.squadre[0]] = true; if (el._disegna) el._disegna(); mostra("[data-rosa]"); } },
     pagina(el) {
-      stile(); elAperto = el; clearInterval(timer); scelgo = ""; { const sf = FM.sfondi ? FM.sfondi.di("calcio") : "campo"; /* dalle Impostazioni: il campo, solo le righe, niente */ if (sf === "campo") campo(el); else { togliCampo(); if (FM.sfondi) FM.sfondi.perPagina(sf, el); } }
-      const disegna = () => { const s = scelte(), mie = s.squadre;
+      stile(); elAperto = el; clearInterval(timer); scelgo = ""; occFino = 0; rimandato = false; clearTimeout(tRim);
+      /* una visita nuova comincia solo se la pagina è rimasta chiusa per più di un minuto: allora la striscia riparte dalla prima scheda con le
+         curiosità che vengono dopo. Se invece la pagina viene solo ricreata (nell'app di Marco succede a ogni sincronizzazione) o si torna subito,
+         la striscia resta sulla scheda dov'era, con le stesse curiosità. */
+      if (Date.now() - (STATO.vista || 0) > 60000) { strPos = {}; curOrd = {}; }
+      { const sf = FM.sfondi ? FM.sfondi.di("calcio") : "campo"; /* dalle Impostazioni: il campo, solo le righe, niente */ if (sf === "campo") campo(el); else { togliCampo(); if (FM.sfondi) FM.sfondi.perPagina(sf, el); } }
+      const disegna = () => { const s = scelte(), mie = s.squadre; STATO.vista = Date.now(); /* la pagina è aperta adesso */
+        if (occupata() && el.querySelector(".ca-str")) { rimandato = true; riprendi(); return; } /* la striscia delle schede è sotto il dito o sta scorrendo: si ridisegna appena è ferma */
         if (!s.chiesto && mie.length > 1) { /* la prima domanda: per quale squadra tifi? */
           el.innerHTML = `<div class="ca"><div class="card"><h3>⚽ Per quale squadra tifi?</h3><p>La tua va per prima; l'altra resta a un dito di distanza, scorrendo di lato.</p><div class="ca-scelta">${mie.map(id => `<button type="button" data-tifo="${esc(id)}">${img(logoSq(id))}${esc(nomeSq(id))}</button>`).join("")}</div></div></div>`; return; }
         if (!mie.length || scelgo) { const C = M.classifica, altra = scelgo === "altra" && mie.length, cambio = scelgo === "cuore" && mie.length, lista = C.slice().sort((a, b) => a.nome.localeCompare(b.nome)).filter(c => !(altra && mie.includes(c.id)));
@@ -279,14 +383,15 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
         const n = mie.length + 1; if (pag >= n) pag = 0;
         const quandoAgg = M.t.tutto ? "aggiornato " + giorno(new Date(M.t.tutto)) + " alle " + oraHM(M.t.tutto) : "mai aggiornato";
         const scroll = (el.querySelector(".ca-pag") || {}).scrollLeft; el.style.minHeight = el.offsetHeight + "px"; /* la pagina non «salta» mentre si ridisegna */
+        const fu = document.activeElement, fuS = fu && el.contains(fu) && fu.closest(".ca-strb"), fuoco = fuS ? [fuS.querySelector(".ca-str").dataset.str, fu.dataset.strv || ""] : null; /* il fuoco sulla striscia delle schede: da rimettere dopo */
         el.innerHTML = `<div class="ca">${STATO.gol && Date.now() - STATO.gol.t < 150000 ? `<div class="ca-gol" role="status">⚽ ${esc(STATO.gol.testo)}</div>` : ""}<div class="ca-su"><p class="mut">${STATO.inCorso ? "Aggiorno…" : esc(quandoAgg)}${STATO.err && !STATO.inCorso ? ` · <span class="ca-err">non riuscito del tutto: ${esc(STATO.err)}</span>` : ""}${inCorso() ? " · si gioca: ogni minuto" : ""}</p><button type="button" data-a="aggiorna"${STATO.inCorso ? " disabled" : ""}>🔄 Aggiorna</button></div>
           <div class="ca-tabs" role="tablist">${mie.map((id, i) => `<button type="button" role="tab" data-pag="${i}" class="${pag === i ? "on" : ""}" aria-selected="${pag === i}">${img(logoSq(id))}${esc(nomeSq(id))}</button>`).join("")}<button type="button" role="tab" data-pag="${n - 1}" class="${pag === n - 1 ? "on" : ""}" aria-selected="${pag === n - 1}">🏆 Serie A</button></div>
-          <div class="calp ca-pag">${mie.map(id => `<div class="calpg">${paginaSquadra(id, mie)}</div>`).join("")}<div class="calpg">${paginaSerie(mie)}</div></div>
+          <div class="calp ca-pag">${mie.map(id => `<div class="calpg">${paginaSquadra(id, mie, id === (s.tifo || mie[0]))}</div>`).join("")}<div class="calpg">${paginaSerie(mie)}</div></div>
           <div class="ca-nota"><span>Tifi <b>${esc(nomeSq(s.tifo || mie[0]))}</b>${mie.length > 1 ? " · segui anche " + mie.slice(1).map(id => esc(nomeSq(id))).join(", ") : ""}</span><div class="riga"><button type="button" data-a="cuore">⚽ Cambia squadra</button>${mie.length < MAXSQ ? `<button type="button" data-a="altra">➕ Segui un'altra</button>` : ""}${mie.slice(1).map(id => `<button type="button" data-togli="${esc(id)}" aria-label="Non seguire più ${esc(nomeSq(id))}">✕ ${esc(nomeSq(id))}</button>`).join("")}</div>
           <p class="mut" style="font-size:12px;margin:8px 0 0">Risultati e classifiche: dati pubblici letti dal telefono quando aggiorni.</p></div></div>`;
         const P = el.querySelector(".ca-pag"), tabs = [...el.querySelectorAll("[data-pag]")], adatta = () => { const g = P.children[pag]; if (g) P.style.height = g.offsetHeight + "px"; if (P.scrollTop) P.scrollTop = 0; };
         let fermo = 0, tv; const vai = (i, liscio) => { if (pag !== i) setTimeout(tastiSu, 0); pag = i; tabs.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); }); P.scrollTo({ left: i * P.clientWidth, behavior: liscio ? "smooth" : "auto" }); adatta(); clearTimeout(tv); if (liscio) fermo = Date.now() + 700; if (liscio) tv = setTimeout(() => { const x = pag * P.clientWidth; if (Math.abs(P.scrollLeft - x) > 4) P.scrollTo({ left: x, behavior: "auto" }); }, 500); };
-        el._vai = vai; if (scroll != null && Math.abs(scroll - pag * P.clientWidth) < 4) P.scrollLeft = scroll; requestAnimationFrame(() => { vai(pag, false); el.style.minHeight = ""; });
+        el._vai = vai; leggiCuriosita(); legaStrisce(el, fuoco); if (scroll != null && Math.abs(scroll - pag * P.clientWidth) < 4) P.scrollLeft = scroll; requestAnimationFrame(() => { vai(pag, false); el.style.minHeight = ""; });
         let ts = 0; P.onscroll = () => { clearTimeout(ts); ts = setTimeout(() => { if (Date.now() < fermo || !P.isConnected) return; /* una pagina già ridisegnata non decide più dove si è */ const i = Math.round(P.scrollLeft / Math.max(1, P.clientWidth)); if (i !== pag && i >= 0 && i < n) { pag = i; tastiSu(); tabs.forEach((b, k) => { b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); }); adatta(); const on = tabs[i]; if (on && on.scrollIntoView) on.scrollIntoView({ inline: "nearest", block: "nearest" }); } }, 90); };
         try { new ResizeObserver(adatta).observe(P.children[pag]); } catch (e) {} el.querySelectorAll("img").forEach(i => { const via = () => { if (i.classList.contains("ca-l")) i.style.visibility = "hidden"; else i.style.display = "none"; adatta(); }; if (i.complete) { if (!i.naturalWidth) via(); } else { i.addEventListener("load", adatta, { once: true }); i.addEventListener("error", via, { once: true }); } });
         if (aperta) formazioni(aperta).then(v => { el.querySelectorAll(`[data-formaz="${CSS.escape(aperta)}"]`).forEach(box => { box.innerHTML = v.length ? `<div class="ca-form">${v.map(r => `<span><b>${esc(nomeSq(r.sq))}${r.modulo ? " · " + esc(r.modulo) : ""}</b>${r.gioc.filter(g => g.tit).map(g => `<span>${esc(g.n)} ${esc(g.nome)}${g.uscito ? " ↓" : ""}</span>`).join("")}${r.gioc.some(g => !g.tit && g.entrato) ? `<span class="pan">Entrati: ${r.gioc.filter(g => !g.tit && g.entrato).map(g => esc(g.nome)).join(", ")}</span>` : ""}</span>`).join("")}</div>` : `<p class="mut" style="font-size:13px;margin:6px 0">Formazioni non ancora disponibili.</p>`; }); adatta(); })
@@ -312,10 +417,11 @@ html.ca-campo,#fmRegia.ca-campo{--ca-v:40%}html[data-tema=scuro].ca-campo{--ca-v
         if (b.dataset.a === "cambia") { FM.salvaModulo(ID, Object.assign({}, FM.datiModulo(ID) || {}, { chiesto: false, tifo: "" })); disegna(); return; } };
       disegna(); aggiorna(false, false).catch(() => {});
       /* pagina aperta: se una partita seguita è in corso si aggiorna da sola ogni minuto, altrimenti ogni 5 */
-      timer = setInterval(() => { if (!el.isConnected || elAperto !== el) { clearInterval(timer); return; } if (!document.hidden) aggiorna(false, false).catch(() => {}); }, 30000);
+      timer = setInterval(() => { if (!el.isConnected || elAperto !== el) { clearInterval(timer); return; } STATO.vista = Date.now(); if (!document.hidden) aggiorna(false, false).catch(() => {}); }, 30000);
     }
   });
   /* anche con un'altra pagina aperta: se una partita seguita è in corso (o sta per cominciare) si legge il risultato ogni minuto, così il fischio arriva */
   setInterval(() => { try { if (!document.hidden && (FM.moduliAttivi(FM.io()) || []).includes(ID) && inCorso()) aggiorna(false, false).catch(() => {}); } catch (e) {} }, 60000);
-  FM.moduli[ID].prova = { leggiClassifica, leggiPartite, leggiRosa, leggiFormazioni, memoria: () => M, scelte, stato: () => STATO, tv, cittaIt };
+  FM.moduli[ID].prova = { leggiClassifica, leggiPartite, leggiRosa, leggiFormazioni, memoria: () => M, scelte, stato: () => STATO, tv, cittaIt,
+    notizie: id => notizie(id).map(c => c.k), curiosita: () => CUR, ridisegna: avvisa };
 })();
