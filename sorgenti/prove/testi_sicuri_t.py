@@ -28,7 +28,7 @@ async def main():
         vede=await E.evaluate("document.body.innerText.includes('onerror')") or await E.evaluate("(async()=>{apri('messaggi');await new Promise(r=>setTimeout(r,800));return document.body.innerText.includes('onerror')})()")
         atteso(vede, 'in E il messaggio di B si legge come testo, con i segni < e > visibili')
         await R.evaluate("FM.sync && FM.sync()"); await R.wait_for_timeout(2500)
-        for sel in ['[data-k=richieste]','[data-k=messaggi]','[data-k=checkin]','[data-k=calendario]']:
+        for sel in ['[data-k=richieste]','[data-k=messaggi]','[data-k=bacheca]','[data-k=calendario]']:
             try: await R.evaluate(f"(()=>{{const b=document.querySelector('#fmMenuBtn');b&&b.click();const v=document.querySelector('#fmMenuV {sel}');v&&v.click()}})()"); await R.wait_for_timeout(900)
             except Exception: pass
             r=await R.evaluate(CONTA); atteso(r=={'x':0,'img':0}, f'Regia, {sel}: niente eseguito: {r}')
