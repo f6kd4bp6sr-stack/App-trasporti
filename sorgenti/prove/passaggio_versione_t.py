@@ -7,7 +7,8 @@ una linea con le sue fermate, una fermata preferita, un messaggio, la pagina dei
 l'app personale, rimasta aperta, deve accorgersene e ricaricarsi da sola; quella di Marco si riapre. Si controlla che non ci siano errori,
 che nessun dato salvato sul telefono sparisca, che Trasporti funzioni, e che l'app personale si apra anche senza rete, chiusa e riaperta.
 L'app di Marco in locale non ha la copia per l'uso senza rete (si registra solo in https): lì si prova la riapertura con la rete.
-Se la versione pubblicata non si può costruire (manca git, o origin/main) la prova lo dice e non controlla niente."""
+Se la versione pubblicata non si può costruire (manca git, o origin/main) la prova lo dice e non controlla niente.
+Per partire da un'altra versione (per esempio quella di due pubblicazioni fa, per chi non ha aperto l'app nel frattempo): PROVA_DA=<commit>."""
 RAD=pathlib.Path(__file__).resolve().parents[2]; VECCHIA=pathlib.Path(TMP)/'vecchia'; PORTA=8767; U=f'http://localhost:{PORTA}'
 VIA="document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove());document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"
 SNAP="Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)]))"
@@ -18,7 +19,7 @@ class Sito(http.server.SimpleHTTPRequestHandler):
     def translate_path(self, path): self.directory=Sito.dove; return super().translate_path(path)
     def log_message(self, *a): pass
 def costruisci_pubblicata():
-    g=subprocess.run(['git','-C',str(RAD),'rev-parse','--verify','-q','origin/main'],capture_output=True,text=True)
+    g=subprocess.run(['git','-C',str(RAD),'rev-parse','--verify','-q',(os.environ.get('PROVA_DA') or 'origin/main')+'^{commit}'],capture_output=True,text=True)
     base=g.stdout.strip()
     if g.returncode or not base: return None
     shutil.rmtree(VECCHIA,ignore_errors=True); VECCHIA.mkdir(parents=True)

@@ -368,8 +368,9 @@ function anello(min) { const m = Math.max(0, Math.round(min)), r = 42, c = 2 * M
   return `<svg viewBox="0 0 100 100" role="img" aria-label="${m <= 0 ? "Passa ora" : "Tra " + m + " minuti"}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--fm-line)" stroke-width="9"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--c)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="${m >= 60 ? 58 : 60}" text-anchor="middle" font-size="${m >= 60 ? 22 : 32}" font-weight="700" fill="var(--fm-ink)" font-family="Avenir Next Condensed,Arial Narrow,system-ui,sans-serif">${m <= 0 ? "ora" : m >= 60 ? "60′+" : m + "′"}</text></svg>`; }
 let pgT = 0, palCambio = "";
 /* (23/12/2026) «Trasporti si apre sulla mappa e cerca subito la posizione» nelle app personali: si accende e si spegne qui, in un punto solo.
-   false = come prima (Trasporti si riapre dov'era, la posizione si chiede solo col tasto). Nell'app di Marco è sempre acceso (muoviti/index.html) */
-const MAPPA_PRIMA = false;
+   false = come prima (Trasporti si riapre dov'era, la posizione si chiede solo col tasto). Nell'app di Marco è sempre acceso (muoviti/index.html).
+   Acceso il 23/12/2026, dopo la pubblicazione nella sola app di Marco */
+const MAPPA_PRIMA = true;
 /* elenco «Scegli la fermata» per la palina di andata o ritorno: le fermate dove passa la linea, divise per direzione (fermate.json, da vicino.js);
    vuoto finché l'elenco non è caricato o se la linea non è tra quelle di GTT: resta il numero della palina scritto a mano */
 function sceltaFermata(lin, i, j, vecchia) { const D = window.VICINO && VICINO.fermateDi ? VICINO.fermateDi(lin) : null; if (!D || !D.length) return "";

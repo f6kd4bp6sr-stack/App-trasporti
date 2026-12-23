@@ -51,7 +51,7 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
   scritta solo la zona, arrotondata a circa 1 km («Dimentica la posizione» la toglie). Se è negata non si richiede più da sola, nemmeno riaprendo
   l'app: resta il tasto. Dal riquadro «Fermate vicine» di Oggi si apre ancora la fermata o la metro toccata.
 - Nelle app personali lo stesso comportamento si accende e si spegne con `MAPPA_PRIMA` in `sorgenti/family/app.html` (un punto solo).
-  Prima è stato pubblicato solo nell'app di Marco (23/12/2026), poi acceso nelle app personali.
+  Pubblicato prima solo nell'app di Marco, poi acceso nelle app personali (tutte e due le volte il 23/12/2026, dopo il controllo completo).
 - `sorgenti/family/mezzi.js`: per ora solo la prova in Regia → Collegamenti → «Prova posizioni mezzi». Ascolta 20 secondi il server pubblico di
   «Muoversi a Torino» (MQTT dentro un WebSocket; indirizzo e formato controllati sul codice dell'app libera BusTO; nessuna licenza dichiarata) e
   guarda se il feed ufficiale GTT (uso non commerciale, citando la fonte) è leggibile da una pagina. Niente parte senza toccare il tasto.
