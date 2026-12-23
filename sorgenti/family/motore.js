@@ -152,6 +152,24 @@
   const DEV = jget(K("dev"), "") || (() => { const d = b64u(rnd(6)); jset(K("dev"), d); return d; })();
   const avvisa = () => { try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} };
   let ancora = false;
+  /* «Riparti da zero» (23/12/2026): Regia fa ripartire una lettera. Nel suo file scrive un numero nuovo per quella lettera (azzera), che passa nei
+     link fatti da allora (z). I file con un numero più vecchio non valgono per nessuno, e il telefono che lo ha ancora si svuota e torna al benvenuto.
+     È un numero e non un'ora da confrontare: gli orologi dei telefoni non c'entrano. */
+  const giroDi = (d, L) => +OGG((d || {}).azzera)[L] || 0;
+  function svuotaTelefono() { const cn = jget(K("codiceNuovo"), "");
+    mio = vuoto(""); tutti = {}; setCfg(null);
+    try { Object.keys(localStorage).filter(k => k.startsWith(K(""))).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { const q = indexedDB.open(DB, 2); q.onsuccess = () => { try { q.result.transaction("foto", "readwrite").objectStore("foto").clear(); } catch (e) {} }; } catch (e) {}
+    if (cn) jset(K("codice"), cn); /* aveva già aperto il link nuovo: si ricollega con quello */
+    setTimeout(() => location.reload(), 400); }
+  async function azzeraIngresso(k) { const c = cfg(); if (!c || c.me !== "r" || !c.gist) throw new Error("solo Regia"); if (!CODICI.includes(k) || k === "r") throw new Error("ingresso non riconosciuto");
+    if (inCorso) { try { await inCorso; } catch (e) {} }
+    const F = (await gh("/gists/" + c.gist, null, c.token)).files || {}, via = [k + ".fm", k + ".sig", k + ".pub", invitoFile(k)].filter(fn => F[fn]);
+    mio.azzera = Object.assign({}, mio.azzera, { [k]: Math.max(Date.now(), giroDi(mio, k) + 1) }); /* prima il numero: se la cancellazione non riesce, i file vecchi non valgono lo stesso */
+    delete mio.chiavi[k]; tocca("chiavi", k); delete tutti[k]; delete STATO.nuoveChiavi[k]; delete LINK_FATTI[k];
+    ["visti", "vistiW", "vecchie"].forEach(n => { const o = OGG(jget(K(n), {})); delete o[k]; jset(K(n), o); }); jset(TUTTI, tutti); salvaMio();
+    if (via.length) await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: Object.fromEntries(via.map(fn => [fn, null])) }) }, c.token);
+    await sync(); if (STATO.fase !== "ok") throw new Error(STATO.err || "non sincronizzato"); }
   /* un file grande si scarica a parte: una risposta d'errore di GitHub non va presa per il file */
   const grezzo = u => fetch(u, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("GitHub non risponde (" + r.status + ")"); return r; });
   function sync() {
@@ -195,6 +213,9 @@
             if (nota && !sig) { STATO.scartati[L] = Date.now(); proprioScartato = true; continue; } /* firma tolta: come una firma sbagliata */
             if (sig && nota) { let buono = await verifica(testi[L], sig, nota); if (!buono) { try { buono = await verifica(testi[L], sig, (await chiaviFirma()).pub); } catch (e) {} }
               if (!buono) { STATO.scartati[L] = Date.now(); proprioScartato = true; continue; } } }
+          if (L !== "r") { const giro = L === c.me ? +c.z || 0 : giroDi(c.me === "r" ? mio : nuovi.r || tutti.r, L); /* file di prima di «Riparti da zero»: come se non ci fosse */
+            if (giro) { let d = null; try { d = await decifra(testi[L], c.key); } catch (e) {}
+              if (d && (+d.z || 0) < giro) { if (L === c.me) proprioScartato = true; continue; } } }
           if (L !== c.me && !(await fidato(L))) { if (tutti[L]) nuovi[L] = tutti[L]; STATO.scartati[L] = Date.now(); continue; }
           try { const d = pulisci(await decifra(testi[L], c.key)); if (!d) continue;
             if (L !== c.me) { const at = typeof d.at === "number" ? d.at : 0, prima = typeof visti[L] === "number" ? visti[L] : 0;
@@ -202,8 +223,9 @@
               if (at > prima) { visti[L] = Math.min(at, Date.now() + 5 * 60000); if (d.w) vistiW[L] = d.w; } }
             nuovi[L] = d; delete STATO.scartati[L]; } catch (e) { if (L === c.me) proprioIllegibile = true; }
         }
-        for (const L of Object.keys(tutti)) if (L !== c.me && !nuovi[L] && CODICI.includes(L)) nuovi[L] = tutti[L]; // file sparito o illeggibile: resta l'ultima copia buona
+        for (const L of Object.keys(tutti)) if (L !== c.me && !nuovi[L] && CODICI.includes(L)) { if ((+tutti[L].z || 0) < giroDi(c.me === "r" ? mio : nuovi.r || tutti.r, L)) { delete visti[L]; delete vistiW[L]; continue; } nuovi[L] = tutti[L]; } // file sparito o illeggibile: resta l'ultima copia buona
         jset(K("visti"), visti); jset(K("vistiW"), vistiW);
+        if (c.me !== "r" && nuovi.r && giroDi(nuovi.r, c.me) > (+c.z || 0)) { svuotaTelefono(); STATO.fase = "scollegato"; return; } /* Regia ha fatto ripartire questa lettera */
         /* Regia riconosce per questa lettera la chiave di un altro telefono: quello che si scrive qui non viene accettato dagli altri */
         if (c.me !== "r") { const notaMia = (((nuovi.r || tutti.r || {}).chiavi) || {})[c.me]; let miaPub = ""; try { miaPub = (await chiaviFirma()).pub; } catch (e) {} STATO.altroTelefono = !!(notaMia && miaPub && notaMia !== miaPub);
           /* era il telefono riconosciuto e non lo è più: Regia ne ha accettato un altro. Da qui non si scrive più nello spazio (altrimenti i due
@@ -215,7 +237,7 @@
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
-        const impronta = x => JSON.stringify([x.msgs, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.lettere, x.voti, x.decisi]);
+        const impronta = x => JSON.stringify([x.msgs, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.lettere, x.voti, x.decisi, x.azzera]);
         /* il file l'ha scritto un altro dispositivo con la stessa lettera e questa versione non è ancora stata unita: si unisce sempre
            (non solo se «più nuova»: due salvataggi quasi insieme, o un orologio un po' indietro, non devono far perdere niente) */
         if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)) || (rem.w === DEV && (rem.at || 0) > (mio.at || 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
@@ -225,10 +247,10 @@
           if (tolti.length) { const mod = Object.assign({}, d.mod); tolti.forEach(mid => delete mod[mid]); tutti[L] = Object.assign({}, d, { mod }); } } } catch (e) {}
         jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
-        const h = JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere, mio.voti, mio.decisi]);
+        const h = JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere, mio.voti, mio.decisi, mio.azzera]);
         if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); } // stessi dati dell'altro dispositivo: niente da rimandare
         if (!STATO.sostituito && (unito || indietro || impr(h) !== ultimoPush || !(g.files || {})[c.me + ".fm"])) {
-          mio.at = Date.now(); mio.w = DEV; salvaMio();
+          mio.at = Date.now(); mio.w = DEV; if (c.z) mio.z = c.z; salvaMio();
           const testo = await cifra(mio, c.key), fz = await firma(testo);
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);
           ultimoPush = impr(h); jset(K("hash"), ultimoPush); jset(K("visto"), mio.at);
@@ -266,6 +288,7 @@
     o.reaz = frena(o.reaz, lim, 0); o.fiss = frena(o.fiss, lim, 0); o.lettere = frena(o.lettere, lim, 0);
     { const tk = o.tk; o.tk = {}; Object.keys(tk).forEach(f => { if (f === "__proto__") return; const m = OGG(tk[f]); o.tk[f] = {}; Object.keys(m).forEach(j => { if (j === "__proto__") return; const t = +m[j] || 0; o.tk[f][j] = t > lim ? 0 : t; }); }); }
     const conti = v => { const m = OGG(v), u = {}; Object.keys(m).slice(0, 400).forEach(j => { if (j !== "__proto__") u[j] = Math.max(0, Math.round(+m[j] || 0)); }); return u; };
+    if (d.azzera !== undefined) o.azzera = conti(d.azzera);
     o.uso = { g: conti(o.uso.g), s: conti(o.uso.s) }; /* solo numeri: finiscono nella pagina delle statistiche */
     if (o.prof.interessi !== undefined) o.prof = Object.assign({}, o.prof, { interessi: Array.isArray(o.prof.interessi) ? o.prof.interessi.filter(x => typeof x === "string").slice(0, 40) : [] });
     /* linee e tratte del profilo: solo nella forma attesa (un elenco rovinato non deve bloccare le pagine che le mostrano) */
@@ -293,6 +316,8 @@
     { const RM = OGG(remoto.moduli), LM = OGG(locale.moduli), RT = OGG(remoto.moduliT), LT = OGG(locale.moduliT); out.moduli = {}; out.moduliT = {};
       new Set(Object.keys(RM).concat(Object.keys(LM))).forEach(c => { if (c === "__proto__") return; const r = OGG(RM[c]), l = OGG(LM[c]), rt = OGG(RT[c]), lt = OGG(LT[c]); out.moduli[c] = {}; out.moduliT[c] = {};
         new Set(Object.keys(r).concat(Object.keys(l))).forEach(m => { if (m === "__proto__") return; const a = +rt[m] || 0, b = +lt[m] || 0, usaR = a > b || !(m in l); out.moduli[c][m] = usaR ? r[m] : l[m]; if (a || b) out.moduliT[c][m] = Math.max(a, b); }); }); }
+    /* ripartenze: per lettera vale il numero più alto */
+    if (remoto.azzera || locale.azzera) { out.azzera = Object.assign({}, OGG(remoto.azzera)); Object.entries(OGG(locale.azzera)).forEach(([j, v]) => { out.azzera[j] = Math.max(+out.azzera[j] || 0, +v || 0); }); }
     /* contatori d'uso: per giorno e per sezione il numero più alto (non si perdono a ogni unione) */
     { const ru = OGG(remoto.uso), lu = OGG(locale.uso), piu = (x, y) => { const o = {}; [OGG(x), OGG(y)].forEach(v => Object.keys(v).forEach(j => { if (j !== "__proto__") o[j] = Math.max(o[j] || 0, +v[j] || 0); })); return o; };
       out.uso = { g: piu(ru.g, lu.g), s: piu(ru.s, lu.s) }; }
@@ -503,6 +528,7 @@
   function codiceCollegamento(c) {
     const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia");
     const o = { t: k.token, g: k.gist, k: k.key, c };
+    if (c !== "r" && giroDi(mio, c)) o.z = giroDi(mio, c); /* il numero di ripartenza della lettera */
     if (k.firma && k.firma.pub) { o.p = k.firma.pub; if (c === "r") o.s = k.firma; } // il codice di riserva di Regia porta anche la sua chiave di firma
     return "FM1:" + b64u(new TextEncoder().encode(JSON.stringify(o)));
   }
@@ -572,8 +598,10 @@
     if (inCorso) { try { await inCorso; } catch (e) {} } /* una sincronizzazione partita col collegamento di prima finisce prima di cambiare */
     const prima = cfg();
     if (prima && prima.me && prima.me !== o.c && !confirm("Su questo telefono Family è già collegata come «" + nome(prima.me) + "». Sostituire il collegamento con «" + nome(o.c) + "»?")) throw new Error("collegamento lasciato com'era");
-    const stesso = prima && prima.me === o.c && prima.gist === o.g; /* stesso ingresso nello stesso spazio: la firma e le chiavi note restano */
-    setCfg(Object.assign({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() }, stesso && prima.firma ? { firma: prima.firma } : {}, stesso && prima.pins ? { pins: prima.pins } : {}, o.c !== "r" && o.p ? { rpub: o.p } : {}, o.c === "r" && o.s && o.s.priv ? { firma: o.s } : {}));
+    const daZero = prima && prima.me === o.c && (+o.z || 0) > (+prima.z || 0); /* link di dopo «Riparti da zero»: questo telefono riparte vuoto */
+    const stesso = prima && prima.me === o.c && prima.gist === o.g && !daZero; /* stesso ingresso nello stesso spazio: la firma e le chiavi note restano */
+    setCfg(Object.assign({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() }, +o.z ? { z: +o.z } : {}, stesso && prima.firma ? { firma: prima.firma } : {}, stesso && prima.pins ? { pins: prima.pins } : {}, o.c !== "r" && o.p ? { rpub: o.p } : {}, o.c === "r" && o.s && o.s.priv ? { firma: o.s } : {}));
+    if (daZero) { mio = vuoto(o.c); tutti = {}; jset(TUTTI, tutti); salvaMio(); }
     if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }); salvaMio(); }
     await sync();
     if (inv && STATO.fase === "ok") { try { await gh("/gists/" + o.g, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(o.c)]: null } }) }, o.t); } catch (e) { nota(e, "invito usato"); } } // invito usato: non vale più
@@ -1541,7 +1569,7 @@
         <div class="row" style="border:0;padding-top:0"><input data-nome="${k}" placeholder="Nome" value="${esc(mio.nomi[k] || "")}" maxlength="30"><label class="btn mini file">Foto<input type="file" accept="image/*" data-foto="${k}"></label></div>
         ${tutti[k] && tutti[k].prof && (tutti[k].prof.nome || tutti[k].prof.foto) ? `<p class="mut">Ha scelto ${[tutti[k].prof.nome ? "il nome «" + esc(tutti[k].prof.nome) + "»" : "", tutti[k].prof.foto ? "la sua foto" : ""].filter(Boolean).join(" e ")}: vale la sua scelta.</p>` : ""}
         ${STATO.nuoveChiavi[k] ? `<div class="card" style="border-color:#ff9f0a"><p style="color:inherit">⚠️ Il file di questo ingresso è firmato con una chiave nuova (telefono nuovo o ricollegato?). Finché non la accetti i suoi dati restano quelli di prima.</p><button class="mini" data-accchiave="${k}">Accetta la chiave nuova</button></div>` : ""}
-        <button class="w alt" data-qr="${k}">Mostra il link di installazione</button><div data-out="${k}"></div></div>`).join("") +
+        <button class="w alt" data-qr="${k}">Mostra il link di installazione</button><div data-out="${k}"></div><div data-azbox>${tutti[k] || mio.chiavi[k] ? `<button class="w alt" data-azzera="${k}">🧹 Riparti da zero</button>` : ""}</div><div class="mut" data-azz="${k}" role="status"></div></div>`).join("") +
       `<h2>Prova la consegna</h2><div class="card" id="fmProva"><h3>🧪 Link di prova</h3><p>Ripete la consegna com'è davvero: QR, Safari, icona sulla schermata Home, benvenuto e collegamento. Usa una famiglia finta: non occupa l'ingresso di nessuno e non tocca i dati veri. Per provare usa questo, non i link qui sopra.</p>
         <label class="mut" for="fmPrK" style="display:block;margin:8px 0 4px">Quale app vuoi provare</label><select id="fmPrK" style="width:100%;min-height:44px;font-size:16px">${CODICI.filter(k => k !== "r").map(k => `<option value="${k}">${k.toUpperCase()} · ${esc(nome(k))}</option>`).join("")}</select>
         <button class="w alt" data-a="provaLink">Mostra il link di prova</button><div id="fmPrOut"></div></div>${window.FM_MEZZI ? `<h2>Mezzi in tempo reale</h2><div id="fmMzProva"></div>` : ""}
@@ -1582,6 +1610,9 @@
       const pcp = e.target.closest('[data-a="provaCopia"]'); if (pcp) { try { await navigator.clipboard.writeText(LINK_FATTI.prova); pcp.textContent = "Copiato ✓"; } catch (x) { pcp.textContent = "Copia non riuscita"; } return; }
       if (e.target.closest('[data-a="provaInvia"]')) { try { await navigator.share({ title: "Family · prova", text: "Prova di consegna di Family: apri in Safari", url: LINK_FATTI.prova }); } catch (x) {} return; }
       const ac = e.target.closest("[data-accchiave]"); if (ac) { const k = ac.dataset.accchiave; if (mio.chiavi[k]) { const ve = OGG(jget(K("vecchie"), {})); ve[k] = mio.chiavi[k]; jset(K("vecchie"), ve); } mio.chiavi[k] = STATO.nuoveChiavi[k]; tocca("chiavi", k); delete STATO.nuoveChiavi[k]; salvaMio(); await sync(); uiCollegamenti(el, qrcode); return; }
+      const az = e.target.closest("[data-azzera]"); if (az) { const k = az.dataset.azzera, esito = t => { const p = el.querySelector(`[data-azz="${k}"]`); if (p) p.textContent = t; };
+        if (!confirm(`Far ripartire da zero l'app ${k.toUpperCase()} (${nome(k)})?\n\nSi cancella quello che ha scritto: profilo, foto, linee, appuntamenti, risposte, dati dei suoi moduli. Il telefono collegato adesso si svuota alla prossima apertura.\n\nRestano il nome, i moduli e la lettera che hai scelto tu. Non si può annullare.`)) return;
+        az.disabled = true; esito("Azzero…"); try { await azzeraIngresso(k); uiCollegamenti(el, qrcode); esito("Fatto: adesso è «non collegato». Tocca «Mostra il link di installazione» per la consegna."); } catch (x) { az.disabled = false; esito("Non riuscito: " + (x.message || x) + ". Riprova."); } return; }
       const cp = e.target.closest("[data-copia]"); if (cp) { try { await navigator.clipboard.writeText(LINK_FATTI[cp.dataset.copia] || await linkInstallazione(cp.dataset.copia)); cp.textContent = "Copiato ✓"; } catch (x) { cp.textContent = "Copia non riuscita"; } return; }
       const iv = e.target.closest("[data-invia]"); if (iv) { try { await navigator.share({ title: "Family", text: "La tua Family: apri in Safari e aggiungi alla schermata Home 🎁", url: LINK_FATTI[iv.dataset.invia] || await linkInstallazione(iv.dataset.invia) }); } catch (x) {} return; }
       if (e.target.closest('[data-a="copiaOra"]')) { esitoCopie("Salvo…"); try { const x = await faiCopia("a-mano-" + Date.now()); if (!(await copiaSalva(x))) throw new Error("questo telefono non riesce a conservarla"); await uiCopie(el.querySelector("#fmCopie")); esitoCopie("Copia salvata. Con «⬆︎ Esporta» la metti anche in File o in iCloud."); } catch (q) { esitoCopie("Non riuscito: " + (q.message || q)); } return; }
@@ -1890,7 +1921,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     apriModulo: mid => { if (mid !== sezAperta) aperture++; sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
-    aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
+    aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, azzeraIngresso, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
     chiudiChat: () => { chatAperta = false; msgTutti = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();
 

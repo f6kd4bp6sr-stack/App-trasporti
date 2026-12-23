@@ -115,6 +115,14 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 - Per tornare indietro: `MEZZI_VIVI = false` (app personali) o togliere `mezzi:true` (app di Marco) e una pubblicazione; per tutto,
   `git revert` dei commit di questa modifica su main.
 
+## Riparti da zero: una lettera alla volta (23/12/2026)
+Regia → Collegamenti → «🧹 Riparti da zero», sotto ogni lettera già collegata (`FM.azzeraIngresso(k)`): per rifare una consegna pulita senza rinnovare lo spazio di tutti.
+- Dallo spazio spariscono i file di quella lettera (`k.fm`, `.sig`, `.pub`) e l'invito in sospeso. Restano nome, foto, moduli e lettera impostati da Regia. Non si annulla, nemmeno con la copia di ripristino.
+- Nel file di Regia `azzera[k]` tiene un numero che cresce; i link fatti da allora lo portano (`z`) e l'app lo scrive nel suo file. Un file con un numero più
+  vecchio non vale per nessuno; il telefono che lo ha ancora si svuota da solo e torna al benvenuto. Le lettere mai azzerate non hanno il numero e non cambiano.
+- Dati salvati: due campi nuovi (`azzera` nel file di Regia, `z` negli altri), solo dopo il primo azzeramento.
+- Prova: `riparti_t`.
+
 ## Messaggi: un modulo, spento per tutti (23/12/2026)
 Deciso da Marco: per ora niente Messaggi in nessuna app, con la possibilità di darli in futuro da Regia → 🧩 Moduli → «Messaggi».
 - La chat è rimasta nel motore; nel catalogo ha la voce `messaggi` con `"pagina": true` (una pagina del motore: nessun `modulo.js`).

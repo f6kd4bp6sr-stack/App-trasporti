@@ -1205,6 +1205,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   FM.CODICI.forEach(k=>{if(k==="r")return;const L=cartaDi(el,k),N=cartaDi(n,k);if(!L||!N)return;
    const r0=L.querySelector(".row"),r1=N.querySelector(".row");if(r0&&r1&&r0.innerHTML!==r1.innerHTML)r0.innerHTML=r1.innerHTML;/* foto e stato dell'ingresso */
    const i0=L.querySelector("[data-nome]"),i1=N.querySelector("[data-nome]");if(i0&&i1&&document.activeElement!==i0&&i0.value!==i1.value){i0.value=i1.value;delete i0.dataset.sp}/* nome cambiato da un altro telefono di Regia; quello che Marco sta scrivendo non si tocca */
+   const z0=L.querySelector("[data-azbox]"),z1=N.querySelector("[data-azbox]");if(z0&&z1&&!z0.querySelector("button")!==!z1.querySelector("button"))z0.innerHTML=z1.innerHTML;/* «Riparti da zero» c'è solo per chi si è collegato */
    const extra=x=>[...x.children].filter(y=>y.matches("p.mut,div.card")),e0=extra(L),e1=extra(N);/* «Ha scelto il nome…», «chiave nuova da accettare» */
    if(e0.map(y=>y.outerHTML).join("")!==e1.map(y=>y.outerHTML).join("")){e0.forEach(y=>y.remove());const q=L.querySelector("[data-qr]");e1.forEach(y=>L.insertBefore(y,q))}});
   const v0=el.querySelector("#fmVer"),v1=n.querySelector("#fmVer");if(v0&&v1&&v0.innerHTML!==v1.innerHTML)v0.innerHTML=v1.innerHTML;
