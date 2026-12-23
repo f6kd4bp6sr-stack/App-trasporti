@@ -29,7 +29,7 @@
       const F = {}, perF = {}, V = [], griglia = {}, cella = (la, lo) => Math.floor(la / .003) + ":" + Math.floor(lo / .004);
       d.fermate.forEach(f => { const la = f[2] / 1e5, lo = f[3] / 1e5; F[f[0]] = { c: String(f[0]), n: String(f[1] || ""), la, lo, li: f[4] || [] }; (griglia[cella(la, lo)] = griglia[cella(la, lo)] || []).push(String(f[0])); });
       d.linee.forEach((l, i) => (d.percorsi[String(i)] || []).forEach(p => { const st = [], off = []; (p[1] || []).forEach(x => { if (F[x[0]]) { st.push(String(x[0])); off.push(+x[1] || 0); } }); if (st.length < 2) return;
-        const de = String(l[2] || "").toLowerCase(), quando = /notturna/.test(de) ? "notte" : /sostitutivo metro/.test(de) ? "sostm" : /scolastico|speciale|sostitutivo/.test(de) ? "speciale" : /luned.-venerd./.test(de) ? "lunven" : /feriale/.test(de) ? "feriale" : "";
+        const de = String(l[2] || "").toLowerCase(), quando = /notturna/.test(de) ? "notte" : /sostitutivo metro/.test(de) ? "sostm" : /scolastico|speciale|sostitutivo/.test(de) ? "speciale" : /luned.-venerd./.test(de) ? "lunven" : /^feriale\b/.test(de) ? "feriale" : ""; /* «feriale, …» in testa: solo nei giorni feriali. «corso Settembrini (feriale)/piazzale Caio Mario (festivo)» invece passa sempre, cambia solo il capolinea (10, 20, 38, 45, 50, 54, 67) */
         const vi = V.length; V.push({ lin: String(l[0]), tipo: l[1] || "bus", verso: String(p[0] || ""), st, off, quando }); st.forEach((c, q) => (perF[c] = perF[c] || []).push([vi, q])); }));
       /* i luoghi: stesso nome e a meno di 450 metri; di ognuno le linee che ci passano */
       const perNome = {}, L = []; Object.values(F).forEach(f => { if (perF[f.c]) (perNome[norm(f.n)] = perNome[norm(f.n)] || []).push(f); });

@@ -83,6 +83,8 @@ async def main():
             await E.evaluate("[...document.querySelectorAll('#pcBox [data-pc=\"opz\"]')].find(b=>/a piedi/.test(b.innerText)).click()"); await E.wait_for_timeout(400); t=await E.inner_text('#pcDett')
             atteso('A piedi' in t and 'minuti' in t and await E.locator('#pcDett [data-pc="orari"]').count()==0, 'il dettaglio «a piedi»: minuti e distanza, senza il tasto degli orari')
             await scegli(E,'da','campanella'); await scegli(E,'a','lingotto')
+            fq=await E.evaluate("(()=>{const m={};PERCORSO.prova.S.G.V.forEach(v=>{m[v.lin]=v.quando});return m})()")
+            atteso(all(fq.get(l)=='' for l in ('10','20','38','45','50','54','67')) and all(fq.get(l)=='feriale' for l in ('51','58','66','SE2')) and fq.get('5/')=='lunven', f"le linee col capolinea diverso nei festivi (10, 20…) passano anche la domenica; quelle solo feriali no: { {l:fq.get(l) for l in ('10','20','38','45','50','54','67','51','58','66','SE2','5/')} }")
             await E.evaluate("PERCORSO.prova.S.opz._f=PERCORSO.prova.S.opz.festivo; PERCORSO.prova.S.opz.festivo=()=>true;0"); await E.fill('#pcQuando','10:30'); await E.evaluate("document.querySelector('#pcQuando').dispatchEvent(new Event('change',{bubbles:true}))"); await E.wait_for_timeout(900)
             fe=await E.evaluate("(()=>{const X=PERCORSO.prova,S=X.S,g=X.giornoDi(630+1440);return [g.gs,(S.ris||[]).some(p=>p.passi.some(x=>x.vi!=null&&S.G.V[x.vi].quando==='feriale'))]})()")
             atteso(fe[0]==0 and not fe[1] and ('Giorno di festa' in await E.inner_text('#pcBox') or await E.evaluate("new Date().getDay()") in (6,0)), 'in un giorno di festa valgono le linee della domenica (niente «feriali»), e lo si dice: '+str(fe))
