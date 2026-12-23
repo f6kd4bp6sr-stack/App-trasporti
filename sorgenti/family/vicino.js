@@ -128,12 +128,15 @@
   function posizioneAllApertura() {
     if (!mappaPrima() || negata() || bloccata() || VIC.modo !== "vicine" || VIC.linea != null || VIC.cerca.trim() || document.hidden || (typeof VIC.opz.attiva === "function" && !VIC.opz.attiva())) return;
     const f = Date.now() - 2 * 60000; if (VIC.posCerco || VIC.posTs > f || VIC.posProva > f) return; VIC.posProva = Date.now(); VIC.posCerco = true;
-    posizione().catch(x => { VIC.posErr = x.message; }).then(() => { VIC.posCerco = false; const a = document.activeElement; if ((a && a.id === "vcQ" && VIC.cerca.trim()) || scelta()) return; rendiTutto(); }); }
-  /* entrando in Trasporti da un'altra pagina si riparte dalla mappa con le fermate vicine: una ricerca o il percorso di una linea lasciati aperti si chiudono */
-  function daCapo() { VIC.linea = null; VIC.cerca = ""; VIC.cercaApri = false; VIC.modo = "vicine";
+    posizione().catch(x => { VIC.posErr = x.message; }).then(() => { VIC.posCerco = false; const a = document.activeElement; if (a && a.id === "vcQ" && VIC.cerca.trim()) return; if (scelta()) { VIC.daRifare = true; return; } rendiTutto(); }); }
+  /* una tendina o la rotella dell'ora aperta ha fatto saltare il ridisegno: si rifà appena si chiude */
+  document.addEventListener("focusout", () => { if (VIC.daRifare) setTimeout(() => { if (VIC.daRifare && !scelta()) { VIC.daRifare = false; rendiTutto(); } }, 0); });
+  /* entrando in Trasporti da un'altra pagina si riparte dalla mappa con le fermate vicine: una ricerca, il percorso di una linea, la fermata toccata
+     prima e l'orario «più tardi» non restano; la mappa torna su di sé anche se prima era stata trascinata (VIC.centra) */
+  function daCapo() { VIC.linea = null; VIC.cerca = ""; VIC.cercaApri = false; VIC.modo = "vicine"; VIC.extra = null; VIC.sel = ""; VIC.dalle = ""; VIC.centra = true;
     const q = vivo("cerca") && vivo("cerca").querySelector("#vcQ"); if (q) { q.value = ""; try { q.blur(); } catch (e) {} } } /* la casella rimasta col testo di prima (se ha ancora il cursore non viene ridisegnata) */
   /* tornando nell'app (o dopo lo sblocco) con «Cerca» aperta, la posizione si controlla di nuovo */
-  const riguarda = () => { if (!document.hidden && vivo("cerca")) posizioneAllApertura(); };
+  const riguarda = () => setTimeout(() => { if (!document.hidden && vivo("cerca")) posizioneAllApertura(); }, 0); /* dopo gli altri: l'app di Marco, tornando dopo più di cinque minuti, passa prima a Oggi */
   document.addEventListener("visibilitychange", riguarda);
   try { new MutationObserver(riguarda).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
   /* gli arrivi di una palina: li legge il lettore comune del motore (FM.orari: GTT poi GPA, una memoria per palina condivisa con le pagine delle linee
@@ -297,7 +300,7 @@
       <p class="q" style="margin:10px 0 6px">Quante fermate</p><div class="vc-seg">${[5, 8, 12].map(n => `<button data-nf="${n}" class="${imp.n === n ? "on" : ""}">${n}</button>`).join("")}</div></div>
       <div class="card"><h3>Preferiti</h3><p>${vPref().length === 1 ? "1 fermata salvata" : vPref().length + " fermate salvate"}.</p>${vPref().length ? `<button class="w alt" data-a="svuota">Svuota i preferiti</button>` : ""}
         ${Object.keys(vArrivi()).length ? `<p style="margin-top:10px">${Object.keys(vArrivi()).length} fermate dove scendi, scelte in Linee.</p><button class="w alt" data-a="arrivi">Dimentica dove scendo</button>` : ""}</div>
-      <div class="card"><h3>Posizione</h3><p>${VIC.pos ? "Ultima rilevata alle " + ora2(VIC.posTs) + ": resta solo in memoria su questo telefono, non viene salvata né inviata." : "Nessuna posizione in memoria."}${mappaPrima() && zona() ? " Per riaprire la mappa vicino a te resta scritta solo su questo telefono la zona, arrotondata a circa 1 km." : ""}</p>${VIC.pos || zona() ? `<button class="w alt" data-a="dimentica">Dimentica la posizione</button>` : ""}</div>
+      <div class="card"><h3>Posizione</h3><p>${VIC.pos ? "Ultima rilevata alle " + ora2(VIC.posTs) + ": resta solo in memoria su questo telefono, non viene salvata né inviata." : "Nessuna posizione in memoria." + (mappaPrima() && negata() ? " L'app non la cerca da sola: quando vuoi, tocca «Trova le fermate vicine» in Cerca." : "")}${mappaPrima() && zona() ? " Per riaprire la mappa vicino a te resta scritta solo su questo telefono la zona, arrotondata a circa 1 km." : ""}</p>${VIC.pos || zona() ? `<button class="w alt" data-a="dimentica">Dimentica la posizione</button>` : ""}</div>
       <div class="card"><h3>Dati</h3><p>${d ? `${d.fermate.length} fermate e ${d.linee.length} linee · aggiornati il ${esc(d.v || "")}` : "Elenco non caricato."}</p><p class="mut" style="font-size:13px">Dati: <a href="https://www.gtt.to.it" style="color:var(--a)">GTT S.p.A. – Gruppo Torinese Trasporti</a> (GTFS), aggiornati ogni settimana. Orari in tempo reale dal sito GTT, ripiego GPA.</p></div>`;
   }
   /* ---------- riquadro di Oggi: le due fermate di bus e tram più vicine e la metro più vicina (entro 2 km); orari a richiesta ---------- */
@@ -318,6 +321,7 @@
   }
   /* se la posizione è già permessa, Oggi la rileva da solo (senza chiedere); altrimenti c'è il tasto */
   function posizioneSePermessa() {
+    if (negata()) return; /* «Dimentica la posizione»: non la si cerca più da soli finché non si tocca il tasto */
     if (VIC.posAuto > Date.now() - 5 * 60000 || (VIC.pos && VIC.posTs > Date.now() - 5 * 60000)) return; VIC.posAuto = Date.now();
     try { navigator.permissions.query({ name: "geolocation" }).then(r => { if (r.state === "granted") posizione().then(rendiTutto).catch(() => {}); }).catch(() => {}); } catch (e) {}
   }
@@ -438,7 +442,7 @@
     if (a === "linee") { VIC.linea = null; VIC.cercaL = ""; rendi(sez); }
     if (a === "svuota") { if (confirm("Svuotare le fermate preferite?")) { jset(K("preferite"), []); rendiTutto(); } }
     if (a === "arrivi") { jset(K("vicino-arrivi"), {}); rendiTutto(); }
-    if (a === "dimentica") { VIC.pos = null; VIC.posTs = 0; VIC.posProva = Date.now(); jdel(K("vicino-zona")); VIC.auto = {}; rendiTutto(); } /* anche l'aggiornamento automatico delle fermate vicine si ferma */
+    if (a === "dimentica") { VIC.pos = null; VIC.posTs = 0; jdel(K("vicino-zona")); VIC.auto = {}; if (mappaPrima()) { VIC.posNo = true; VIC.posErr = ""; jset(K("vicino-no"), true); } rendiTutto(); } /* anche l'aggiornamento automatico delle fermate vicine si ferma, e la posizione non si cerca più da sola finché non si tocca «Trova le fermate vicine» */
   });
   document.addEventListener("change", e => { const t = e.target, sez = sezDi(t); if (!sez) return;
     if (t.id === "vcDalle") { VIC.dalle = t.value || ""; rendi(sez); }

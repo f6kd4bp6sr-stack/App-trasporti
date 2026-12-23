@@ -13,12 +13,14 @@ MAPPA="(()=>{const m=[...document.querySelectorAll('.fm-mappa')].find(x=>x.offse
 PRONTA="()=>{const m=[...document.querySelectorAll('.fm-mappa')].find(x=>x.offsetHeight);return !!(m&&m._mappa&&m._mappa.stato().pronta)}"
 VICINE="()=>{const m=[...document.querySelectorAll('.fm-mappa')].find(x=>x.offsetHeight);return !!(m&&m._mappa&&m._mappa.stato().pronta&&m._mappa.stato().segni.length>=2)}"
 TELA="(()=>{const m=[...document.querySelectorAll('.fm-mappa')].find(x=>x.offsetHeight);m.scrollIntoView({block:'center',behavior:'instant'});const c=m.querySelector('canvas').getBoundingClientRect();return [c.left,c.top,c.width,c.height]})()"
-SPIA="(()=>{Object.getPrototypeOf(navigator.geolocation).getCurrentPosition=function(ok,no){window.provaGeoChiesta();window.provaGeo().then(x=>{const g=JSON.parse(x);setTimeout(()=>g.m==='no'?(no&&no({code:1,message:'negata'})):ok({coords:{latitude:g.ll[0],longitude:g.ll[1],accuracy:10},timestamp:Date.now()}),60)})}})()"
+SPIA="(()=>{Object.getPrototypeOf(navigator.geolocation).getCurrentPosition=function(ok,no){window.provaGeoChiesta();window.provaGeo().then(x=>{const g=JSON.parse(x);setTimeout(()=>g.m==='no'?(no&&no({code:1,message:'negata'})):g.m==='tempo'?(no&&no({code:3,message:'tempo scaduto'})):ok({coords:{latitude:g.ll[0],longitude:g.ll[1],accuracy:10},timestamp:Date.now()}),60)})}})()"
 PIU3="(()=>{window.__D0=window.__D0||Date.now.bind(Date);window.__salto=(window.__salto||0)+3*60000;Date.now=()=>window.__D0()+window.__salto})()" # per l'app sono passati tre minuti
 TAB="document.querySelector('#fmTab [data-t=%s]').click()"
+NASCOSTA="Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))" # l'app va in secondo piano…
+TORNATA="delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))" # …e torna davanti
 PAG="localStorage.getItem('mv-pagina')"
 async def telefono(p,T):
-    """T={'m':'ok'|'no','ll':[lat,lon],'n':0}: che cosa risponde il telefono quando gli si chiede la posizione, e quante volte gli è stata chiesta"""
+    """T={'m':'ok'|'no'|'tempo','ll':[lat,lon],'n':0}: che cosa risponde il telefono quando gli si chiede la posizione, e quante volte gli è stata chiesta"""
     def chiesta(): T['n']+=1
     await p.expose_function('provaGeoChiesta',chiesta); await p.expose_function('provaGeo',lambda: json.dumps({'m':T['m'],'ll':T['ll']})); await p.add_init_script(SPIA)
 def pac(t,c):
@@ -45,7 +47,7 @@ async def broker(p,M):
                 ws.send(pac(0x90,d[2:4]+bytes([0x80 if no else 0]*len(temi))))
                 if M['modo']=='vuoto' or no: return
                 b=b''.join(msg(t,[la,7.68,90,20,1,0,5],1) for t,la in [('/10/800',45.07),('/10/801',45.071),('/4/2801',45.06),('/15/900',45.05),('/99/1',0)])
-                if M['modo']!='memoria': b+=msg('/10/800',[45.08,7.69,0,0,1,0,5])+msg('/2/700',[45.05,7.66,None,None,28513318,1,159])+msg('/15/900',None)
+                if M['modo']!='memoria': b+=msg('/10/800',[45.08,7.69,0,0,1,0,5])+msg('/2/700',[45.05,7.66,None,None,28513318,1,159])+msg('/15/900',None)+pac(0x32,(5).to_bytes(2,'big')+b'/3/55'+(7).to_bytes(2,'big')+b'[45.06,7.67,null,null,9,0,3]') # l'ultimo con ricevuta (QoS 1)
                 ws.send(b[:41]); ws.send(b[41:]) # un messaggio spezzato a metà
         ws.on_message(m)
     await p.route_web_socket(re.compile('mapi.5t'),su); return visti
@@ -102,7 +104,8 @@ async def main():
         atteso(dentro and await R.input_value(Q)=='', 'il percorso di una linea lasciato aperto: rientrando c\'è la mappa')
         await R.evaluate("document.querySelector('#vic-fermate [data-modo=preferiti]').click()"); await R.wait_for_timeout(300); await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE)
         atteso(await R.evaluate("document.querySelector('#vic-fermate [data-modo=vicine]').classList.contains('on')") and T['n']==1, f"«Preferiti» lasciato aperto: rientrando si riparte da «Vicine» ({T['n']})")
-        # ---- 7. tornando nell'app dopo più di due minuti la posizione si controlla di nuovo; la mappa trascinata non viene strappata via; il tasto la riporta su di sé ----
+        # ---- 7. la mappa e la posizione che cambia ----
+        # tornando nell'app dopo più di due minuti la posizione si controlla di nuovo; la mappa che sto trascinando non viene strappata via; il tasto la riporta su di sé
         c=await R.evaluate(TELA); s0=await R.evaluate(MAPPA); x,y=c[0]+c[2]/2,c[1]+c[3]/2
         await R.mouse.move(x,y); await R.mouse.down(); await R.mouse.move(x-90,y-40,steps=6); await R.mouse.up(); await R.wait_for_timeout(200); s1=await R.evaluate(MAPPA)
         T['ll']=[45.0751,7.6857]; await R.evaluate(PIU3); await R.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await R.wait_for_timeout(900); s2=await R.evaluate(MAPPA)
@@ -113,33 +116,59 @@ async def main():
         await R.evaluate(PIU3); await R.evaluate("document.documentElement.classList.add('locked');document.dispatchEvent(new Event('visibilitychange'))"); await R.wait_for_timeout(500); fermo=T['n']
         await R.evaluate("document.documentElement.classList.remove('locked')"); await R.wait_for_timeout(700)
         atteso(fermo==3 and T['n']==4, f"con lo sblocco davanti la posizione non si chiede ({fermo}); tolto lo sblocco sì ({T['n']})")
-        # ---- 8. «Dimentica la posizione» toglie anche la zona ----
-        await R.evaluate("document.querySelector('.pgt [data-p=\"6\"]').click()"); await R.wait_for_timeout(600); prima=await R.evaluate("localStorage.getItem('fm-r-vicino-zona')")
-        await R.evaluate("document.querySelector('#vic-gestione [data-a=dimentica]').click()"); await R.wait_for_timeout(300)
-        atteso(prima is not None and await R.evaluate("localStorage.getItem('fm-r-vicino-zona')") is None and 'Nessuna posizione in memoria' in await R.inner_text('#vic-gestione'), '«Dimentica la posizione» toglie anche la zona scritta sul telefono')
-        # ---- 9. posizione negata: il messaggio e il tasto, la mappa sul centro di Torino con le sue fermate; non si richiede più da sola, nemmeno riaprendo l'app ----
+        # mappa trascinata, poi si esce e si rientra da un'altra parte della città: la mappa riparte dalla posizione nuova, con le fermate vicine in vista
+        c=await R.evaluate(TELA); x,y=c[0]+c[2]/2,c[1]+c[3]/2; await R.mouse.move(x,y); await R.mouse.down(); await R.mouse.move(x+100,y+60,steps=6); await R.mouse.up(); await R.wait_for_timeout(200)
+        await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); T['ll']=[45.0611,7.6790]; n=T['n']; await R.evaluate(PIU3); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE); await R.wait_for_timeout(900); s=await R.evaluate(MAPPA)
+        vista=[g for g in s['segni'] if 0<=g['x']<=s['w'] and 0<=g['y']<=s['h']]
+        atteso(T['n']==n+1 and len(vista)>=max(2,len(s['segni'])//2), f"mappa trascinata, uscita e rientro un chilometro più in là: la mappa riparte dalla posizione nuova ({len(vista)} fermate vicine su {len(s['segni'])} in vista)")
+        # l'app di Marco lasciata su «Cerca» e ripresa dopo più di cinque minuti torna a Oggi: lì la posizione non si chiede
+        n=T['n']; await R.evaluate(NASCOSTA); await R.evaluate(PIU3); await R.evaluate(PIU3); await R.evaluate(TORNATA); await R.wait_for_timeout(700)
+        atteso(not await R.evaluate("mvTabMuoviti()") and T['n']==n, f"lasciata su «Cerca» e ripresa dopo sei minuti: l'app di Marco torna a Oggi e la posizione non si chiede ({T['n']-n})")
+        # la rotella dell'ora aperta mentre arriva la posizione: non viene chiusa; chiusa la rotella, la pagina si aggiorna
+        await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE); await R.wait_for_timeout(700)
+        await R.evaluate("[...document.querySelectorAll('#vic-fermate [data-a=adesso]')].find(x=>x.offsetHeight).click()"); await R.wait_for_timeout(300)
+        prima=await R.evaluate("(()=>{const i=document.querySelector('#vic-fermate #vcDalle');i.focus();i._prova=1;return document.querySelector('#vic-fermate .vc-card').dataset.cod})()")
+        T['ll']=[45.0711,7.6857]; n=T['n']; await R.evaluate(NASCOSTA); await R.evaluate(PIU3); await R.evaluate(TORNATA); await R.wait_for_timeout(800) # tre minuti in secondo piano: si resta su «Cerca»
+        durante=await R.evaluate("(()=>{const i=document.querySelector('#vic-fermate #vcDalle');return [!!i&&i._prova===1&&document.activeElement===i,document.querySelector('#vic-fermate .vc-card').dataset.cod]})()")
+        await R.evaluate("document.querySelector('#vic-fermate #vcDalle').blur()"); await R.wait_for_timeout(500); dopo=await R.evaluate("document.querySelector('#vic-fermate .vc-card').dataset.cod")
+        atteso(T['n']==n+1 and durante==[True,prima] and dopo!=prima, f"rotella dell'ora aperta mentre arriva la posizione: resta aperta e la pagina aspetta ({durante}); chiusa, la pagina si aggiorna ({prima} → {dopo})")
+        await R.evaluate("[...document.querySelectorAll('#vic-fermate [data-a=oraadesso]')].find(x=>x.offsetHeight).click()"); await R.wait_for_timeout(300)
+        # la posizione che non arriva in tempo non è un rifiuto: alla prossima occasione si riprova da soli
+        T['m']='tempo'; n=T['n']; await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); await R.evaluate(PIU3); await R.evaluate(TAB%'muoviti'); await R.wait_for_timeout(900); una=T['n']-n
+        await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); await R.evaluate(PIU3); await R.evaluate(TAB%'muoviti'); await R.wait_for_timeout(900)
+        atteso(una==1 and T['n']==n+2 and await R.evaluate("localStorage.getItem('fm-r-vicino-no')") is None, f"posizione non arrivata in tempo: non vale come rifiuto, al rientro si riprova ({T['n']-n})"); T['m']='ok'
+        # ---- 8. posizione negata: il messaggio e il tasto, la mappa sull'ultima zona con le sue fermate; non si richiede più da sola, nemmeno riaprendo l'app ----
         T['m']='no'; await R.reload(); await R.wait_for_timeout(1500); await R.evaluate(VIA); n=T['n']
         await R.evaluate(TAB%'muoviti'); await R.wait_for_function(PRONTA); await R.wait_for_function("()=>/non consentita/.test(document.querySelector('#vic-fermate').innerText)"); tx=await R.inner_text('#vic-fermate'); c=await R.evaluate(TELA); await R.wait_for_timeout(600); s=await R.evaluate(MAPPA)
-        atteso(T['n']==n+1 and 'Trova le fermate vicine' in tx and 'Il centro di Torino' in tx and s['ultimo']['altre']>=3, f"negata: una richiesta sola ({T['n']-n}), il messaggio, il tasto e la mappa sul centro di Torino con le sue fermate ({s['ultimo']['altre']})")
+        atteso(T['n']==n+1 and 'Trova le fermate vicine' in tx and "L'ultima zona vista" in tx and s['ultimo']['altre']>=3, f"negata: una richiesta sola ({T['n']-n}), il messaggio, il tasto e la mappa sull'ultima zona con le sue fermate ({s['ultimo']['altre']})")
         await R.screenshot(path=TMP+'/mp-negata.png')
         g=s['altre'][0]; await R.mouse.click(c[0]+g['x'],c[1]+g['y']); await R.wait_for_timeout(800); s=await R.evaluate(MAPPA)
         atteso(await R.evaluate(f"!!document.querySelector('#vic-fermate .vc-card.sel[data-cod=\"{g['id']}\"]')") and any(str(z['id'])==str(g['id']) for z in s['segni']), f"senza posizione: la fermata {g['id']} toccata sulla mappa mostra la sua carta ed è segnata sulla mappa")
         await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); await R.evaluate(PIU3); await R.evaluate(TAB%'muoviti'); await R.wait_for_timeout(800)
-        atteso(T['n']==n+1, f"negata: rientrando tre minuti dopo non si richiede da sola ({T['n']-n})")
+        atteso(T['n']==n+1 and not await R.evaluate("!!document.querySelector('#vic-fermate .vc-card.sel')"), f"negata: rientrando tre minuti dopo non si richiede da sola ({T['n']-n}); la fermata toccata prima non resta scelta")
         await R.reload(); await R.wait_for_timeout(1500); await R.evaluate(VIA); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(PRONTA); await R.wait_for_timeout(800); tx=await R.inner_text('#vic-fermate')
         atteso(T['n']==n+1 and 'Trova le fermate vicine' in tx and 'non consentita' not in tx, f"negata: nemmeno dopo aver chiuso e riaperto l'app ({T['n']-n}); resta il tasto")
         T['m']='ok'; T['ll']=[45.0711,7.6857]; await R.evaluate("[...document.querySelectorAll('#vic-fermate [data-a=trova]')].find(x=>x.offsetHeight).click()"); await R.wait_for_function(VICINE)
         await R.reload(); await R.wait_for_timeout(1500); await R.evaluate(VIA); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE)
         atteso(T['n']==n+3, f"col tasto la posizione si chiede; riuscita una volta, alla riapertura si torna a chiederla da soli ({T['n']-n})")
+        # ---- 9. «Dimentica la posizione»: via anche la zona; la posizione non si cerca più da sola finché non si tocca il tasto ----
+        await R.evaluate("document.querySelector('.pgt [data-p=\"6\"]').click()"); await R.wait_for_timeout(600); prima=await R.evaluate("localStorage.getItem('fm-r-vicino-zona')")
+        await R.evaluate("document.querySelector('#vic-gestione [data-a=dimentica]').click()"); await R.wait_for_timeout(300); tx=await R.inner_text('#vic-gestione')
+        atteso(prima is not None and await R.evaluate("localStorage.getItem('fm-r-vicino-zona')") is None and 'Nessuna posizione in memoria' in tx and 'non la cerca da sola' in tx, '«Dimentica la posizione» toglie anche la zona scritta sul telefono e lo dice')
+        n=T['n']; await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); await R.evaluate(PIU3); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(PRONTA); await R.wait_for_timeout(800); tx=await R.inner_text('#vic-fermate')
+        atteso(T['n']==n and 'Trova le fermate vicine' in tx and 'Il centro di Torino' in tx, f"dopo «Dimentica»: rientrando la posizione non si cerca da sola ({T['n']-n}); la mappa è sul centro di Torino e c'è il tasto")
+        await R.reload(); await R.wait_for_timeout(1500); await R.evaluate(VIA); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(PRONTA); await R.wait_for_timeout(800); ferma=T['n']-n
+        await R.evaluate("[...document.querySelectorAll('#vic-fermate [data-a=trova]')].find(x=>x.offsetHeight).click()"); await R.wait_for_function(VICINE)
+        atteso(ferma==0 and T['n']==n+1 and await R.evaluate("localStorage.getItem('fm-r-vicino-no')") is None, f"dopo «Dimentica»: nemmeno riaprendo l'app ({ferma}); col tasto si ricomincia ({T['n']-n})")
         # ---- 10. Regia → Collegamenti: prova posizioni mezzi ----
         await R.click('#mvMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.wait_for_selector('[data-mezzi=prova]')
         atteso(await R.evaluate("(()=>{const m=document.querySelector('#fmMzProva'),h=m.previousElementSibling;if(h.tagName!=='H2')return false;const p=[...document.querySelectorAll('#fmCorpo h2')].find(x=>/Prova la consegna/.test(x.textContent));p.click();const ok=m.offsetHeight>0;p.click();return ok})()"), 'la scheda dei mezzi ha il suo titolo: chiudendo «Prova la consegna» resta in vista')
         FATTA="()=>!document.querySelector('[data-mezzi=prova]').disabled&&!!document.querySelector('[data-esito]')"
-        await R.evaluate("FM_MEZZI.durata=2500") # la prova vera ascolta 20 secondi: qui ne bastano due e mezzo
+        await R.evaluate("FM_MEZZI.durata=4000") # la prova vera ascolta 20 secondi: qui ne bastano quattro
         for modo,gtt,cls,vuole,altro,feedv in (
-            ('ok','senza','ok',r'Funziona: 2 mezzi di 2 linee in \d+ secondi',r"ricorda l'ultima posizione di 2 altri mezzi",'il server risponde, ma una pagina web non lo può leggere'),
-            ('memoria','giu','mem',r'Il collegamento funziona, ma in \d+ secondi nessun mezzo',r"ricorda l'ultima posizione di 4 mezzi",'non raggiungibile adesso'),
-            ('alcune','cors','ok',r'Funziona: 2 mezzi di 2 linee',r'non lascia ascoltare tutte le linee insieme: ascoltate solo 2, 3, 4, 10, 15','leggibile dal telefono (5 KB)'),
+            ('ok','senza','ok',r'Funziona: 3 mezzi di 3 linee in \d+ second[oi]',r"ricorda l'ultima posizione di 2 altri mezzi",'il server risponde, ma una pagina web non lo può leggere'),
+            ('memoria','giu','mem',r'Il collegamento funziona, ma in \d+ second[oi] nessun mezzo',r"ricorda l'ultima posizione di 4 mezzi",'non raggiungibile adesso'),
+            ('alcune','cors','ok',r'Funziona: 3 mezzi di 3 linee',r'non lascia ascoltare tutte le linee insieme: ascoltate solo 2, 3, 4, 10, 15','leggibile dal telefono (5 KB)'),
             ('rifiuta','giu','ko',r'Non arrivano posizioni: collegamento rifiutato','',''),
             ('vuoto','giu','ko',r'Non arrivano posizioni: collegato, ma nessun mezzo',r'aggiunte 2, 3, 4, 10, 15','')):
             M['modo']=modo; G['modo']=gtt; del v[:]; await R.evaluate("document.querySelector('[data-mezzi=prova]').scrollIntoView()"); await R.click('[data-mezzi=prova]')

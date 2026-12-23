@@ -40,7 +40,7 @@
       try { ws = new WebSocket(MATO, "mqtt"); } catch (e) { return chiudi("il telefono non apre il collegamento"); }
       ws.binaryType = "arraybuffer";
       tm = setTimeout(() => chiudi(S.accettato ? "" : S.aperto ? "il server ha aperto il collegamento ma non ha risposto" : "nessuna risposta in " + Math.round(ms / 1000) + " secondi"), ms);
-      const leggi = lettore((tipo, corpo) => { const t = tipo >> 4;
+      const leggi = lettore((tipo, corpo) => { if (fine) return; const t = tipo >> 4; /* chiuso: quello che resta dello stesso arrivo non si conta più */
         if (t === 2) { if (corpo[1] !== 0) return chiudi("collegamento rifiutato (codice " + corpo[1] + ")"); S.accettato = true; avanza(S); ws.send(ISCRIVI(1, ["#"]));
           tm2 = setTimeout(() => { if (!S.messaggi) soloAlcune(); }, Math.min(5000, ms / 4)); return; } /* se da «tutte le linee» non arriva niente si provano alcune linee */
         if (t === 9) { const n = corpo[0] << 8 | corpo[1], no = corpo.length > 2 && [...corpo.subarray(2)].every(c => c === 0x80); /* 0x80: iscrizione rifiutata */
@@ -64,12 +64,12 @@
   const lineeDi = o => [...new Set(Object.keys(o).map(t => t.split("/").filter(Boolean)[0]).filter(Boolean))];
   const secondi = S => Math.max(1, Math.round(S.ms / 1000)), soloMemoria = S => Object.keys(S.memoria).filter(t => !(t in S.vivi)).length;
   function esito(S) { const sec = secondi(S), v = Object.keys(S.vivi).length;
-    if (v) return ["ok", `✓ Funziona: ${quanti(v, "mezzo", "mezzi")} di ${quanti(lineeDi(S.vivi).length, "linea", "linee")} in ${sec} secondi`];
-    if (soloMemoria(S)) return ["mem", `Il collegamento funziona, ma in ${sec} secondi nessun mezzo ha mandato la posizione (di notte è normale)`];
+    if (v) return ["ok", `✓ Funziona: ${quanti(v, "mezzo", "mezzi")} di ${quanti(lineeDi(S.vivi).length, "linea", "linee")} in ${quanti(sec, "secondo", "secondi")}`];
+    if (soloMemoria(S)) return ["mem", `Il collegamento funziona, ma in ${quanti(sec, "secondo", "secondi")} nessun mezzo ha mandato la posizione (di notte è normale)`];
     if (S.messaggi) return ["att", `Arrivano dati (${S.messaggi} messaggi) ma non riconosco le posizioni`];
     return ["ko", "Non arrivano posizioni" + (S.errore ? ": " + S.errore : S.accettato ? ": collegato, ma nessun mezzo" : "")]; }
   function dettagli(S) { const v = Object.keys(S.vivi).length, m = soloMemoria(S);
-    return `Muoversi a Torino: ${S.messaggi} messaggi${S.byte ? " (" + kb(S.byte) + ")" : ""} in ${secondi(S)} secondi${S.primoMs ? ", il primo dopo " + (S.primoMs / 1000).toFixed(1).replace(".", ",") + " s" : ""}.` +
+    return `Muoversi a Torino: ${S.messaggi} messaggi${S.byte ? " (" + kb(S.byte) + ")" : ""} in ${quanti(secondi(S), "secondo", "secondi")}${S.primoMs ? ", il primo dopo " + (S.primoMs / 1000).toFixed(1).replace(".", ",") + " s" : ""}.` +
       (m ? ` Il server ricorda l'ultima posizione di ${quanti(m, v ? "altro mezzo" : "mezzo", v ? "altri mezzi" : "mezzi")}.` : "") +
       (!S.tutte ? ` Il server non lascia ascoltare tutte le linee insieme: ascoltate solo ${ALCUNE.join(", ")}.` : S.alcune ? ` Da «tutte le linee» non arrivava niente: aggiunte ${ALCUNE.join(", ")}.` : ""); }
   /* ---------- la scheda in Regia. Lo stato sta qui e non nella scheda: Regia ridisegna la pagina (e ne prepara copie fuori pagina) a ogni
@@ -81,7 +81,7 @@
   function disegna() { document.querySelectorAll("[data-mezzi-scheda]").forEach(c => { const b = c.querySelector('[data-mezzi="prova"]'), out = c.querySelector("[data-mezzi-esito]"); if (!b || !out) return;
     b.disabled = corre; b.textContent = tasto(); if (out._h !== html) { out._h = html; out.innerHTML = html; } }); }
   async function prova() { if (corre) return; corre = true;
-    const vedi = S => { html = `<p class="mut">${S.accettato ? "Collegato" : S.aperto ? "Mi presento al server" : "Mi collego"} · ${new Set(Object.keys(S.vivi).concat(Object.keys(S.memoria))).size} mezzi finora…</p>`; disegna(); };
+    const vedi = S => { html = `<p class="mut">${S.accettato ? "Collegato" : S.aperto ? "Mi presento al server" : "Mi collego"} · ${quanti(new Set(Object.keys(S.vivi).concat(Object.keys(S.memoria))).size, "mezzo", "mezzi")} finora…</p>`; disegna(); };
     try { vedi({ vivi: {}, memoria: {} }); const gtt = ufficiale(), S = await ascolta(vedi, M.durata), g = await gtt, [cls, t] = esito(S), d = dettagli(S);
       copia = ["Prova posizioni mezzi " + new Date().toLocaleString("it-IT"), t, d, "linee: " + lineeDi(S.vivi).concat(lineeDi(S.memoria).filter(l => !lineeDi(S.vivi).includes(l)).map(l => "(" + l + ")")).slice(0, 120).join(" "), "esempi:", ...S.esempi, "feed ufficiale GTT: " + g].join("\n");
       html = `<p style="font-weight:700;margin:10px 0 4px" data-esito="${cls}">${esc(t)}</p><p class="mut">${esc(d)}<br>Feed ufficiale GTT: ${esc(g)}.</p><button class="mini" data-mezzi="copia">Copia il risultato</button><p class="mut">Copialo e incollalo a Claude: contiene solo dati dei mezzi.</p>`;
