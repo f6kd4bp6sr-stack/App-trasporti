@@ -94,7 +94,7 @@ di schede da scorrere col dito, una scheda alla volta: sopra le **Notizie**, sot
   (non con `disabled`): resta un tasto, così chi usa la tastiera non perde il posto. Dopo un ridisegno il fuoco torna dov'era.
 
 ### Il file delle curiosità
-`testi.json`: `{ v, verificato, nota, squadre: { "<numero ESPN>": { nome, fonte, u, c: ["frase", …] } } }`. Una voce per ognuna
+`testi.json`: `{ v, verificato, copia_letta, nota, squadre: { "<numero ESPN>": { nome, fonte, u, c: ["frase", …] } } }`. Una voce per ognuna
 delle venti squadre della Serie A della stagione in corso (2026-27), da 4 a 6 frasi a testa.
 
 - **Solo fatti veri, con la fonte** (regola 10): ogni frase è stata letta nella voce di Wikipedia in italiano della squadra
@@ -102,7 +102,15 @@ delle venti squadre della Serie A della stagione in corso (2026-27), da 4 a 6 fr
   fonte sua: al posto della stringa, `{ "t": "frase", "fonte": "…", "u": "https://…" }`. Senza fonte la scheda dice «Fonte: non indicata».
 - **Solo fatti che non scadono**: fondazione, origine di nome, colori e soprannomi, primati storici. Niente numeri che cambiano
   (trofei di chi può vincerne altri, capienze, primati di chi gioca ancora, proprietà e allenatori di oggi) e niente «oggi è così»
-  per cose che possono cambiare (una mascotte, uno sponsor): meglio il fatto con la sua data («nel 2010…»).
+  per cose che possono cambiare (una mascotte, uno sponsor): meglio il fatto con la sua data («nel 2010…»). Un primato o un conteggio
+  si scrive in modo che resti vero anche se un giorno viene superato: «fu la prima squadra italiana a riuscirci», «il settimo scudetto»,
+  «nove scudetti tra il 1898 e il 1924», «nel 2025 era il primato della società».
+- **Rilette tutte il 23/12/2026**, frase per frase, sulla voce indicata come fonte: 73 confermate com'erano, 27 corrette o riscritte,
+  nessuna tolta (per esempio: il primo capitano del Milan non fu Kilpin; il 15-0 della Juventus al Cento è il primato di scarto della
+  Coppa Italia, non «della storia della Juventus»; il grifone del Genoa nello stemma della città regge lo scudo). **Limite**: da dove
+  si sviluppa, la voce si legge solo nella copia conservata dallo strumento di lettura, datata 8-9 aprile 2025 (`copia_letta`): la
+  pagina di oggi non si riesce ad aprire. Per questo i primati sono datati «nel 2025». Alla prossima revisione, se la pagina di oggi
+  si potrà leggere, vanno riguardate per prime le frasi con «nel 2025».
 - **Se due fonti non concordano** su un dettaglio (un giorno, un anno), la frase si scrive senza quel dettaglio. È successo il
   23/12/2026 rileggendo: il giorno di Lazio-Foggia del 1993, l'anno in cui lo stadio di Firenze prese il nome di Franchi, l'anno
   dei colori del Lecce (la voce della squadra diceva una cosa; la voce dello stadio, un'altra pagina o un altro punto della stessa

@@ -1,17 +1,17 @@
 {
  "v": 1,
  "verificato": "2026-12-23",
- "nota": "Curiosità sulle venti squadre della Serie A 2026-27 (elenco e numeri ESPN controllati il 23/12/2026). Una voce per numero ESPN della squadra: nome (deve corrispondere a quello della classifica, altrimenti la voce non si usa), fonte, indirizzo della fonte, c = le curiosità. Solo fatti storici che non cambiano di stagione in stagione, scritti con parole nostre e letti nella fonte indicata; niente numeri che si muovono (scudetti delle squadre in corsa, capienze, record di giocatori in attività). Dove la voce della squadra e un'altra fonte non concordano su un dettaglio (un giorno, un anno), la frase è scritta senza quel dettaglio. Per aggiungerne una: leggerla nella fonte, scriverla breve (al massimo 220 caratteri) e aggiornare «verificato».",
+ "nota": "Curiosità sulle venti squadre della Serie A 2026-27 (elenco e numeri ESPN controllati il 23/12/2026). Una voce per numero ESPN della squadra: nome (deve corrispondere a quello della classifica, altrimenti la voce non si usa), fonte, indirizzo della fonte, c = le curiosità. Solo fatti storici, scritti con parole nostre. Il 23/12/2026 ogni frase è stata riletta sulla voce indicata come fonte, nella copia che lo strumento di lettura restituisce (datata 8-9 aprile 2025: la pagina di oggi, da dove si sviluppa, non si riesce a leggere). Dove la pagina diceva altro la frase è stata corretta; dove due punti della pagina non concordano su un dettaglio (un giorno, un anno, un numero) la frase è scritta senza quel dettaglio; i primati e i conteggi che possono cambiare sono scritti in modo da restare veri («fu la prima», «nel 2025 era il primato»). Per aggiungerne una: leggerla nella fonte, scriverla breve (al massimo 220 caratteri) e aggiornare «verificato».",
  "squadre": {
   "103": {
    "nome": "Milan",
    "fonte": "Wikipedia, voce «Associazione Calcio Milan»",
    "u": "https://it.wikipedia.org/wiki/Associazione_Calcio_Milan",
    "c": [
-    "Nasce nel dicembre 1899 come Milan Football and Cricket Club, per iniziativa di un gruppo di inglesi e italiani. Tra i fondatori c'è Herbert Kilpin, il primo capitano.",
-    "I colori li scelse Kilpin: rosso come il fuoco, nero come la paura da mettere agli avversari. Da lì viene anche il soprannome «Diavolo».",
-    "San Siro fu inaugurato il 19 settembre 1926 proprio con un derby: vinse l'Inter 6-3. Dalla stagione 1947-48 le due squadre di Milano dividono lo stesso stadio.",
-    "Tra il 1991 e il 1993 il Milan giocò 58 partite di campionato di fila senza perdere: in Serie A nessuno ha fatto meglio.",
+    "Nasce nel dicembre 1899 come Milan Foot-Ball and Cricket Club, per iniziativa di un gruppo di inglesi e italiani. Tra i fondatori c'è Herbert Kilpin, primo allenatore e poi capitano.",
+    "I colori li scelse Kilpin: rosso come il fuoco dei diavoli, nero come la paura da mettere agli avversari. Il diavolo è poi diventato uno dei simboli della squadra.",
+    "San Siro fu inaugurato il 19 settembre 1926 proprio con un derby: vinse l'Inter 6-3. Dalla stagione 1947-48 lo stadio diventò la casa anche dell'Inter.",
+    "Tra il 1991 e il 1993 il Milan giocò 58 partite di campionato di fila senza perdere: fu il nuovo primato della Serie A.",
     "Nel 1963 vinse la sua prima Coppa dei Campioni battendo 2-1 il Benfica a Wembley, con due gol di Altafini."
    ]
   },
@@ -21,8 +21,8 @@
    "u": "https://it.wikipedia.org/wiki/Football_Club_Internazionale_Milano",
    "c": [
     "Nasce il 9 marzo 1908 al ristorante «Orologio» di Milano, da soci usciti dal Milan che volevano poter ingaggiare anche giocatori stranieri: per questo si chiama Internazionale.",
-    "È l'unica squadra ad aver giocato tutti i campionati di Serie A.",
-    "Nel 2010 vinse nella stessa stagione campionato, Coppa Italia e Champions League: è l'unico «triplete» di una squadra italiana.",
+    "Dal 1929, quando nacque la Serie A a girone unico, non è mai retrocessa: è l'unica squadra ad aver giocato tutti i campionati.",
+    "Nel 2010 vinse nella stessa stagione campionato, Coppa Italia e Champions League: fu la prima squadra italiana a riuscirci.",
     "Dal 1928 la squadra si chiamò Ambrosiana; nel 1945 tornò al nome Internazionale.",
     "Due maglie non si usano più: la numero 3 di Giacinto Facchetti e la numero 4 di Javier Zanetti."
    ]
@@ -35,8 +35,8 @@
     "Fu fondata nell'autunno del 1897 da un gruppo di studenti del liceo classico Massimo d'Azeglio di Torino. Come data di nascita si usa, per convenzione, il 1º novembre.",
     "Le prime maglie erano rosa, ma sbiadivano con i lavaggi: quelle bianconere si ispirano alla maglia degli inglesi del Notts County.",
     "Lo stadio di casa, dove la squadra gioca dal 2011, sorge al posto del Delle Alpi: è stato il primo impianto moderno di proprietà di un club in Italia.",
-    "Nel 1906 il presidente Alfred Dick lasciò la Juventus e fu tra i fondatori del Torino: da lì nasce il derby della Mole.",
-    "La vittoria più larga della sua storia è un 15-0 al Cento, nella Coppa Italia 1926-27."
+    "Nel 1906 il presidente Alfred Dick lasciò la Juventus e fu tra i fondatori del Torino, l'altra squadra della città.",
+    "Nella Coppa Italia 1926-27 vinse 15-0 sul campo del Cento: quasi un secolo dopo, nella coppa nessuno aveva ancora vinto con uno scarto più largo."
    ]
   },
   "239": {
@@ -47,7 +47,7 @@
     "Nasce il 3 dicembre 1906 in una birreria di via Pietro Micca, a Torino, dall'unione tra il Football Club Torinese e un gruppo di soci usciti dalla Juventus, guidati da Alfred Dick.",
     "Il Grande Torino vinse cinque scudetti di fila negli anni Quaranta. Il 4 maggio 1949 l'aereo della squadra si schiantò contro la basilica di Superga.",
     "Nel 1942-43 fu la prima squadra italiana a vincere nello stesso anno campionato e Coppa Italia.",
-    "Giorgio Ferrini è il giocatore con più presenze in granata (566), Paolo Pulici quello con più gol (172).",
+    "Giorgio Ferrini ha giocato 566 partite in granata e Paolo Pulici ha segnato 172 gol: nel 2025 erano ancora i due primati della società.",
     "Nel campionato 1947-48 il Torino segnò 125 gol, dieci dei quali in una sola partita: 10-0 all'Alessandria.",
     "Lo stadio Filadelfia, casa del Grande Torino, fu inaugurato il 17 ottobre 1926."
    ]
@@ -59,9 +59,9 @@
    "c": [
     "Nasce nell'agosto 1926 con il nome di Associazione Calcio Napoli. Il primo presidente fu l'industriale Giorgio Ascarelli.",
     "Lo stadio fu inaugurato il 6 dicembre 1959 con il nome di San Paolo; dal 4 dicembre 2020 è intitolato a Diego Armando Maradona.",
-    "La maglia numero 10 è stata ritirata in onore di Maradona.",
+    "La maglia numero 10 è stata ritirata nel 2000, in onore di Maradona.",
     "La mascotte è l'asinello: in origine, però, il simbolo della squadra era un cavallo rampante.",
-    "Il giocatore che ha segnato di più con la maglia del Napoli è Dries Mertens: 148 gol."
+    "Con 148 gol Dries Mertens è diventato il miglior marcatore della storia del Napoli."
    ]
   },
   "104": {
@@ -73,7 +73,7 @@
     "Giallo e rosso sono i colori del gonfalone del Campidoglio; la «Lupa» del soprannome è quella capitolina, che compariva già nel primo stemma.",
     "Francesco Totti ha giocato 786 partite con la Roma e segnato 307 gol; è stato capitano per 19 stagioni.",
     "Dal 1929 al 1940 la casa della Roma fu Campo Testaccio.",
-    "Nel campionato 2013-14 vinse le prime dieci partite: è un record della Serie A."
+    "Nel campionato 2013-14 vinse le prime dieci partite: in Serie A nessuno c'era mai riuscito."
    ]
   },
   "112": {
@@ -81,9 +81,9 @@
    "fonte": "Wikipedia, voce «Società Sportiva Lazio»",
    "u": "https://it.wikipedia.org/wiki/Societ%C3%A0_Sportiva_Lazio",
    "c": [
-    "Nasce il 9 gennaio 1900 come Società Podistica Lazio, per iniziativa di un gruppo di giovani atleti guidati da Luigi Bigiarelli. Il calcio arriva l'anno dopo.",
+    "Nasce il 9 gennaio 1900 come Società Podistica Lazio, per iniziativa di un gruppo di giovani atleti guidati da Luigi Bigiarelli. Il calcio arriva l'anno dopo, nel 1901.",
     "Il bianco e il celeste sono un omaggio alla Grecia, patria delle Olimpiadi.",
-    "L'aquila, simbolo della squadra, era l'insegna delle legioni romane. Nel 2010 la società adottò un'aquila vera: il nome, Olympia, lo scelsero i tifosi con un sondaggio.",
+    "L'aquila, simbolo della squadra, era uno dei simboli delle legioni romane. Nel 2010 la società adottò un'aquila vera: il nome, Olympia, lo scelsero i tifosi con un sondaggio.",
     "Il 6 maggio 1998 è stata la prima squadra di calcio italiana a essere quotata in Borsa.",
     "Lazio-Foggia, alla prima giornata del campionato 1993-94, fu il primo posticipo di Serie A trasmesso in televisione."
    ]
@@ -97,7 +97,7 @@
     "La chiamano «la Dea», ma nel mito Atalanta non era una divinità: era la figlia di un re dell'Arcadia.",
     "Fino al 1920 giocava in bianconero: il nerazzurro arrivò con la fusione con un'altra società di Bergamo.",
     "Il 22 maggio 2024, a Dublino, ha vinto l'Europa League battendo 3-0 il Bayer Leverkusen: è il suo primo trofeo europeo.",
-    "Gianpaolo Bellini ha il record di presenze con la maglia dell'Atalanta (435), Cristiano Doni quello dei gol (112)."
+    "Gianpaolo Bellini ha giocato 435 partite con l'Atalanta e Cristiano Doni ha segnato 112 gol: nel 2025 erano i due primati della società."
    ]
   },
   "109": {
@@ -107,9 +107,9 @@
    "c": [
     "Nasce il 29 agosto 1926 dalla fusione di due società di Firenze: il Club Sportivo Firenze e la Palestra Ginnastica Fiorentina Libertas.",
     "La prima maglia viola è del 1929. La storia delle maglie biancorosse stinte da un lavaggio sbagliato è solo una leggenda.",
-    "Lo stadio, inaugurato il 13 settembre 1931 con una partita contro l'Admira di Vienna, fu progettato da Pier Luigi Nervi; oggi è intitolato ad Artemio Franchi.",
+    "Lo stadio, inaugurato il 13 settembre 1931 con una partita contro l'Admira di Vienna, fu progettato da Pier Luigi Nervi; in seguito è stato intitolato ad Artemio Franchi.",
     "Nel 1957 fu la prima squadra italiana a giocare una finale di Coppa dei Campioni; nel 1961, con la Coppa delle Coppe, la prima italiana a vincere una competizione UEFA per club.",
-    "Ha vinto due scudetti: nel 1956 e nel 1969."
+    "I suoi primi due scudetti sono del 1956 e del 1969."
    ]
   },
   "107": {
@@ -118,9 +118,9 @@
    "u": "https://it.wikipedia.org/wiki/Bologna_Football_Club_1909",
    "c": [
     "Nasce il 3 ottobre 1909 alla Birreria Ronzani di Bologna. Il primo presidente fu lo svizzero Louis Rauch.",
-    "Ha vinto sette scudetti. L'ultimo, nel 1964, arrivò dopo uno spareggio con l'Inter giocato a Roma: 2-0.",
+    "Lo scudetto del 1964, il settimo della sua storia, arrivò dopo uno spareggio con l'Inter giocato a Roma: 2-0.",
     "Nel 1937 vinse a Parigi il Torneo dell'Esposizione battendo il Chelsea 4-1.",
-    "Giacomo Bulgarelli è il giocatore con più presenze in rossoblù: 486. Il miglior marcatore di sempre è Angelo Schiavio.",
+    "Giacomo Bulgarelli ha giocato 486 partite in rossoblù; chi ha segnato di più è Angelo Schiavio. Nel 2025 erano i due primati della società.",
     "Lo stadio fu inaugurato nel 1927 con il nome di Littoriale; dal 1983 è intitolato a Renato Dall'Ara."
    ]
   },
@@ -131,8 +131,8 @@
    "c": [
     "Fondato il 7 settembre 1893 come Genoa Cricket and Athletic Club, è il più longevo tra i club italiani ancora in attività.",
     "Vinse il primo campionato italiano, che si giocò tutto in un giorno: l'8 maggio 1898.",
-    "Ha nove scudetti: l'ultimo è quello del 1923-24.",
-    "Il grifone del simbolo, metà aquila e metà leone, è lo stesso dello stemma della città di Genova.",
+    "Ha vinto nove scudetti tra il 1898 e il 1924.",
+    "Il grifone del simbolo, metà aquila e metà leone, è la figura che regge lo scudo nello stemma della città di Genova.",
     "Lo stadio di Marassi fu inaugurato il 22 gennaio 1911 con una partita tra Genoa e Inter; dal 1933 è intitolato a Luigi Ferraris.",
     "Nel 1902 fu la prima società italiana a creare un settore giovanile."
    ]
@@ -177,11 +177,11 @@
    "fonte": "Wikipedia, voce «Unione Sportiva Lecce»",
    "u": "https://it.wikipedia.org/wiki/Unione_Sportiva_Lecce",
    "c": [
-    "Lo Sporting Club Lecce nasce il 15 marzo 1908. L'Unione Sportiva di oggi è del 16 settembre 1927, frutto della fusione di tre società.",
+    "Lo Sporting Club Lecce nasce il 15 marzo 1908. L'Unione Sportiva di oggi è del 16 settembre 1927, nata da una fusione tra società della città.",
     "Il simbolo è quello della città: una lupa sotto un albero di leccio.",
     "Il giallo e il rosso arrivarono alla fine degli anni Venti: nel 1927, appena nata, l'Unione Sportiva giocava in bianco e nero.",
     "La prima promozione in Serie A arrivò nella stagione 1984-85.",
-    "La squadra Primavera ha vinto tre volte il campionato di categoria."
+    "La squadra Primavera ha vinto il campionato di categoria nel 2003, nel 2004 e nel 2023."
    ]
   },
   "4007": {
@@ -190,8 +190,8 @@
    "u": "https://it.wikipedia.org/wiki/Associazione_Calcio_Monza",
    "c": [
     "Nasce il 1º settembre 1912 come Monza Foot Ball Club, dalla fusione di alcune società della città.",
-    "La prima divisa era biancoceleste, perché un commerciante aveva regalato della stoffa azzurra. Il bianco e il rosso arrivarono nella stagione 1931-32.",
-    "Ha vinto quattro volte la Coppa Italia di Serie C: è un record.",
+    "La prima divisa era biancoceleste, perché un commerciante aveva regalato della stoffa azzurra. Il bianco e il rosso arrivarono all'inizio degli anni Trenta.",
+    "Tra il 1974 e il 1991 ha vinto quattro volte la Coppa Italia di Serie C: nel 2025 era il primato della competizione.",
     "Lo stadio Brianteo fu inaugurato il 28 agosto 1988 con una vittoria per 2-1 sulla Roma.",
     "La prima promozione in Serie A della sua storia è del 2022, dopo i playoff vinti contro il Pisa."
    ]
@@ -216,7 +216,7 @@
     "Fu fondato nel 1920. Sono i «neroverdi», dai colori della maglia; in dialetto modenese Sassuolo si dice «Sasôl».",
     "Dal 2013 gioca le partite di casa a Reggio Emilia, al Mapei Stadium – Città del Tricolore, e non a Sassuolo.",
     "La prima promozione in Serie A è del 2013. Tre anni dopo arrivarono il sesto posto e la prima qualificazione ai preliminari di Europa League.",
-    "Francesco Magnanelli è il giocatore con più presenze: 520."
+    "Francesco Magnanelli ha giocato 520 partite con il Sassuolo: nel 2025 era il primato della società."
    ]
   },
   "118": {
@@ -239,9 +239,10 @@
     "Nasce il 14 dicembre 1907 dalla fusione delle sezioni calcio di due società sportive veneziane. Otto giorni dopo la prima partita: 1-1 con il Vicenza.",
     "L'arancione, accanto al nero e al verde, arrivò nel 1987 con la fusione con il Mestre.",
     "Nel 1941 vinse la Coppa Italia battendo in finale la Roma. In quegli anni nel Venezia giocavano Ezio Loik e Valentino Mazzola.",
-    "Il miglior piazzamento in Serie A è il terzo posto del 1941-42.",
+    "Il terzo posto del 1941-42 è rimasto per più di ottant'anni il suo miglior piazzamento in Serie A.",
     "Lo stadio di Sant'Elena è intitolato dal 1931 a Pier Luigi Penzo."
    ]
   }
- }
+ },
+ "copia_letta": "2025-04-09"
 }
