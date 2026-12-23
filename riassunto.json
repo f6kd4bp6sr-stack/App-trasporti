@@ -1,0 +1,234 @@
+{
+ "overture": "2026-12-16.0",
+ "quando": "2026-12-23T13:19Z",
+ "zone": [
+  [
+   7.46,
+   44.9,
+   7.845,
+   45.2
+  ],
+  [
+   7.74,
+   45.12,
+   7.95,
+   45.33
+  ]
+ ],
+ "temi": {
+  "seg": {
+   "righe": 110558,
+   "file": {
+    "seg.parquet": 9671999
+   },
+   "colonne": [
+    "id",
+    "subtype",
+    "class",
+    "subclass",
+    "geometry",
+    "nome",
+    "road_flags",
+    "rail_flags"
+   ],
+   "guardati": 128,
+   "aperti": 2,
+   "fonti": {
+    "OpenStreetMap": 104050,
+    "TomTom": 6508
+   },
+   "secondi": 15
+  },
+  "acqua": {
+   "righe": 4793,
+   "file": {
+    "acqua.parquet": 1142662
+   },
+   "colonne": [
+    "id",
+    "subtype",
+    "class",
+    "geometry",
+    "nome"
+   ],
+   "guardati": 32,
+   "aperti": 1,
+   "fonti": {
+    "OpenStreetMap": 4793
+   },
+   "secondi": 3
+  },
+  "uso": {
+   "righe": 22239,
+   "file": {
+    "uso.parquet": 4573794
+   },
+   "colonne": [
+    "id",
+    "subtype",
+    "class",
+    "geometry",
+    "nome"
+   ],
+   "guardati": 32,
+   "aperti": 1,
+   "fonti": {
+    "OpenStreetMap": 22239
+   },
+   "secondi": 3
+  },
+  "terra": {
+   "righe": 29595,
+   "file": {
+    "terra.parquet": 5178306
+   },
+   "colonne": [
+    "id",
+    "subtype",
+    "class",
+    "geometry",
+    "nome"
+   ],
+   "guardati": 64,
+   "aperti": 3,
+   "fonti": {
+    "OpenStreetMap": 29595
+   },
+   "secondi": 7
+  },
+  "infra": {
+   "righe": 86237,
+   "file": {
+    "infra.parquet": 4088543
+   },
+   "colonne": [
+    "id",
+    "subtype",
+    "class",
+    "geometry",
+    "height",
+    "nome"
+   ],
+   "guardati": 16,
+   "aperti": 1,
+   "fonti": {
+    "OpenStreetMap": 86237
+   },
+   "secondi": 2
+  },
+  "div": {
+   "righe": 550,
+   "file": {
+    "div.parquet": 28715
+   },
+   "colonne": [
+    "id",
+    "subtype",
+    "class",
+    "geometry",
+    "population",
+    "nome"
+   ],
+   "guardati": 1,
+   "aperti": 1,
+   "fonti": {
+    "OpenStreetMap": 550,
+    "Esri Community Maps": 1
+   },
+   "secondi": 0
+  },
+  "confini": {
+   "righe": 267,
+   "file": {
+    "confini.parquet": 7623826
+   },
+   "colonne": [
+    "id",
+    "subtype",
+    "class",
+    "geometry",
+    "nome"
+   ],
+   "guardati": 8,
+   "aperti": 2,
+   "fonti": {
+    "OpenStreetMap": 267,
+    "Esri Community Maps": 11,
+    "Maps Entity Variant Names": 2
+   },
+   "secondi": 3
+  },
+  "luoghi": {
+   "righe": 115467,
+   "file": {
+    "luoghi.parquet": 5927145
+   },
+   "colonne": [
+    "id",
+    "geometry",
+    "basic_category",
+    "taxonomy",
+    "confidence",
+    "nome"
+   ],
+   "guardati": 16,
+   "aperti": 1,
+   "fonti": {
+    "Overture": 115467,
+    "BrightQuery": 78902,
+    "meta": 40419,
+    "Foursquare": 7064,
+    "Microsoft": 5520,
+    "AllThePlaces": 2072,
+    "Uberall": 492,
+    "PinMeTo": 57,
+    "DAC": 33,
+    "OpenTravel": 1
+   },
+   "secondi": 4
+  },
+  "edifici": {
+   "righe": 205588,
+   "file": {
+    "edifici.parquet": 19830862
+   },
+   "colonne": [
+    "id",
+    "subtype",
+    "class",
+    "geometry",
+    "height",
+    "num_floors",
+    "is_underground",
+    "nome"
+   ],
+   "guardati": 512,
+   "aperti": 1,
+   "fonti": {
+    "OpenStreetMap": 143853,
+    "Microsoft ML Buildings": 125094
+   },
+   "secondi": 44
+  },
+  "civici": {
+   "righe": 304762,
+   "file": {
+    "civici.parquet": 9648103
+   },
+   "colonne": [
+    "id",
+    "geometry",
+    "number",
+    "street",
+    "unit",
+    "postcode"
+   ],
+   "guardati": 64,
+   "aperti": 1,
+   "fonti": {
+    "it/countrywide": 304762
+   },
+   "secondi": 7
+  }
+ }
+}
