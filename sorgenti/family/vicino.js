@@ -182,7 +182,9 @@
      dopo ogni disegno della pagina, sempre la stessa (così resta dove l'hai trascinata). Se i suoi dati non arrivano si torna alla mappa tonda di prima. */
   /* (23/12/2026) dove la mappa mostra anche i mezzi in movimento (opz.mezzi, mezzi.js) lo si dice sotto, con la fonte: la riga c'è sempre quando ci sono
      fermate in elenco, così la pagina non si sposta quando arriva il primo mezzo */
-  const fonteMezzi = lista => VIC.opz.mezzi && window.FM_MEZZI && lista.length ? ` <span class="vc-mezzi">🚍 Le targhette con la punta sono bus e tram in movimento (fonte: Muoversi a Torino).</span>` : "";
+  /* (23/12/2026, chiesto da Marco) solo nella sua app (opz.spia): un pallino che dice se oggi le posizioni dei mezzi arrivano (verde) o no (rosso); lo tiene aggiornato mezzi.js */
+  const spiaMezzi = () => { if (!VIC.opz.spia || !FM_MEZZI.spia) return ""; const s = FM_MEZZI.spia(); return `<span data-mezzi-spia data-c="${s.colore}" role="img" title="${esc(s.testo)}" aria-label="${esc(s.testo)}">${s.segno}</span> `; };
+  const fonteMezzi = lista => VIC.opz.mezzi && window.FM_MEZZI && lista.length ? ` <span class="vc-mezzi">${spiaMezzi()}🚍 Le targhette con la punta sono bus e tram in movimento (fonte: Muoversi a Torino).</span>` : "";
   function mappaHtml(lista, centro) {
     if (window.FM_MAPPA && VIC.opz.mappa && !VIC.mappaKo && mappaPrima() && (!centro || !lista.length)) { const z = zona(); VIC.mappaDati = { lista, centro: centro || z || TORINO, provvisoria: !centro };
       return `<div class="vc-mappa2"></div><p class="mut" style="font-size:11px;line-height:1.3;text-align:center;margin:2px 0 6px">${centro ? "Tu sei il punto blu. Trascina la mappa e tocca una fermata per vederne gli orari." : (z ? "L'ultima zona vista" : "Il centro di Torino") + ": con la tua posizione la mappa si sposta dove sei. Tocca una fermata per vederne gli orari."}${fonteMezzi(lista)}</p>`; }

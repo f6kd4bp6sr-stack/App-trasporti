@@ -26,6 +26,10 @@ def vicine(dove): return "()=>{const m=document.querySelector('%s .fm-mappa');re
 def mezzi(dove,cond): return "()=>{const e=document.querySelector('%s .fm-mappa'),m=e&&e._mappa?e._mappa.stato().mezzi:[],id=m.map(g=>g.id),di=k=>m.find(g=>g.id===k);return !!(%s)}"%(dove,cond)
 def ora(dove,cond): return "("+mezzi(dove,cond)+")()"
 def scritta(dove): return "(()=>{const e=document.querySelector('%s .vc-mezzi');return e?[!e.hidden&&e.offsetHeight>0,e.textContent]:[false,'']})()"%dove
+# la spia (23/12/2026): il pallino sotto la mappa di Marco, [segno, colore, spiegazione]; e il diario dei giorni che tiene il telefono
+def spia(dove): return "(()=>{const e=document.querySelector('%s [data-mezzi-spia]');return e?[e.textContent,e.dataset.c,e.title]:null})()"%dove
+def spia_e(dove,segno): return "()=>{const e=document.querySelector('%s [data-mezzi-spia]');return !!e&&e.textContent==='%s'}"%(dove,segno)
+GIORNI="JSON.parse(localStorage.getItem('fm-mezzi-giorni')||'{}')"
 def tema(n): return re.sub(r'[/+]$','B',re.sub(r'^STAR','ST',re.sub(r'\s+','',n),flags=re.I))
 def nomi(codici):
     """le linee (non la metro) delle fermate in elenco, nell'ordine dell'elenco, come le scriviamo noi"""
@@ -131,6 +135,7 @@ async def main():
         # ---- 1. da Oggi (la mappa non è in vista) non parte nessun collegamento ----
         await R.wait_for_timeout(1500)
         atteso(F.ev==[] and await R.evaluate(SOCK)==[], f'avvio su Oggi: nessun collegamento finché la mappa non è in vista ({F.ev})')
+        atteso(await R.evaluate(GIORNI)=={} and await R.evaluate("FM_MEZZI.spia().colore")=='grigio', 'la spia dei mezzi: finché nessuno li chiede il diario è vuoto e il pallino è grigio')
         # ---- 2. «Muoviti»: la mappa con le fermate vicine; un collegamento, «tutte le linee», e si disegnano solo i mezzi delle linee di quelle fermate ----
         await R.evaluate(TAB%'muoviti'); await R.wait_for_function(vicine(MV),timeout=15000); await R.evaluate(VIA)
         ok=await aspetta(R,lambda:F.n('ISCRIVE')==1) and await finche(R,mezzi(MV,"m.length===3"))
@@ -142,6 +147,9 @@ async def main():
         atteso(set(m)=={'/15/2801','/13B/2851','/56/12'} and tutti==6 and not any(g['vivo'] for g in m.values()) and m['/13B/2851']['testo']==come.get('13B')!='13B' and all(0<g['x']<s['w'] and 0<g['y']<s['h'] for g in m.values()),
             f'dei {tutti} mezzi che il server ricorda si disegnano, sbiaditi, solo i tre delle linee delle fermate in elenco, col nome della linea come lo scriviamo noi: {m}')
         sc=await R.evaluate(scritta(MV)); atteso(sc[0] and 'bus e tram in movimento (fonte: Muoversi a Torino)' in sc[1], f'sotto la mappa c\'è scritto che cosa sono le targhette e da dove vengono le posizioni: {sc}')
+        sp=await R.evaluate(spia(MV)); g=list((await R.evaluate(GIORNI)).values())
+        atteso(sp is not None and sp[0]=='🟢' and sp[1]=='verde' and re.search(r"oggi arrivano \(l'ultima volta alle \d\d:\d\d\)",sp[2]) is not None and len(g)==1 and g[0].get('ok') and 3<=g[0].get('n',0)<=6 and not g[0].get('ko') and '🟢' in sc[1],
+            f'la spia: arrivate le posizioni, il pallino sotto la mappa è verde e il diario segna oggi, con quanti mezzi: {sp} {g}')
         # ---- 3. posizioni nuove: il mezzo diventa pieno e si sposta; ne arriva uno nuovo; quelli delle altre linee arrivano ma non si disegnano ----
         p0=m.get('/15/2801',{'x':0,'y':0}); F.pubblica('/15/2801',[45.0719,7.6866,45,20,1,0,5]); F.pubblica('/55/901',[45.0707,7.6872,0,10,1,1,5]); F.pubblica('/99/1',[45.0712,7.6851,0,0,1,0,5])
         ok=await finche(R,mezzi(MV,"di('/15/2801')&&di('/15/2801').vivo&&di('/55/901')&&di('/55/901').vivo")); await R.wait_for_timeout(300)
@@ -167,7 +175,11 @@ async def main():
         F.modo='chiude'; F.cade(); sbiadito=await finche(R,mezzi(MV,"di('/15/2801')&&!di('/15/2801').vivo"),2500)
         await R.evaluate(SALTO%16000); via=await finche(R,mezzi(MV,"m.length===0"),2500)
         atteso(vivo and sbiadito and via, f'collegamento caduto: il mezzo che era pieno sbiadisce subito ({sbiadito}) e dopo 15 secondi senza collegamento sparisce ({via}): non resta sulla mappa come se stesse arrivando')
+        # la spia: finché il vuoto dura poco il pallino resta verde; dopo mezzo minuto di mappa aperta senza posizioni diventa rosso, e torna verde quando ripartono
+        prima=await R.evaluate(spia(MV)); await R.evaluate(SALTO%20000); rosso=await finche(R,spia_e(MV,'🔴'),3000); sp=await R.evaluate(spia(MV)); g=list((await R.evaluate(GIORNI)).values())[-1]
+        atteso(prima and prima[0]=='🟢' and rosso and sp[1]=='rosso' and re.search(r"oggi non arrivano \(chiesti alle \d\d:\d\d\)",sp[2]) is not None and g.get('ko',0)>g.get('ok',0)>0, f'la spia: server giù da più di mezzo minuto con la mappa aperta, il pallino diventa rosso: prima {prima}, poi {sp} {g}')
         F.modo='ok'; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); await R.evaluate(TORNATA); atteso(await finche(R,mezzi(MV,"id.includes('/15/2801')")), 'tornato il server, i mezzi ricompaiono')
+        atteso(await finche(R,spia_e(MV,'🟢'),3000), f'la spia: tornate le posizioni, il pallino torna verde: {await R.evaluate(spia(MV))}')
         # ---- 7c. un pacchetto enorme (non è una posizione): non lo si scarica, si chiude e si riprova ----
         await R.wait_for_timeout(3200); n=F.n('APRE'); F.enorme(); ok=await aspetta(R,lambda:F.n('APRE')==n+1 and F.aperti()==1,6000); sk=await R.evaluate(SOCK)
         atteso(ok and sum(1 for x in sk if x<2)==1 and not eR and await finche(R,mezzi(MV,"id.includes('/15/2801')")), f'pacchetto da 200 KB: il collegamento viene chiuso e riaperto, senza errori ({sk[-3:]})')
@@ -242,6 +254,9 @@ async def main():
         await R.wait_for_function("()=>!document.querySelector('[data-mezzi=prova]').disabled&&!!document.querySelector('[data-esito]')",timeout=30000); t=await R.inner_text('[data-mezzi-esito]')
         atteso(re.search(r"Mezzi sulla mappa, da quando l'app è aperta: collegato \d+ volte su \d+; l'ultima volta, alle \d\d:\d\d, \d+ mezzi ascoltati in città, 42 sulle linee delle fermate in elenco; \d+ posizioni ricevute; il server ha rifiutato l'ascolto\.",t) is not None and F.n('APRE')==n+1,
             f'la prova in Regia riporta anche il diario dei mezzi sulla mappa: {t[-330:]!r}')
+        gg=await R.inner_text('[data-mezzi-giorni]'); scheda=await R.inner_text('[data-mezzi-scheda]')
+        atteso(gg.startswith('🟢 oggi · ') and gg.count(' · ')==6 and sum(gg.count(x) for x in '🟢🔴⚪')==7 and 'Giorno per giorno' in scheda and '🟢 arrivano · 🔴 non arrivano · ⚪ mappa non aperta quel giorno' in scheda,
+            f'in Regia la scheda dei mezzi dice giorno per giorno se le posizioni sono arrivate (sette giorni, oggi verde): {gg!r}')
         atteso(not eR, f'app di Marco: nessun errore: {eR[:3]}')
         # ---- 13. app personali: l'interruttore MEZZI_VIVI (sorgenti/family/app.html) dice se hanno già i mezzi sulla mappa ----
         P,eP=await entra(b,R,'a'); F2=Finto(); F2.mem.update({'/15/2801':[45.0716,7.6861,45,20,1,0,5],'/99/1':[45.0712,7.6850,0,0,1,0,5]}); await P.route_web_socket(MEZZI_FINTI,F2.su); await P.add_init_script(SPIA_WS)
@@ -259,6 +274,7 @@ async def main():
             sc=await P.evaluate(scritta(FA))
             atteso(ok and F2.n('APRE')==1 and F2.di('ISCRIVE')==[['#']] and await P.evaluate(SOCK)==[1] and sc[0] and 'Muoversi a Torino' in sc[1], f'Family (accesi): un collegamento, «tutte le linee», sulla mappa il mezzo della linea di qui e la fonte scritta sotto ({F2.ev[:3]})')
             F2.pubblica('/15/2801',[45.0719,7.6866,45,20,1,0,5]); atteso(await finche(P,mezzi(FA,"di('/15/2801').vivo")), 'Family (accesi): con la posizione nuova il mezzo diventa pieno')
+            atteso(await P.evaluate("document.querySelector('[data-mezzi-spia]')") is None and '🟢' not in sc[1], 'Family: il pallino della spia c\'è solo nell\'app di Marco')
             await P.evaluate("apri('casa')"); chiuso=await aspetta(P,lambda:F2.aperti()==0,2500); await P.wait_for_timeout(1300); n=F2.n('APRE')
             await P.evaluate("document.querySelector('#nav [data-k=trasporti]').click()"); await P.wait_for_function(vicine(FA),timeout=15000)
             atteso(chiuso and n==1 and await aspetta(P,lambda:F2.n('APRE')==2 and F2.aperti()==1,4000) and await finche(P,mezzi(FA,"id.includes('/15/2801')")), 'Family (accesi): uscendo da Trasporti il collegamento si chiude, rientrando si riapre')

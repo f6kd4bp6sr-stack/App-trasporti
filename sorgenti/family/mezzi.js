@@ -77,6 +77,31 @@
     return `Muoversi a Torino: ${S.messaggi} messaggi${S.byte ? " (" + kb(S.byte) + ")" : ""} in ${quanti(secondi(S), "secondo", "secondi")}${S.primoMs ? ", il primo dopo " + (S.primoMs / 1000).toFixed(1).replace(".", ",") + " s" : ""}.` +
       (m ? ` Il server ricorda l'ultima posizione di ${quanti(m, v ? "altro mezzo" : "mezzo", v ? "altri mezzi" : "mezzi")}.` : "") +
       (!S.tutte ? ` Il server non lascia ascoltare tutte le linee insieme: ascoltate solo ${ALCUNE.join(", ")}.` : S.alcune ? ` Da «tutte le linee» non arrivava niente: aggiunte ${ALCUNE.join(", ")}.` : ""); }
+  /* ---------- la spia (23/12/2026, chiesta da Marco): giorno per giorno, le posizioni dei mezzi arrivano o no? ----------
+     Si ricava da quello che l'app vede mentre la mappa è aperta, e dalla prova in Regia: nessun collegamento in più, niente esce dal telefono.
+     Verde: l'ultima volta di oggi le posizioni sono arrivate. Rosso: la mappa le ha chieste per mezzo minuto e non è arrivato niente (a telefono
+     in rete: senza rete non si chiedono; se il collegamento c'è ma non gira nessun mezzo, è un vuoto solo di giorno: di notte può essere
+     normale, e non si segna niente). Grigio: oggi nessuno le ha ancora chieste. Il diario degli ultimi 14 giorni resta su questo telefono
+     («fm-mezzi-giorni»: giorno → { ok: quando sono arrivate l'ultima volta, ko: quando non sono arrivate, n: quanti mezzi al massimo }). */
+  const GIORNI = "fm-mezzi-giorni", SPIA = { verde: "🟢", rosso: "🔴", grigio: "⚪" };
+  const giorno = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const giorni = () => { try { const j = JSON.parse(localStorage.getItem(GIORNI) || "{}"); return j && typeof j === "object" && !Array.isArray(j) ? j : {}; } catch (e) { return {}; } };
+  const coloreDi = v => !v || (!v.ok && !v.ko) ? "grigio" : v.ok && (!v.ko || v.ok >= v.ko) ? "verde" : "rosso";
+  let segnato = { k: "", t: 0 };
+  function segna(ok, n) { const ora = Date.now(), k = giorno(ora) + (ok ? "+" : "-"); if (segnato.k === k && Math.abs(ora - segnato.t) < 60000) return; segnato = { k, t: ora }; /* lo stesso esito si riscrive al massimo una volta al minuto */
+    const g = giorni(), v = g[giorno(ora)] || {}; if (ok) { v.ok = ora; v.n = Math.max(v.n || 0, n || 0); } else v.ko = ora; g[giorno(ora)] = v;
+    Object.keys(g).sort().slice(0, -14).forEach(x => { delete g[x]; }); try { localStorage.setItem(GIORNI, JSON.stringify(g)); } catch (e) {} spie(); }
+  /* un vuoto: non riuscire a collegarsi è un guasto a ogni ora; collegati e iscritti ma senza nessuna posizione lo è solo di giorno (dalle 6 alle 23) */
+  const vuoto = collegato => { const h = new Date(Date.now()).getHours(); if (!collegato || (h >= 6 && h < 23)) segna(false); };
+  function spia() { const v = giorni()[giorno(Date.now())], c = coloreDi(v), hm = t => new Date(t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    return { colore: c, segno: SPIA[c], testo: "Mezzi in movimento: " + (c === "verde" ? "oggi arrivano (l'ultima volta alle " + hm(v.ok) + ")" : c === "rosso" ? "oggi non arrivano (chiesti alle " + hm(v.ko) + ")" : "oggi non ancora chiesti") }; }
+  function giorniHtml() { const g = giorni(), out = [];
+    for (let i = 0; i < 7; i++) { const d = new Date(Date.now() - i * 86400000); out.push(SPIA[coloreDi(g[giorno(d.getTime())])] + " " + (i ? d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric" }) : "oggi")); }
+    return out.join(" · "); }
+  /* le spie che sono in pagina in questo momento (il pallino sotto la mappa di Marco, i giorni nella scheda di Regia) seguono il diario */
+  function spie() { const s = spia(), h = giorniHtml();
+    document.querySelectorAll("[data-mezzi-spia]").forEach(el => { if (el.dataset.c === s.colore && el.title === s.testo) return; el.dataset.c = s.colore; el.textContent = s.segno; el.title = s.testo; el.setAttribute("aria-label", s.testo); });
+    document.querySelectorAll("[data-mezzi-giorni]").forEach(el => { if (el.textContent !== h) el.textContent = h; }); }
   /* ---------- i mezzi sulla mappa ----------
      Chi disegna la mappa chiama segui(linee, su, inVista): linee = i nomi (come li scriviamo noi) delle linee da disegnare, cioè quelle delle
      fermate in elenco; su(elenco) riceve i mezzi da disegnare ogni volta che cambiano, al massimo una volta al secondo; inVista() dice se la
@@ -101,10 +126,10 @@
   function stacca() { const ws = G.ws; if (!ws) return; G.ws = null; G.pronto = false; perso(); try { if (ws.readyState === 1) ws.send(new Uint8Array([0xE0, 0])); } catch (e) {} try { ws.close(); } catch (e) {} }
   function attacca() { const g = G; let ws; g.attesa = Math.min(60000, g.attesa ? g.attesa * 2 : 3000); g.riprova = Date.now() + g.attesa; /* se va male, la prossima prova è più in là */
     g.D.aperture++; try { ws = new WebSocket(MATO, "mqtt"); } catch (e) { return; }
-    ws.binaryType = "arraybuffer"; g.ws = ws; g.pronto = false; g.sentito = Date.now();
+    ws.binaryType = "arraybuffer"; g.ws = ws; g.pronto = false; g.iscritto = false; g.sentito = Date.now();
     const leggi = lettore((tipo, corpo) => { if (g.ws !== ws) return; const t = tipo >> 4;
-      if (t === 2) { if (corpo[1] !== 0) { try { ws.close(); } catch (e) {} return; } g.pronto = true; g.ping = Date.now(); g.D.accettate++; spedisci(ISCRIVI(1, ["#"])); return; } /* tutte le linee, sempre: mai una linea per nome */
-      if (t === 9) { if ([...corpo.subarray(2)].some(c => c === 0x80)) g.D.rifiuti++; return; } /* 0x80: il server non lascia ascoltare. Non si ripiega sulle singole linee: direbbero la zona */
+      if (t === 2) { if (corpo[1] !== 0) { try { ws.close(); } catch (e) {} return; } g.pronto = true; g.ping = Date.now(); g.D.accettate++; g.m0 = g.D.messaggi; spedisci(ISCRIVI(1, ["#"])); return; } /* tutte le linee, sempre: mai una linea per nome */
+      if (t === 9) { if ([...corpo.subarray(2)].some(c => c === 0x80)) g.D.rifiuti++; else g.iscritto = true; return; } /* 0x80: il server non lascia ascoltare. Non si ripiega sulle singole linee: direbbero la zona */
       if (t === 13) g.attesa = 0; /* la risposta al «ci sei?» arriva dopo mezzo minuto di collegamento: regge, la prossima volta si riprova subito.
         (Non basta che arrivino dati: un server che li manda e poi chiude verrebbe richiamato ogni tre secondi) */
       if (t !== 3) return;
@@ -122,6 +147,9 @@
     else if (G.pronto) { if (ora - G.ping > 30000) { G.ping = ora; spedisci(new Uint8Array([0xC0, 0])); } /* «ci sei?»: il server risponde, e si capisce se il collegamento è caduto in silenzio */
       if (ora - G.sentito > 75000) stacca(); }
     else if (ora - G.sentito > 20000) stacca(); /* aperto ma il server non saluta */
+    /* la spia: finché la mappa chiede i mezzi, o su questo collegamento ne sono arrivati (verde) o, dopo mezzo minuto senza, si segna il vuoto (rosso) */
+    if (!serve) G.bisogno = 0; else { if (!G.bisogno) G.bisogno = ora;
+      if (G.pronto && G.D.messaggi > G.m0) { segna(true, Object.keys(G.mezzi).length); G.bisogno = ora; } else if (ora - G.bisogno > M.vuoto) { vuoto(G.pronto && G.iscritto); G.bisogno = ora; } }
     Object.keys(G.mezzi).forEach(k => { const v = G.mezzi[k]; if (ora - v.t > (v.vivo ? VIVO : RICORDATO)) delete G.mezzi[k]; });
     /* si ricordano i mezzi di tutta la città (cambiando zona quelli di lì ci sono già), si disegnano quelli delle linee in elenco, col nome scritto come lo scriviamo noi */
     const L = Object.values(G.mezzi).filter(v => G.linee.has(v.linea)).map(v => ({ id: v.id, testo: G.linee.get(v.linea), lat: v.lat, lon: v.lon, dir: v.dir, vivo: v.vivo })), k = L.map(v => v.id + " " + v.lat + " " + v.lon + (v.vivo ? "" : "?")).join("|");
@@ -144,7 +172,7 @@
     b.disabled = corre; b.textContent = tasto(); if (out._h !== html) { out._h = html; out.innerHTML = html; } }); }
   async function prova() { if (corre) return; corre = true;
     const vedi = S => { html = `<p class="mut">${S.accettato ? "Collegato" : S.aperto ? "Mi presento al server" : "Mi collego"} · ${quanti(new Set(Object.keys(S.vivi).concat(Object.keys(S.memoria))).size, "mezzo", "mezzi")} finora…</p>`; disegna(); };
-    try { vedi({ vivi: {}, memoria: {} }); const gtt = ufficiale(), S = await ascolta(vedi, M.durata), g = await gtt, [cls, t] = esito(S), d = dettagli(S), dm = diario();
+    try { vedi({ vivi: {}, memoria: {} }); const gtt = ufficiale(), S = await ascolta(vedi, M.durata), g = await gtt, [cls, t] = esito(S), d = dettagli(S), dm = diario(); if (cls === "ok" || cls === "mem") segna(true, Object.keys(S.vivi).length + soloMemoria(S)); else vuoto(cls === "ko" && S.accettato && !S.errore); /* anche la prova accende la spia */
       copia = ["Prova posizioni mezzi " + new Date().toLocaleString("it-IT"), t, d, "linee: " + lineeDi(S.vivi).concat(lineeDi(S.memoria).filter(l => !lineeDi(S.vivi).includes(l)).map(l => "(" + l + ")")).slice(0, 120).join(" "), "esempi:", ...S.esempi, "feed ufficiale GTT: " + g, dm].join("\n");
       html = `<p style="font-weight:700;margin:10px 0 4px" data-esito="${cls}">${esc(t)}</p><p class="mut">${esc(d)}<br>Feed ufficiale GTT: ${esc(g)}.<br>${esc(dm)}</p><button class="mini" data-mezzi="copia">Copia il risultato</button><p class="mut">Copialo e incollalo a Claude: contiene solo dati dei mezzi.</p>`;
     } catch (e) { html = `<p class="mut">La prova non è partita: riprova.</p>`; } finally { corre = false; disegna(); } }
@@ -153,7 +181,7 @@
     else if (c.dataset.mezzi === "copia") { try { await navigator.clipboard.writeText(copia); c.textContent = "Copiato ✓"; } catch (x) { c.textContent = "Copia non riuscita"; } } });
   /* la scheda nasce già con lo stato di adesso: anche una copia preparata fuori pagina è giusta quando entra */
   function scheda(el) { if (!el) return;
-    el.innerHTML = `<div class="card" data-mezzi-scheda><h3>🚍 Prova posizioni mezzi</h3><p>Ascolta per ${DURATA / 1000} secondi le posizioni di bus e tram e dice se questo iPhone le riceve. Si collega e ascolta soltanto: non manda la tua posizione.</p><button class="w alt" data-mezzi="prova"${corre ? " disabled" : ""}>${tasto()}</button><div data-mezzi-esito role="status">${html}</div></div>`;
+    el.innerHTML = `<div class="card" data-mezzi-scheda><h3>🚍 Prova posizioni mezzi</h3><p>Ascolta per ${DURATA / 1000} secondi le posizioni di bus e tram e dice se questo iPhone le riceve. Si collega e ascolta soltanto: non manda la tua posizione.</p><button class="w alt" data-mezzi="prova"${corre ? " disabled" : ""}>${tasto()}</button><div data-mezzi-esito role="status">${html}</div><p class="mut" style="margin-top:10px"><b>Giorno per giorno</b>, visto da questo iPhone a mappa aperta: <span data-mezzi-giorni>${giorniHtml()}</span><br>🟢 arrivano · 🔴 non arrivano · ⚪ mappa non aperta quel giorno</p></div>`;
     const out = el.querySelector("[data-mezzi-esito]"); if (out) out._h = html; }
-  const M = window.FM_MEZZI = { scheda, ascolta, posizione, lettore, pacchetto, durata: DURATA, segui, temaDi, stato: () => G && { aperto: !!G.ws, pronto: G.pronto, linee: [...G.linee.keys()], mezzi: Object.keys(G.mezzi).length, attesa: G.attesa, diario: Object.assign({}, G.D) } };
+  const M = window.FM_MEZZI = { scheda, ascolta, posizione, lettore, pacchetto, durata: DURATA, vuoto: 30000, spia, segui, temaDi, stato: () => G && { aperto: !!G.ws, pronto: G.pronto, linee: [...G.linee.keys()], mezzi: Object.keys(G.mezzi).length, attesa: G.attesa, diario: Object.assign({}, G.D) } };
 })();

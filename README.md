@@ -85,6 +85,12 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 - È un'eccezione, decisa da Marco, alla regola «dati esterni solo a richiesta» (regola 9 di `REGOLE.md`). Uso privato in famiglia, senza scopo
   di lucro; la fonte è scritta sotto la mappa e in Gestione. Il servizio non è documentato e può cambiare o chiudere senza avviso: in quel caso
   la mappa resta com'era, senza mezzi (restano gli arrivi GTT alle fermate; il diario in Regia dice che il collegamento non riesce).
+- **La spia** (chiesta da Marco, 23/12/2026): giorno per giorno, le posizioni arrivano o no? Un pallino sotto la mappa dell'app di Marco
+  (`spia:true` in `OPZ_VIC`) e, in Regia → Collegamenti, gli ultimi sette giorni nella scheda «Prova posizioni mezzi»: 🟢 l'ultima volta di
+  oggi le posizioni sono arrivate; 🔴 la mappa le ha chieste per mezzo minuto e non è arrivato niente; ⚪ quel giorno nessuno le ha chieste.
+  Si ricava da quello che l'app vede a mappa aperta e dalla prova in Regia: nessun collegamento in più, niente esce dal telefono. Il diario
+  (14 giorni, `fm-mezzi-giorni`) lo tiene `mezzi.js` su ogni telefono; lo mostra solo l'app di Marco. Limite: dice quello che ha visto quel
+  telefono; un giorno in cui la mappa non è stata aperta resta grigio. Prova: `mezzi_mappa_t`.
 - Fonte ufficiale, per un eventuale ripiego: il feed GTFS-Realtime delle posizioni di GTT
   (`https://percorsieorari.gtt.to.it/das_gtfsrt/vehicle_position.aspx`), sul portale open data del Comune («Feed GTFS Real-Time trasporti
   GTT», aperTO, dal gennaio 2020; licenza GTT: uso non commerciale con citazione). Una pagina web non lo può leggere da sola (il server non
