@@ -6,7 +6,7 @@ Per ogni ingresso: Oggi, Muoviti (ogni linguetta), Messaggi, Calendario, Imposta
 Niente deve uscire di lato né restare tagliato; la barra in basso deve stare nello schermo. Regia anche su iPad, in verticale e in orizzontale."""
 # i telefoni stanno in configurazione/app.json (misure dalle pagine ufficiali Apple, controllate il 20/12/2026):
 # 2532×1170 pixel = 390×844 punti (iPhone 14, con la tacca); 2556×1179 = 393×852 (iPhone 15, 16); 2622×1206 = 402×874 (iPhone 16 Pro, 17 Pro, 18 Pro).
-# Il modello dell'iPad di Regia non è indicato: si prova la misura più comune (820×1180), nei due versi.
+# L'iPad di Regia è un iPad Pro (indicato da Marco il 23/12/2026): si provano le due misure, 11 pollici (834×1210) e 13 pollici (1032×1376), nei due versi.
 CONF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'configurazione', 'app.json'), encoding='utf-8'))
 SCHERMI = [(k, tel, W, H) for k, v in CONF['app'].items() if v.get('tipo') == 'ingresso' for tel, W, H in v.get('dispositivi', [])]
 REGIA = []

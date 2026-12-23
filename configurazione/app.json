@@ -7,7 +7,8 @@
    "dentro": "marco",
    "dispositivi": [
     ["iPhone 16 Pro", 402, 874],
-    ["iPad, modello da indicare", 820, 1180]
+    ["iPad Pro 11 pollici", 834, 1210],
+    ["iPad Pro 13 pollici", 1032, 1376]
    ]
   },
   "marco": {
@@ -19,7 +20,8 @@
    ],
    "dispositivi": [
     ["iPhone 16 Pro", 402, 874],
-    ["iPad, modello da indicare", 820, 1180]
+    ["iPad Pro 11 pollici", 834, 1210],
+    ["iPad Pro 13 pollici", 1032, 1376]
    ]
   },
   "a": {

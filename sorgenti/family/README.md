@@ -1129,7 +1129,7 @@ Tutti con iOS 27 o seguenti. L'app sulla schermata Home usa lo schermo intero; m
 | D | iPhone 17 Pro | 402×874 |
 | E | iPhone 15 | 393×852 |
 | F | iPhone 16 | 393×852 |
-| Regia | iPhone 16 Pro, e iPad (modello non indicato) | 402×874; iPad provato a 820×1180 nei due versi |
+| Regia | iPhone 16 Pro, e iPad Pro | 402×874; iPad Pro provato nelle due misure, 11 pollici (834×1210) e 13 pollici (1032×1376), nei due versi |
 
 I telefoni stanno in `configurazione/app.json` (la prova li legge da lì). Tutti hanno la Dynamic Island tranne l'iPhone 14 di B, che ha
 la tacca: lo spazio in alto lo dà comunque iPhone (`env(safe-area-inset-top)`), quindi non serve una variante. Tutti hanno le stesse
