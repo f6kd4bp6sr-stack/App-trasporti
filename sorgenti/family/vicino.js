@@ -303,8 +303,8 @@
       <p class="q" style="margin:10px 0 6px">Quante fermate</p><div class="vc-seg">${[5, 8, 12].map(n => `<button data-nf="${n}" class="${imp.n === n ? "on" : ""}">${n}</button>`).join("")}</div></div>
       <div class="card"><h3>Preferiti</h3><p>${vPref().length === 1 ? "1 fermata salvata" : vPref().length + " fermate salvate"}.</p>${vPref().length ? `<button class="w alt" data-a="svuota">Svuota i preferiti</button>` : ""}
         ${Object.keys(vArrivi()).length ? `<p style="margin-top:10px">${Object.keys(vArrivi()).length} fermate dove scendi, scelte in Linee.</p><button class="w alt" data-a="arrivi">Dimentica dove scendo</button>` : ""}</div>
-      <div class="card"><h3>Posizione</h3><p>${VIC.pos ? "Ultima rilevata alle " + ora2(VIC.posTs) + ": resta solo in memoria su questo telefono, non viene salvata né inviata." : "Nessuna posizione in memoria." + (mappaPrima() && negata() ? " L'app non la cerca da sola: quando vuoi, tocca «Trova le fermate vicine» in Cerca." : "")}${mappaPrima() && zona() ? " Per riaprire la mappa vicino a te resta scritta solo su questo telefono la zona, arrotondata a circa 1 km." : ""}${VIC.opz.mezzi && window.FM_MEZZI ? " Per i mezzi sulla mappa l'app si collega a Muoversi a Torino e chiede le linee delle fermate in elenco: quel server vede quali linee chiedi e da lì può capire all'incirca in che zona sei; le coordinate del telefono non vengono mai inviate." : ""}</p>${VIC.pos || zona() ? `<button class="w alt" data-a="dimentica">Dimentica la posizione</button>` : ""}</div>
-      <div class="card"><h3>Dati</h3><p>${d ? `${d.fermate.length} fermate e ${d.linee.length} linee · aggiornati il ${esc(d.v || "")}` : "Elenco non caricato."}</p><p class="mut" style="font-size:13px">Dati: <a href="https://www.gtt.to.it" style="color:var(--a)">GTT S.p.A. – Gruppo Torinese Trasporti</a> (GTFS), aggiornati ogni settimana. Orari in tempo reale dal sito GTT, ripiego GPA.${VIC.opz.mezzi && window.FM_MEZZI ? ` Posizioni dei mezzi sulla mappa: <a href="https://www.muoversiatorino.it" style="color:var(--a)">Muoversi a Torino</a> (5T), ascoltate solo mentre la mappa è aperta.` : ""}</p></div>`;
+      <div class="card"><h3>Posizione</h3><p>${VIC.pos ? "Ultima rilevata alle " + ora2(VIC.posTs) + ": resta solo in memoria su questo telefono, non viene salvata né inviata." : "Nessuna posizione in memoria." + (mappaPrima() && negata() ? " L'app non la cerca da sola: quando vuoi, tocca «Trova le fermate vicine» in Cerca." : "")}${mappaPrima() && zona() ? " Per riaprire la mappa vicino a te resta scritta solo su questo telefono la zona, arrotondata a circa 1 km." : ""}${VIC.opz.mezzi && window.FM_MEZZI ? " Per i mezzi sulla mappa l'app, solo finché la mappa è sullo schermo, ascolta da Muoversi a Torino le posizioni di tutte le linee della città: a quel server non arrivano né la tua posizione né le linee o la zona che guardi. Consuma circa 0,3 MB al minuto." : ""}</p>${VIC.pos || zona() ? `<button class="w alt" data-a="dimentica">Dimentica la posizione</button>` : ""}</div>
+      <div class="card"><h3>Dati</h3><p>${d ? `${d.fermate.length} fermate e ${d.linee.length} linee · aggiornati il ${esc(d.v || "")}` : "Elenco non caricato."}</p><p class="mut" style="font-size:13px">Dati: <a href="https://www.gtt.to.it" style="color:var(--a)">GTT S.p.A. – Gruppo Torinese Trasporti</a> (GTFS), aggiornati ogni settimana. Orari in tempo reale dal sito GTT, ripiego GPA.${VIC.opz.mezzi && window.FM_MEZZI ? ` Posizioni dei mezzi sulla mappa: <a href="https://www.muoversiatorino.it" style="color:var(--a)">Muoversi a Torino</a> (5T), ascoltate solo mentre la mappa è sullo schermo.` : ""}</p></div>`;
   }
   /* ---------- riquadro di Oggi: le due fermate di bus e tram più vicine e la metro più vicina (entro 2 km); orari a richiesta ---------- */
   const isMetro = f => lineeDi(f).some(l => l[1] === "metro");
@@ -347,12 +347,14 @@
     m.vista(centro[0], centro[1], provvisoria ? 420 : Math.min(1500, Math.max(mappaPrima() ? 260 : 150, ...lista.filter(x => !x.extra).map(x => x.d || 0)) * 1.15), segue);
     if (VIC.dati && m.dati !== VIC.dati) { m.dati = VIC.dati; m.tutte(VIC.dati.fermate.map(f => ({ id: f[0], lat: f[2] / 1e5, lon: f[3] / 1e5 }))); }
     m.segni(lista.map(x => ({ id: x.f[0], lat: x.f[2] / 1e5, lon: x.f[3] / 1e5, testo: x.f[0], sel: VIC.sel === x.f[0] })), provvisoria ? null : centro);
-    /* (23/12/2026) i mezzi in movimento sulle linee delle fermate in elenco (mezzi.js): arrivano da soli finché la mappa di «Cerca» è davvero in vista
-       (pagina giusta, niente schermata di sblocco davanti); al server si dicono le linee, non le coordinate (ma dalle linee si intuisce la zona:
-       in Gestione è scritto). opz.mezzi li accende */
+    /* (23/12/2026) i mezzi in movimento sulle linee delle fermate in elenco (mezzi.js): arrivano da soli finché la mappa di «Cerca» è davvero
+       davanti agli occhi (pagina giusta, niente schermata di sblocco davanti, almeno un pezzo di mappa sullo schermo: scorrendo la pagina fin
+       sotto la mappa il collegamento si chiude). Al server non si dicono né le coordinate né le linee: mezzi.js le ascolta tutte e qui si
+       sceglie quali disegnare. opz.mezzi li accende */
     if (sez === "cerca" && VIC.opz.mezzi && window.FM_MEZZI && FM_MEZZI.segui)
       FM_MEZZI.segui([...new Set(lista.flatMap(x => lineeDi(x.f)).filter(l => l[1] !== "metro").map(l => l[0]))], L => m.mezzi(L),
-        () => { const e = vivo(sez); return !!(e && e.contains(m.el) && !bloccata() && (typeof VIC.opz.attiva !== "function" || VIC.opz.attiva())); });
+        () => { const e = vivo(sez); if (!(e && e.contains(m.el) && !bloccata() && (typeof VIC.opz.attiva !== "function" || VIC.opz.attiva()))) return false;
+          const r = m.el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
   }
   function rendi(sez) {
     const el = vivo(sez); if (!el) return;

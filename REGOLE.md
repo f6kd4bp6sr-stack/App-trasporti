@@ -13,7 +13,8 @@
 8. **Una sola chat di famiglia.**
 9. **Dati esterni solo a richiesta** (orari col tasto, avvisi una volta al giorno), tranne i file preparati dai lavori automatici.
    Eccezione decisa da Marco il 23/12/2026: i mezzi in movimento sulla mappa di «Cerca» arrivano da soli (Muoversi a Torino), ma solo finché la
-   mappa è in vista: uscendo dalla pagina o dall'app il collegamento si chiude.
+   mappa è sullo schermo: chiudendola, cambiando pagina o uscendo dall'app il collegamento si chiude. Si ascoltano tutte le linee insieme:
+   al server non si dicono né la posizione né le linee che interessano.
 10. **Contenuti veri.** Da fonte verificabile; se la fonte manca, lo si dice.
 11. **Come viene chiamato.** Nei testi per i figli Marco è «papà»; per A ed E è «Marco»; per F chiedere.
 
