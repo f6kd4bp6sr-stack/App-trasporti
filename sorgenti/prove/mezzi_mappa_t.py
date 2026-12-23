@@ -16,20 +16,24 @@ SALTO="(ms=>{window.__D0=window.__D0||Date.now.bind(Date);window.__salto=(window
 NASCOSTA="Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))" # l'app va in secondo piano…
 TORNATA="delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))" # …e torna davanti
 MV='#vic-fermate'; FA='[data-vic=fermate]' # dove sta «Cerca»: nell'app di Marco e nelle app personali
+# una spia sui collegamenti che la pagina apre davvero: per controllare che «chiuso» voglia dire chiuso (0 in apertura, 1 aperto, 2-3 chiuso)
+SPIA_WS="(()=>{const V=window.WebSocket;window.__ws=[];window.WebSocket=class extends V{constructor(...a){super(...a);window.__ws.push(this)}}})()"
+SOCK="(window.__ws||[]).map(w=>w.readyState)"
 def stato(dove): return "(()=>{const m=document.querySelector('%s .fm-mappa');return m&&m._mappa?m._mappa.stato():null})()"%dove
 def vicine(dove): return "()=>{const m=document.querySelector('%s .fm-mappa');return !!(m&&m._mappa&&m._mappa.stato().pronta&&m._mappa.stato().segni.length>=2)}"%dove
 def mezzi(dove,cond): return "()=>{const e=document.querySelector('%s .fm-mappa'),m=e&&e._mappa?e._mappa.stato().mezzi:[],id=m.map(g=>g.id),di=k=>m.find(g=>g.id===k);return !!(%s)}"%(dove,cond)
 def ora(dove,cond): return "("+mezzi(dove,cond)+")()"
 def scritta(dove): return "(()=>{const e=document.querySelector('%s .vc-mezzi');return e?[!e.hidden&&e.offsetHeight>0,e.textContent]:[false,'']})()"%dove
 def tema(n): return re.sub(r'[/+]$','B',re.sub(r'^STAR','ST',re.sub(r'\s+','',n),flags=re.I))
-def attese(codici):
-    """le linee (non la metro) delle fermate in elenco, nell'ordine dell'elenco, col nome che usa il server: al massimo 24"""
+def nomi(codici):
+    """le linee (non la metro) delle fermate in elenco, nell'ordine dell'elenco, come le scriviamo noi"""
     per={str(f[0]):f for f in DATI['fermate']}; out=[]
     for c in codici:
         for i in per[str(c)][4]:
             l=DATI['linee'][i]
-            if l[1]!='metro' and tema(l[0]) not in out: out.append(tema(l[0]))
-    return out[:24]
+            if l[1]!='metro' and l[0] not in out: out.append(l[0])
+    return out
+def attese(codici): return [tema(n) for n in nomi(codici)][:24] # col nome che usa il server: al massimo 24
 def pac(t,c):
     l=[];n=len(c)
     while True:
@@ -48,7 +52,7 @@ def msg(tema,j,flag=0):
 class Finto:
     """il server finto. mem: l'ultima posizione di ogni mezzo; ev: che cosa ha visto, in ordine; modo: 'ok', 'muto' (non risponde ai «ci sei?»),
     'chiude' (chiude appena aperto, come un server giù); rifiuta: le linee che non lascia ascoltare"""
-    def __init__(self): self.mem={}; self.coll=[]; self.ev=[]; self.modo='ok'; self.rifiuta=set()
+    def __init__(self): self.mem={}; self.coll=[]; self.ev=[]; self.modo='ok'; self.rifiuta=set() # modo 'dati-chiude': manda le posizioni ricordate e poi chiude
     def n(self,cosa): return sum(1 for e in self.ev if e[0]==cosa)
     def di(self,cosa): return [e[1] for e in self.ev if e[0]==cosa]
     def aperti(self): return sum(1 for c in self.coll if c['vivo'])
@@ -68,6 +72,7 @@ class Finto:
                 buoni=[x for x in temi if x not in self.rifiuta]; c['filtri'].update(buoni)
                 b=b''.join(msg(x,j,1) for x,j in self.mem.items() if any(self.va(f,x) for f in buoni))
                 if b: ws.send(b[:len(b)//2]); ws.send(b[len(b)//2:]) # in due pezzi, tagliati a caso: i messaggi possono arrivare spezzati
+                if self.modo=='dati-chiude': c['vivo']=False; asyncio.ensure_future(ws.close())
             elif t==0xA2:
                 k=2; temi=[]
                 while k<len(corpo): n=int.from_bytes(corpo[k:k+2],'big'); temi.append(corpo[k+2:k+2+n].decode()); k+=2+n
@@ -83,6 +88,10 @@ class Finto:
         else: self.mem[tema]=j
         for c in self.coll:
             if c['vivo'] and any(self.va(f,tema) for f in c['filtri']): c['ws'].send(msg(tema,j))
+    def cade(self):
+        """il collegamento cade dalla parte del server, senza saluti (galleria, rete che va e viene)"""
+        for c in self.coll:
+            if c['vivo']: c['vivo']=False; asyncio.ensure_future(c['ws'].close())
     def forza(self,tema,j):
         """un messaggio che arriva lo stesso, anche a chi non è (più) iscritto: l'app non lo deve disegnare"""
         for c in self.coll:
@@ -110,6 +119,7 @@ async def main():
     async with async_playwright() as pw:
         b=await pw.chromium.launch(); R,eR=await ctx3(b); F=Finto(); await R.route_web_socket(MEZZI_FINTI,F.su)
         await R.route('https://percorsieorari.gtt.to.it/**',lambda x:x.abort()) # il feed ufficiale GTT, che la prova in Regia guarda: qui è giù
+        await R.add_init_script(SPIA_WS)
         F.mem.update({'/15/2801':[45.0716,7.6861,45,20,1,0,5],'/13B/2851':[45.0722,7.6842,270,10,1,1,5],'/56/12':[45.0719,7.6880,None,None,1,1,5],'/99/1':[45.0712,7.6850,0,0,1,0,5]})
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(900); await R.evaluate(VIA)
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1800); await R.evaluate(VIA)
@@ -120,11 +130,15 @@ async def main():
         # ---- 2. «Muoviti»: la mappa con le fermate vicine; ci si collega e ci si iscrive solo alle linee di quelle fermate ----
         await R.evaluate(TAB%'muoviti'); await R.wait_for_function(vicine(MV),timeout=15000); await R.evaluate(VIA)
         ok=await aspetta(R,lambda:F.n('ISCRIVE')==1) and await finche(R,mezzi(MV,"m.length===3"))
-        s=await R.evaluate(stato(MV)); att=attese([g['id'] for g in s['segni']]); isc=F.di('ISCRIVE')[0] if F.n('ISCRIVE') else []
+        s=await R.evaluate(stato(MV)); noi=nomi([g['id'] for g in s['segni']]); att=attese([g['id'] for g in s['segni']]); isc=F.di('ISCRIVE')[0] if F.n('ISCRIVE') else []
+        strani=[x for x in noi if tema(x)!=x]; come={tema(x):x for x in noi} # le linee di qui che il server chiama in un altro modo (oggi 13+, 58/, STAR 2)
+        atteso({'15','13B','56'}<=set(att) and strani, f'premessa della prova: in piazza Castello passano ancora 15, 13+ e 56 e c\'è almeno una linea col nome da tradurre (se GTT cambia le linee, vanno cambiati i mezzi finti): {noi}')
         atteso(ok and F.n('APRE')==1 and F.n('CONNECT')==1 and set(isc)=={'/%s/#'%t for t in att} and len(isc)==len(att)<=24, f'un collegamento solo, iscrizioni alle linee delle {len(s["segni"])} fermate in elenco e a nessun\'altra: {isc}')
-        atteso('/13B/#' in isc and '/ST2/#' in isc and '/15/#' in isc and not any('M1' in t for t in isc) and '#' not in isc, 'le iscrizioni usano il nome del server (13+ → 13B, STAR 2 → ST2); mai «tutte le linee», mai la metro')
+        atteso(all('/%s/#'%tema(x) in isc and '/%s/#'%x not in isc for x in strani) and not any(t.startswith('/M1') for t in isc) and '#' not in isc, f'le iscrizioni usano il nome del server ({", ".join(x+" → "+tema(x) for x in strani)}); mai «tutte le linee», mai la metro')
+        atteso(isc==sorted(isc) and isc!=['/%s/#'%t for t in att], f'le linee si chiedono in ordine alfabetico, non dalla fermata più vicina (direbbe al server più del necessario su dove si è): {isc[:6]}…')
+        sk=await R.evaluate(SOCK); atteso(sk==[1], f'la pagina ha aperto un collegamento solo, ed è aperto: {sk}')
         m={g['id']:g for g in s['mezzi']}
-        atteso(set(m)=={'/15/2801','/13B/2851','/56/12'} and not any(g['vivo'] for g in m.values()) and m['/13B/2851']['testo']=='13+' and all(0<g['x']<s['w'] and 0<g['y']<s['h'] for g in m.values()),
+        atteso(set(m)=={'/15/2801','/13B/2851','/56/12'} and not any(g['vivo'] for g in m.values()) and m['/13B/2851']['testo']==come.get('13B') and all(0<g['x']<s['w'] and 0<g['y']<s['h'] for g in m.values()),
             f'i mezzi che il server ricorda compaiono sbiaditi, col nome della linea come lo scriviamo noi, dentro la mappa: {m}')
         sc=await R.evaluate(scritta(MV)); atteso(sc[0] and 'bus e tram in movimento (fonte: Muoversi a Torino)' in sc[1], f'sotto la mappa c\'è scritto che cosa sono le targhette e da dove vengono le posizioni: {sc}')
         # ---- 3. posizioni nuove: il mezzo diventa pieno e si sposta; ne arriva uno nuovo; un messaggio di una linea non chiesta non si disegna ----
@@ -139,6 +153,7 @@ async def main():
         # ---- 5. un mezzo che tace per un minuto e mezzo sparisce; intanto il collegamento resta quello e ogni tanto si chiede al server «ci sei?» ----
         for i in range(4): await R.evaluate(SALTO%25000); F.pubblica('/55/901',[45.0707+i*0.0001,7.6872,0,10,1,1,5]); await R.wait_for_timeout(1300)
         atteso(await R.evaluate(ora(MV,"!id.includes('/15/2801')&&id.includes('/55/901')")) and F.n('PING')>=2 and F.n('APRE')==1, f'un mezzo che tace da più di 90 secondi sparisce, l\'altro resta; «ci sei?» mandati: {F.n("PING")}, collegamenti: {F.n("APRE")}')
+        atteso(await R.evaluate("FM_MEZZI.stato().attesa")==0, 'il server ha risposto al «ci sei?»: il collegamento regge, se cadesse si riproverebbe subito')
         # ---- 6. un messaggio vuoto: il mezzo è uscito ----
         F.pubblica('/55/901',None); ok=await finche(R,mezzi(MV,"m.length===0")); await R.wait_for_timeout(200)
         atteso(ok and (await R.evaluate(scritta(MV)))[0], 'messaggio vuoto: il mezzo esce dalla mappa (la riga con la fonte resta: la pagina non si sposta)')
@@ -146,12 +161,18 @@ async def main():
         F.modo='muto'; await R.evaluate(SALTO%40000); await R.wait_for_timeout(1300); await R.evaluate(SALTO%40000)
         ok=await aspetta(R,lambda:F.n('APRE')==2 and F.n('ISCRIVE')==2 and F.aperti()==1,6000); F.modo='ok'
         atteso(ok and F.n('SALUTA')==1 and set(F.di('ISCRIVE')[-1])==set(isc) and await finche(R,mezzi(MV,"id.includes('/15/2801')")), f'server muto: l\'app saluta, riapre e si iscrive di nuovo alle stesse linee ({F.n("APRE")} collegamenti, {F.aperti()} aperti)')
+        # ---- 7b. il collegamento cade da solo (rete che va e viene): i mezzi sbiadiscono subito, e senza collegamento spariscono in pochi secondi ----
+        F.pubblica('/15/2801',[45.0717,7.6863,45,20,1,0,5]); vivo=await finche(R,mezzi(MV,"di('/15/2801')&&di('/15/2801').vivo"))
+        F.modo='chiude'; F.cade(); sbiadito=await finche(R,mezzi(MV,"di('/15/2801')&&!di('/15/2801').vivo"),2500)
+        await R.evaluate(SALTO%16000); via=await finche(R,mezzi(MV,"m.length===0"),2500)
+        atteso(vivo and sbiadito and via, f'collegamento caduto: il mezzo che era pieno sbiadisce subito ({sbiadito}) e dopo 15 secondi senza collegamento sparisce ({via}): non resta sulla mappa come se stesse arrivando')
+        F.modo='ok'; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); await R.evaluate(TORNATA); atteso(await finche(R,mezzi(MV,"id.includes('/15/2801')")), 'tornato il server, i mezzi ricompaiono')
         # ---- 8. uscire dalla mappa e tornare: il collegamento si chiude e si riapre ----
         async def va_e_torna(cosa,via,torna,ms=2500):
-            n=F.n('APRE'); await via(); chiuso=await aspetta(R,lambda:F.aperti()==0,ms); vuoto=await R.evaluate("FM_MEZZI.stato().mezzi===0&&!FM_MEZZI.stato().aperto")
+            n=F.n('APRE'); await via(); chiuso=await aspetta(R,lambda:F.aperti()==0,ms); vuoto=await R.evaluate("FM_MEZZI.stato().mezzi===0&&!FM_MEZZI.stato().aperto"); sk=await R.evaluate(SOCK); davvero=len(sk)==F.n('APRE') and all(x>=2 for x in sk)
             await R.wait_for_timeout(1300); fermo=F.n('APRE')==n # finché si è fuori non si riprova
-            await torna(); riaperto=await aspetta(R,lambda:F.n('APRE')==n+1 and F.aperti()==1,ms) and await finche(R,mezzi(MV,"id.includes('/15/2801')"))
-            atteso(chiuso and vuoto and fermo and riaperto, f'{cosa}: il collegamento si chiude ({chiuso}, elenco vuoto {vuoto}, nessun tentativo da fuori {fermo}) e tornando si riapre coi mezzi ({riaperto})')
+            await torna(); riaperto=await aspetta(R,lambda:F.n('APRE')==n+1 and F.aperti()==1,ms) and await finche(R,mezzi(MV,"id.includes('/15/2801')")); sk=await R.evaluate(SOCK); uno=sum(1 for x in sk if x<2)==1
+            atteso(chiuso and vuoto and davvero and fermo and riaperto and uno, f'{cosa}: il collegamento si chiude ({chiuso}, elenco vuoto {vuoto}, chiuso davvero nella pagina {davvero}, nessun tentativo da fuori {fermo}) e tornando si riapre coi mezzi ({riaperto}, uno solo aperto {uno})')
         ev=lambda js: (lambda: R.evaluate(js))
         await va_e_torna('un\'altra pagina di Muoviti',ev("document.querySelector('.pgt [data-p=\"0\"]').click()"),ev("document.querySelector('.pgt [data-p=\"3\"]').click()"))
         await va_e_torna('Oggi',ev(TAB%'oggi'),ev(TAB%'muoviti'))
@@ -160,6 +181,10 @@ async def main():
         await va_e_torna('mappa chiusa col suo tasto',ev("document.querySelector('%s [data-a=mappa]').click()"%MV),ev("document.querySelector('%s [data-a=mappa]').click()"%MV))
         await va_e_torna('ricerca scritta nella casella (la mappa lascia il posto ai risultati)',lambda:R.fill(MV+' #vcQ','castello'),lambda:R.fill(MV+' #vcQ',''))
         await R.evaluate("document.activeElement&&document.activeElement.blur()")
+        # l'app di Marco lasciata sulla mappa e ripresa dopo più di cinque minuti torna a Oggi: lì la mappa non è in vista e non ci si collega nemmeno per un attimo
+        n=F.n('APRE'); await R.evaluate(NASCOSTA); await R.evaluate(SALTO%360000); await R.evaluate(TORNATA); await R.wait_for_timeout(1500); sk=await R.evaluate(SOCK)
+        atteso(not await R.evaluate("mvTabMuoviti()") and F.n('APRE')==n and all(x>=2 for x in sk), f'ripresa dopo sei minuti: l\'app torna a Oggi e non parte nessun collegamento ({F.n("APRE")-n})')
+        await R.evaluate(TAB%'muoviti'); await R.wait_for_function(vicine(MV),timeout=15000); atteso(await aspetta(R,lambda:F.n('APRE')==n+1 and F.aperti()==1,2500) and await finche(R,mezzi(MV,"id.includes('/15/2801')")), 'tornando su «Muoviti» la mappa si ricollega')
         # ---- 9. un'altra zona: cambiano le linee, sullo stesso collegamento ----
         n=F.n('APRE'); i0=F.n('ISCRIVE'); prima=set(await R.evaluate("FM_MEZZI.stato().iscritte"))
         F.mem['/20/9075']=[45.12027,7.71072,261,None,28693059,0,1541]; F.mem['/SE1/9118']=[45.12019,7.71079,354,None,28699600,1,1364] # due messaggi veri del 23/12/2026
@@ -174,13 +199,16 @@ async def main():
         F.rifiuta={'/SE1/#'}; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); await R.evaluate(TORNATA)
         ok=await finche(R,mezzi(MV,"id.includes('/20/9075')")); await R.wait_for_timeout(1300); d=await R.evaluate("FM_MEZZI.stato()")
         atteso(ok and d['diario']['rifiuti']==1 and d['mezzi']==1, f'una linea rifiutata dal server: le altre si vedono lo stesso e il rifiuto resta nel diario: {d["diario"]}')
-        F.rifiuta=set(); F.modo='chiude'; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); n=F.n('APRE'); await R.evaluate(TORNATA); await R.wait_for_timeout(8000); k=F.n('APRE')-n
-        atteso(k==2 and await R.evaluate("FM_MEZZI.stato().attesa")>=6000, f'server giù: in 8 secondi due tentativi (subito e dopo 3 secondi), il prossimo ancora più in là: {k}')
+        F.rifiuta=set(); F.modo='chiude'; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); n=F.n('APRE'); await R.evaluate(TORNATA); await R.wait_for_timeout(7000); k=F.n('APRE')-n
+        atteso(k==2 and await R.evaluate("FM_MEZZI.stato().attesa")>=6000, f'server giù: in 7 secondi due tentativi (subito e dopo 3 secondi), il prossimo ancora più in là: {k}')
+        # un server che accetta, manda le posizioni e poi chiude ogni volta: anche lì si riprova sempre più di rado (non ogni tre secondi)
+        F.modo='dati-chiude'; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); n=F.n('APRE'); i0=F.n('ISCRIVE'); await R.evaluate(TORNATA); await R.wait_for_timeout(7000); k=F.n('APRE')-n
+        atteso(k==2 and F.n('ISCRIVE')==i0+2 and await R.evaluate("FM_MEZZI.stato().attesa")>=6000, f'server che manda i dati e chiude: in 7 secondi due tentativi, il prossimo più in là: {k}')
         F.modo='ok'; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); await R.evaluate(TORNATA)
         atteso(await finche(R,mezzi(MV,"id.includes('/20/9075')&&id.includes('/SE1/9118')"),2500), 'server di nuovo su: uscendo e tornando sulla mappa i mezzi ricompaiono subito')
         # ---- 11. la fonte è scritta anche in Gestione; in Regia la prova dei mezzi dice com'è andata sulla mappa ----
         await R.evaluate("document.querySelector('.pgt [data-p=\"6\"]').click()"); await R.wait_for_timeout(700); t=await R.inner_text('#vic-gestione')
-        atteso('si collega a Muoversi a Torino e chiede le linee delle fermate in elenco: quel server vede le linee chieste, mai la tua posizione' in t and 'Posizioni dei mezzi sulla mappa: Muoversi a Torino' in t and await R.evaluate("!!document.querySelector('#vic-gestione a[href=\"https://www.muoversiatorino.it\"]')"), 'Gestione: che cosa si manda al server dei mezzi (le linee, non la posizione) e la fonte, col collegamento')
+        atteso('si collega a Muoversi a Torino e chiede le linee delle fermate in elenco: quel server vede quali linee chiedi e da lì può capire all\'incirca in che zona sei; le coordinate del telefono non vengono mai inviate' in t and 'Posizioni dei mezzi sulla mappa: Muoversi a Torino' in t and await R.evaluate("!!document.querySelector('#vic-gestione a[href=\"https://www.muoversiatorino.it\"]')"), 'Gestione: che cosa si manda al server dei mezzi (le linee, non la posizione) e la fonte, col collegamento')
         await R.click('#mvMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.wait_for_selector('[data-mezzi=prova]'); await R.wait_for_timeout(1300)
         atteso(F.aperti()==0, f'in Regia la mappa non è in vista: nessun collegamento aperto ({F.aperti()})')
         await R.evaluate("FM_MEZZI.durata=3000"); n=F.n('APRE'); await R.evaluate("document.querySelector('[data-mezzi=prova]').scrollIntoView()"); await R.click('[data-mezzi=prova]')
@@ -193,14 +221,16 @@ async def main():
         await R.evaluate("FM_MEZZI.segui([],()=>{},()=>false)"); atteso(await aspetta(R,lambda:F.aperti()==0,2500), 'senza linee il collegamento si chiude')
         atteso(not eR, f'app di Marco: nessun errore: {eR[:3]}')
         # ---- 13. app personali: l'interruttore MEZZI_VIVI (sorgenti/family/app.html) dice se hanno già i mezzi sulla mappa ----
-        P,eP=await entra(b,R,'a'); F2=Finto(); F2.mem.update({'/15/2801':[45.0716,7.6861,45,20,1,0,5],'/99/1':[45.0712,7.6850,0,0,1,0,5]}); await P.route_web_socket(MEZZI_FINTI,F2.su)
+        P,eP=await entra(b,R,'a'); F2=Finto(); F2.mem.update({'/15/2801':[45.0716,7.6861,45,20,1,0,5],'/99/1':[45.0712,7.6850,0,0,1,0,5]}); await P.route_web_socket(MEZZI_FINTI,F2.su); await P.add_init_script(SPIA_WS)
         await P.reload(); await P.wait_for_timeout(1500); await P.evaluate(VIA); await P.evaluate("apri('casa')"); await P.wait_for_timeout(600)
         accesi=await P.evaluate("MEZZI_VIVI"); print('app personali, mezzi sulla mappa:', 'accesi' if accesi else 'spenti')
         atteso(await P.evaluate("typeof FM_MEZZI==='object'&&typeof FM_MEZZI.segui==='function'") and F2.ev==[], 'app personali: mezzi.js è caricato e da Oggi non parte nessun collegamento')
         await P.evaluate("document.querySelector('#nav [data-k=trasporti]').click()"); await P.wait_for_function(vicine(FA),timeout=15000); await P.evaluate(VIA)
         if not accesi: # spenti: la mappa resta com'era, senza collegamenti
             await P.wait_for_timeout(2500); s=await P.evaluate(stato(FA))
-            atteso(F2.ev==[] and s['mezzi']==[] and not (await P.evaluate(scritta(FA)))[0] and await P.evaluate("FM_MEZZI.stato()") is None and 'Muoversi a Torino' not in await P.inner_text('#main'), f'Family (spenti): mappa aperta con le fermate vicine, nessun collegamento e nessun mezzo ({F2.ev})')
+            atteso(F2.ev==[] and s['mezzi']==[] and not (await P.evaluate(scritta(FA)))[0] and await P.evaluate("FM_MEZZI.stato()") is None and 'Muoversi a Torino' not in await P.inner_text('#main') and await P.evaluate(SOCK)==[], f'Family (spenti): mappa aperta con le fermate vicine, nessun collegamento e nessun mezzo ({F2.ev})')
+            await P.evaluate("document.querySelector('.pgt [data-g=p]').click()"); await P.wait_for_timeout(700); t=await P.inner_text('[data-vic=gestione]')
+            atteso('GTT S.p.A.' in t and 'Muoversi a Torino' not in t and F2.ev==[], 'Family (spenti): in Gestione non si parla dei mezzi sulla mappa')
         else: # accesi: come nell'app di Marco
             ok=await aspetta(P,lambda:F2.n('ISCRIVE')==1) and await finche(P,mezzi(FA,"m.length===1&&id[0]==='/15/2801'"))
             s=await P.evaluate(stato(FA)); att=attese([g['id'] for g in s['segni']]); sc=await P.evaluate(scritta(FA))
@@ -209,7 +239,12 @@ async def main():
             await P.evaluate("apri('casa')"); chiuso=await aspetta(P,lambda:F2.aperti()==0,2500); await P.wait_for_timeout(1300); n=F2.n('APRE')
             await P.evaluate("document.querySelector('#nav [data-k=trasporti]').click()"); await P.wait_for_function(vicine(FA),timeout=15000)
             atteso(chiuso and n==1 and await aspetta(P,lambda:F2.n('APRE')==2 and F2.aperti()==1,2500) and await finche(P,mezzi(FA,"id.includes('/15/2801')")), 'Family (accesi): uscendo da Trasporti il collegamento si chiude, rientrando si riapre')
-            await P.evaluate(NASCOSTA); atteso(await aspetta(P,lambda:F2.aperti()==0,400), 'Family (accesi): app in secondo piano, collegamento chiuso subito'); await P.evaluate(TORNATA)
+            n=F2.n('APRE'); await P.evaluate("document.querySelector('.pgt [data-g=m]').click()"); chiuso=await aspetta(P,lambda:F2.aperti()==0,2500); sk=await P.evaluate(SOCK); await P.wait_for_timeout(1300); fermo=F2.n('APRE')==n
+            await P.evaluate("document.querySelector('.pgt [data-g=v]').click()"); riaperto=await aspetta(P,lambda:F2.n('APRE')==n+1 and F2.aperti()==1,2500) and await finche(P,mezzi(FA,"id.includes('/15/2801')"))
+            atteso(chiuso and len(sk)==n and all(x>=2 for x in sk) and fermo and riaperto, f'Family (accesi): sulla scheda Metro il collegamento si chiude davvero ({chiuso}, {sk}), tornando su «Cerca» si riapre ({riaperto})')
+            await P.evaluate(NASCOSTA); atteso(await aspetta(P,lambda:F2.aperti()==0,400), 'Family (accesi): app in secondo piano, collegamento chiuso subito'); await P.evaluate(TORNATA); await P.wait_for_timeout(300)
+            await P.evaluate("document.querySelector('.pgt [data-g=p]').click()"); await P.wait_for_timeout(700); t=await P.inner_text('[data-vic=gestione]')
+            atteso('da lì può capire all\'incirca in che zona sei; le coordinate del telefono non vengono mai inviate' in t and 'Posizioni dei mezzi sulla mappa: Muoversi a Torino' in t and await aspetta(P,lambda:F2.aperti()==0,2500), 'Family (accesi): in Gestione c\'è scritto che cosa vede il server dei mezzi e la fonte; lì il collegamento è chiuso')
         atteso(not eP, f'app personale: nessun errore: {eP[:3]}')
         await b.close()
     print('errori',eR,eP); print('PROBLEMI:', FALLITI if FALLITI else 'nessuno')

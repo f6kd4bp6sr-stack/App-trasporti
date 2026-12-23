@@ -68,10 +68,14 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
   punta dalla parte verso cui vanno (`mezzi()` in `mappa.js`). Sbiaditi finché la posizione è solo l'ultima che il server ricorda (spariscono
   dopo 15 secondi se non si fanno sentire), pieni quando arriva una posizione nuova; via dopo 90 secondi di silenzio o quando il mezzo esce.
 - `segui()` in `mezzi.js` tiene un solo collegamento con «Muoversi a Torino» e solo finché la mappa è davvero in vista: pagina «Cerca» aperta,
-  app in primo piano, niente schermata di sblocco, mappa non chiusa, rete presente. Fuori da lì il collegamento è chiuso. Al server si dicono le
-  linee (al massimo 24, le più vicine; col suo nome: `63/` → `63B`, `13+` → `13B`, `16 CD` → `16CD`, `STAR 2` → `ST2`), mai la posizione.
+  app in primo piano, niente schermata di sblocco, mappa non chiusa, rete presente (scorrendo la pagina sotto la mappa resta aperto). Fuori da lì
+  il collegamento è chiuso. Al server si dicono le linee (al massimo 24, le più vicine, mandate in ordine alfabetico; col suo nome: `63/` →
+  `63B`, `13+` → `13B`, `16 CD` → `16CD`, `STAR 2` → `ST2`), mai le coordinate. Dalle linee chieste chi gestisce il server può capire all'incirca
+  la zona (qualche centinaio di metri, misurato sull'elenco GTT): in Gestione è scritto. L'alternativa che non lo dice è ascoltare tutte
+  le linee (`#`): circa 17 MB l'ora con la mappa aperta.
   Cambiando zona ci si iscrive alle linee nuove e si lasciano le altre sullo stesso collegamento, al massimo una volta al secondo. Se il
-  collegamento cade si riprova dopo 3, 6, 12… secondi (al massimo 60); un silenzio di 75 secondi lo fa richiudere e riaprire.
+  collegamento cade i mezzi sbiadiscono subito e si riprova dopo 3, 6, 12… secondi (al massimo 60; l'attesa riparte da capo quando il
+  collegamento ha retto mezzo minuto); un silenzio di 75 secondi lo fa richiudere e riaprire.
 - È un'eccezione, decisa da Marco, alla regola «dati esterni solo a richiesta» (regola 9 di `REGOLE.md`). Uso privato in famiglia, senza scopo
   di lucro; la fonte è scritta sotto la mappa e in Gestione. Il servizio non è documentato e può cambiare o chiudere senza avviso: in quel caso
   la mappa resta com'era, senza mezzi.

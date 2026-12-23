@@ -8,7 +8,8 @@
      l'ultima posizione che ricorda di ogni mezzo (messaggi «in memoria»), poi quelle nuove; un messaggio vuoto dice che il mezzo è uscito.
    · il feed ufficiale GTT (GTFS-realtime; licenza GTT: uso non commerciale, citando la fonte): una pagina web di solito non lo può leggere;
      la prova lo conferma dal telefono.
-   Si ascolta soltanto: al server si dicono le linee che interessano, mai la posizione del telefono. La prova parte col tasto e dura pochi secondi;
+   Si ascolta soltanto: al server si dicono le linee che interessano (in ordine alfabetico, non dalla più vicina), mai le coordinate del telefono;
+   da quelle linee chi gestisce il server può però capire all'incirca la zona, e nell'app lo si dice. La prova parte col tasto e dura pochi secondi;
    i mezzi sulla mappa arrivano da soli finché la mappa è davanti agli occhi (scelta di Marco, 23/12/2026: eccezione alla regola 9 di REGOLE.md). */
 (function () {
   const MATO = "wss://mapi.5t.torino.it/scre", GTT = "https://percorsieorari.gtt.to.it/das_gtfsrt/vehicle_position.aspx";
@@ -79,7 +80,8 @@
      su(elenco) riceve i mezzi da disegnare ogni volta che cambiano, al massimo una volta al secondo; inVista() dice se la mappa è davvero
      davanti agli occhi. Finché non lo è, o l'app è in secondo piano, o manca la rete, il collegamento resta chiuso e l'elenco è vuoto.
      Un mezzo «vivo» ha mandato la posizione da quando ascoltiamo; uno solo «ricordato» dal server (potrebbe essere fermo da ore) si mostra
-     sbiadito per pochi secondi e poi sparisce, se non si fa sentire. Se il collegamento cade si riprova, aspettando ogni volta il doppio (3 s … 60 s).
+     sbiadito per pochi secondi e poi sparisce, se non si fa sentire. Se il collegamento cade i mezzi sbiadiscono subito (le posizioni non sono più
+     fresche) e si riprova, aspettando ogni volta il doppio (3 s … 60 s): l'attesa riparte da capo solo quando il collegamento ha retto mezzo minuto.
      Le linee chieste si aggiornano al massimo una volta al secondo (mentre si scrive nella casella l'elenco cambia a ogni lettera).
      G.D è un piccolo diario (quante volte ci si è collegati, quante linee, quanti mezzi): lo mostra la prova in Regia, per capire dal telefono se qualcosa non va. */
   /* il nome della linea come lo usa il server: senza spazi, «barrato» e «più» diventano B, STAR n diventa STn (controllato sulle 81 linee viste il 23/12/2026) */
@@ -91,14 +93,16 @@
     G.linee = m; G.su = su; G.inVista = inVista; G.ultimo = null; /* chi disegna può essere cambiato: al prossimo passo riceve l'elenco anche se è uguale */
     if (!G.ws) passo(); }
   const spedisci = b => { try { if (G.ws && G.ws.readyState === 1) G.ws.send(b); } catch (e) {} };
-  function stacca() { const ws = G.ws; if (!ws) return; G.ws = null; G.pronto = false; try { if (ws.readyState === 1) ws.send(new Uint8Array([0xE0, 0])); } catch (e) {} try { ws.close(); } catch (e) {} }
+  const perso = () => Object.values(G.mezzi).forEach(v => { v.vivo = false; }); /* senza collegamento nessuna posizione è fresca: un mezzo già passato non deve sembrare in arrivo */
+  function stacca() { const ws = G.ws; if (!ws) return; G.ws = null; G.pronto = false; perso(); try { if (ws.readyState === 1) ws.send(new Uint8Array([0xE0, 0])); } catch (e) {} try { ws.close(); } catch (e) {} }
   function attacca() { const g = G; let ws; g.attesa = Math.min(60000, g.attesa ? g.attesa * 2 : 3000); g.riprova = Date.now() + g.attesa; /* se va male, la prossima prova è più in là */
-    try { ws = new WebSocket(MATO, "mqtt"); } catch (e) { return; }
-    ws.binaryType = "arraybuffer"; g.ws = ws; g.pronto = false; g.iscritte = new Set(); g.sentito = Date.now(); g.D.aperture++;
+    g.D.aperture++; try { ws = new WebSocket(MATO, "mqtt"); } catch (e) { return; }
+    ws.binaryType = "arraybuffer"; g.ws = ws; g.pronto = false; g.iscritte = new Set(); g.sentito = Date.now();
     const leggi = lettore((tipo, corpo) => { if (g.ws !== ws) return; const t = tipo >> 4;
       if (t === 2) { if (corpo[1] !== 0) { try { ws.close(); } catch (e) {} return; } g.pronto = true; g.ping = Date.now(); g.D.accettate++; iscrizioni(); return; }
       if (t === 9) { for (let i = 2; i < corpo.length; i++) if (corpo[i] === 0x80) g.D.rifiuti++; return; } /* 0x80: il server non lascia ascoltare quella linea */
-      if (t === 3 || t === 13) g.attesa = 0; /* arrivano dati (o la risposta al «ci sei?»): il collegamento regge, la prossima volta si riprova subito */
+      if (t === 13) g.attesa = 0; /* la risposta al «ci sei?» arriva dopo mezzo minuto di collegamento: regge, la prossima volta si riprova subito.
+        (Non basta che arrivino dati: un server che li manda e poi chiude verrebbe richiamato ogni tre secondi) */
       if (t !== 3) return;
       const n = corpo[0] << 8 | corpo[1], tema = dec.decode(corpo.subarray(2, 2 + n)), txt = dec.decode(corpo.subarray(2 + n + (tipo & 6 ? 2 : 0))).trim(), linea = tema.split("/").filter(Boolean)[0];
       if (!txt) { delete g.mezzi[tema]; return; } if (!g.linee.has(linea)) return;
@@ -107,9 +111,10 @@
       g.D.messaggi++; g.mezzi[tema] = { id: tema, linea, lat: p[0], lon: p[1], dir: Array.isArray(j) && typeof j[2] === "number" ? j[2] : null, vivo, t: Date.now() }; });
     ws.onopen = () => { if (g.ws === ws) ws.send(CONNETTI()); };
     ws.onmessage = e => { if (g.ws !== ws) return; g.sentito = Date.now(); try { leggi(typeof e.data === "string" ? enc.encode(e.data) : new Uint8Array(e.data)); } catch (x) { try { ws.close(); } catch (y) {} } };
-    ws.onerror = ws.onclose = () => { if (g.ws === ws) { g.ws = null; g.pronto = false; } }; }
-  /* le linee cambiano mentre ci si sposta: ci si iscrive alle nuove e si lasciano quelle che non servono più, senza richiudere */
-  function iscrizioni() { if (!G.pronto) return; const nuove = [...G.linee.keys()].filter(l => !G.iscritte.has(l)), via = [...G.iscritte].filter(l => !G.linee.has(l)), num = () => (G.n = G.n % 60000 + 1);
+    ws.onerror = ws.onclose = () => { if (g.ws === ws) { g.ws = null; g.pronto = false; perso(); } }; }
+  /* le linee cambiano mentre ci si sposta: ci si iscrive alle nuove e si lasciano quelle che non servono più, senza richiudere.
+     In ordine alfabetico: l'ordine dell'elenco (dalla fermata più vicina) direbbe al server più del necessario su dove si è */
+  function iscrizioni() { if (!G.pronto) return; const nuove = [...G.linee.keys()].filter(l => !G.iscritte.has(l)).sort(), via = [...G.iscritte].filter(l => !G.linee.has(l)).sort(), num = () => (G.n = G.n % 60000 + 1);
     if (nuove.length) { spedisci(ISCRIVI(num(), nuove.map(l => "/" + l + "/#"))); nuove.forEach(l => G.iscritte.add(l)); }
     if (via.length) { const k = num(); spedisci(pacchetto(0xA2, [k >> 8, k & 255, ...via.flatMap(l => testo("/" + l + "/#"))])); via.forEach(l => G.iscritte.delete(l)); } }
   function passo() { if (!G) return; const ora = Date.now(); let serve = false; try { serve = G.linee.size > 0 && !document.hidden && navigator.onLine !== false && !!G.inVista(); } catch (e) {}
@@ -122,7 +127,9 @@
     if (serve && G.pronto) { G.D.quando = ora; G.D.linee = G.iscritte.size; G.D.mezzi = Object.keys(G.mezzi).length; }
     const L = Object.values(G.mezzi).map(v => ({ id: v.id, testo: G.linee.get(v.linea) || v.linea, lat: v.lat, lon: v.lon, dir: v.dir, vivo: v.vivo })), k = L.map(v => v.id + " " + v.lat + " " + v.lon + (v.vivo ? "" : "?")).join("|");
     if (k !== G.ultimo) { G.ultimo = k; try { G.su(L); } catch (e) {} } }
-  document.addEventListener("visibilitychange", passo); /* in secondo piano si chiude subito; tornando si riapre senza aspettare il secondo */
+  /* in secondo piano si chiude subito; tornando si riapre senza aspettare il secondo, ma un attimo dopo: prima l'app decide che pagina mostrare
+     (quella di Marco, ripresa dopo cinque minuti, torna a Oggi: lì la mappa non è in vista e non ci si deve collegare) */
+  document.addEventListener("visibilitychange", () => { if (document.hidden) passo(); else setTimeout(passo, 0); });
   const diario = () => { const d = G && G.D; if (!d || !d.aperture) return "Mezzi sulla mappa: da quando l'app è aperta non sono ancora stati chiesti.";
     return "Mezzi sulla mappa, da quando l'app è aperta: " + (d.accettate ? "collegato " + quanti(d.accettate, "volta", "volte") + " su " + d.aperture : "collegamento non riuscito (" + quanti(d.aperture, "tentativo", "tentativi") + ")") +
       (d.quando ? "; l'ultima volta, alle " + new Date(d.quando).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) + ", " + quanti(d.linee, "linea chiesta", "linee chieste") + " e " + quanti(d.mezzi, "mezzo seguito", "mezzi seguiti") : "") +

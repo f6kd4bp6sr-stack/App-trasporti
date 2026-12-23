@@ -22,6 +22,12 @@ if not getattr(_Browser, '_senza_mezzi', False):
     async def _pagina(self, *a, **k):
         p = await _pagina_vera(self, *a, **k); await p.context.route_web_socket(MEZZI_FINTI, lambda ws: None); return p
     _Browser.new_context, _Browser.new_page, _Browser._senza_mezzi = _contesto, _pagina, True
+    # cintura e bretelle: anche un contesto nato in un altro modo non trova la strada per il server vero (il nome non si risolve)
+    from playwright.async_api import BrowserType as _Tipo
+    _lancio_vero = _Tipo.launch
+    async def _lancio(self, *a, **k):
+        k['args'] = list(k.get('args') or []) + ['--host-resolver-rules=MAP mapi.5t.torino.it ~NOTFOUND']; return await _lancio_vero(self, *a, **k)
+    _Tipo.launch = _lancio
 G={}; N=[0]
 def hhmm(d): t=datetime.datetime.now()+datetime.timedelta(minutes=d); return t.strftime('%H:%M')
 async def gh(route):
