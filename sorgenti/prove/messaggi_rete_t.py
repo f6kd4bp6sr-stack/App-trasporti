@@ -1,33 +1,12 @@
 import os
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
-CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
 """Messaggi quando la rete va e viene: quello che si vede deve essere vero. Un messaggio scritto senza rete e arrivato in ritardo conta come nuovo per
 chi legge, sta nell'ordine in cui è arrivato e dice quando era stato scritto; chi l'ha scritto vede ✓✓ solo quando l'hanno aperto; 🕓 su tutto quello che non
 è ancora partito (messaggi, correzioni, proposte, sondaggi); il segno di lettura parte subito; chi riceve il modulo oggi non trova la storia come «da leggere»."""
-TOGLI = "document.querySelectorAll('.benv,.fm-festa').forEach(x=>x.remove());"
-SEGNO = "x => { const m = [...document.querySelectorAll('.thread .msg')].find(e => e.innerText.includes(x)); return m ? ((m.querySelector('.sp') || {}).innerText || '') : null; }"
 ORDINE = "() => FM.messaggi().map(m => m.x)"
-async def ctx(b): # senza rete vera nemmeno per il Calcio
-    P, e = await ctx3(b); await P.context.route(re.compile('espn'), lambda r: r.abort()); return P, e
-async def regia(b, cfg=None):
-    R, e = await ctx(b); await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(600)
-    if cfg: await R.evaluate("([k, v]) => localStorage.setItem(k, v)", cfg); await R.reload(); await R.wait_for_timeout(1200)
-    await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"); return R, e
-async def stacca(P): await P.route('https://api.github.com/**', lambda r: r.abort('internetdisconnected')); await P.context.set_offline(True)
-async def riattacca(P): await P.unroute('https://api.github.com/**'); await P.context.set_offline(False)
-async def allinea(*pp):
-    for p in pp: await p.evaluate("() => FM.sync()"); await p.wait_for_timeout(150)
-async def chat(P):
-    await P.evaluate("() => { if (typeof apri === 'function') { apri('casa'); apri('messaggi'); } else { document.querySelector('#fmTab [data-t=calendario]').click(); document.querySelector('#fmTab [data-t=messaggi]').click(); } }"); await P.wait_for_timeout(450)
-async def altrove(P):
-    await P.evaluate("() => { if (typeof apri === 'function') apri('casa'); else document.querySelector('#fmTab [data-t=calendario]').click(); }"); await P.wait_for_timeout(200)
 async def main():
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(); R, eR = await regia(b)
-        await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1000)
-        await R.evaluate("() => { FM.impostaNome('b','Bice'); FM.impostaNome('c','Carlo'); FM.impostaNome('d','Dario'); FM.sync(); }"); await R.wait_for_timeout(700)
-        B, eB = await entra(b, R, 'b'); C, eC = await entra(b, R, 'c')
-        for P in (B, C): await P.evaluate(TOGLI)
+        b = await pw.chromium.launch(); R, eR = await regia(b); B, eB = await persona(b, R, 'b'); C, eC = await persona(b, R, 'c')
         await allinea(R, B, C, R)
 
         # 1. scritto senza rete dieci minuti fa, arriva dopo che gli altri hanno già letto un messaggio più recente
@@ -83,7 +62,7 @@ async def main():
         atteso(await B.evaluate("FM.nonLetti()") == 1, f'e chi aveva letto il primo trova il secondo da leggere: {await B.evaluate("FM.nonLetti()")}')
 
         # 7. chi riceve il modulo oggi: vede la conversazione di prima ma non come «da leggere»; il primo messaggio dopo sì
-        D, eD = await entra(b, R, 'd'); await D.evaluate(TOGLI); await allinea(D)
+        D, eD = await persona(b, R, 'd'); await allinea(D)
         n = await D.evaluate("FM.messaggi().length"); atteso(n >= 6 and await D.evaluate("FM.nonLetti()") == 0, f'{n} messaggi di prima, nessuno «da leggere»: {await D.evaluate("FM.nonLetti()")}')
         await allinea(B); await B.evaluate("FM.invia('Benvenuto')"); await B.wait_for_timeout(900); await allinea(D); atteso(await D.evaluate("FM.nonLetti()") == 1, 'il primo messaggio dopo conta')
         print('errori', eR, eB, eC, eI, eD); await b.close()
