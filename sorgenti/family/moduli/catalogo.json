@@ -166,6 +166,17 @@
     "evidenza": true
   },
   {
+    "id": "ingegneria",
+    "nome": "Ingegneria PoliTo",
+    "breve": "Ingegneria",
+    "icona": "📐",
+    "descrizione": "Solo informazioni: test TOLC-I, iscrizioni, soglie, posti, date e sessioni d'esame del Politecnico di Torino",
+    "stato": "nuovo",
+    "sezione": "mio",
+    "per": [],
+    "evidenza": true
+  },
+  {
     "id": "messaggi",
     "nome": "Messaggi",
     "icona": "💬",

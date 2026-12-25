@@ -19,6 +19,7 @@ sorgenti/family/moduli/
   caluso/              Caluso: treni e bus, spento per tutti finché Regia non lo accende (Per me)
   viaggi/              I miei viaggi: andata e ritorno sopra la pagina di Caluso, spento per tutti (Per me)
   semestre/            Semestre filtro: solo informazioni e avvisi, spento per tutti (Per me)
+  ingegneria/          Ingegneria al Politecnico di Torino: solo informazioni, spento per tutti (Per me)
   <nuovo>/modulo.js    un ampliamento nuovo
 ```
 

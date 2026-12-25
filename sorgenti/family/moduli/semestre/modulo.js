@@ -29,7 +29,7 @@
   const breve = d => d.getDate() + " " + MM[d.getMonth()], periodo = x => breve(x.da) === breve(x.a) ? breve(x.da) : x.da.getMonth() === x.a.getMonth() ? x.da.getDate() + "–" + breve(x.a) : breve(x.da) + " – " + breve(x.a);
   const fra = n => n <= 0 ? "oggi" : n === 1 ? "domani" : "tra " + n + " giorni";
   /* la prossima cosa da guardare: quella che comincia o finisce prima, tra quelle non ancora finite */
-  const attive = () => DATE.filter(x => x.a >= new Date()), prossima = () => { const o = new Date(), A = attive(); return A.map(x => ({ x, inCorso: x.da <= o, quando: x.da <= o ? x.a : x.da })).sort((p, q) => p.quando - q.quando)[0] || null; };
+  const prossima = (D = DATE) => { const o = new Date(), A = D.filter(x => x.a >= o); return A.map(x => ({ x, inCorso: x.da <= o, quando: x.da <= o ? x.a : x.da })).sort((p, q) => p.quando - q.quando)[0] || null; };
   const stato = p => p.inCorso ? (giorni(p.x.a) <= 0 ? "oggi" : "ancora " + (giorni(p.x.a) === 1 ? "1 giorno" : giorni(p.x.a) + " giorni")) : fra(giorni(p.x.da));
 
   /* ---------- avvisi: dal file che l'app Semestre filtro aggiorna ogni mattina ---------- */
@@ -75,24 +75,27 @@
       <h4>Soldi</h4>${ul(["I 250 euro già versati si scalano dalle tasse di Medicina.", "Per un corso affine le tasse si calcolano sul solo secondo semestre."])}
       <h4>Se quest'anno non va</h4>${ul(["Ci si può iscrivere al semestre filtro fino a <b>tre volte</b>, anche in anni non consecutivi.", "Chi lo ha già frequentato non deve rifare la frequenza."])}
       <h4>Attenzione agli avvisi</h4>${ul(["Quello che compare nell'area personale di Universitaly vale come notifica ufficiale: va controllata spesso."])}${link(L.sim, "Simulazioni ufficiali gratuite")}`);
+  const elenco = D => { const o = new Date(); return `<ol class="sf-o">${D.map(x => `<li class="${x.a < o ? "via" : x.da <= o ? "ora" : ""}"><time>${periodo(x)}</time><span><b>${x.t}</b><small>${x.a < o ? "passato" : x.d}</small></span></li>`).join("")}</ol>`; };
+  const scrivi = (el, html) => { const ap = [...el.querySelectorAll("details[open]")].map(d => d.dataset.k); el.innerHTML = html; el.querySelectorAll("details").forEach(d => { if (ap.includes(d.dataset.k)) d.open = true; }); };
+  const vai = (el, sel) => { const x = el && el.querySelector(sel); if (!x) return; const d = x.querySelector("details"); if (d) d.open = true; x.scrollIntoView({ behavior: "smooth", block: "start" }); };
   function disegna() { const el = radice; if (!el || !el.isConnected) return; const esc = FM.esc, o = new Date(), n = giorni(TEST.da), p = prossima(), fatto = TEST.a < o, oggi = n === 0 && !fatto;
     const dopo = p && p.x === TEST ? null : p;
     const testa = `<div class="card" id="sfTesta"><h3>${fatto ? "Dopo il secondo appello" : "Secondo appello"}</h3>${!fatto ? `<div class="sf-n">${oggi ? `<b>Oggi</b>` : `<b>${n}</b>`}<span>${oggi ? "convocazione alle <strong>8:45</strong>, prima prova alle 11:00" : (n === 1 ? "giorno" : "giorni") + " a <strong>lunedì 11 gennaio 2027</strong><br>convocazione alle 8:45, Novara"}</span></div>` : ""}
       ${dopo ? `<div class="sf-pr" role="status"><b>${fatto || !dopo.inCorso ? "Prossima data" : "In corso"}: ${dopo.x.t}</b>${periodo(dopo.x)}, ${stato(dopo)}. ${dopo.x.d}</div>` : !p ? `<p>Il calendario 2026/27 è finito. Per il prossimo anno valgono regole e date nuove.</p>` : ""}</div>`;
     const daFare = o < new Date("2027-01-09T00:00") ? `<div class="card" id="sfFare"><h3>Da fare prima del test</h3>${ul(["<b>Controllare di risultare tra gli iscritti.</b> L'UPO iscrive in automatico chi ha la frequenza; le linee guida nazionali indicano la finestra dal 29 dicembre all'8 gennaio. In caso di dubbio si scrive a semestrefiltro@uniupo.it.", "Guardare l'<b>8 gennaio</b> l'elenco UPO con aula e deposito bagagli.", "Verificare che il documento non sia scaduto.", "Provare l'accesso a Universitaly con SPID o CIE."])}</div>` : "";
-    const cal = `<div class="card" id="sfDate"><h3>📅 Tutte le date</h3><ol class="sf-o">${DATE.map(x => `<li class="${x.a < o ? "via" : x.da <= o ? "ora" : ""}"><time>${periodo(x)}</time><span><b>${x.t}</b><small>${x.a < o ? "passato" : x.d}</small></span></li>`).join("")}</ol></div>`;
+    const cal = `<div class="card" id="sfDate"><h3>📅 Tutte le date</h3>${elenco(DATE)}</div>`;
     const V = M ? M.voci.filter(v => !/superat|scadut/i.test(v.stato) && !/primo appello|10 dicembre/i.test(v.titolo)).slice(0, 5) : [], ora = M && /^(\d{4})-(\d\d)-(\d\d)/.exec(M.updated);
     const avv = `<div class="card" id="sfAvvisi"><h3>📣 Avvisi ufficiali</h3><p class="mut">Se un avviso dice una cosa diversa da questa pagina, vale l'avviso.</p>${err ? `<p class="mut" role="status">⚠️ ${err}${M ? " Questi sono gli ultimi letti." : ""}</p>` : !M ? `<p class="mut">Carico gli avvisi…</p>` : ""}
       ${V.map(v => `<div class="sf-a"><b>${esc(v.titolo)}</b><br><small>${esc(v.date.split("-").reverse().join("/"))}${v.fonte ? " · " + esc(v.fonte) : ""}</small><br>${esc(v.dettaglio)}${v.url ? `<br><a target="_blank" rel="noopener" href="${esc(v.url)}">Leggi l'avviso ›</a>` : ""}</div>`).join("")}${ora ? `<p class="mut">Raccolta aggiornata al ${ora[3]}/${ora[2]}/${ora[1]}.</p>` : ""}</div>`;
     const fonti = `<div class="card" id="sfFonti"><h3>🔗 Pagine ufficiali</h3>${link(L.upo, "UPO: avvisi per Medicina")}${link(L.univ, "Universitaly: voti e graduatoria")}${link(L.guida, "Linee guida per gli esami (PDF)")}${link(L.dm, "Ministero: regole (D.M. 941/2026)")}${link(L.dd, "Ministero: date (D.D. 249/2026)")}<p class="mut">Regole lette su questi documenti il ${VERIFICA}. Qui ci sono solo informazioni: iscrizioni, voti e scelte si fanno sui siti ufficiali.</p></div>`;
-    const html = testa + daFare + TESTI() + cal + avv + fonti; if (html === firma && el.firstChild) return; firma = html;
-    const ap = [...el.querySelectorAll("details[open]")].map(d => d.dataset.k); el.innerHTML = html; el.querySelectorAll("details").forEach(d => { if (ap.includes(d.dataset.k)) d.open = true; }); }
+    const html = testa + daFare + TESTI() + cal + avv + fonti; if (html === firma && el.firstChild) return; firma = html; scrivi(el, html); }
   FM.registra({ id: ID, nome: "Semestre filtro", icona: "🩺",
     riassunto() { const p = prossima(), n = giorni(TEST.da); return TEST.a >= new Date() ? "test " + fra(n) + (n > 1 ? ", 11 gennaio" : "") : p ? p.x.t.toLowerCase() + ", " + stato(p) : "calendario finito"; },
     aggiorna, apertura() { aggiorna(false); },
     tasti() { const p = prossima(); return { lab: "Semestre filtro: tasti per il giorno del test, le date, la graduatoria e gli avvisi", titolo: p ? p.x.t : "Semestre filtro",
       tes: [["🏛️", "il test", TEST.a < new Date() ? "11 gen" : fra(giorni(TEST.da)), "giorno", "salta"], ["📅", "date", p ? breve(p.quando) : "finite", "date", "batte"], ["🏆", "graduatoria", "22 gen", "graduatoria", "salta"], ["📣", "avvisi", "ufficiali", "avvisi", "dondola"]] }; },
-    azione(a) { if (!radice) return; const x = radice.querySelector({ giorno: "#sf-giorno", date: "#sfDate", graduatoria: "#sf-graduatoria", avvisi: "#sfAvvisi" }[a] || "#sfTesta"); if (!x) return; const d = x.querySelector("details"); if (d) d.open = true; x.scrollIntoView({ behavior: "smooth", block: "start" }); },
+    azione(a) { vai(radice, { giorno: "#sf-giorno", date: "#sfDate", graduatoria: "#sf-graduatoria", avvisi: "#sfAvvisi" }[a] || "#sfTesta"); },
+    usa: { stile, ul, link, piega, riga, giorni, breve, fra, periodo, prossima, stato, elenco, scrivi, vai }, /* le stesse schede servono al modulo «ingegneria» */
     prova: { DATE, prossima, stato, giorni, buono },
     pagina(el) { stile(); radice = el; firma = ""; el.onclick = null; disegna(); aggiorna(false); }
   });

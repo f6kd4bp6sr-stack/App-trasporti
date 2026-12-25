@@ -122,6 +122,9 @@ Modulo «🧭 I miei viaggi» (Per me): andata e ritorno propri, sopra la stessa
 ## Semestre filtro: solo informazioni, un modulo spento (25/12/2026)
 Modulo «🩺 Semestre filtro» (Per me): prossimo appello, regole nazionali, UPO di Novara, date e avvisi. Fonti e differenze in `sorgenti/family/moduli/semestre/LEGGIMI.md`.
 
+## Ingegneria al Politecnico: solo informazioni, un modulo spento (25/12/2026)
+Modulo «📐 Ingegneria PoliTo» (Per me): dal bando 2027/28, che passa dal TIL al TOLC-I. Usa le schede del modulo `semestre`. Fonti in `sorgenti/family/moduli/ingegneria/LEGGIMI.md`.
+
 ## Riparti da zero: una lettera alla volta (23/12/2026)
 Regia → Collegamenti → «🧹 Riparti da zero», sotto ogni lettera già collegata (`FM.azzeraIngresso(k)`): per rifare una consegna pulita senza rinnovare lo spazio di tutti.
 - Dallo spazio spariscono i file di quella lettera (`k.fm`, `.sig`, `.pub`) e l'invito in sospeso. Restano nome, foto, moduli e lettera impostati da Regia. Non si annulla, nemmeno con la copia di ripristino.
