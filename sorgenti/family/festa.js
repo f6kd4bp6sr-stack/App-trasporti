@@ -27,29 +27,33 @@
     return null;
   }
 
-  /* conto alla rovescia (in Oggi, in tutte le app): la prossima festa se mancano da 1 a 10 giorni; il giorno stesso c'è «Rivedi la festa» */
+  /* conto alla rovescia (in Oggi, in tutte le app): la prossima festa. Natale negli ultimi 10 giorni; i compleanni da 30 giorni prima
+     (da 30 a 11 una riga sottile, negli ultimi 10 il riquadro blu). Vince la più vicina; il giorno stesso c'è «Rivedi la festa» */
   function prossima(FM, io, d) {
     d = d || new Date(); const o = new Date(d.getFullYear(), d.getMonth(), d.getDate());
     const fra = md => { const [m, g] = md.split("-").map(Number); let t = new Date(o.getFullYear(), m - 1, g); if (t < o) t = new Date(o.getFullYear() + 1, m - 1, g); return { gg: Math.round((t - o) / 864e5), anno: t.getFullYear() }; };
     let nas = {}; try { nas = (FM.nascite && FM.nascite()) || {}; } catch (e) {}
     if (!Object.keys(nas).length) { try { const c = (FM.compleanni && FM.compleanni()) || {}; Object.keys(c).forEach(k => { nas[k] = { md: c[k], anno: null }; }); } catch (e) {} }
     const nomeDi = c => { const n = String((FM.nome && FM.nome(c)) || ""); return /^Ingresso /.test(n) ? "" : n; };
-    const cand = [], nat = fra("12-24"); cand.push({ gg: nat.gg, e: "🎄", t: "Natale" });
+    const cand = [], nat = fra("12-24"); if (nat.gg <= 10) cand.push({ gg: nat.gg, e: "🎄", t: "Natale" });
     const perGiorno = {}; Object.keys(nas).forEach(k => { const f = fra(nas[k].md); (perGiorno[f.gg] = perGiorno[f.gg] || []).push({ k, anni: nas[k].anno ? f.anno - nas[k].anno : null }); });
     Object.keys(perGiorno).forEach(gg => { const l = perGiorno[gg], mio = l.find(x => x.k === io), altri = l.filter(x => x.k !== io && nomeDi(x.k));
       if (mio) cand.push({ gg: +gg, e: "🎂", t: "Il tuo compleanno", tu: true, anni: mio.anni > 0 && mio.anni < 130 ? mio.anni : null });
       else if (altri.length) cand.push({ gg: +gg, e: "🎂", t: "Compleanno di " + elenco(altri.map(x => nomeDi(x.k))), anni: altri.length === 1 && altri[0].anni > 0 && altri[0].anni < 130 ? altri[0].anni : null }); });
-    const v = cand.filter(x => x.gg >= 1 && x.gg <= 10).sort((a, b) => a.gg - b.gg);
+    const v = cand.filter(x => x.gg >= 1 && x.gg <= 30).sort((a, b) => a.gg - b.gg);
     return v.length ? v[0] : null;
   }
-  /* il riquadrino: «🎄 Natale · tra 7 giorni», «🎂 Compleanno di … · domani · compie 25 anni» */
+  /* il riquadrino: «🎄 Natale · tra 7 giorni», «🎂 Compleanno di … · domani · compie 25 anni»; da lontano (più di 10 giorni) una riga sottile, senza gli anni */
   function conto(FM, io, d) {
-    const p = prossima(FM, io, d); if (!p) return "";
-    return `<div class="fm-conto" role="note"><span class="e" aria-hidden="true">${p.e}</span><span class="t"><b>${X(p.t)}</b>${p.anni ? `<small>${p.tu ? "compirai" : "compie"} ${+p.anni} anni</small>` : ""}</span><span class="n">${p.gg === 1 ? "<b>domani</b>" : `<small>tra</small><b>${+p.gg}</b><small>giorni</small>`}</span></div>`;
+    const p = prossima(FM, io, d); if (!p) return ""; const lieve = p.gg > 10;
+    return `<div class="fm-conto${lieve ? " lieve" : ""}" role="note"><span class="e" aria-hidden="true">${p.e}</span><span class="t"><b>${X(p.t)}</b>${p.anni && !lieve ? `<small>${p.tu ? "compirai" : "compie"} ${+p.anni} anni</small>` : ""}</span><span class="n">${p.gg === 1 ? "<b>domani</b>" : `<small>tra</small><b>${+p.gg}</b><small>giorni</small>`}</span></div>`;
   }
   const CSS_CONTO = `.fm-conto{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:16px;background:linear-gradient(100deg,#1c2766,#3a2c7a);color:#fff;font-family:-apple-system,system-ui,sans-serif}
 .fm-conto .e{font-size:24px}.fm-conto .t{flex:1;min-width:0}.fm-conto .t b{display:block;font-size:15px;line-height:1.2}.fm-conto .t small,.fm .fm-conto .t small{display:block;font-size:13px;color:#e4e6ff}
-.fm-conto .n{display:flex;align-items:baseline;gap:4px;flex:none}.fm-conto .n b{font-size:26px;font-weight:800;color:#ffd166;line-height:1}.fm-conto .n small,.fm .fm-conto .n small{font-size:13px;color:#e4e6ff}`;
+.fm-conto .n{display:flex;align-items:baseline;gap:4px;flex:none}.fm-conto .n b{font-size:26px;font-weight:800;color:#ffd166;line-height:1}.fm-conto .n small,.fm .fm-conto .n small{font-size:13px;color:#e4e6ff}
+.fm-conto.lieve{padding:7px 12px;border-radius:12px;background:var(--fm-card);color:var(--fm-ink);box-shadow:inset 0 0 0 1px var(--fm-line)}
+.fm-conto.lieve .e{font-size:18px}.fm-conto.lieve .t b{font-size:15px;font-weight:600}
+.fm-conto.lieve .n b{font-size:17px;color:var(--fm-ink)}.fm-conto.lieve .n small,.fm .fm-conto.lieve .n small{color:var(--fm-mut)}`;
   if (!document.getElementById("fmContoCss")) { const st = document.createElement("style"); st.id = "fmContoCss"; st.textContent = CSS_CONTO; (document.head || document.documentElement).appendChild(st); }
 
   const CSS = `.fm-festa{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;cursor:pointer;
