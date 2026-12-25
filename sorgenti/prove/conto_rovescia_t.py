@@ -63,7 +63,7 @@ async def main():
         await R.evaluate("FM.impostaNome('a','Anna'); FM.impostaNome('c','Carlo'); FM.impostaCompleanno('c','2015-04-02'); FM.sync()"); await R.wait_for_timeout(1000)
         A,eA=await entra(b,R,'a'); await A.set_viewport_size({'width':393,'height':852})
         K,eK=await entra(b,R,'c'); await K.set_viewport_size({'width':393,'height':852})
-        VIA="document.querySelectorAll('.benv,.fm-festa,#pop').forEach(x=>x.remove())"
+        VIA= "document.querySelectorAll('.benv,.fm-festa').forEach(x=>x.remove()); document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"  # il riquadro #pop di Muoviti si nasconde, non si toglie: l'app lo usa
         async def oggi_di(p, marco):
             await p.evaluate(VIA)
             if marco: await p.click('#fmTab [data-t=oggi]')
