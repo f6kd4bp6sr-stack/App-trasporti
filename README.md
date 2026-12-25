@@ -119,6 +119,9 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 Modulo «🚆 Caluso» (Per me): treni Trenitalia, bus GTT, Provibus. Lo accende Regia; vedi `sorgenti/family/moduli/caluso/LEGGIMI.md`. **I treni vanno riscritti a ogni cambio orario: il prossimo è il 13 giugno 2027.**
 Modulo «🧭 I miei viaggi» (Per me): andata e ritorno propri, sopra la stessa pagina di Caluso, e «Percorso» per dentro Torino. Spento anche questo; vedi `sorgenti/family/moduli/viaggi/LEGGIMI.md`.
 
+## Semestre filtro: solo informazioni, un modulo spento (25/12/2026)
+Modulo «🩺 Semestre filtro» (Per me): prossimo appello, regole nazionali, UPO di Novara, date e avvisi. Fonti e differenze in `sorgenti/family/moduli/semestre/LEGGIMI.md`.
+
 ## Riparti da zero: una lettera alla volta (23/12/2026)
 Regia → Collegamenti → «🧹 Riparti da zero», sotto ogni lettera già collegata (`FM.azzeraIngresso(k)`): per rifare una consegna pulita senza rinnovare lo spazio di tutti.
 - Dallo spazio spariscono i file di quella lettera (`k.fm`, `.sig`, `.pub`) e l'invito in sospeso. Restano nome, foto, moduli e lettera impostati da Regia. Non si annulla, nemmeno con la copia di ripristino.

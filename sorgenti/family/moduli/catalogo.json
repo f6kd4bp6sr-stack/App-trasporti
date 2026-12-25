@@ -155,6 +155,18 @@
     "barra": true
   },
   {
+    "id": "semestre",
+    "nome": "Semestre filtro",
+    "breve": "Semestre",
+    "icona": "🩺",
+    "descrizione": "Solo informazioni: prossimo test, regole nazionali e di Novara, date, graduatoria e avvisi ufficiali",
+    "stato": "nuovo",
+    "sezione": "mio",
+    "per": [],
+    "evidenza": true,
+    "barra": true
+  },
+  {
     "id": "messaggi",
     "nome": "Messaggi",
     "icona": "💬",
