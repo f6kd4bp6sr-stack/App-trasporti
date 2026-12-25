@@ -117,6 +117,7 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 
 ## Caluso: treni e bus, un modulo spento (25/12/2026)
 Modulo «🚆 Caluso» (Per me): treni Trenitalia, bus GTT, Provibus. Lo accende Regia; vedi `sorgenti/family/moduli/caluso/LEGGIMI.md`. **I treni vanno riscritti a ogni cambio orario: il prossimo è il 13 giugno 2027.**
+Modulo «🧭 I miei viaggi» (Per me): andata e ritorno propri, sopra la stessa pagina di Caluso, e «Percorso» per dentro Torino. Spento anche questo; vedi `sorgenti/family/moduli/viaggi/LEGGIMI.md`.
 
 ## Riparti da zero: una lettera alla volta (23/12/2026)
 Regia → Collegamenti → «🧹 Riparti da zero», sotto ogni lettera già collegata (`FM.azzeraIngresso(k)`): per rifare una consegna pulita senza rinnovare lo spazio di tutti.

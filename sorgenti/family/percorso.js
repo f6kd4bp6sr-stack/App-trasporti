@@ -227,6 +227,10 @@
   function avvia() { carica().then(() => { if (!S.da && !S.a) { const d = jget("pc-da", ""), a = jget("pc-a", ""); S.da = d && d !== "qui" ? luogo(d) : null; S.a = a ? luogo(a) : null; }
     if (S.da && S.a && !S.ris) calcola(); else disegna(); }).catch(e => { S.err = (e && e.message) || "elenco delle fermate non disponibile"; disegna(); }); }
 
-  window.PERCORSO = { pagina, orariVeri, stato: () => { const p = S.ris && S.ris[S.scelto]; return { da: S.da ? etiLuogo(S.da) : "", a: S.a ? etiLuogo(S.a) : "", min: p ? Math.round(p.min) : null, cambi: p ? Math.max(0, p.mezzi - 1) : null, piedi: !!(p && !p.mezzi), n: S.ris ? S.ris.length : 0, orari: S.orari ? { parto: hhmm(S.orari.parto), arrivo: hhmm(S.orari.arrivo), veri: S.orari.veri } : null, chiedo: S.chiedo }; },
+  /* da fuori («I miei viaggi»): una stazione come partenza o come arrivo; l'altro capo, se è già stato scelto, resta (e passa dall'altra parte al ritorno) */
+  async function imposta(campo, nome, quando) { await carica(); const st = l => l && /^PORTA (SUSA|NUOVA)$/.test(l.k), altro = [S.da, S.a].find(l => l && !l.qui && !st(l)) || null, l = trova(nome)[0]; if (!l) return;
+    S.da = campo === "da" ? l : altro; S.a = campo === "da" ? altro : l; S.quando = quando || ""; S.cerca = ""; S.viaI = null; S.posErr = ""; S.campo = altro ? "" : campo === "da" ? "a" : "da"; salva(); calcola(); }
+
+  window.PERCORSO = { pagina, orariVeri, imposta, stato: () => { const p = S.ris && S.ris[S.scelto]; return { da: S.da ? etiLuogo(S.da) : "", a: S.a ? etiLuogo(S.a) : "", min: p ? Math.round(p.min) : null, cambi: p ? Math.max(0, p.mezzi - 1) : null, piedi: !!(p && !p.mezzi), n: S.ris ? S.ris.length : 0, orari: S.orari ? { parto: hhmm(S.orari.parto), arrivo: hhmm(S.orari.arrivo), veri: S.orari.veri } : null, chiedo: S.chiedo }; },
     /* per le prove */ prova: { carica, trova, proposte, fermateDi, luogo, conOrari, giornoDi, S } };
 })();

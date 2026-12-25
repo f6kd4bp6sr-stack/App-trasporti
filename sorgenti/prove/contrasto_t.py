@@ -44,7 +44,7 @@ async def main():
         fatti=set(); err=[]
         for k in 'acd':
             E,eE=await entra(b,R,k)
-            if k=='c': await R.evaluate("FM.assegnaModuli('c',['caluso'])"); await R.evaluate('FM.sync()'); await R.wait_for_timeout(1000); await E.evaluate('FM.sync()'); await E.wait_for_timeout(1000)  # spento per tutti nel catalogo: qui si accende per misurarlo
+            if k=='c': await R.evaluate("FM.assegnaModuli('c',['caluso','viaggi'])"); await R.evaluate('FM.sync()'); await R.wait_for_timeout(1000); await E.evaluate('FM.sync()'); await E.wait_for_timeout(1000)  # spento per tutti nel catalogo: qui si accende per misurarlo
             await E.context.route(re.compile(r'https://(site\.api\.espn\.com|a\.espncdn\.com)/.*'), espn); await E.set_viewport_size({'width':393,'height':852}); await E.evaluate(VIA)
             mods=await E.evaluate("['mio','angolo','noi','altro'].flatMap(s=>FM.idsSezione(s).map(id=>[s,id]))")
             pag=[('oggi',"apri('casa')"),('trasporti',"apri('trasporti')"),('messaggi',"apri('messaggi')"),('calendario',"apri('calendario')"),('impostazioni',"apri('imp')")] if k=='a' else []
@@ -62,7 +62,7 @@ async def main():
                     atteso(mis>=10 and not male, f'{nome} al {tema}: ogni scritta ha contrasto sufficiente (misurate {mis}): {male[:6]}')
                     if nome=='carte': await casa(E,'Family',tema,('#main',))
             err+=eE; await E.context.close()
-        atteso(fatti>={'barzellette','settimana','lista','regali','agenda','note','carte','turni','calcio','caluso'}, 'misurati tutti i moduli: '+str(sorted(fatti)))
+        atteso(fatti>={'barzellette','settimana','lista','regali','agenda','note','carte','turni','calcio','caluso','viaggi'}, 'misurati tutti i moduli: '+str(sorted(fatti)))
         # la pagina Carte dentro l'app di Marco, sopra la pergamena
         await R.set_viewport_size({'width':393,'height':852})
         await R.evaluate("document.getElementById('fmMenuBtn').click()"); await R.wait_for_timeout(300); await R.evaluate("document.querySelector('#fmMenuV [data-k=\"prova-carte\"]').click()"); await R.wait_for_timeout(1500)
