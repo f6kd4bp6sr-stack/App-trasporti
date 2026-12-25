@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Novità delle sezioni «Caluso», «Semestre filtro» e «Ingegneria PoliTo»: ogni notizia con data e indirizzo della fonte ufficiale.
 Gira a ogni costruzione (.github/workflows/pubblica.yml) ma interroga le fonti al massimo ogni 5 ore, cioè più volte al giorno. Scrive muoviti/novita.json:
-  { letto, fonti: {id: ultimo giorno riuscito}, voci: {sezione: [{d, t, x, u, f, s}]}, doc: {indirizzo: versione}, link: {pagina: [documenti già visti]} }
+  { letto, fonti: {id: ultimo giorno riuscito}, voci: {sezione: [{d, t, x, u, f, s}]}, doc: {indirizzo: versione}, link: {pagina: [documenti già visti]},
+    mute: {sezione: [{f, u, da}]} = fonti non lette oggi, con l'ultimo giorno riuscito: la scheda lo dice }
   d = data (AAAA-MM-GG) · t = titolo · x = spiegazione · u = indirizzo della fonte · f = nome della fonte · s = id della fonte
 La memoria è il file già pubblicato: si riparte da lì, quindi niente va salvato nel repository. Una fonte che non risponde lascia le sue notizie di prima.
 Tre modi di accorgersi di una novità: elenchi datati (Extra.To, Politecnico, CISIA, Ministero, avvisi UPO), documenti nuovi in una pagina, documenti usati dalle schede che cambiano.
@@ -66,6 +67,7 @@ def cisia(g):
     if not L: raise ValueError("nessuna notizia nella pagina")
     return [voce(d, m[2], "https://www.cisiaonline.it" + m[1], "CISIA") for d, m in L if re.search(r"tolc|cent-s|calendari|ammission|iscrizion|test di accesso", pulito(m[2]), re.I)]
 FONTI = {"extrato": ("caluso", extrato), "ministero": ("semestre", ministero), "avvisi": ("semestre", avvisi_upo), "politecnico": ("ingegneria", politecnico), "cisia": ("ingegneria", cisia)}
+SITI = {"extrato": ("Extra.To", "https://www.extrato.it/"), "ministero": ("Ministero dell'Università", "https://www.mur.gov.it/it"), "avvisi": ("UPO", UPO), "politecnico": ("Politecnico di Torino", P + "/"), "cisia": ("CISIA", "https://www.cisiaonline.it/news")}
 INTERE = {"avvisi"}  # fonti che si rileggono per intero: quel che non c'è più sparisce
 PAGINE = {UPO: ("semestre", "UPO"), P + "/didattica/iscriversi-studiare-laurearsi/bandi-e-regolamenti-27-28": ("ingegneria", "Politecnico di Torino"),
           P + "/didattica/iscriversi-studiare-laurearsi/iscrizione/corsi-di-laurea/test-di-ammissione": ("ingegneria", "Politecnico di Torino")}
@@ -112,16 +114,20 @@ def aggiorna(vecchio, base, adesso):
             except ValueError: d = g
             metti(k, voce(d, "Documento aggiornato: " + nome, u, f, "Le schede di questa sezione sono scritte sulla versione di prima: se qualcosa non torna, vale il documento."), "doc")
         doc[u] = v; fatte[u] = g
+    mute = {k: {} for k in S}  # una voce per ente: se mancano più pagine dello stesso ente vale la meno recente
+    for s, k, f, u in [(s, FONTI[s][0], *SITI[s]) for s in FONTI] + [(u, k, f, u) for u, (k, f) in PAGINE.items()] + [(u, x[0], x[2], u) for u, x in base["documenti"].items()]:
+        da = fatte.get(s, "")
+        if da != g and (f not in mute[k] or da < mute[k][f]["da"]): mute[k][f] = {"f": f, "u": u, "da": da}
     limite = (adesso.date() - datetime.timedelta(days=GIORNI)).isoformat()
     voci = {k: sorted((v for v in x.values() if v["s"] == "base" or v["d"] >= limite), key=lambda v: (v["d"], v["t"]), reverse=True)[:QUANTE] for k, x in S.items()}
-    return {"letto": adesso.isoformat(timespec="minutes"), "fonti": fatte, "voci": voci, "doc": doc, "link": link}
+    return {"letto": adesso.isoformat(timespec="minutes"), "fonti": fatte, "voci": voci, "doc": doc, "link": link, "mute": {k: list(x.values()) for k, x in mute.items()}}
 
 def main():
     base, adesso, vecchio = json.loads(BASE.read_text(encoding="utf-8")), datetime.datetime.now(ROMA), {}
     try: vecchio = json.loads(chiedi(f"{SITO}{NOME}/muoviti/novita.json")[0])
     except urllib.error.HTTPError as e:
         if e.code != 404: sys.exit(f"copia pubblicata non letta: {e}")  # senza memoria si perderebbero le novità già raccolte
-    if vecchio and adesso - datetime.datetime.fromisoformat(vecchio["letto"]) < datetime.timedelta(hours=ORE): nuovo = vecchio; print("novità: lette da poco, resta la copia pubblicata")
+    if "mute" in vecchio and adesso - datetime.datetime.fromisoformat(vecchio["letto"]) < datetime.timedelta(hours=ORE): nuovo = vecchio; print("novità: lette da poco, resta la copia pubblicata")
     else: nuovo = aggiorna(vecchio, base, adesso); print("novità:", {k: len(v) for k, v in nuovo["voci"].items()}, "· fonti lette oggi:", sum(x == adesso.date().isoformat() for x in nuovo["fonti"].values()), "su", len(FONTI) + len(PAGINE) + len(base["documenti"]))
     if set(nuovo["fonti"]) and max(nuovo["fonti"].values()) < (adesso.date() - datetime.timedelta(days=2)).isoformat(): print("::warning::novità: nessuna fonte letta da più di due giorni")
     OUT.write_text(json.dumps(nuovo, ensure_ascii=False, indent=1), encoding="utf-8")

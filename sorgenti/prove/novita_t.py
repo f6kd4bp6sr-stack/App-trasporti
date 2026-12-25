@@ -35,6 +35,7 @@ atteso('Nuovo documento: Aule' in T(b, 'semestre') and 'Nuovo documento: Aule' i
 atteso('Documento aggiornato: bando di Ingegneria 2027/28' in T(b, 'ingegneria'), 'un documento cambiato è una novità')
 atteso('Convocazione' not in T(b, 'semestre'), 'un avviso tolto dalla fonte sparisce')
 atteso('Sciopero – Chivasso' in T(b, 'caluso') and b['fonti']['extrato'] == '2026-12-25' and b['fonti']['cisia'] == '2026-12-26', 'una fonte giù lascia le sue notizie e il suo ultimo giorno buono')
+atteso(b['mute']['caluso'] == [{'f': 'Extra.To', 'u': 'https://www.extrato.it/', 'da': '2026-12-25'}] and b['mute']['semestre'][0]['f'].startswith('Ministero') and b['mute']['ingegneria'] == [] and not any(a['mute'].values()), 'le fonti non lette oggi si dicono: ' + str(b['mute']))
 atteso(a == prima, 'il file di prima non viene toccato')
 st.update(giu=()); d = N.aggiorna(b, base, ORA + datetime.timedelta(days=200)); atteso(len(d['voci']['caluso']) >= 4 and all(len(L) <= N.QUANTE for L in d['voci'].values()), 'le vecchie scadono, quelle scritte a mano restano')
 # un sito che chiude la connessione: si riprova; un rifiuto resta un rifiuto

@@ -22,7 +22,7 @@ async def main():
         atteso(not await E.evaluate("FM.moduliAttivi('c').includes('caluso')") and 'Caluso' not in await E.inner_text('body'), 'il modulo parte spento: nessuna traccia nell\'app')
         await R.evaluate("FM.assegnaModuli('c',['caluso'])"); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1000); await E.evaluate("FM.sync()"); await E.wait_for_timeout(1000)
         cosa = {'v': 'ok'}
-        await E._c.route(re.compile(r'.*/muoviti/novita\.json.*'), lambda r: r.fulfill(json={'letto': '2026-12-26T06:30+01:00', 'voci': {'caluso': [{'d': '2026-12-24', 't': 'Prova di novità', 'u': 'https://example.org/', 'f': 'Ente'}]}}))
+        await E._c.route(re.compile(r'.*/muoviti/novita\.json.*'), lambda r: r.fulfill(json={'letto': '2026-12-26T06:30+01:00', 'voci': {'caluso': [{'d': '2026-12-24', 't': 'Prova di novità', 'u': 'https://example.org/', 'f': 'Ente'}]}, 'mute': {'caluso': [{'f': 'Extra.To', 'u': 'https://www.extrato.it/', 'da': '2026-12-25'}, {'f': 'Altra', 'u': 'https://www.extrato.it/', 'da': ''}, {'f': 'Falsa', 'u': 'javascript:1', 'da': ''}]}}))
         async def dati(route):
             if cosa['v'] == 'ok': await route.fulfill(json=bus())
             elif cosa['v'] == 'guasto': await route.fulfill(json={'da': 'boh', 'corse': [1]})
@@ -46,7 +46,7 @@ async def main():
         atteso(await c('2027-01-06', 'da', 'torino') == await c('2027-01-17', 'da', 'torino') and await c('2027-03-29', 'da', 'torino') == await c('2027-01-17', 'da', 'torino'), 'Epifania e Pasquetta valgono come una domenica')
         atteso('94256@1095' in await c('2027-02-07', 'da', 'torino') and '94256@1095' not in await c('2027-02-14', 'da', 'torino') and '11362@1279' not in await c('2027-05-01', 'da', 'torino') and '11382@1279' in await c('2027-05-01', 'da', 'torino'), 'il treno del solo 7 febbraio e il sabato 1° maggio')
         atteso('11351@325' in await c('2027-01-12', 'a', 'chivasso') and not [x for x in await c('2027-01-12', 'a', 'torino') if x.startswith('11351')], 'il primo treno da Chivasso non ha coincidenza da Torino: non compare per Torino')
-        a = await E.inner_text('#nv-caluso'); atteso('Novità' in a and 'Prova di novità' in a and 'Fonte: Ente' in a and '24 dicembre 2026' in a, 'le novità con data e fonte: ' + a)
+        a = await E.inner_text('#nv-caluso'); atteso('Novità' in a and 'Prova di novità' in a and 'Fonte: Ente' in a and '24 dicembre 2026' in a, 'le novità con data e fonte: ' + a); atteso('Extra.To: ultima lettura riuscita il 25 dicembre 2026' in a and 'Altra: non ancora letta' in a and 'Falsa' not in a, 'le fonti non lette si vedono: ' + a)
         f = await c('2027-01-17', 'a', 'torino'); atteso(len(f) == 5 and '11373@894' in f and '11380@1134' in f and '11373@905' in await c('2027-01-16', 'a', 'torino'), 'la domenica cinque ritorni da Torino, con le partenze dei festivi: ' + str(f))
         tt = [await c(g, 'a', 'chivasso') for g in GIORNI]; atteso(all(len([x for x in l if x.startswith('113' + n)]) == 1 for l in tt for n in ('73', '80')), 'i treni divisi in due righe non compaiono doppi')
         t = await E.inner_text('#clCorpo'); atteso(all(x in t for x in ('ancora 151 giorni', '5,40 €', '107 €', 'vale 4 ore', 'Treni garantiti')) and '265' not in t, 'scadenze, prezzi e regole: ' + t[-900:])
