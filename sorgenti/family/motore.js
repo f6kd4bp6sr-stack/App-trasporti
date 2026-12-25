@@ -743,7 +743,35 @@
 /* tocco comodo (11/12/2026): niente ritardo del doppio tocco; tasti e tendine alti almeno 40-44 punti (Apple consiglia 44) */
 .fm button,.fm .btn,.fm summary,.fm a,.fm label,.fm [data-vai],.fm [data-k].row{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .fm .back{min-height:44px}.fm button.mini{min-width:40px;min-height:40px}.fm .rapidi button,.fm .persone button{min-height:40px}
-.fm details[data-k]>summary{min-height:44px;box-sizing:border-box;padding-top:11px;padding-bottom:11px;cursor:pointer}`;
+.fm details[data-k]>summary{min-height:44px;box-sizing:border-box;padding-top:11px;padding-bottom:11px;cursor:pointer}
+/* ---- statistiche di Regia (25/12/2026): quadretti col numero dentro, tre gradi dello stesso colore (controllati col contrasto: scritta scura
+   o chiara secondo il grado); il tratteggio vuol dire «il telefono tace», il puntino «nessuna apertura» ---- */
+.fm .st{--st-c:var(--fm-acc-t,var(--at));--st-p1:48%;--st-p2:74%;--st-t1:#1c1c1e;--st-t2:#1c1c1e;--st-t3:#fff;--st-v:color-mix(in srgb,var(--fm-ink,#1c1c1e) 7%,transparent);--st-no:repeating-linear-gradient(135deg,color-mix(in srgb,var(--fm-ink,#1c1c1e) 17%,transparent) 0 1.5px,transparent 1.5px 5px)}
+:root[data-tema=scuro] .fm .st{--st-p1:29%;--st-p2:65%;--st-t1:#fff;--st-t2:#1c1c1e;--st-t3:#1c1c1e;--st-v:color-mix(in srgb,var(--fm-ink,#f2f2f7) 11%,transparent)}
+.fm .st-n{display:flex;align-items:center;gap:12px;margin:2px 0 0;color:var(--fm-ink,#1c1c1e)}.fm .st-n b.g{flex:none;font-size:52px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.fm .st-n span{font-size:15px;line-height:1.4}
+.fm .st p.st-x{margin:10px 0 0;font-size:15px;line-height:1.45;color:var(--fm-ink,#1c1c1e)}.fm .st p.st-da{margin:6px 0 2px;font-size:14px;color:var(--fm-mut,#6e6e73)}
+.fm .st-g{margin:10px 0 0}.fm .st-c{display:grid;grid-template-columns:repeat(7,1fr) 6px repeat(7,1fr);gap:2px}.fm .st-gg{margin-bottom:5px}
+.fm .st-c em{font-size:13px;font-weight:600;font-style:normal;line-height:1.3;text-align:center;color:var(--fm-mut,#6e6e73)}.fm .st-c em.og{color:var(--fm-ink,#1c1c1e);font-weight:800}
+.fm .st button.st-r{display:block;width:100%;margin:0;padding:8px 0 9px;border:0;border-top:1px solid var(--fm-line,#e3e0da);border-radius:0;background:none;box-shadow:none;color:var(--fm-ink,#1c1c1e);font:inherit;text-align:left;text-shadow:none}
+.fm .st button.st-r:active{background:color-mix(in srgb,var(--fm-ink,#1c1c1e) 6%,transparent)}
+.fm .st-r .nm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 5px;font-size:16px;font-weight:700;line-height:1.2}.fm .st-r .nm .fm-av{width:26px;height:26px;font-size:13px}
+.fm .st-r .st-nome{min-width:0;overflow-wrap:anywhere}.fm .st-r .nm small{flex:1 1 auto;text-align:right;font-size:14px;font-weight:500;color:var(--fm-mut,#6e6e73)}.fm .st-r .nm small b{color:var(--fm-ink,#1c1c1e);font-weight:700}.fm .st-r .nm u{text-decoration:none;font-weight:700;color:var(--fm-mut,#6e6e73)}
+.fm .st-c i,.fm .st-k i{display:grid;place-items:center;border-radius:5px;background:var(--st-v);font-style:normal;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;color:var(--fm-ink,#1c1c1e)}.fm .st-c i{height:23px;font-size:13px;letter-spacing:-.3px}
+.fm .st i.q1{background:color-mix(in srgb,var(--st-c) var(--st-p1),var(--fm-card,#fff));color:var(--st-t1)}.fm .st i.q2{background:color-mix(in srgb,var(--st-c) var(--st-p2),var(--fm-card,#fff));color:var(--st-t2)}.fm .st i.q3{background:var(--st-c);color:var(--st-t3)}.fm .st i.nn{background:var(--st-no)}
+.fm .st-lg{display:flex;align-items:center;gap:6px;margin:9px 0 0;font-size:14px;color:var(--fm-mut,#6e6e73)}.fm .st-lg i{flex:none;width:20px;height:16px;border-radius:4px;background:var(--st-no)}
+.fm .st-p.st-w{margin:0 -8px;padding:0 8px 10px;border-radius:12px;background:color-mix(in srgb,var(--fm-ink,#1c1c1e) 4%,transparent);box-shadow:inset 0 0 0 1px var(--fm-line,#e3e0da)}.fm .st .st-w button.st-r{border-top-color:transparent}
+.fm .st-d.ent{animation:stEntra .18s ease-out}@keyframes stEntra{from{opacity:0;transform:translateY(-4px)}}@media (prefers-reduced-motion:reduce){.fm .st-d.ent{animation:none}}
+.fm .st-3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 0}.fm .st-3 div{padding:8px 6px;border-radius:12px;background:var(--st-v);text-align:center;font-size:13.5px;line-height:1.25;color:var(--fm-ink,#1c1c1e)}.fm .st-3 b{display:block;font-size:22px;line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}
+.fm .st h5{margin:14px 0 2px;font-size:16px;color:var(--fm-ink,#1c1c1e)}
+.fm .st-k{display:grid;grid-template-columns:52px repeat(7,1fr);align-items:center;gap:3px;margin:6px 0 0}.fm .st-k em{font-size:13.5px;font-weight:600;font-style:normal;text-align:center;color:var(--fm-mut,#6e6e73)}.fm .st-k em.d{text-align:left}
+.fm .st-k i{height:29px;border-radius:7px;font-size:14.5px}.fm .st-k i.og{box-shadow:0 0 0 2px var(--fm-card,#fff),0 0 0 4px var(--fm-ink,#1c1c1e)}.fm .st-k i.fu{background:none}
+.fm .st-sc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}.fm .st-sc button{min-width:0;min-height:44px;margin:0;padding:6px 3px;border-radius:12px;background:var(--st-v);box-shadow:none;text-shadow:none;color:var(--fm-ink,#1c1c1e);font-size:14.5px;font-weight:600;line-height:1.2}
+.fm .st-sc button[aria-pressed=true]{background:color-mix(in srgb,var(--st-c) 22%,transparent);box-shadow:inset 0 0 0 2px var(--st-c);font-weight:700}.fm .st-sc button:active,.fm .st-az button:active{opacity:.7}
+.fm .st-b{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--fm-line,#e3e0da);font-size:16px;color:var(--fm-ink,#1c1c1e)}.fm .st-b:first-of-type{border-top:0}.fm .st-b .st-v{min-width:0;overflow-wrap:anywhere}
+.fm .st-b .ch{display:flex;gap:3px;align-items:center;justify-content:flex-end}.fm .st-b .ch b{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.fm .st-b .chi{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:700;color:var(--fm-ink,#1c1c1e);background:color-mix(in srgb,var(--k) 24%,var(--fm-card,#fff));box-shadow:inset 0 0 0 1.5px var(--k)}
+.fm .st-b .tr{grid-column:1/-1;height:8px;border-radius:4px;background:var(--st-v);overflow:hidden}.fm .st-b .tr u{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--st-c)}
+.fm .st-az{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin:10px 0 0}.fm .st-az button{min-width:0;min-height:44px;padding:6px;border-radius:12px;background:color-mix(in srgb,var(--fm-ink,#1c1c1e) 12%,transparent);box-shadow:none;text-shadow:none;color:var(--fm-ink,#1c1c1e);font-size:15px;font-weight:700}`;
   /* sezioni che si aprono e si chiudono toccando il titolo (h2); lo stato resta ricordato su questo telefono.
      I moduli per inserire (proponi, aggiungi, nuovo) e le parti di archivio partono chiusi. */
   const CHIUSE_DI_PARTENZA = /^(proponi|aggiungi|nuov|cene passate|passati|fatte di recente|le attività|tutte le liste|interessi e tratte|sicurezza|versioni)/i;
@@ -1643,21 +1671,67 @@
     const w = lunedi(new Date()), primo = lunedi(new Date(), 12); u.sett = OGG(u.sett); Object.keys(u.sett).forEach(x => { if (x < primo || x > w) delete u.sett[x]; });
     const s = u.sett[w] = OGG(u.sett[w]); s[voce] = (+s[voce] || 0) + 1; salvaMio();
   }
-  function uiStatistiche(el) {
-    stile(); el.classList.add("fm");
-    const membri = CODICI.filter(k => k !== "r"), oggi = new Date(), giorni = [...Array(14)].map((_, i) => { const d = new Date(oggi); d.setDate(d.getDate() - 13 + i); return giornoIso(d); });
-    const dopo = n => Date.now() - n * 864e5, dati = membri.map(k => { const d = tutti[k], u = (d && d.uso) || { g: {}, s: {} }, g = u.g || {};
-      const ultimi = n => Object.keys(g).filter(x => x >= giornoIso(new Date(dopo(n - 1)))), aperture = n => ultimi(n).reduce((s, x) => s + (+g[x] || 0), 0);
-      return { k, d, g, a7: aperture(7), a30: aperture(30), gg30: ultimi(30).length, msg7: d ? (d.msgs || []).filter(m => m.a === CHAT && m.t > dopo(7)).length : 0,
-        idee: d ? (d.rq || []).length : 0, sez: Object.entries(u.s || {}).sort((a, b) => b[1] - a[1]).slice(0, 3) }; });
-    const attiviOggi = dati.filter(x => x.g[giornoIso(oggi)]).length, attivi7 = dati.filter(x => x.a7).length, max = Math.max(1, ...dati.flatMap(x => giorni.map(d => +x.g[d] || 0)));
-    const NS2 = { casa: "Home", messaggi: "Messaggi", trasporti: "Trasporti", foto: "Foto", cena: "Cena", idee: "Idee", imp: "Impostazioni", noi: "Noi due", angolo: "Angolo", mio: "Per me", altro: "Altro" };
-    const barre = x => `<div style="display:flex;align-items:flex-end;gap:3px;height:44px;margin:8px 0 2px">${giorni.map(d => { const v = +x.g[d] || 0; return `<div title="${d}: ${v}" style="flex:1;height:${Math.max(3, Math.round(v / max * 44))}px;border-radius:3px;background:${v ? "var(--a)" : "var(--fm-line,#e3e0da)"}"></div>`; }).join("")}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>14 giorni fa</span><span>oggi</span></div>`;
-    el.innerHTML = `<div class="card"><h3>📊 La famiglia</h3><p style="color:inherit">Attivi oggi: <b>${attiviOggi}</b> su ${membri.length} · negli ultimi 7 giorni: <b>${attivi7}</b></p><p>${chatAttiva() ? `Messaggi negli ultimi 7 giorni: ${dati.reduce((s, x) => s + x.msg7, 0) + (mio.msgs || []).filter(m => m.t > dopo(7)).length} · idee` : "Idee"} ricevute: ${dati.reduce((s, x) => s + x.idee, 0)}</p></div>` +
-      dati.map(x => `<div class="card"><div class="row" style="border:0">${av(x.k)}<div class="t"><b>${esc(nome(x.k))}</b><small>${x.d ? "ultimo invio " + ora(x.d.at) + " · versione " + esc(String(x.d.ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
-        ${x.d ? barre(x) + `<div class="rsvp"><span class="tag">aperture 7 gg: ${x.a7}</span><span class="tag">30 gg: ${x.a30}</span><span class="tag">giorni attivi: ${x.gg30}/30</span>${haMessaggi(x.k) ? `<span class="tag">messaggi 7 gg: ${x.msg7}</span>` : ""}<span class="tag">idee: ${x.idee}</span></div>
-        ${x.sez.length ? `<p>Più usate: ${x.sez.map(([s2, n]) => esc(NS2[s2] || s2) + " (" + (+n || 0) + ")").join(", ")}</p>` : ""}${STATO.scartati[x.k] ? `<p style="color:#ff9f0a">⚠️ ultimi dati scartati: firma non valida o chiave nuova (vedi Collegamenti)</p>` : ""}` : ""}</div>`).join("") +
-      `<p class="mut" style="margin:6px 4px">Le statistiche arrivano con la sincronizzazione di ciascuno: aperture dell'app e sezioni visitate, niente di più.</p>`;
+  /* ---------- statistiche (solo Regia) ----------
+     Pagina a quadretti (25/12/2026): la famiglia a colpo d'occhio (14 giorni, il numero delle aperture dentro ogni quadretto) e che cosa
+     si usa, settimana per settimana. Chi è aperto e il periodo scelto stanno qui, perché la pagina si ridisegna a ogni sincronizzazione.
+     o.pubblicata: la versione pubblicata degli ingressi, se si è riusciti a leggerla; o.vai(pagina): porta a un'altra pagina di Regia. */
+  const statAperti = new Set(); let statPeriodo = 1;
+  const PAGINE_USO = new Map([["trasporti", "🚋 Muoviti"], ["calendario", "🗓️ Calendario"], ["messaggi", "💬 Messaggi"], ["guida", "📖 Come funziona"], ["idee", "💡 Le mie idee"], ["imp", "⚙️ Impostazioni"]]);
+  function uiStatistiche(el, o) {
+    stile(); el.classList.add("fm"); o = o || {};
+    const membri = CODICI.filter(k => k !== "r"), oggi = new Date(), isoOggi = giornoIso(oggi), lun = (oggi.getDay() + 6) % 7, vai = typeof o.vai === "function";
+    const fa = n => { const d = new Date(oggi); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d; }, giorni = [...Array(14)].map((_, i) => fa(13 - i));
+    const mezza = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }, num = v => Math.max(0, Math.round(+v || 0));
+    const msgIn7 = d => (Array.isArray(d.msgs) ? d.msgs : []).filter(m => m && m.a === CHAT && m.t > Date.now() - 7 * 864e5).length;
+    const nomeVoce = v => PAGINE_USO.get(v) || (c => c ? (c.icona || "🧩") + " " + c.nome : "")(CATALOGO.find(x => x.id === v)); /* una voce senza nome (modulo tolto, dato rovinato) non si mostra */
+    const iniziale = k => (nome(k).startsWith("Ingresso ") ? k : Array.from(nome(k))[0] || "?").toUpperCase(), plur = (n, uno, tanti) => n + " " + (n === 1 ? uno : tanti);
+    const P = membri.map(k => { const d = tutti[k] || null, u = OGG(d && d.uso), g = OGG(u.g), sett = OGG(u.sett), at = +(d && d.at) || 0, conta = Object.keys(sett).length > 0;
+      const val = x => num(g[giornoIso(x)]), somma = (da, n) => [...Array(n)].reduce((s, _, i) => s + val(fa(da + i)), 0), ult = at > 0 ? giornoIso(new Date(at)) : "";
+      const voci = n => { const tot = {}; [...Array(n)].forEach((_, i) => { const m = OGG(sett[lunedi(oggi, i)]); Object.keys(m).forEach(v => { const q = num(m[v]); if (q && nomeVoce(v)) tot[v] = (tot[v] || 0) + q; }); }); return tot; };
+      const aperti = new Set(); Object.keys(sett).forEach(w => { const m = OGG(sett[w]); Object.keys(m).forEach(v => { if (num(m[v])) aperti.add(v); }); });
+      return { k, d, at, val, conta, voci, muto: x => !ult || giornoIso(x) > ult, fermo: ult ? Math.max(0, Math.round((mezza(oggi) - mezza(at)) / 864e5)) : null,
+        a7: somma(0, 7), p7: somma(7, 7), in30: [...Array(30)].filter((_, i) => val(fa(i))).length, vecchia: !!(d && o.pubblicata && d.ver && d.ver !== o.pubblicata),
+        mai: d && conta ? moduliAttivi(k).filter(id => CATALOGO.some(c => c.id === id) && !aperti.has(id)) : [], /* «mai aperto» solo per chi ha già cominciato a contare */
+        idee: d ? (Array.isArray(d.rq) ? d.rq : []).filter(r => r && !risDi(r.id)).length : 0,
+        msg7: d && haMessaggi(k) ? msgIn7(d) : -1 }; }); /* -1: non ha la chat, dei suoi messaggi non si dice niente */
+    const cella = (x, v, og) => x.muto(v) ? `<i class="nn${og ? " og" : ""}"></i>` : (n => `<i class="${[n >= 6 ? "q3" : n >= 3 ? "q2" : n ? "q1" : "", og ? "og" : ""].filter(Boolean).join(" ")}">${n ? Math.min(99, n) : "·"}</i>`)(x.val(v));
+    const colonne = f => giorni.map((v, i) => (i === 7 ? "<span></span>" : "") + f(v)).join("");
+    const ordina = tot => Object.values(tot).sort((a, b) => b.n - a.n || (a.v < b.v ? -1 : 1));
+    const righe = (L, conChi) => { const m = Math.max(1, ...L.map(x => x.n));
+      return L.map(x => `<div class="st-b" data-voce="${esc(x.v)}"><span class="st-v">${esc(nomeVoce(x.v))}</span><span class="ch">${conChi ? x.chi.map(k => `<span class="chi" style="--k:${COLORI[k]}" title="${esc(nome(k))}">${esc(iniziale(k))}</span>`).join("") : ""}<b>${x.n}</b></span><span class="tr"><u style="width:${Math.max(2, Math.round(x.n / m * 100))}%"></u></span></div>`).join(""); };
+    const stato = x => !x.d ? "non collegato" : STATO.scartati[x.k] ? "⚠️ dati scartati" : x.fermo === null ? "nessun segnale" : x.fermo >= 2 ? (x.fermo >= 7 ? "⚠️ " : "") + "nessun segnale da " + x.fermo + " giorni" : `<b>${x.a7}</b> in 7 giorni` + (x.vecchia ? " · app da aggiornare" : "");
+    const dettaglio = x => { if (!x.d) return `<div class="st-d"><p class="st-x">Non è ancora collegato: il collegamento si fa di persona, da Regia.</p>${vai ? `<div class="st-az"><button type="button" data-st-vai="collega">🔗 Il collegamento</button></div>` : ""}</div>`;
+      const L = ordina(Object.entries(x.voci(4)).map(([v, n]) => ({ v, n, chi: [] }))), quando = new Date(x.at), tel = [];
+      if (o.pubblicata && x.d.ver) tel.push(x.vecchia ? "App da aggiornare: si aggiorna da sola alle prossime aperture" : "App aggiornata");
+      tel.push((tel.length ? "u" : "U") + "ltimo segnale " + (x.fermo === null ? "mai arrivato" : x.fermo === 0 ? "oggi" : x.fermo === 1 ? "ieri" : x.fermo + " giorni fa (" + quando.getDate() + "/" + (quando.getMonth() + 1) + ")"));
+      return `<div class="st-d"><div class="st-3"><div><b>${x.a7}</b>${x.a7 === 1 ? "apertura" : "aperture"} in 7 giorni</div><div><b>${x.p7}</b>nei 7 giorni prima</div><div><b>${x.in30} su 30</b>giorni in cui l'ha aperta</div></div>
+        <h5>Le ultime cinque settimane</h5><div class="st-k"><em></em>${["L", "M", "M", "G", "V", "S", "D"].map(g => `<em>${g}</em>`).join("")}${[...Array(35)].map((_, i) => { const n = lun + 28 - i; return (i % 7 ? "" : `<em class="d">${fa(n).getDate()} ${MESI3[fa(n).getMonth()]}</em>`) + (n < 0 ? `<i class="fu"></i>` : cella(x, fa(n), n === 0)); }).join("")}</div>
+        <h5>Che cosa apre, in 4 settimane</h5>${L.length ? righe(L, false) : `<p class="st-x">${x.conta ? "Niente nelle ultime 4 settimane." : "Ancora nessun numero: pagine e moduli si contano da quando il suo telefono riceve l'aggiornamento del 25/12/2026."}</p>`}
+        ${x.mai.length ? `<p class="st-x st-mai">${x.mai.length === 1 ? "Acceso e mai aperto" : "Accesi e mai aperti"}: ${x.mai.map(id => `<b>${esc(nomeVoce(id))}</b>`).join(", ")}</p>` : ""}
+        <p class="st-x st-tel">📱 ${tel.join(" · ")}${x.idee ? `<br>💡 ${plur(x.idee, "idea ancora aperta", "idee ancora aperte")}` : ""}${x.msg7 >= 0 ? `<br>💬 ${plur(x.msg7, "messaggio", "messaggi")} in 7 giorni` : ""}</p>
+        ${STATO.scartati[x.k] ? `<p class="st-x">⚠️ Ultimi dati scartati: firma non valida o chiave nuova (vedi Collegamenti).</p>` : ""}
+        ${vai ? `<div class="st-az"><button type="button" data-st-vai="ampliamenti">🧩 I suoi moduli</button><button type="button" data-st-vai="collega">🔗 Il collegamento</button></div>` : ""}</div>`; };
+    const riga = x => { const ap = statAperti.has(x.k), st = stato(x);
+      return `<div class="st-p${ap ? " st-w" : ""}" data-st="${x.k}"><button type="button" class="st-r" data-st-apri="${x.k}" aria-expanded="${ap}" aria-label="${esc(nome(x.k) + ": " + st.replace(/<[^>]+>/g, ""))}"><span class="nm">${av(x.k)}<span class="st-nome">${esc(nome(x.k))}</span><small class="st-stato">${st}</small><u aria-hidden="true">${ap ? "⌃" : "›"}</u></span><span class="st-c" aria-hidden="true">${colonne(v => cella(x, v))}</span></button>${ap ? dettaglio(x) : ""}</div>`; };
+    const oggiN = P.filter(x => x.val(oggi) > 0).length, s7 = P.reduce((s, x) => s + x.a7, 0), q7 = P.reduce((s, x) => s + x.p7, 0), msg7 = P.reduce((s, x) => s + Math.max(0, x.msg7), msgIn7(mio)); /* nel totale anche quelli scritti da Regia */
+    const periodi = [["Settimana", 1], ["4 settimane", 4], ["3 mesi", 13]], nS = periodi[statPeriodo][1], da = fa(lun + 7 * (nS - 1)), tot = {};
+    P.forEach(x => { const t = x.voci(nS); Object.keys(t).forEach(v => { (tot[v] = tot[v] || { v, n: 0, chi: [] }).n += t[v]; tot[v].chi.push(x.k); }); });
+    const L = ordina(tot), maiDi = CATALOGO.map(c => ({ id: c.id, chi: P.filter(x => x.mai.includes(c.id)).map(x => x.k) })).filter(y => y.chi.length), nMai = maiDi.reduce((s, y) => s + y.chi.length, 0);
+    el.innerHTML = `<div class="st"><div class="card st-fam"><h3>📊 La famiglia</h3><div class="st-n"><b class="g">${oggiN}</b><span>su ${membri.length} ${oggiN === 1 ? "ha" : "hanno"} aperto l'app <b>oggi</b><br><b>${s7}</b> ${s7 === 1 ? "apertura" : "aperture"} in 7 giorni, <b>${q7}</b> nei 7 prima${chatAttiva() ? `<br><b>${msg7}</b> ${msg7 === 1 ? "messaggio" : "messaggi"} in 7 giorni` : ""}</span></div>
+      <div class="st-g"><span class="st-c st-gg" aria-hidden="true">${colonne(v => `<em${giornoIso(v) === isoOggi ? ` class="og"` : ""}>${"DLMMGVS"[v.getDay()]}</em>`)}</span>${P.map(riga).join("")}</div>
+      <div class="st-lg"><i></i>nessun segnale dal telefono</div></div>
+      <div class="card st-uso"><h3>🧩 Che cosa si usa</h3><div class="st-sc" role="group" aria-label="Periodo">${periodi.map((p, i) => `<button type="button" data-st-per="${i}" aria-pressed="${i === statPeriodo}">${p[0]}</button>`).join("")}</div>
+      <p class="st-x st-da">Da lunedì ${da.getDate()} ${MESI[da.getMonth()]}</p>
+      ${L.length ? righe(L, true) : `<p class="st-x">${P.some(x => x.conta) ? "Niente in questo periodo." : "Ancora nessun numero: pagine e moduli si contano da quando ogni telefono riceve l'aggiornamento del 25/12/2026."}</p>`}
+      ${maiDi.length ? `<p class="st-x st-mai">${nMai === 1 ? "Acceso e mai aperto" : "Accesi e mai aperti"}: ${maiDi.map(y => `<b>${esc(nomeVoce(y.id))}</b> (${esc(y.chi.map(nome).join(", "))})`).join(", ")}</p>` : ""}</div>
+      <p class="mut st-nota">Ogni telefono conta le proprie aperture e le manda quando si sincronizza: i numeri non dicono a che ora, né che cosa si legge o si scrive. Pagine e moduli si contano dal 25/12/2026 e si tengono per tredici settimane.</p></div>`;
+    el.onclick = e => { const b = e.target.closest("[data-st-apri],[data-st-per],[data-st-vai]"); if (!b || !el.contains(b)) return;
+      if (b.dataset.stVai) { if (vai) o.vai(b.dataset.stVai); return; }
+      const k = b.dataset.stApri, apre = !!k && !statAperti.has(k);
+      if (k) { if (apre) statAperti.add(k); else statAperti.delete(k); } else statPeriodo = Math.max(0, Math.min(2, +b.dataset.stPer || 0));
+      uiStatistiche(el, o);
+      const stesso = el.querySelector(k ? `[data-st-apri="${k}"]` : `[data-st-per="${statPeriodo}"]`); if (stesso) try { stesso.focus({ preventScroll: true }); } catch (x) {} /* il tasto toccato resta quello attivo anche dopo il ridisegno */
+      if (apre) { const d = el.querySelector(`.st-p[data-st="${k}"] .st-d`); if (d) d.classList.add("ent"); } };
   }
   function uiVersioni(el, verRegia) {
     stile(); el.classList.add("fm");

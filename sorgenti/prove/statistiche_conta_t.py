@@ -12,10 +12,14 @@ Tutti i telefoni della prova hanno l'ora di Roma."""
 VIA = "document.querySelectorAll('.benv,.fm-festa,.fm-busta,#pop').forEach(x=>x.hidden=true)"
 LUN = "(()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})()"
 SETT = "JSON.stringify((FM.mio().uso||{}).sett||{})"
+async def calcio_muto(route):
+    # il Calcio non esce in rete e riceve una risposta vuota ma valida: con un errore, a modulo aperto e senza dati, richiede di continuo
+    if 'espncdn' in route.request.url: return await route.abort()
+    await route.fulfill(status=200, content_type='application/json', body='{"events":[]}')
 async def ctx_roma(b):
     c = await b.new_context(viewport={'width': 390, 'height': 800}, has_touch=True, timezone_id='Europe/Rome')
     await c.route('https://api.github.com/**', gh); await c.route(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo).*'), gtt); await c.route(SENZA_FEED, senza_feed)
-    await c.route(re.compile(r'https://(site\.api\.espn\.com|a\.espncdn\.com)/.*'), lambda r: r.abort())  # il Calcio non esce in rete
+    await c.route(re.compile(r'https://(site\.api\.espn\.com|a\.espncdn\.com)/.*'), calcio_muto)
     p = await c.new_page(); errs = []; p.on('pageerror', lambda e: errs.append(str(e))); p.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     return p, errs
 async def main():
@@ -57,6 +61,14 @@ async def main():
         atteso(json.loads(r or 'null') == {lun: {'trasporti': 1, 'calendario': 1, 'turni': 1, 'calcio': 2}}, 'Regia riceve i numeri della settimana: ' + str(r))
         atteso(await B.evaluate("!!FM.tutti().d && FM.tutti().d.uso === undefined"), 'sul telefono di un altro i numeri d\'uso non restano: ' + await B.evaluate("JSON.stringify((FM.tutti().d||{}).uso)||'niente'"))
         atteso(await R.evaluate("!!((FM.tutti().d||{}).uso||{}).g"), 'a Regia restano anche le aperture per giorno')
+        # la pagina di Regia con i numeri veri di un telefono vero: nomi giusti, chi li usa, e nessuno «da aggiornare» (stessa versione degli ingressi)
+        await R.evaluate(VIA); await R.click('#fmMenuBtn'); await R.wait_for_timeout(250); await R.click('#fmMenuV [data-k=stat]'); await R.wait_for_timeout(1500)
+        await R.click('#fmCorpo [data-st-per="0"]'); await R.wait_for_timeout(300)
+        voci = await R.evaluate("[...document.querySelectorAll('#fmCorpo .st-uso .st-b')].map(b=>[b.querySelector('.st-v').textContent.trim(), [...b.querySelectorAll('.ch .chi')].map(s=>s.textContent).join(''), +b.querySelector('.ch b').textContent])")
+        atteso(voci == [['⚽ Calcio', 'D', 2], ['🗓️ Calendario', 'D', 1], ['🚋 Muoviti', 'D', 1], ['🗓️ Calendario e turni', 'D', 1]], 'in Statistiche di Regia i numeri del telefono vero, col nome di pagine e moduli: ' + str(voci))
+        st = await R.evaluate("[...document.querySelectorAll('#fmCorpo .st-p')].map(p=>p.dataset.st+': '+p.querySelector('.st-stato').innerText.replace(/\\s+/g,' ').trim())")
+        atteso(any(re.fullmatch(r'd: \d+ in 7 giorni', x) for x in st) and 'da aggiornare' not in ' '.join(st), 'un telefono appena collegato ha la versione pubblicata: non risulta «da aggiornare»: ' + str(st))
+        atteso(await R.evaluate("FM.tutti().d.ver") == await R.evaluate("fetch('/family/a/version.json',{cache:'no-store'}).then(r=>r.json()).then(j=>j.v)"), 'la versione scritta dal telefono è quella pubblicata degli ingressi')
 
         # ---- 3. numeri rovinati o scritti apposta ----
         await D.evaluate("""lun=>{const m=FM.mio(); m.uso.sett={[lun]:{calcio:2,'<img src=x onerror="window._xss=1">':5,'<b>x</b>':3,turni:'<b>7</b>',carte:-4,lista:1e12,semestre:2.6},
