@@ -28,7 +28,7 @@ async def main():
         t = await apri(); atteso('16' in t and 'lunedì 11 gennaio 2027' in t and 'Iscrizioni al secondo appello' in t and '3 giorni' in t, 'il 26 dicembre: 16 giorni e la prossima data: ' + t)
         atteso(chieste and chieste[0].endswith('/muoviti/novita.json'), 'le novità si leggono dal proprio sito: ' + str(chieste[:1]))
         a = await E.inner_text('#nv-semestre'); atteso('Convocazione <img' in a and 'Nuova · 20 dicembre 2026' in a and 'Fonte: UPO' in a and '26 dicembre 2026' in a and 'Senza fonte' not in a and 'Altre novità (1)' in a and not await E.evaluate("window._x") and await E.locator('#nv-semestre a[href^="https"]').count() == 4 == await E.locator('#nv-semestre a').count(), 'le novità: data, fonte https, testo mai codice, senza fonte niente: ' + a)
-        await E.evaluate("document.querySelectorAll('.sf-d').forEach(d=>d.open=true)"); tutto = await E.inner_text('#fmMod')
+        await E.evaluate("document.querySelectorAll('.smf-d').forEach(d=>d.open=true)"); tutto = await E.inner_text('#fmMod')
         for x in ('31 domande in 50 minuti', '18 su 30', '−0,1', '23:59 del 21 gennaio', '300 punti', 'entro i primi 5 minuti', 'via Passalacqua 15', '51%', 'tre volte', '16–20 feb', 'almeno una volta', 'esce dalla graduatoria', '250 euro', 'quattro etichette', 'una sola volta', 'tra 16 giorni'): atteso(x in tutto, 'c\'è: ' + x)
         for tema in ('scuro', 'chiaro'): await E.evaluate("t=>{document.documentElement.dataset.tema=t}", tema); await E.wait_for_timeout(700); await E.screenshot(path=os.path.join(TMP, f'semestre-{tema}.png'), full_page=True)
         pr = await E.evaluate(CHK); atteso(not pr, f'impaginazione: {pr}')
@@ -37,7 +37,7 @@ async def main():
         # ---- il tempo passa ----
         t = await apri('[2027,0,10,20,0,0]'); atteso('1' in t and 'giorno a' in t.replace('\n', ' ') and await E.locator('#sfFare').count() == 0, 'la vigilia: ' + t)
         t = await apri('[2027,0,2,9,0,0]'); atteso('Aperto: Iscrizioni al secondo appello' in t and '6 giorni' in t, 'la finestra aperta resta in vista: ' + t)
-        atteso(await E.evaluate("[...document.querySelectorAll('.sf-c,#sfDate')].every(x=>x.querySelector('a[href^=\"https\"]'))"), 'ogni scheda ha la fonte')
+        atteso(await E.evaluate("[...document.querySelectorAll('.smf-c,#sfDate')].every(x=>x.querySelector('a[href^=\"https\"]'))"), 'ogni scheda ha la fonte')
         t = await apri('[2027,0,11,7,0,0]'); atteso('Oggi' in t and '8:45' in t, 'il giorno del test: ' + t)
         t = await apri('[2027,0,21,10,0,0]'); atteso('Dopo il secondo appello' in t and 'Accettare o rifiutare' in t and 'oggi' in t, 'il 21 gennaio: ' + t); atteso(await E.locator('#sfDate li.via').count() == 4, 'le date passate si spengono')
         t = await apri('[2027,0,25,10,0,0]'); atteso('Immatricolazione' in t and '3 giorni' in t and 'Aperto' in t, 'finestra aperta: ' + t)
@@ -45,7 +45,7 @@ async def main():
         atteso('fermo' in await E.inner_text('#nv-semestre'), 'se il controllo è fermo da giorni lo dice')
         # ---- senza rete, file guasto, nessuna copia ----
         for q in ('giu', 'guasto'): v['v'] = q; await apri('[2026,11,26,9,0,0]'); a = await E.inner_text('#nv-semestre'); atteso('Convocazione' in a and 'ultime lette' in a, q + ': ultima copia: ' + a[:150])
-        await E.evaluate("localStorage.setItem('fm-novita-v1','{\"voci\":3}')"); await apri(); a = await E.inner_text('#nv-semestre'); atteso('Non riesco' in a and await E.locator('#sf-prova').count() == 1, 'senza copia le regole restano')
+        await E.evaluate("localStorage.setItem('fm-novita-v1','{\"voci\":3}')"); await apri(); a = await E.inner_text('#nv-semestre'); atteso('Non riesco' in a and await E.locator('#smf-prova').count() == 1, 'senza copia le regole restano')
         # ---- Marco lo può verificare ----
         await R.click('#fmMenuBtn'); await R.wait_for_timeout(400); await R.click('#fmMenuV [data-k=prova-semestre]'); await R.wait_for_timeout(1500); atteso(await R.locator('#sfTesta').count() == 1, 'anteprima nell\'app di Marco')
         pr = await R.evaluate(CHK); atteso(not pr, f'impaginazione in Muoviti: {pr}')

@@ -1,1 +1,1 @@
-tutte_le_app_t sicurezza_t testi_sicuri_t consegna_t contrasto_t dispositivi_t ripristino_regia_t novita_t
+tutte_le_app_t sicurezza_t testi_sicuri_t consegna_t contrasto_t dispositivi_t ripristino_regia_t novita_t si_vede_t
