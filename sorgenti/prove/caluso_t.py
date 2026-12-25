@@ -34,10 +34,17 @@ async def main():
             await E.evaluate("apri('mio')"); await E.wait_for_timeout(900)
             if await E.locator('[data-sezmod=caluso]').count(): await E.click('[data-sezmod=caluso]'); await E.wait_for_timeout(900)
         await apri(); L = lambda: E.inner_text('#clLista')
-        t = await L(); righe = await E.evaluate("[...document.querySelectorAll('.cl-v')].map(d=>d.querySelector('.cl-o').innerText+d.querySelector('.cl-a').innerText)")
-        atteso(righe[:3] == ['07:09→ 08:11', '08:19→ 09:11', '09:19→ 10:11'], 'martedì alle 7: verso Torino i primi tre treni con la coincidenza: ' + str(righe)); atteso('tra 9 min' in t and 'cambio a Chivasso (16 min)' in t, 'dice fra quanto e il cambio: ' + t[:160])
+        t = await L(); righe = await E.evaluate("[...document.querySelectorAll('.cl-v')].map(d=>d.dataset.o)")
+        atteso(righe[:3] == ['07:09→08:11', '08:19→09:11', '09:19→10:11'], 'martedì alle 7: verso Torino i primi tre treni con la coincidenza: ' + str(righe)); atteso('tra 9 min' in t and '16 min\ncambio a Chivasso' in t, 'dice fra quanto e il cambio: ' + t[:160])
         await E.click('.cl-v >> nth=0 >> summary'); f = await E.inner_text('.cl-v[open] .cl-f'); atteso(all(x in f for x in ('Rodallo', 'cambio treno a Chivasso', '07:42', 'Torino Porta Susa', '07:54')), 'toccando la corsa: tutte le fermate e il cambio')
         pr = await E.evaluate(CHK); atteso(not pr, f'impaginazione: {pr}'); await E.evaluate("document.documentElement.dataset.tema='scuro'"); await E.screenshot(path=os.path.join(TMP, 'caluso-scuro.png'), full_page=True); await E.evaluate("document.documentElement.dataset.tema='chiaro'"); await E.screenshot(path=os.path.join(TMP, 'caluso.png'), full_page=True)
+        # ---- il viaggio disegnato: orari, mezzi e cambio non si toccano, anche sul telefono più stretto e con i bus ----
+        await E.click('.cl-v >> nth=0 >> summary')
+        for n, w, d in (('torino', 393, 'torino'), ('torino-stretto', 320, 'torino'), ('chivasso', 393, 'chivasso'), ('bus-stretto', 320, 'bus')):
+            await E.set_viewport_size({'width': w, 'height': 852}); await E.click(f'[data-dove={d}]'); await E.wait_for_timeout(250); pr = await E.evaluate(CHK)
+            so = await E.evaluate("(()=>{const X=[...document.querySelectorAll('.cl-via .cl-n b,.cl-via svg')].map(e=>{const g=document.createRange();g.selectNodeContents(e);return e.tagName==='B'?g.getBoundingClientRect():e.getBoundingClientRect()}),c=document.querySelector('#clLista').getBoundingClientRect();return X.length>2&&X.every((r,i)=>r.left>=c.left&&r.right<=c.right&&(!i||r.left>=X[i-1].right-1))?[]:X.map(r=>[r.left,r.right].map(Math.round))})()")
+            atteso(not pr and not so, f'il viaggio disegnato, {n}: {pr} {so}'); await E.screenshot(path=os.path.join(TMP, f'caluso-{n}.png'), full_page=True)
+        await E.set_viewport_size({'width': 393, 'height': 852}); await E.click('[data-dove=torino]')
         # ---- giorni: scolastico, sabato, domenica ----
         N = "([s,v,d])=>FM.moduli.caluso.prova.corse(s,v,d).map(c=>c.num+'@'+c.p)"
         async def c(*a): return await E.evaluate(N, list(a))
@@ -53,9 +60,9 @@ async def main():
         atteso(len(await c('2027-06-12', 'da', 'torino')) == 9 and await c('2027-06-13', 'da', 'torino') == [], 'dopo il 12 giugno 2027 nessun treno inventato')
         atteso([x for x in await c('2027-01-12', 'da', 'bus')] == ['4108@479', '3321@1025'] and await c('2027-01-16', 'da', 'bus') == ['4108@449'] and await c('2027-01-17', 'da', 'bus') == [] and await c('2027-01-12', 'a', 'bus') == ['4108@450'], 'bus: scolastici, del sabato, nessuno la domenica, e nel verso giusto')
         # ---- l'uso: Chivasso con treni e bus insieme, tutti i bus, inverti, domani ----
-        await E.click('[data-dove=chivasso]'); t = await L(); atteso('GTT 4108' in t and 'Regionale 11314' in t and 'Caluso, piazza Mazzini → Chivasso, via Po' in t, 'Chivasso: treni e bus nello stesso elenco')
+        await E.click('[data-dove=chivasso]'); t = await L(); atteso('GTT 4108' in t and '🚆 1' in t and 'Caluso, piazza Mazzini → Chivasso, via Po' in t, 'Chivasso: treni e bus nello stesso elenco')
         await E.click('[data-dove=bus]'); await E.click('[data-a=tutte]') if await E.locator('[data-a=tutte]').count() else None; atteso('per Chivasso' in await L() and not await E.evaluate("window._x"), 'tutti i bus, con i paesi; il testo dei dati non diventa codice')
-        await E.click('[data-verso=a]'); atteso('Bus per Caluso' in await L(), 'il verso si inverte'); await E.click('[data-dove=torino]'); t = await L(); atteso('07:25' in t and '→ 08:43' in t, 'da Torino a Caluso: ' + t[:120])
+        await E.click('[data-verso=a]'); atteso('Bus per Caluso' in await L(), 'il verso si inverte'); await E.click('[data-dove=torino]'); t = await L(); atteso('07:25' in t and '08:43' in t, 'da Torino a Caluso: ' + t[:120])
         for _ in range(5): await E.click('[data-a=dopo]')
         await E.click('[data-dove=bus]'); t = await E.inner_text('#fmMod'); atteso('domenica 17 gennaio' in t.lower() and 'Nessun bus GTT' in t, 'la domenica lo dice')
         await E.evaluate("FM.moduli.caluso.azione('domani')"); atteso('domani, mercoledì 13 gennaio' in (await E.inner_text('#fmMod')).lower(), 'tasto «domani»')
