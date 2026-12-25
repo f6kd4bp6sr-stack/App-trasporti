@@ -156,6 +156,18 @@
   const DEV = jget(K("dev"), "") || (() => { const d = b64u(rnd(6)); jset(K("dev"), d); return d; })();
   const avvisa = () => { try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} };
   let ancora = false;
+  /* messaggi scritti o corretti su questo telefono e non ancora arrivati nello spazio di famiglia: { id: ora del tocco }. Sta nella memoria del
+     telefono: chi chiude l'app senza rete li ritrova in attesa */
+  const inAttesa = () => OGG(jget(K("attesa"), {}));
+  const segnaAttesa = mid => { if (DEMO) return; const a = inAttesa(); a[mid] = Date.now(); jset(K("attesa"), a); };
+  /* arrivati: si tolgono dalla lista, tranne quelli toccati di nuovo mentre l'invio era in corso */
+  const arrivati = a => { const k = Object.keys(a); if (!k.length) return; const b = inAttesa(); k.forEach(j => { if (b[j] === a[j]) delete b[j]; }); jset(K("attesa"), b); };
+  /* l'ora di un messaggio è quella in cui parte (25/12/2026). Prima era quella in cui era stato scritto: senza rete arrivava «nel passato», chi aveva
+     già letto qualcosa di più recente non lo trovava come nuovo e chi l'aveva scritto vedeva ✓✓. Quando è stato scritto, se ha aspettato
+     più di due minuti, resta in s («scritto alle …»). rem = il mio file com'è nello spazio: chi c'è già non cambia più ora */
+  const RITARDO = 2 * 60000;
+  function inPartenza(rem) { const a = inAttesa(), gia = new Set(((rem || {}).msgs || []).map(m => m.id)), via = mio.msgs.filter(m => a[m.id] && !gia.has(m.id)), ora = Date.now();
+    via.forEach((m, i) => { const t = ora - (via.length - 1 - i); if (t <= m.t) return; if (!m.s && t - m.t > RITARDO) m.s = m.t; m.t = t; }); return a; }
   /* «Riparti da zero» (23/12/2026): Regia fa ripartire una lettera. Nel suo file scrive un numero nuovo per quella lettera (azzera), che passa nei
      link fatti da allora (z). I file con un numero più vecchio non valgono per nessuno, e il telefono che lo ha ancora si svuota e torna al benvenuto.
      È un numero e non un'ora da confrontare: gli orologi dei telefoni non c'entrano. */
@@ -253,6 +265,7 @@
         if (c.me !== "r") for (const L of Object.keys(tutti)) if (tutti[L] && tutti[L].uso !== undefined) { tutti[L] = Object.assign({}, tutti[L]); delete tutti[L].uso; }
         jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
+        const partono = STATO.sostituito ? {} : inPartenza(rem);
         const h = JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.voti, mio.decisi, mio.azzera]);
         if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); } // stessi dati dell'altro dispositivo: niente da rimandare
         if (!STATO.sostituito && (unito || indietro || impr(h) !== ultimoPush || !(g.files || {})[c.me + ".fm"])) {
@@ -261,6 +274,7 @@
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);
           ultimoPush = impr(h); jset(K("hash"), ultimoPush); jset(K("visto"), mio.at);
         }
+        arrivati(partono);
         STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
       } catch (e) { STATO.fase = "errore"; STATO.err = /failed to fetch|networkerror|load failed/i.test(e.message || String(e)) ? "manca la rete" : e.message || String(e); }
@@ -402,12 +416,12 @@
   function invia(testo, risp) {
     testo = String(testo || "").trim().slice(0, 2000); if (!testo || !chatAttiva()) return;
     const m = { id: id(), t: Date.now(), a: CHAT, x: testo }; if (risp && typeof risp === "string") m.r = risp.slice(0, 40);
-    mio.msgs.push(m); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto();
+    mio.msgs.push(m); mio.msgs = mio.msgs.slice(-MAXMSG); segnaAttesa(m.id); salvaMio(); avvisa(); presto();
   }
   /* modifica ed eliminazione: ognuno i propri messaggi, quando vuole (ogni telefono scrive solo il proprio file) */
   const modificabile = m => !!m && m.da === io();
   function modificaMsg(mid, testo) { testo = String(testo || "").trim().slice(0, 2000); const m = mio.msgs.find(x => x.id === mid && x.a === CHAT);
-    if (!testo || !m) return false; if (m.x !== testo) { m.x = testo; m.ed = Date.now(); salvaMio(); avvisa(); presto(); } return true; }
+    if (!testo || !m) return false; if (m.x !== testo) { m.x = testo; m.ed = Date.now(); segnaAttesa(mid); salvaMio(); avvisa(); presto(); } return true; }
   /* reazione (una per persona e messaggio; la stessa di nuovo la toglie) */
   function reagisci(mid, e) { mio.reaz = mio.reaz || {}; const ora = (mio.reaz[mid] || {}).e; mio.reaz[mid] = { e: ora === e ? "" : String(e).slice(0, 8), t: Date.now() };
     const ids = new Set(messaggi().map(m => m.id)); Object.keys(mio.reaz).forEach(k => { if (!ids.has(k)) delete mio.reaz[k]; });
@@ -421,10 +435,10 @@
      Il testo del messaggio dice la stessa cosa a parole (per chi ha ancora la versione di prima). Chi propone risulta presente. */
   function proponi(o) { o = o || {}; const k = o.k === "festa" ? "festa" : "cena", ev = nuovoEvento({ k, q: o.q, d: o.d, n: o.n, per: "tutti" }); if (!ev) return null;
     mio.rsvp[ev.id] = { s: "si", p: "", t: Date.now() };
-    mio.msgs.push({ id: id(), t: Date.now(), a: CHAT, x: `${TIPI_CAL[k]}: ${quandoTxt(ev.q)}${ev.d ? " · " + ev.d : ""}. Ci siete?`, ev: ev.id }); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto(); return ev; }
+    const mid = id(); mio.msgs.push({ id: mid, t: Date.now(), a: CHAT, x: `${TIPI_CAL[k]}: ${quandoTxt(ev.q)}${ev.d ? " · " + ev.d : ""}. Ci siete?`, ev: ev.id }); mio.msgs = mio.msgs.slice(-MAXMSG); segnaAttesa(mid); salvaMio(); avvisa(); presto(); return ev; }
   /* 📊 sondaggio veloce: una domanda, da 2 a 4 scelte; il voto di ognuno sta nel suo file (voti), uno per persona, si può cambiare */
   function sondaggio(q, opz) { q = String(q || "").trim().slice(0, 120); opz = (Array.isArray(opz) ? opz : []).map(v => String(v || "").trim().slice(0, 40)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
-    if (!q || opz.length < 2) return false; mio.msgs.push({ id: id(), t: Date.now(), a: CHAT, x: "📊 " + q + " (" + opz.join(" / ") + ")", sd: { q, o: opz } }); mio.msgs = mio.msgs.slice(-MAXMSG); salvaMio(); avvisa(); presto(); return true; }
+    if (!q || opz.length < 2) return false; const mid = id(); mio.msgs.push({ id: mid, t: Date.now(), a: CHAT, x: "📊 " + q + " (" + opz.join(" / ") + ")", sd: { q, o: opz } }); mio.msgs = mio.msgs.slice(-MAXMSG); segnaAttesa(mid); salvaMio(); avvisa(); presto(); return true; }
   const potaMappa = k => { const ids = new Set(messaggi().map(m => m.id)), v = mio[k] = OGG(mio[k]); Object.keys(v).forEach(j => { if (!ids.has(j)) delete v[j]; }); };
   const votiDi = mid => { const o = {}; for (const [da, d] of Object.entries(tutto())) { const v = (d.voti || {})[mid]; if (v && Number.isInteger(v.i) && v.i >= 0) o[da] = v.i; } return o; };
   /* deciso: l'ultima scelta di chiunque (i = scelta vincente; -1 = riaperto) */
@@ -513,16 +527,18 @@
     return out.sort((x, y) => x.t - y.t || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
   }
   const BOZZE = K("bozze");
+  /* chi riceve i Messaggi oggi trova la conversazione di prima, ma non come «da leggere»: si conta da quando Regia glieli ha dati */
+  const chatDal = () => io() === "r" ? 0 : +OGG(OGG(OGG(tutti.r).moduliT)[io()]).messaggi || 0;
   /* non letto = arrivato da un altro e mai mostrato con la chat aperta (l'elenco degli id visti sta su questo telefono);
      la data di prima (e quella sincronizzata, per un telefono nuovo) vale come «già letto fin qui» */
-  const nonLetti = () => { const me = io(), fin = Math.max(+(jget(LETTI, {})[CHAT]) || 0, +(OGG(mio.lett)[CHAT]) || 0), v = jget(K("vistiM"), {})[CHAT], visti = Array.isArray(v) ? v : [];
+  const nonLetti = () => { const me = io(), fin = Math.max(+(jget(LETTI, {})[CHAT]) || 0, +(OGG(mio.lett)[CHAT]) || 0, chatDal()), v = jget(K("vistiM"), {})[CHAT], visti = Array.isArray(v) ? v : [];
     return messaggi().filter(m => m.da !== me && m.t > fin && !visti.includes(m.id)).length; };
   const membriChat = () => CODICI.filter(c => haMessaggi(c) && (c === io() || c === "r" || tutti[c]));
   /* si segnano letti solo i messaggi davvero mostrati (per id), e solo con l'app davanti agli occhi: non in secondo piano né bloccata */
   const segnaLetto = () => { if (document.hidden || document.documentElement.classList.contains("locked")) return;
     const altri = messaggi().filter(m => m.da !== io()), ultimo = altri.reduce((t, m) => Math.max(t, m.t), 0);
     const v = jget(K("vistiM"), {}), ids = altri.map(m => m.id), prima = Array.isArray(v[CHAT]) ? v[CHAT] : []; if (ids.some(i => !prima.includes(i)) || prima.length !== ids.length) { v[CHAT] = ids; jset(K("vistiM"), v); }
-    mio.lett = mio.lett || {}; if (ultimo && ultimo > (mio.lett[CHAT] || 0)) { mio.lett[CHAT] = ultimo; salvaMio(); } };
+    mio.lett = mio.lett || {}; if (ultimo && ultimo > (mio.lett[CHAT] || 0)) { mio.lett[CHAT] = ultimo; salvaMio(); presto(); } }; /* parte subito: chi legge e chiude l'app lascia il segno a chi ha scritto */
   /* testo di un messaggio con gli indirizzi toccabili: solo http e https, ogni pezzo (anche l'indirizzo) passa per esc(), nient'altro diventa HTML */
   const conLink = t => { let out = "", da = 0; const re = /https?:\/\/[^\s<>"'`]+/gi; let m; t = String(t == null ? "" : t);
     while ((m = re.exec(t))) { let u = m[0].replace(/[.,;:!?)\]»]+$/, ""); if (u.length < 10 || !/^https?:\/\/[^\/]/i.test(u)) continue;
@@ -530,8 +546,8 @@
     return out + esc(t.slice(da)); };
   /* spunte dei miei messaggi: ✓ inviato, ✓✓ letto da tutti («✓✓ 2/4» finché non l'hanno letto tutti) */
   const spunte = m => { if (STATO.altroTelefono && m.t >= (STATO.nonDa || 0)) return `<span class="sp" title="Non arrivato: questo telefono non è riconosciuto">⚠️ non arrivato</span>`; const dest = membriChat().filter(c => c !== io());
-    /* non ancora scritto nello spazio di famiglia (manca la rete, o l'invio è in corso): resta in attesa e parte da solo appena si può */
-    if (!DEMO && cfg() && m.t > Math.max(jget(K("visto"), 0), jget(K("vistoR"), 0))) return `<span class="sp att" title="Non ancora partito: parte da solo appena torna la rete">🕓 ${STATO.fase === "errore" ? (STATO.err === "manca la rete" ? "in attesa della rete" : "in attesa: non è ancora partito") : "invio…"}</span>`;
+    /* non ancora arrivato nello spazio di famiglia, lui o la sua correzione (manca la rete, o l'invio è in corso): resta in attesa e parte da solo appena si può */
+    if (!DEMO && cfg() && inAttesa()[m.id]) return `<span class="sp att" title="Non ancora partito: parte da solo appena torna la rete">🕓 ${STATO.fase === "errore" ? (STATO.err === "manca la rete" ? "in attesa della rete" : "in attesa: non è ancora partito") : "invio…"}</span>`;
     const letto = dest.filter(c => (((tutti[c] || {}).lett || {})[CHAT] || 0) >= m.t).length;
     return !dest.length || !letto ? `<span class="sp" title="Inviato">✓</span>` : letto === dest.length ? `<span class="sp letto" title="Letto da tutti">✓✓</span>` : `<span class="sp" title="Letto da ${letto} su ${dest.length}">✓✓ ${letto}/${dest.length}</span>`; };
 
@@ -817,6 +833,8 @@
   const oraMsg = t => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
   const giornoSep = t => { const d = new Date(t), o = new Date(), g = new Date(t); o.setHours(0, 0, 0, 0); g.setHours(0, 0, 0, 0); const n = Math.round((o - g) / 864e5);
     return n === 0 ? "Oggi" : n === 1 ? "Ieri" : GIORNI[d.getDay()] + " " + d.getDate() + " " + MESI[d.getMonth()] + (d.getFullYear() !== o.getFullYear() ? " " + d.getFullYear() : ""); };
+  /* partito in ritardo: quando era stato scritto davvero (con il giorno, se è un altro) */
+  const scrittoAlle = m => typeof m.s === "number" && m.t - m.s > RITARDO ? "scritto " + (giornoSep(m.s) === giornoSep(m.t) ? "" : giornoSep(m.s).toLowerCase() + " ") + "alle " + oraMsg(m.s) + " · " : "";
   const bozza = v => { const b = jget(BOZZE, {}); if (v === undefined) return b[CHAT] || ""; if (v) b[CHAT] = String(v).slice(0, 2000); else delete b[CHAT]; jset(BOZZE, b); };
   function vaiAlMsg(el, mid) { let m = el.querySelector(`#m-${CSS.escape ? CSS.escape(mid) : mid}`); if (!m && !msgTutti) { msgTutti = true; uiMessaggi(el); m = el.querySelector(`#m-${CSS.escape ? CSS.escape(mid) : mid}`); } if (!m) return; m.scrollIntoView({ block: "center", behavior: "smooth" }); m.classList.remove("trova"); void m.offsetWidth; m.classList.add("trova"); }
   function uiMessaggi(el) {
@@ -858,11 +876,11 @@
     const bolla = m => { const mio_ = m.da === me, rz = reazioniDi(m.id), cit = m.r ? lista.find(x => x.id === m.r) : null, tipi = [...new Set(rz.map(x => x.e))], c = interno(m);
       const rzH = rz.length ? `<span class="rz" title="${esc(rz.map(x => nome(x.da) + " " + x.e).join(", "))}">${tipi.map(e => e + (rz.filter(x => x.e === e).length > 1 ? rz.filter(x => x.e === e).length : "")).join(" ")}</span>` : "";
       if (c && c.riga) return `<div class="msg riga${azioniDi === m.id ? " sel" : ""}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}">${c.riga}</div>`;
-      if (c) return `<div class="msg carta${azioniDi === m.id ? " sel" : ""}${rz.length ? " conrz" : ""}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}"><i>${oraMsg(m.t)}</i><b>${mio_ ? (m.ev ? "Proponi tu" : "Chiedi tu") : esc(nome(m.da)) + (m.ev ? " propone" : " chiede")}</b>${c.html}${rzH}</div>`;
+      if (c) return `<div class="msg carta${azioniDi === m.id ? " sel" : ""}${rz.length ? " conrz" : ""}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}"><i>${scrittoAlle(m)}${oraMsg(m.t)}${mio_ ? " " + spunte(m) : ""}</i><b>${mio_ ? (m.ev ? "Proponi tu" : "Chiedi tu") : esc(nome(m.da)) + (m.ev ? " propone" : " chiede")}</b>${c.html}${rzH}</div>`;
       return `<div class="msg${mio_ ? " me" : ""}${azioniDi === m.id ? " sel" : ""}${rz.length ? " conrz" : ""}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}">` +
         (!mio_ ? `<b>${esc(nome(m.da))}</b>` : "") +
         (m.r ? `<span class="cit" data-vai="${esc(m.r)}">↩ ${cit ? esc(nome(cit.da)) + ": " + esc(corto(cit.x, 70)) : "messaggio eliminato"}</span>` : "") +
-        conLink(m.x) + `<i>${m.ed ? "modificato " : ""}${oraMsg(m.t)}${mio_ ? " " + spunte(m) : ""}</i>` + rzH + `</div>`; };
+        conLink(m.x) + `<i>${m.ed ? "modificato " : ""}${scrittoAlle(m)}${oraMsg(m.t)}${mio_ ? " " + spunte(m) : ""}</i>` + rzH + `</div>`; };
     const azioni = m => `<div class="azz${m.da === me ? " me" : ""}" role="toolbar" aria-label="Azioni sul messaggio">${REAZ.map(e => `<button type="button" data-rz="${e}" aria-label="Reazione ${e}">${e}</button>`).join("")}` +
       `<button type="button" data-a="rispondi" aria-label="Rispondi">↩︎</button><button type="button" data-a="fissa" aria-label="${fis && fis.id === m.id ? "Togli dall'alto" : "Fissa in alto"}">${fis && fis.id === m.id ? "📍" : "📌"}</button>` +
       (m.da === me ? (m.ev || m.sd ? "" : `<button type="button" data-a="modifica" aria-label="Modifica">✏️</button>`) + `<button type="button" data-a="elimina" aria-label="Elimina per tutti">🗑</button>` : "") + `</div>`;
