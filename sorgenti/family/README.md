@@ -1274,7 +1274,8 @@ a 1); Natale resta com'era (fuochi, conto negli ultimi 10 giorni). Vale per tutt
   in Oggi (🎂 ai compleanni) in `app.html` e in Muoviti, i testi di Regia → 🎂 Compleanni e la prova della festa.
 - **Non cambia**: i dati salvati, la festa di Natale, la pagina `festa/` dei QR stampati.
 - **Prove**: `conto_rovescia_t` (regole e aspetto del conto, chiaro e scuro, contrasto), `festa_t` (torta per chi festeggia, per gli
-  altri e per Marco; chiusura da sola; «Riduci movimento»; disegno rotto; schermo girato; testo mai coperto a sei misure di schermo;
-  Natale com'era), `festa_prova_t` (Regia → Prova la festa).
+  altri e per Marco; chiusura da sola; «Riduci movimento»; disegno rotto; schermo girato; Natale com'era), `festa_schermi_t` (testo mai
+  coperto a otto misure: telefoni e iPad, dritti e di traverso, coi bordi di sicurezza veri e con «testo molto grande»), `festa_prova_t`
+  (Regia → Prova la festa).
 - Lasciato com'era: il titolo dei fuochi di Natale nell'app di Marco prende il colore arancione dei titoli di Muoviti (nelle altre
   app è bianco); la velocità dei fuochi dipende dallo schermo.

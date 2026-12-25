@@ -14,12 +14,6 @@ STATO = """() => { const f = document.querySelector('.fm-festa'); if (!f) return
   return { torta: f.classList.contains('torta'), su: f.classList.contains('su'), tocca: f.classList.contains('tocca'), titolo: t('h1'), sotto: t('p:not(.vh)'), scritta: t('small'),
     numerone: !!q('.anni'), detti: t('.vh'), tinta: q('h1') ? getComputedStyle(q('h1')).color : '', nome: f.getAttribute('aria-label'), fermo: !!q('.fermo'), tela: !!cv, pieni, impronta,
     giusta: !!cv && cv.width === Math.round(f.clientWidth * Math.min(2, devicePixelRatio || 1)) && cv.height === Math.round(f.clientHeight * Math.min(2, devicePixelRatio || 1)), largo: f.clientWidth > f.clientHeight }; }"""
-# quanti punti pieni (festoni, torta, candeline, fiamme: non gli aloni di luce) stanno sotto il titolo e la riga sotto; e il corpo del titolo
-COPERTO = """() => { const f = document.querySelector('.fm-festa'), cv = f.querySelector('canvas'), k = cv.width / f.clientWidth, d = cv.getContext('2d'); let coperti = 0, tot = 0;
-  for (const e of f.querySelectorAll('h1, p:not(.vh)')) { const r = e.getBoundingClientRect(), px = d.getImageData(Math.max(0, Math.floor(r.left * k)), Math.max(0, Math.floor(r.top * k)), Math.ceil(r.width * k), Math.ceil(r.height * k)).data;
-    for (let i = 3; i < px.length; i += 4) { tot++; if (px[i] >= 250) coperti++; } }
-  const tutto = d.getImageData(0, 0, cv.width, cv.height).data; let pieni = 0; for (let i = 3; i < tutto.length; i += 4) if (tutto[i] >= 250) pieni++;
-  return { coperti, tot, pieni: pieni / (tutto.length / 4), corpo: getComputedStyle(f.querySelector('h1')).fontSize, righe: Math.round(f.querySelector('h1').getBoundingClientRect().height / parseFloat(getComputedStyle(f.querySelector('h1')).lineHeight)) }; }"""
 async def festa(p): return await p.evaluate(STATO)
 async def aspetta(p, cosa, ms):
     """aspetta (al massimo ms) che lo stato della festa soddisfi «cosa»; rende l'ultimo stato letto e se è andata"""
@@ -154,18 +148,5 @@ async def main():
         await A.emulate_media(reduced_motion='reduce'); await apre(A,'a'); await A.wait_for_timeout(500); s=await festa(A)
         atteso(bool(s) and not s['torta'] and s['fermo'] and s['tocca'], 'Natale con movimento ridotto: le scintille ferme di prima: '+str(s))
         atteso(await chiudi(A), 'Natale con movimento ridotto: un tocco chiude')
-        # ---- 7. la scena si adatta allo schermo: il testo non finisce mai sotto i festoni o sotto la torta; su iPad il testo è più grande ----
-        LUNGO='Oggi è il compleanno di Anna, di Bice, di Carlo, di Dario, di Elena e anche di Franco!'
-        await R.emulate_media(reduced_motion='reduce')
-        for (w,h,titolo,corpo,nome) in ((393,852,'Tanti auguri, Carlo!','34px','telefono'),(390,844,LUNGO,'34px','telefono, titolo molto lungo'),(874,402,'Tanti auguri, Carlo!','34px','telefono di traverso'),
-                                        (834,1210,'Tanti auguri, Carlo!','44px','iPad'),(1210,834,LUNGO,'44px','iPad di traverso, titolo molto lungo'),(1376,1032,'Tanti auguri, Carlo!','44px','iPad grande di traverso')):
-            await R.set_viewport_size({'width':w,'height':h}); await R.wait_for_timeout(250)
-            await R.evaluate("t => { FM_FESTA.mostra({ scena: 'torta', tu: true, anni: 12, colore: '#1e9e5a', titolo: t, sotto: 'Buon compleanno da tutta la famiglia 🎂' }); }",titolo)
-            await R.wait_for_timeout(1000); g=await R.evaluate(COPERTO)
-            atteso(g['tot']>0 and g['coperti']==0 and g['pieni']>.02, nome+' ('+str(w)+'×'+str(h)+'): festoni e torta non coprono il testo: '+str(g))
-            atteso(g['corpo']==corpo, nome+': il titolo è grande '+corpo+': '+str(g['corpo']))
-            await R.screenshot(path=os.path.join(TMP,'ft_misura_%dx%d.png'%(w,h)))
-            await tocca(R); s,ok=await aspetta(R,lambda s:s is None,2500); atteso(ok, nome+': un tocco chiude')
-        await R.emulate_media(reduced_motion='no-preference'); await R.set_viewport_size({'width':393,'height':852})
         print('errori',eR,eK,eA); await b.close()
 asyncio.run(main())

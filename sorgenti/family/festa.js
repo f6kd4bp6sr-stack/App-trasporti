@@ -166,14 +166,15 @@
         g.strokeStyle = "#2b1d12"; g.lineWidth = 2; g.lineCap = "round"; g.beginPath(); g.moveTo(cx, cima - h + 4); g.lineTo(cx + 1, cima - h - 4); g.stroke(); st.push({ x: cx + 1, y: cima - h - 5 }); }); }
     return { img: c, ox, oy, w: 320, h: 330, stoppini: st };
   }
-  /* la scena: o = { W, H, su e giu (dove comincia e dove finisce il testo, in punti dall'alto), tu (è il mio compleanno: le candeline le spengo io),
+  /* la scena: o = { W, H, su e giu (dove comincia e dove finisce il testo, in punti dall'alto), fondo (dove comincia la scritta in basso), tu (è il mio compleanno: le candeline le spengo io),
      cifre (gli anni, una cifra per candelina; null = cinque candeline), colore (la glassa) }.
      passo(ms) la fa avanzare, disegna(contesto) la disegna, tocco() dice cosa fa un tocco adesso («preso» = candeline spente, «chiudi», «aspetta»),
      stato() dice cosa mostrare (testo, scritta in basso) e quando è finita.
-     Le misure seguono lo schermo: la torta (k) sta tra il testo e il fondo, i festoni (kg) sopra il testo; sui telefoni dritti sono quelle della bozza. */
+     Le misure seguono lo schermo: la torta (k) sta tra il testo e la scritta in basso, i festoni (kg) sopra il testo; sui telefoni dritti sono quelle della bozza. */
   function Torta(o) {
-    const W = o.W, H = o.H, rnd = mul(7), R = (a, b) => a + rnd() * (b - a), bx = W / 2, by = Math.round(H * .83);
-    const k = clamp(Math.min(W / 393, (by - o.giu - 14) / 330), .3, 1.6), z = Math.max(1, k), q = H / 852, y2 = Math.min(70, o.su * .4), kg = clamp((o.su - 22 - y2) / 97, .2, k);
+    const W = o.W, H = o.H, rnd = mul(7), R = (a, b) => a + rnd() * (b - a), bx = W / 2, sta = base => clamp(Math.min(W / 393, (base - o.giu - 14) / 330), .2, 1.6);
+    const b0 = Math.round(H * .83), by = Math.min(b0, Math.round(o.fondo - 6 - 30 * sta(b0))), k = sta(by), z = Math.max(1, k), q = H / 852, // il piatto scende sotto la base di 30 k
+       y2 = Math.min(70, o.su * .4), kg = clamp((o.su - 22 - y2) / 97, .2, k);
     const kt = k * 1.22, cifre = o.cifre, sp = spriteTorta(kt, o.colore, rnd, cifre);
     const caldo = alone(48, "rgba(255,190,96,.95)"), stanza = alone(160, "rgba(255,170,80,.55)"), nebbia = alone(24, "rgba(205,210,232,.6)", "rgba(205,210,232,0)");
     const F = sp.stoppini.map((s, i) => ({ x: s.x * kt, y: s.y * kt, acc: 2000 + i * (cifre ? 420 : 230), f1: R(0, TAU), f2: R(0, TAU), fatto: false }));
@@ -235,7 +236,7 @@
       /* la scena alla misura dello schermo; se lo schermo cambia (rotazione) si rifà uguale e si riporta al punto in cui era, soffio compreso */
       misura = () => { if (rotta) return;
         try { const fin = ferma ? T_FERMA : sc ? sc.tempo() : 0; cx = cx || cv.getContext("2d"); W = f.clientWidth; H = f.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          sc = Torta({ W, H, su: tx.offsetTop, giu: tx.offsetTop + tx.offsetHeight, tu: !!o.tu, cifre, colore }); while (sc.tempo() < fin) { if (soffiato >= 0 && sc.tempo() >= soffiato) sc.tocco(); sc.passo(PASSO); }
+          sc = Torta({ W, H, su: tx.offsetTop, giu: tx.offsetTop + tx.offsetHeight, fondo: scritta.offsetTop, tu: !!o.tu, cifre, colore }); while (sc.tempo() < fin) { if (soffiato >= 0 && sc.tempo() >= soffiato) sc.tocco(); sc.passo(PASSO); }
           if (ferma) dipingi(); } catch (e) { senza(); } };
       const giro = ora => { if (rotta) return;
         try { resto += Math.min(100, ora - (ultimo || ora)); ultimo = ora; while (resto >= PASSO) { resto -= PASSO; sc.passo(PASSO); } if (dipingi().fine) chiudi(); } catch (e) { senza(); return; }
