@@ -1,5 +1,7 @@
 import os
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+QUI = os.path.dirname(os.path.abspath(__file__))
+exec(open(os.path.join(QUI, 'base.py'), encoding='utf-8').read())
+_c = open(os.path.join(QUI, 'calcio_t.py'), encoding='utf-8').read().split('\n'); exec('\n'.join(_c[2:_c.index('async def main():')]))  # i dati finti del calcio (espn): la prova non esce in rete
 import asyncio
 """Le sezioni di «Per me» si vedono davvero, non solo «ci sono» (25/12/2026: una sigla di stile uguale a quella degli sfondi metteva tutte le schede
 una sopra l'altra, e la pagina sembrava vuota). In anteprima da Marco e nell'app di famiglia, con gli sfondi già caricati."""
@@ -9,20 +11,25 @@ VEDE = """async q=>{const box=document.querySelector(q);if(!box)return ['manca '
  for(const c of C){const n=c.id||c.className,p=getComputedStyle(c).position;if(p==='absolute'||p==='fixed')out.push(n+' è '+p);const t=[...c.querySelectorAll('h3,summary,button,p')].find(x=>x.offsetHeight)||c;let e=null;
   for(let g=0;g<4&&!(e&&c.contains(e));g++){t.scrollIntoView({block:'center',inline:'center',behavior:'instant'});await new Promise(r=>setTimeout(r,g?250:30));/* pagine affiancate da scorrere (Turni) e schede che si stanno ancora disegnando */
    const r=t.getBoundingClientRect();e=document.elementFromPoint(r.left+Math.min(12,r.width/2),r.top+r.height/2)}
+  if(!c.isConnected)return null;/* la pagina si è ridisegnata mentre la si misurava: questo pezzo non c'è più, si ricomincia */
   if(!e||!c.contains(e))out.push(n+' è coperta da '+(e?e.id||e.className||e.tagName:'niente'))}
+ if(C.some(c=>!c.isConnected))return null;
  for(let i=1;i<C.length;i++){const a=C[i-1].getBoundingClientRect(),b=C[i].getBoundingClientRect();if(b.top<a.bottom-2&&b.left<a.right-2&&a.left<b.right-2)out.push((C[i].id||'scheda '+i)+' è sopra la precedente')}return out}"""
+CALCIO = re.compile(r'https://(site\.api\.espn\.com|a\.espncdn\.com)/.*')
 async def guarda(p, q):
-    # una scheda che si ridisegna proprio mentre la si misura (Calcio, quando arrivano i dati) dà un falso difetto: si riguarda una volta. Un difetto vero resta.
-    m = await p.evaluate(VEDE, q)
-    if m: await p.wait_for_timeout(900); m = await p.evaluate(VEDE, q)
-    return m
+    # Calcio si ridisegna quando arrivano i dati: se capita durante la misura si rimisura da capo. Un difetto vero si segnala alla prima.
+    for _ in range(8):
+        m = await p.evaluate(VEDE, q)
+        if m is not None: return m
+        await p.wait_for_timeout(300)
+    return ['non smette di ridisegnarsi']
 async def main():
     global ctx
     ctx = ctx3
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(); R, eR = await ctx(b); await R.set_viewport_size({'width': 393, 'height': 852}); await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate(VIA)
+        b = await pw.chromium.launch(); R, eR = await ctx(b); await R.context.route(CALCIO, espn); await R.set_viewport_size({'width': 393, 'height': 852}); await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate(VIA)
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        E, eE = await entra(b, R, 'c'); await E.set_viewport_size({'width': 393, 'height': 852}); await E.evaluate(VIA)
+        E, eE = await entra(b, R, 'c'); await E.context.route(CALCIO, espn); await E.set_viewport_size({'width': 393, 'height': 852}); await E.evaluate(VIA)
         ids = await R.evaluate("FM.catalogo().filter(x=>x.evidenza&&!x.nascosto&&x.sezione==='mio').map(x=>x.id)"); atteso({'caluso', 'semestre', 'ingegneria'} <= set(ids), 'le sezioni da vedere: ' + str(ids))
         for k in ids:
             await R.evaluate(VIA); await R.click('#fmMenuBtn'); await R.wait_for_timeout(350); v = R.locator(f'#fmMenuV [data-k=prova-{k}]')
