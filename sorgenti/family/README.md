@@ -102,7 +102,8 @@ compleanno · compirai …»). Se le feste vicine sono due vince la più vicina;
   La prova resta su quel telefono (`fm-r-festa-prova`) e non tocca la festa vera.
 - Compare alla prima apertura del giorno (dopo Face ID), al posto del banner; chiave `fm-<lettera>-festa`. Non blocca mai l'app: i
   fuochi si chiudono da soli dopo 11 secondi; la torta finisce da sola (11 secondi per gli altri, 15 per chi festeggia se non
-  tocca) e ha comunque un limite di 20; se il disegno non parte restano il testo e «Tocca per entrare». Quel giorno in Oggi c'è
+  tocca) e ha comunque un limite di 20, contato solo con l'app davanti agli occhi: chi esce un momento la ritrova dov'era; se il
+  disegno non parte restano il testo e «Tocca per entrare». Quel giorno in Oggi c'è
   «🎂 … Rivedi la festa» («🎆» a Natale). Con «Riduci movimento»: a Natale scintille ferme, ai compleanni la torta ferma con le
   candeline accese; un tocco chiude.
 
@@ -1276,6 +1277,7 @@ a 1); Natale resta com'era (fuochi, conto negli ultimi 10 giorni). Vale per tutt
 - **Prove**: `conto_rovescia_t` (regole e aspetto del conto, chiaro e scuro, contrasto), `festa_t` (torta per chi festeggia, per gli
   altri e per Marco; chiusura da sola; «Riduci movimento»; disegno rotto; schermo girato; Natale com'era), `festa_schermi_t` (testo mai
   coperto a otto misure: telefoni e iPad, dritti e di traverso, coi bordi di sicurezza veri e con «testo molto grande»), `festa_prova_t`
-  (Regia → Prova la festa).
+  (Regia → Prova la festa), `festa_scena_t` (la scena un fotogramma alla volta, col tempo in mano alla prova: colore della glassa, cifre,
+  fiamme che si spengono, fumo, coriandoli, palloncini; fine da sola, disegno rotto, uscita dall'app, niente che resti acceso dopo).
 - Lasciato com'era: il titolo dei fuochi di Natale nell'app di Marco prende il colore arancione dei titoli di Muoviti (nelle altre
   app è bianco); la velocità dei fuochi dipende dallo schermo.

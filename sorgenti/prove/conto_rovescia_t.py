@@ -11,10 +11,11 @@ CONTO = "([nas, nomi, io, a, m, g]) => FM_FESTA.conto((" + FINTA + ")(nas, nomi)
 # contrasto vero (WCAG) fra le scritte della riga e il suo fondo, letto dalla pagina: serve a vedere che i colori del tema ci sono davvero
 CONTRASTO = """() => { const el = document.querySelector('.fm-conto'); if (!el) return null;
   const lum = c => { const m = c.match(/[\\d.]+/g).map(Number), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
-  const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-  const fondo = getComputedStyle(el).backgroundColor, col = s => getComputedStyle(el.querySelector(s)).color, r = el.getBoundingClientRect();
+  const st = getComputedStyle(el), colori = st.backgroundImage.match(/rgba?\\([^)]+\\)/g) || [st.backgroundColor]; // una sfumatura: vale il punto dove si legge peggio
+  const cr = (dei, b) => Math.min(...dei.map(a => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }));
+  const fondo = colori.join(' '), col = s => getComputedStyle(el.querySelector(s)).color, r = el.getBoundingClientRect();
   return { fondo, lieve: el.classList.contains('lieve'), alto: Math.round(r.height), fuori: r.right > innerWidth + 1 || r.left < -1,
-    titolo: cr(fondo, col('.t b')), numero: cr(fondo, col('.n b')), piccolo: cr(fondo, col('.n small')), testo: el.innerText.replace(/\\s+/g, ' ').trim() }; }"""
+    titolo: cr(colori, col('.t b')), numero: cr(colori, col('.n b')), piccolo: cr(colori, col('.n small')), testo: el.innerText.replace(/\\s+/g, ' ').trim() }; }"""
 def piatto(h):
     """il testo della riga senza i tag, con gli spazi rimessi in ordine"""
     return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', h)).strip()
