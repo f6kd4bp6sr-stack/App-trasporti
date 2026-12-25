@@ -3,8 +3,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), e
 CON_MESSAGGI = True # la prova usa la chat: Regia dà il modulo «Messaggi»
 import asyncio
 """Le correzioni fatte prima di pubblicare: due dispositivi della stessa persona, conversazione che si aggiorna mentre si scrive,
-modulo del calendario che non si azzera, lettere in bozza che restano sul telefono di Regia, busta che torna se non è stata chiusa,
-catalogo dei moduli scaricato una volta sola."""
+modulo del calendario che non si azzera, catalogo dei moduli scaricato una volta sola."""
 async def main():
     global ctx
     ctx=ctx3
@@ -25,21 +24,7 @@ async def main():
         st=lambda P: P.evaluate("JSON.stringify([FM.nome('a'),FM.nome('b'),FM.nome('d'),FM.compleanni().c||''])")
         s1,s2=await st(R),await st(R2); print('due dispositivi:', s1, s2)
         atteso(s1==s2=='["Anna","Bice","Dario","03-15"]', 'due dispositivi di Regia arrivano agli stessi dati senza perdere niente: '+s1+' / '+s2)
-        # --- lettere: la bozza resta sul telefono di Regia
-        await R.evaluate("FM.salvaLettera('b','Cara Bice, lettera di prova'); FM.sync()"); await R.wait_for_timeout(1300)
         E,eE=await entra(b,R,'b'); await E.set_viewport_size({'width':393,'height':852}); await E.wait_for_timeout(1500)
-        atteso(await E.evaluate("Object.keys((FM.tutti().r||{}).lettere||{}).length")==0, 'lettera in bozza: nei dati condivisi non c\'è')
-        atteso(not await E.evaluate("!!document.querySelector('.fm-busta')"), 'lettera in bozza: nessuna busta')
-        await R.evaluate("FM.consegnaLettera('b',true); FM.sync()"); await R.wait_for_timeout(1300)
-        await E.evaluate("FM.sync()"); await E.wait_for_timeout(1300); await E.reload(); await E.wait_for_timeout(2500)
-        atteso(await E.evaluate("!!document.querySelector('.fm-busta')"), 'lettera consegnata: la busta compare')
-        await E.reload(); await E.wait_for_timeout(2500)
-        atteso(await E.evaluate("!!document.querySelector('.fm-busta')"), 'busta non chiusa: dopo un ricaricamento torna')
-        await E.evaluate("document.querySelector('.fb-busta').click()"); await E.wait_for_timeout(2500)  # la busta ondeggia: il tocco si dà da codice
-        atteso(not await E.evaluate("!!document.querySelector('.benv')"), 'con la busta aperta non compare altro sopra')
-        await E.evaluate("document.querySelector('.fb-entra').click()"); await E.wait_for_timeout(1500)
-        await E.reload(); await E.wait_for_timeout(2500)
-        atteso(not await E.evaluate("!!document.querySelector('.fm-busta')"), 'busta chiusa: non torna')
         await E.evaluate("document.querySelectorAll('.benv,.fm-festa').forEach(x=>x.remove())")
         # --- conversazione: i messaggi arrivano anche mentre si scrive, e una bozza lasciata lì non blocca
         await R.evaluate("FM.invia('Primo messaggio'); FM.sync()"); await R.wait_for_timeout(1300)

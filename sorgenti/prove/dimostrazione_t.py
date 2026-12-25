@@ -18,14 +18,12 @@ async def main():
             for _ in range(8):
                 if await D.locator('[data-a=ok]').count(): await D.click('[data-a=ok]'); await D.wait_for_timeout(300)
             await D.wait_for_timeout(1400)
-            atteso(await D.evaluate("!!document.querySelector('.fm-busta')"), f'{k}: alla prima apertura la busta con la lettera')
-            await D.evaluate("document.querySelector('.fb-busta').click()"); await D.wait_for_timeout(2300); await D.evaluate("document.querySelector('.fb-entra').click()"); await D.wait_for_timeout(900)
             await D.evaluate("document.querySelectorAll('.benv,.fm-festa').forEach(x=>x.remove())")
-            t=await D.inner_text('#main'); atteso(await D.evaluate("pagina")=='guida' and 'La tua lettera' in t and 'Come funziona la tua app' in t and 'lettera di prova' in t and 'Ho capito, entro' in t, f'{k}: poi la pagina con la lettera e come funziona l\'app')
+            t=await D.inner_text('#main'); atteso(await D.evaluate("pagina")=='guida' and 'Come funziona la tua app' in t and 'Ho capito, entro' in t and 'La tua lettera' not in t and 'lettera di prova' not in t, f'{k}: alla prima apertura la pagina «Come funziona»')
             sez=await D.evaluate("JSON.stringify(sezioniAttive().map(s=>FM.idsSezione(s)))"); SEZ[k]=sez; voci=await D.evaluate("[...document.querySelectorAll('.g-voce')].length"); print(k, 'sezioni:', sez, '| voci della guida:', voci)
             atteso(voci>=6 and not await D.evaluate(CHK), f'{k}: guida completa e impaginata')
             if k=='b': await D.screenshot(path=os.path.join(TMP,'dimo_guida.png'), full_page=True)
-            atteso(await D.locator('[data-g=messaggi],#nav [data-k=messaggi]').count()==0 and 'essagg' not in t and 'chat' not in t, f'{k}: niente Messaggi (modulo spento) nella guida, nella lettera di prova e nella barra')
+            atteso(await D.locator('[data-g=messaggi],#nav [data-k=messaggi]').count()==0 and 'essagg' not in t and 'chat' not in t, f'{k}: niente Messaggi (modulo spento) nella guida e nella barra')
             await D.click('[data-g=calendario]'); await D.wait_for_timeout(800)
             atteso(await D.evaluate("!!document.querySelector('#demoP')"), f'{k}: etichetta «Demo»')
             await D.evaluate("apri('trasporti')"); await D.wait_for_timeout(1500); await D.evaluate("apri('casa')"); await D.wait_for_timeout(600); atteso('Ciao' in await D.inner_text('#main'), f'{k}: Oggi si apre')
@@ -38,12 +36,11 @@ async def main():
         # con l'app vera già collegata nello stesso browser la dimostrazione non parte
         R,eR=await ctx(b); await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        await R.evaluate("FM.impostaNome('b','Bice'); FM.salvaLettera('b','Cara Bice, lettera vera di prova.'); FM.consegnaLettera('b',true); FM.sync()"); await R.wait_for_timeout(1400)
+        await R.evaluate("FM.impostaNome('b','Bice'); FM.sync()"); await R.wait_for_timeout(1400)
         E,eE=await entra(b,R,'b',guida=True); await E.set_viewport_size({'width':393,'height':852}); await E.wait_for_timeout(1800)
-        # app vera, prima apertura: busta, poi «Come funziona» con la lettera vera
-        atteso(await E.evaluate("!!document.querySelector('.fm-busta')"), 'app vera: alla prima apertura la busta')
-        await E.evaluate("document.querySelector('.fb-busta').click()"); await E.wait_for_timeout(2300); await E.evaluate("document.querySelector('.fb-entra').click()"); await E.wait_for_timeout(900); await E.evaluate("document.querySelectorAll('.benv,.fm-festa').forEach(x=>x.remove())")
-        t=await E.inner_text('#main'); atteso(await E.evaluate("pagina")=='guida' and 'lettera vera di prova' in t and 'Come funziona la tua app' in t, 'app vera: la prima pagina è la lettera con la spiegazione')
+        # app vera, prima apertura: «Come funziona»
+        await E.evaluate("document.querySelectorAll('.benv,.fm-festa').forEach(x=>x.remove())")
+        t=await E.inner_text('#main'); atteso(await E.evaluate("pagina")=='guida' and 'Come funziona la tua app' in t and 'La tua lettera' not in t, 'app vera: la prima pagina è la spiegazione')
         await E.click('[data-g=casa]'); await E.wait_for_timeout(500); await E.reload(); await E.wait_for_timeout(1500); await E.evaluate("document.querySelectorAll('.benv,.fm-festa').forEach(x=>x.remove())")
         atteso(await E.evaluate("pagina")!='guida', 'dalla seconda apertura si parte dalla pagina solita')
         await E.evaluate("apriMenu()"); await E.wait_for_timeout(300); atteso('Come funziona' in await E.inner_text('#menuV'), '«Come funziona» resta nel menu')
