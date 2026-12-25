@@ -1156,9 +1156,9 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
    attivi=FM.CODICI.filter(k=>{if(k==="r")return false;const d=FM.tutti()[k];if(!d||!d.at)return false;const t=new Date(d.at);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")===ok}).length;
   FM.setVista("marco");
   const pres=c?FM.presenti(c):0;
-  /* la prossima festa (24 dicembre o un compleanno) quando mancano 10 giorni o meno: lo stesso riquadrino delle app di famiglia */
+  /* la prossima festa: Natale negli ultimi 10 giorni, un compleanno da 30 giorni prima (riga sottile fino a 11): lo stesso riquadrino delle app di famiglia */
   let fe=null;try{fe=window.FM_FESTA&&FM.cfg()?FM_FESTA.oggi(FM,"r"):null}catch(x){}
-  let h=(FM.promemoriaHtml?FM.promemoriaHtml():"")+(fe?`<button type="button" class="card" data-rivedi style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;font:700 16px -apple-system,system-ui,sans-serif;color:inherit;border:2px solid #ff9f0a;cursor:pointer">🎆 ${E(fe.titolo)} <span style="font-weight:600;font-size:14px;white-space:nowrap">Rivedi la festa ›</span></button>`:(window.FM_FESTA?FM_FESTA.conto(FM,"r"):""))+/* il giorno della festa, come nelle app di tutti: «Rivedi la festa» al posto del conto *//* avvisi (🆘, telefono nuovo, risposte attese) prima del conto di Natale */`<div id="fmVic"></div><div class="oggi-griglia">`+
+  let h=(FM.promemoriaHtml?FM.promemoriaHtml():"")+(fe?`<button type="button" class="card" data-rivedi style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;font:700 16px -apple-system,system-ui,sans-serif;color:inherit;border:2px solid #ff9f0a;cursor:pointer">${fe.scena==="torta"?"🎂":"🎆"} ${E(fe.titolo)} <span style="font-weight:600;font-size:14px;white-space:nowrap">Rivedi la festa ›</span></button>`:(window.FM_FESTA?FM_FESTA.conto(FM,"r"):""))+/* il giorno della festa, come nelle app di tutti: «Rivedi la festa» al posto del conto *//* avvisi (🆘, telefono nuovo, risposte attese) prima del conto di Natale */`<div id="fmVic"></div><div class="oggi-griglia">`+
    (FM.chatAttiva()?tile("messaggi","💬 Messaggi",`<span class="gr">${n}</span>`,n?"da leggere":"nessuno nuovo",n?"nuovo":""):"")+
    tile("calendario","🗓️ Calendario",ev?`<b>${E(FM.titoloEv(ev))}</b>`:"<b>Niente in programma</b>",ev?E(FM.quandoTxt(ev.q)):"aggiungi un appuntamento")+
    (c&&(!ev||c.id!==ev.id)?tile("calendario","🍝 Cena",`<b>${E(FM.quandoTxt(c.q))}</b>`,pres?pres+(pres===1?" presente":" presenti"):"nessuna risposta"):"")+
@@ -1313,14 +1313,14 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
  addEventListener("fm-sync",natale);
  spazio();disegna();if(tab!=="muoviti")FM.sync();
  /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
- /* 🎆 Prova festa (solo qui, in Regia): simulazione accesa = la festa parte subito e a ogni apertura di Muoviti, con i testi veri
-    della variante scelta; spenta = valgono solo le date vere. Resta su questo telefono (fm-r-festa-prova), alle app di famiglia non arriva nulla */
+ /* 🎆 Prova festa (solo qui, in Regia): simulazione accesa = la festa parte subito e a ogni apertura di Muoviti, con la scena e i testi veri
+    della variante scelta (fuochi per Natale, torta per i compleanni); spenta = valgono solo le date vere. Resta su questo telefono (fm-r-festa-prova), alle app di famiglia non arriva nulla */
  const PROVE={natale:["🎄","24 dicembre","Buon Natale!"],mio:["🎂","Il tuo compleanno","Tanti auguri…"],altri:["🥳","Compleanno di un altro","Oggi è il compleanno di…"]};
  const prova=()=>{let p={};try{p=JSON.parse(localStorage.getItem("fm-r-festa-prova")||"{}")||{}}catch(e){}if(!PROVE[p.v])p.v="natale";if(!FM.CODICI.includes(p.chi)||p.chi==="r")p.chi=FM.CODICI.find(c=>c!=="r")||"a";p.on=p.on===true;return p};
  const salvaProva=p=>{try{localStorage.setItem("fm-r-festa-prova",JSON.stringify(p))}catch(e){}};
  const testoProva=p=>{const n=new Date(),md=String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0"),k=p.v==="mio"?"r":p.chi,an=(FM.nascite()[k]||{}).anno||null;
   if(p.v==="natale")return FM_FESTA.oggi({compleanni:()=>({}),nome:FM.nome},"r",new Date(n.getFullYear(),11,24,12));
-  return FM_FESTA.oggi({compleanni:()=>({[k]:md}),nascite:()=>({[k]:{md,anno:an}}),nome:FM.nome},"r",n)};
+  return FM_FESTA.oggi({compleanni:()=>({[k]:md}),nascite:()=>({[k]:{md,anno:an}}),nome:FM.nome,colore:FM.colore},"r",n)};
  /* conto alla rovescia: giorni al prossimo «MM-GG» (0 = oggi) e anno in cui cade */
  const fraGiorni=md=>{const n=new Date(),o=new Date(n.getFullYear(),n.getMonth(),n.getDate()),[m,g]=md.split("-").map(Number);let t=new Date(o.getFullYear(),m-1,g);if(t<o)t=new Date(o.getFullYear()+1,m-1,g);return{gg:Math.round((t-o)/864e5),anno:t.getFullYear()}};
  const CSS_CMP=`.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--fm-line)}.cmp:first-of-type{border-top:0}
@@ -1330,7 +1330,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   .cmp .conto small{display:block;margin-top:3px;font-size:13px;font-weight:700;color:var(--fm-mut)}.cmp .conto .oggi b{font-size:26px}
   .natale-c{display:flex;align-items:center;justify-content:space-between;gap:12px}.natale-c b{font:800 44px/1 -apple-system,system-ui,sans-serif;color:#c62828}.natale-c small{display:block;font-size:14px;font-weight:700;color:var(--fm-mut);text-align:center}`;
  const lanciaProva=p=>{if(!window.FM_FESTA||document.querySelector(".fm-festa"))return;let t=null;try{t=testoProva(p)}catch(e){}
-  if(!t)t=p.v==="altri"?{titolo:"Oggi è il compleanno di "+FM.nome(p.chi)+"!",sotto:FM.chatAttiva()?"Scrivi i tuoi auguri in Messaggi 💬🎂":"Non dimenticare gli auguri 🎂"}:{titolo:"Tanti auguri!",sotto:"Buon compleanno da tutta la famiglia 🎂"};FM_FESTA.mostra(t)};
+  if(!t)t=p.v==="altri"?{scena:"torta",colore:FM.colore(p.chi),titolo:"Oggi è il compleanno di "+FM.nome(p.chi)+"!",sotto:FM.chatAttiva()?"Scrivi i tuoi auguri in Messaggi 💬🎂":"Non dimenticare gli auguri 🎂"}:{scena:"torta",tu:true,colore:FM.colore("r"),titolo:"Tanti auguri!",sotto:"Buon compleanno da tutta la famiglia 🎂"};FM_FESTA.mostra(t)};
  function provaFesta(el){FM.ui.stile();el.classList.add("fm");const p=prova(),altri=FM.CODICI.filter(c=>c!=="r"),nas=FM.nascite(),oggiIso=new Date().toISOString().slice(0,10);
   if(!document.getElementById("cssCmp")){const st=document.createElement("style");st.id="cssCmp";st.textContent=CSS_CMP;document.head.appendChild(st)}
   const nat=fraGiorni("12-24"),conto=(n,lab)=>`<div><b>${n}</b><small>${lab}</small></div>`;
@@ -1339,7 +1339,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
     <div class="conto">${!x?`<small style="max-width:110px">scrivi la data qui sotto</small>`:c.gg===0?`<div class="oggi"><b>🎉 oggi</b><small>compleanno</small></div>`:conto(c.gg,c.gg===1?"giorno":"giorni")}${anni?conto(anni,"anni"):""}</div>
     <input type="date" data-nasc="${k}" value="${x&&x.anno?`${x.anno}-${x.md}`:""}" max="${oggiIso}" aria-label="Data di nascita di ${E(FM.nome(k))}">${x&&!x.anno?`<small class="mut" style="grid-column:1/-1">Manca l'anno: scrivi la data completa per vedere gli anni che compie.</small>`:""}</div>`};
   el.innerHTML=`<div class="card natale-c"><div><h3 style="margin:0">🎄 Natale</h3><p style="margin:2px 0 0">La festa con i fuochi d'artificio il 24 dicembre</p></div>${nat.gg===0?`<div><b>🎉</b><small>oggi!</small></div>`:`<div><b>${nat.gg}</b><small>${nat.gg===1?"giorno":"giorni"}</small></div>`}</div>
-   <div class="card"><h3>🎂 Compleanni</h3><p>Scrivi la data di nascita di ognuno: il giorno del compleanno la festa compare a tutti, con gli anni che compie. Si salva cifrata come i nomi.</p>${["r"].concat(altri).map(riga).join("")}</div>
+   <div class="card"><h3>🎂 Compleanni</h3><p>Scrivi la data di nascita di ognuno: il giorno del compleanno a tutti compare la festa con la torta e le candeline degli anni che compie. In Oggi il conto alla rovescia parte 30 giorni prima. Si salva cifrata come i nomi.</p>${["r"].concat(altri).map(riga).join("")}</div>
    <div class="card"><h3>🎆 Prova la festa</h3><p>Solo nella tua app: le app di famiglia non vedono niente. Con la simulazione accesa la festa parte subito e a ogni apertura di Muoviti, con i testi veri della variante scelta. Spenta, la festa torna a comparire solo il 24 dicembre e nei compleanni.</p>
    <button type="button" class="w ${p.on?"":"alt"}" data-a="pon" role="switch" aria-checked="${p.on}" style="margin-top:10px">${p.on?"🟢 Simulazione accesa · tocca per spegnere":"⚪ Simulazione spenta · tocca per accendere"}</button></div>
    <div class="card"><h3>Variante</h3><div class="opz" style="display:grid;gap:8px">${Object.keys(PROVE).map(k=>`<button type="button" data-v="${k}" aria-pressed="${p.v===k}" style="text-align:left">${PROVE[k][0]} ${PROVE[k][1]} <span class="mut"${p.v===k?' style="color:inherit;opacity:.85"':""}>· ${E(PROVE[k][2])}</span></button>`).join("")}</div>

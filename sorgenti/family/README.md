@@ -78,19 +78,34 @@ dopo la tastiera); gli scorrimenti restano dove erano. Si controlla agli eventi 
 ogni 2 secondi; alla stessa altezza al massimo 3 tentativi, che ripartono tornando nell'app.
 
 ## 🎆 La piccola festa (24 dicembre e compleanni)
-Conto alla rovescia in Oggi (tutte le app, `FM_FESTA.conto`): quando alla prossima festa mancano da 1 a 10 giorni compare un riquadrino
-blu notte, ad esempio «🎄 Natale · tra 7 giorni» oppure «🎂 Compleanno di … · compie 25 anni · domani» («Il tuo compleanno · compirai …»).
-`festa.js` (lo stesso in Muoviti): fuochi d'artificio su canvas con un testo al centro; un'animazione sola, cambia solo il testo.
-- 24 dicembre: «Buon Natale!», «Auguri da tutta la famiglia 🎄».
-- Compleanni: la data di nascita la scrive Regia in «🎂 Compleanni» (anche la propria), nel suo file cifrato (`comp`: "AAAA-MM-GG",
-  accettato anche il vecchio "MM-GG"; `FM.nascite()`, `FM.compleanni()`). Con l'anno la festa mostra in grande gli anni che compie.
+Conto alla rovescia in Oggi (tutte le app, `FM_FESTA.conto`): per Natale compare negli ultimi 10 giorni; per un compleanno da 30 giorni
+prima. Da 30 a 11 giorni è una riga sottile, del colore dei riquadri («🎂 Compleanno di … · tra 24 giorni», senza gli anni); da 10 a 1
+è il riquadrino blu notte, ad esempio «🎄 Natale · tra 7 giorni» oppure «🎂 Compleanno di … · compie 25 anni · domani» («Il tuo
+compleanno · compirai …»). Se le feste vicine sono due vince la più vicina; lo stesso giorno, Natale.
+`festa.js` (lo stesso in Muoviti) ha due scene su canvas, con un testo al centro:
+- 24 dicembre: i fuochi d'artificio, «Buon Natale!», «Auguri da tutta la famiglia 🎄» (anche per chi compie gli anni quel giorno).
+- Compleanni: la torta con le candeline (`Torta`, scena «torta» di `FM_FESTA.oggi`). I festoni si srotolano, la torta sale, le
+  candeline si accendono: sono le cifre degli anni (cinque candeline se l'anno non c'è) e la glassa ha il colore del tondino di chi
+  festeggia (`FM.colore(lettera)`; rosa se i festeggiati sono due). Chi compie gli anni legge «Tanti auguri, nome!» e spegne le
+  candeline con un tocco (fumo, poi coriandoli e palloncini), con un secondo tocco entra; gli altri leggono «Oggi è il compleanno di
+  nome!» davanti alla torta accesa ed entrano con un tocco (la scritta compare dopo il titolo). Gli anni non sono più un numero
+  grande: restano come riga nascosta per chi ascolta lo schermo.
+  La scena è sempre uguale (numeri casuali con seme 7, movimento a passi fissi di 1/60 di secondo) e prende le misure dallo spazio
+  che il testo lascia libero: sui telefoni dritti è quella approvata, su iPad torta e testo sono più grandi, a schermo di traverso o
+  con un titolo lungo torta e festoni rimpiccioliscono invece di coprire il testo. Se lo schermo viene girato si rifà e riprende dal
+  punto in cui era.
+- La data di nascita la scrive Regia in «🎂 Compleanni» (anche la propria), nel suo file cifrato (`comp`: "AAAA-MM-GG", accettato
+  anche il vecchio "MM-GG"; `FM.nascite()`, `FM.compleanni()`). Niente di nuovo nei dati salvati.
 - Regia → 🎂 Compleanni (solo nell'app di Marco): conto alla rovescia per Natale e per ogni compleanno (giorni e anni in grande),
   data di nascita per ognuno, e «Prova la festa»: simulazione accesa/spenta (accesa = la festa parte subito e a ogni apertura di
-  Muoviti, con i testi veri), varianti Natale / il tuo compleanno / compleanno di un altro, «▶ Fai partire adesso».
+  Muoviti, con la scena e i testi veri), varianti Natale / il tuo compleanno / compleanno di un altro, «▶ Fai partire adesso».
   La prova resta su quel telefono (`fm-r-festa-prova`) e non tocca la festa vera.
-  Chi compie gli anni vede «Tanti auguri, nome!», gli altri «Oggi è il compleanno di nome!» con l'invito a scrivere gli auguri.
-- Compare alla prima apertura del giorno (dopo Face ID), al posto del banner; chiave `fm-<lettera>-festa`. Si entra toccando
-  o si chiude da sola dopo 11 secondi; quel giorno in Oggi c'è «🎆 Rivedi la festa». Con «Riduci movimento» scintille ferme e testo.
+- Compare alla prima apertura del giorno (dopo Face ID), al posto del banner; chiave `fm-<lettera>-festa`. Non blocca mai l'app: i
+  fuochi si chiudono da soli dopo 11 secondi; la torta finisce da sola (11 secondi per gli altri, 15 per chi festeggia se non
+  tocca) e ha comunque un limite di 20, contato solo con l'app davanti agli occhi: chi esce un momento la ritrova dov'era; se il
+  disegno non parte restano il testo e «Tocca per entrare». Quel giorno in Oggi c'è
+  «🎂 … Rivedi la festa» («🎆» a Natale). Con «Riduci movimento»: a Natale scintille ferme, ai compleanni la torta ferma con le
+  candeline accese; un tocco chiude.
 
 ## Pulizia del 7/12/2026 (versione finale)
 Tolti i rami non più usati: album di famiglia (gist delle foto, cache, griglia e vista a schermo intero: la sezione Foto non c'era più;
@@ -1252,3 +1267,17 @@ Le lettere sono state consegnate su carta: la funzione è stata tolta per intero
   `sincronizzazione_t` e `riparti_t` non usano più le lettere.
 - Per riaverle un altro anno il codice si riprende dalla storia della repository: l'ultima versione che le aveva è il commit
   `45bb12b` (pubblicato il 25/12/2026).
+
+## Compleanni: torta con le candeline e conto alla rovescia da 30 giorni (25/12/2026)
+Scelta di Marco tra le bozze: scena A (torta e candeline) e conto alla rovescia 2 (riga sottile da 30 a 11 giorni, riquadro blu da 10
+a 1); Natale resta com'era (fuochi, conto negli ultimi 10 giorni). Vale per tutte le app, perché `festa.js` è uno solo.
+- **Cambia**: `festa.js` (regole del conto, riga sottile, scena con la torta), `motore.js` (`FM.colore`), il tasto «Rivedi la festa»
+  in Oggi (🎂 ai compleanni) in `app.html` e in Muoviti, i testi di Regia → 🎂 Compleanni e la prova della festa.
+- **Non cambia**: i dati salvati, la festa di Natale, la pagina `festa/` dei QR stampati.
+- **Prove**: `conto_rovescia_t` (regole e aspetto del conto, chiaro e scuro, contrasto), `festa_t` (torta per chi festeggia, per gli
+  altri e per Marco; chiusura da sola; «Riduci movimento»; disegno rotto; schermo girato; Natale com'era), `festa_schermi_t` (testo mai
+  coperto a otto misure: telefoni e iPad, dritti e di traverso, coi bordi di sicurezza veri e con «testo molto grande»), `festa_prova_t`
+  (Regia → Prova la festa), `festa_scena_t` (la scena un fotogramma alla volta, col tempo in mano alla prova: colore della glassa, cifre,
+  fiamme che si spengono, fumo, coriandoli, palloncini; fine da sola, disegno rotto, uscita dall'app, niente che resti acceso dopo).
+- Lasciato com'era: il titolo dei fuochi di Natale nell'app di Marco prende il colore arancione dei titoli di Muoviti (nelle altre
+  app è bianco); la velocità dei fuochi dipende dallo schermo.
