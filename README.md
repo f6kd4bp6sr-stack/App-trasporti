@@ -26,7 +26,7 @@ configurazione/
   app.json           una voce per app: Regia, Marco, A–F (colore, voci del profilo, telefono e schermo). Solo lettere.
 muoviti/             solo i dati GTT (fermate, vie, linee, mappa) e le icone disegnate di Muoviti; il resto lo costruisce GitHub
 strumenti/           prove-veloci.txt, pagina vuota per l'indirizzo di base, robots.txt
-.github/workflows/   costruisci-prova-pubblica (a ogni modifica su main e ogni ora per gli avvisi), fermate GTT (ogni lunedì)
+.github/workflows/   costruisci-prova-pubblica (a ogni modifica su main e ogni ora per gli avvisi), novità delle sezioni dentro la costruzione (più volte al giorno), fermate GTT (ogni giorno)
 REGOLE.md            regole fisse e modo di lavorare: da leggere prima di ogni modifica
 ```
 
@@ -161,3 +161,6 @@ telefono («troppe richieste»). Risultato del 23/12/2026, sulla versione con la
 - Da sistemare con calma (non è una perdita di dati): se il sistema svuota la memoria dell'app, questa resta collegata grazie alla seconda
   copia del collegamento e ritrova tutto, ma ripropone il benvenuto e poi «Collegati alla famiglia»: per rientrare si tocca «Annulla, resto
   collegato». Lasciato com'è alla vigilia della consegna: tocca il codice dei primi passi.
+
+## Novità: data e fonte, controllate ogni giorno (25/12/2026)
+Scheda «🔔 Novità» comune a Caluso, I miei viaggi, Semestre filtro e Ingegneria PoliTo. La prepara `sorgenti/novita/novita.py` durante la pubblicazione, al massimo ogni 5 ore. Segnala anche i documenti ufficiali che cambiano; **le schede poi si correggono a mano**. Vedi `sorgenti/family/moduli/novita/LEGGIMI.md`.

@@ -1,0 +1,139 @@
+{
+ "voci": {
+  "caluso": [
+   [
+    "2026-12-13",
+    "In vigore il nuovo orario dei treni",
+    "https://www.trenitalia.com/content/dam/trenitalia/allegati/info/orario-digitale/orari-regionali/Regionale_Piemonte_Valle_D_Aosta.pdf",
+    "Trenitalia",
+    "Vale fino al 12 giugno 2027. Gli orari di questa pagina sono già quelli nuovi."
+   ],
+   [
+    "2026-09-15",
+    "Nuovi prezzi dei treni regionali in Piemonte",
+    "https://www.trenitalia.com/content/dam/trenitalia/allegati/info/condizioni-generali-di-trasporto/parte-iii-trasporto-regionale/tariffa-39/Tariffa_39_13_Piemonte.pdf",
+    "Trenitalia",
+    "Quelli di questa pagina sono già aggiornati."
+   ],
+   [
+    "2026-07-01",
+    "Nuovi prezzi dei bus extraurbani GTT",
+    "https://www.gtt.to.it/cms/risorse/intercomunale/prontuario_tariffe_extr_lug_2026.pdf",
+    "GTT",
+    ""
+   ],
+   [
+    "2026-04-01",
+    "Il Provibus di Caluso passa a Rezza Viaggi",
+    "https://www.extrato.it/wp-content/uploads/2026/04/Locandina-Provibus-di-Caluso-dal-01-04-2026.pdf",
+    "Extra.To",
+    "Resta il numero verde 800 913 291."
+   ]
+  ],
+  "semestre": [
+   [
+    "2026-08-06",
+    "Il Ministero fissa i posti a Medicina",
+    "https://www.mur.gov.it/it/atti-e-normativa/decreto-ministeriale-n-1004-del-06-08-2026",
+    "Ministero dell'Università",
+    "Novara 158 più 13, Alessandria 150 più 4."
+   ]
+  ],
+  "ingegneria": [
+   [
+    "2026-12-23",
+    "Bando di Ingegneria 2027/28",
+    "https://www.polito.it/didattica/iscriversi-studiare-laurearsi/bandi-e-regolamenti-27-28",
+    "Politecnico di Torino",
+    "È la versione del bando usata in questa pagina: date, soglie e posti vengono da lì."
+   ],
+   [
+    "2026-11-24",
+    "Al via i test TOLC per entrare al Politecnico",
+    "https://www.polito.it/ateneo/comunicazione-e-ufficio-stampa/comunicati-stampa/al-politecnico-di-torino-al-via-i-test-tolc-per-l-accesso-a",
+    "Politecnico di Torino",
+    "Il TOLC-I prende il posto del vecchio test del Politecnico, il TIL."
+   ]
+  ]
+ },
+ "documenti": {
+  "https://www.trenitalia.com/content/dam/trenitalia/allegati/info/orario-digitale/orari-regionali/Regionale_Piemonte_Valle_D_Aosta.pdf": [
+   "caluso",
+   "orario dei treni regionali",
+   "Trenitalia",
+   "Tue, 15 Dec 2026 14:54:34 GMT"
+  ],
+  "https://www.trenitalia.com/content/dam/trenitalia/regionale/treni-garantiti/Regionale%20Piemonte_sito.pdf": [
+   "caluso",
+   "treni garantiti in caso di sciopero",
+   "Trenitalia",
+   "Mon, 16 Nov 2026 09:17:10 GMT"
+  ],
+  "https://www.trenitalia.com/content/dam/trenitalia/allegati/info/condizioni-generali-di-trasporto/parte-iii-trasporto-regionale/tariffa-39/Tariffa_39_13_Piemonte.pdf": [
+   "caluso",
+   "prezzi dei treni in Piemonte",
+   "Trenitalia",
+   "Wed, 16 Sep 2026 12:52:56 GMT"
+  ],
+  "https://www.trenitalia.com/content/dam/trenitalia/allegati/info/condizioni-generali-di-trasporto/parte-iii-trasporto-regionale/tariffa-41/Tariffa_41_13_Piemonte_Formula_e_Piemonte_Torino_Integrato.pdf": [
+   "caluso",
+   "abbonamenti Formula",
+   "Trenitalia",
+   "Wed, 16 Sep 2026 12:53:25 GMT"
+  ],
+  "https://www.trenitalia.com/content/dam/trenitalia/allegati/info/condizioni-generali-di-trasporto/parte-iii-trasporto-regionale/4-Tipologia_tdv-Utilizzo_convalida_validita.pdf": [
+   "caluso",
+   "regole dei biglietti",
+   "Trenitalia",
+   "Thu, 10 Dec 2026 10:10:58 GMT"
+  ],
+  "https://www.gtt.to.it/cms/risorse/intercomunale/prontuario_tariffe_extr_lug_2026.pdf": [
+   "caluso",
+   "prezzi dei bus extraurbani",
+   "GTT",
+   "Wed, 17 Jun 2026 13:41:28 GMT"
+  ],
+  "https://www.uniupo.it/sites/default/files/brochure-linee-guida-semestre-aperto-3.pdf": [
+   "semestre",
+   "linee guida per gli esami",
+   "UPO",
+   "Wed, 02 Dec 2026 14:21:19 GMT"
+  ],
+  "https://www.mur.gov.it/sites/default/files/2026-07/All.%202%20al%20D.M.%2010-07-2026%20n.%20941.pdf": [
+   "semestre",
+   "D.M. 941, allegato 2",
+   "Ministero dell'Università",
+   "Mon, 13 Jul 2026 09:59:39 GMT"
+  ],
+  "https://www.mur.gov.it/sites/default/files/2026-07/All.%203%20al%20D.M.%2010-07-2026%20n.%20941.pdf": [
+   "semestre",
+   "D.M. 941, allegato 3",
+   "Ministero dell'Università",
+   "Mon, 13 Jul 2026 09:59:39 GMT"
+  ],
+  "https://www.mur.gov.it/sites/default/files/2026-07/All.%205%20al%20D.M.%2010-07-2026%20n.%20941.pdf": [
+   "semestre",
+   "D.M. 941, allegato 5",
+   "Ministero dell'Università",
+   "Mon, 13 Jul 2026 09:59:59 GMT"
+  ],
+  "https://www.polito.it/sites/default/files/2026-12/Bando%20Ingegneria%20comunitari_Extra%20UE%20a.a.%202027-28_def.pdf": [
+   "ingegneria",
+   "bando di Ingegneria 2027/28",
+   "Politecnico di Torino",
+   "Wed, 23 Dec 2026 09:26:31 GMT"
+  ],
+  "https://www.polito.it/sites/default/files/2026-07/Regolamento%20L%20imma%2025_26%20%2B%20LM_LS.pdf": [
+   "ingegneria",
+   "regolamento delle tasse 2026/27",
+   "Politecnico di Torino",
+   "Mon, 13 Jul 2026 13:11:59 GMT"
+  ],
+  "https://www.cisiaonline.it/sites/default/files/Regolamenti/Regolamento-CEnT.pdf": [
+   "ingegneria",
+   "regolamento dei CEnT",
+   "CISIA",
+   "Mon, 09 Nov 2026 11:43:26 GMT"
+  ]
+ }
+}

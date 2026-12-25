@@ -1,9 +1,9 @@
-# Fermate, vie e linee GTT per «Fermate vicine» e la mappa: ogni lunedì dal GTFS ufficiale, salvate in muoviti/.
+# Fermate, vie e linee GTT per «Fermate vicine» e la mappa: ogni giorno dal GTFS ufficiale, salvate in muoviti/ solo se cambiano.
 # Dati: GTT S.p.A. – Gruppo Torinese Trasporti, https://www.gtt.to.it (uso non commerciale)
-# Acceso il 20/12/2026: ogni lunedì alle 4:23 (UTC), o a mano.
+# Acceso il 20/12/2026, ogni giorno dal 25/12/2026: alle 4:23 (UTC), o a mano.
 name: Fermate GTT
 on:
-  schedule: [ { cron: "23 4 * * 1" } ]
+  schedule: [ { cron: "23 4 * * *" } ]
   workflow_dispatch: {}
 permissions: { contents: write }
 concurrency: fermate

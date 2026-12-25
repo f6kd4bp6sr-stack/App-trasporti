@@ -22,6 +22,7 @@ async def main():
         atteso(not await E.evaluate("FM.moduliAttivi('c').includes('caluso')") and 'Caluso' not in await E.inner_text('body'), 'il modulo parte spento: nessuna traccia nell\'app')
         await R.evaluate("FM.assegnaModuli('c',['caluso'])"); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1000); await E.evaluate("FM.sync()"); await E.wait_for_timeout(1000)
         cosa = {'v': 'ok'}
+        await E._c.route(re.compile(r'.*/muoviti/novita\.json.*'), lambda r: r.fulfill(json={'letto': '2026-12-26T06:30+01:00', 'voci': {'caluso': [{'d': '2026-12-24', 't': 'Prova di novità', 'u': 'https://example.org/', 'f': 'Ente'}]}}))
         async def dati(route):
             if cosa['v'] == 'ok': await route.fulfill(json=bus())
             elif cosa['v'] == 'guasto': await route.fulfill(json={'da': 'boh', 'corse': [1]})
@@ -34,8 +35,8 @@ async def main():
             if await E.locator('[data-sezmod=caluso]').count(): await E.click('[data-sezmod=caluso]'); await E.wait_for_timeout(900)
         await apri(); L = lambda: E.inner_text('#clLista')
         t = await L(); righe = await E.evaluate("[...document.querySelectorAll('.cl-v')].map(d=>d.querySelector('.cl-o').innerText+d.querySelector('.cl-a').innerText)")
-        atteso(righe[:3] == ['07:09→ 08:40', '08:19→ 09:11', '09:19→ 10:11'], 'martedì alle 7: verso Torino i primi tre treni con la coincidenza: ' + str(righe)); atteso('tra 9 min' in t and 'cambio a Chivasso (48 min)' in t, 'dice fra quanto e il cambio: ' + t[:160])
-        await E.click('.cl-v >> nth=0 >> summary'); f = await E.inner_text('.cl-v[open] .cl-f'); atteso(all(x in f for x in ('Rodallo', 'cambio treno a Chivasso', '08:14', 'Torino Porta Susa', '08:30')), 'toccando la corsa: tutte le fermate e il cambio')
+        atteso(righe[:3] == ['07:09→ 08:11', '08:19→ 09:11', '09:19→ 10:11'], 'martedì alle 7: verso Torino i primi tre treni con la coincidenza: ' + str(righe)); atteso('tra 9 min' in t and 'cambio a Chivasso (16 min)' in t, 'dice fra quanto e il cambio: ' + t[:160])
+        await E.click('.cl-v >> nth=0 >> summary'); f = await E.inner_text('.cl-v[open] .cl-f'); atteso(all(x in f for x in ('Rodallo', 'cambio treno a Chivasso', '07:42', 'Torino Porta Susa', '07:54')), 'toccando la corsa: tutte le fermate e il cambio')
         pr = await E.evaluate(CHK); atteso(not pr, f'impaginazione: {pr}'); await E.evaluate("document.documentElement.dataset.tema='scuro'"); await E.screenshot(path=os.path.join(TMP, 'caluso-scuro.png'), full_page=True); await E.evaluate("document.documentElement.dataset.tema='chiaro'"); await E.screenshot(path=os.path.join(TMP, 'caluso.png'), full_page=True)
         # ---- giorni: scolastico, sabato, domenica ----
         N = "([s,v,d])=>FM.moduli.caluso.prova.corse(s,v,d).map(c=>c.num+'@'+c.p)"
@@ -45,7 +46,10 @@ async def main():
         atteso(await c('2027-01-06', 'da', 'torino') == await c('2027-01-17', 'da', 'torino') and await c('2027-03-29', 'da', 'torino') == await c('2027-01-17', 'da', 'torino'), 'Epifania e Pasquetta valgono come una domenica')
         atteso('94256@1095' in await c('2027-02-07', 'da', 'torino') and '94256@1095' not in await c('2027-02-14', 'da', 'torino') and '11362@1279' not in await c('2027-05-01', 'da', 'torino') and '11382@1279' in await c('2027-05-01', 'da', 'torino'), 'il treno del solo 7 febbraio e il sabato 1° maggio')
         atteso('11351@325' in await c('2027-01-12', 'a', 'chivasso') and not [x for x in await c('2027-01-12', 'a', 'torino') if x.startswith('11351')], 'il primo treno da Chivasso non ha coincidenza da Torino: non compare per Torino')
-        atteso(not [x for x in await c('2027-01-17', 'a', 'torino') if x.startswith('11373')] and [x for x in await c('2027-01-16', 'a', 'torino') if x.startswith('11373')], 'la coincidenza dei soli lavorativi non compare la domenica')
+        a = await E.inner_text('#nv-caluso'); atteso('Novità' in a and 'Prova di novità' in a and 'Fonte: Ente' in a and '24 dicembre 2026' in a, 'le novità con data e fonte: ' + a)
+        f = await c('2027-01-17', 'a', 'torino'); atteso(len(f) == 5 and '11373@894' in f and '11380@1134' in f and '11373@905' in await c('2027-01-16', 'a', 'torino'), 'la domenica cinque ritorni da Torino, con le partenze dei festivi: ' + str(f))
+        tt = [await c(g, 'a', 'chivasso') for g in GIORNI]; atteso(all(len([x for x in l if x.startswith('113' + n)]) == 1 for l in tt for n in ('73', '80')), 'i treni divisi in due righe non compaiono doppi')
+        t = await E.inner_text('#clCorpo'); atteso(all(x in t for x in ('ancora 151 giorni', '5,40 €', '107 €', 'vale 4 ore', 'Treni garantiti')) and '265' not in t, 'scadenze, prezzi e regole: ' + t[-900:])
         atteso(len(await c('2027-06-12', 'da', 'torino')) == 9 and await c('2027-06-13', 'da', 'torino') == [], 'dopo il 12 giugno 2027 nessun treno inventato')
         atteso([x for x in await c('2027-01-12', 'da', 'bus')] == ['4108@479', '3321@1025'] and await c('2027-01-16', 'da', 'bus') == ['4108@449'] and await c('2027-01-17', 'da', 'bus') == [] and await c('2027-01-12', 'a', 'bus') == ['4108@450'], 'bus: scolastici, del sabato, nessuno la domenica, e nel verso giusto')
         # ---- l'uso: Chivasso con treni e bus insieme, tutti i bus, inverti, domani ----

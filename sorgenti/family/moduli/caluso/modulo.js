@@ -1,6 +1,7 @@
 /* Ampliamento «Caluso» (sezione 🗓️ Per me, 25/12/2026): come si parte da Caluso e come ci si torna, in treno e in bus.
    Spento per tutti: lo accende Regia. Nel codice non c'è scritto a chi serve.
    · Treni: orario ufficiale Trenitalia «Regionale digitale Piemonte - Valle d'Aosta», quadro 113, valido dal 13/12/2026 al 12/6/2027 (aggiornato al 12/12/2026).
+     Tre coincidenze che il quadro 113 non stampa vengono dal quadro 11 (Torino-Milano): 2012 per l'11314 e, nei festivi, 2031 per l'11373 e 2039 per l'11380. Circolano tutti i giorni.
      Copiato qui a mano e ricontrollato: a Caluso fermano solo questi treni (i Regionali Veloci no). Fuori da quelle date il modulo non mostra treni.
    · Bus GTT: muoviti/caluso.json, preparato ogni settimana dal GTFS ufficiale (sorgenti/vicino/caluso.py), giorno per giorno.
    Sono orari programmati: ritardi, scioperi e lavori non si vedono, e la pagina lo dice. Le scelte (verso e dove) restano su questo telefono. */
@@ -13,7 +14,7 @@
   /* verso Chivasso; coincidenza = [parte da Chivasso, Torino Porta Susa, Torino Porta Nuova] */
   const VERSO_CHIVASSO = [
     ["11304", "F", "06.15 06.22 - - 06.31 - 06.39 06.45", "07.10 07.25 07.35"], ["11310", "L", "06.15 06.22 - - 06.31 - 06.39 06.45", "07.10 07.25 07.35"],
-    ["11314", "A", "06.50 06.57 07.01 07.05 07.09 07.13 07.19 07.26", "08.14 08.30 08.40"],
+    ["11314", "A", "06.50 06.57 07.01 07.05 07.09 07.13 07.19 07.26", "07.42 07.54 08.11"],
     ["11390", "F", "07.50 08.02 08.06 08.13 08.19 08.24 08.32 08.37", "08.42 08.54 09.11"], ["11316", "L", "07.50 08.02 08.06 08.13 08.19 08.24 08.32 08.37", "08.42 08.54 09.11"],
     ["11318", "A", "08.50 09.02 09.06 09.13 09.19 09.24 09.32 09.37", "09.42 09.54 10.11"], ["11324", "L", "11.50 12.02 12.06 12.13 12.19 12.24 12.32 12.37", "12.42 12.54 13.11"],
     ["11326", "T", "12.50 13.02 13.06 13.13 13.19 13.24 13.32 13.37", "13.42 13.54 14.11"], ["11328", "L", "13.50 14.02 14.06 14.13 14.19 14.24 14.32 14.37", "15.00 15.15 15.25"],
@@ -29,9 +30,9 @@
     ["11354", "A", "07.27 07.32 07.37 07.42 07.52 07.57 08.01 08.08", "- 06.43 07.09"], ["11356", "T", "08.23 08.33 08.39 08.43 08.52 08.56 09.01 09.08", "07.25 07.34 07.48"],
     ["11365", "A", "12.23 12.33 12.39 12.43 12.52 12.56 13.01 13.08", "11.25 11.34 11.48"], ["11388", "F", "12.23 12.33 12.39 12.43 12.52 12.56 13.01 13.08", "11.25 11.34 11.48"],
     ["11366", "L", "13.23 13.33 13.39 13.43 13.52 13.56 14.01 14.08", "12.25 12.34 12.48"], ["11368", "L", "14.23 14.33 14.42 14.47 14.51 14.54 15.03 15.11", "13.25 13.34 13.48"],
-    ["11370", "A", "15.23 15.33 15.39 15.43 15.52 15.56 16.01 16.08", "14.25 14.34 14.48"], ["11373", "T", "16.23 16.33 16.39 16.43 16.52 16.56 17.01 17.08", "- 15.05 15.33", "L"],
+    ["11370", "A", "15.23 15.33 15.39 15.43 15.52 15.56 16.01 16.08", "14.25 14.34 14.48"], ["11373", "L", "16.23 16.33 16.39 16.43 16.52 16.56 17.01 17.08", "- 15.05 15.33"], ["11373", "F", "16.23 16.33 16.39 16.43 16.52 16.56 17.01 17.08", "14.54 15.05 15.18", "T", "dopo 15:54"],
     ["11374", "A", "17.23 17.33 17.39 17.43 17.52 17.56 18.01 18.08", "16.25 16.34 16.48"], ["11376", "T", "18.23 18.33 18.39 18.43 18.52 18.56 19.01 19.08", "17.35 17.43 18.03"],
-    ["11378", "L", "19.23 19.33 19.39 19.43 19.52 19.56 20.01 20.08", "18.25 18.34 18.48"], ["11380", "T", "20.23 20.33 20.39 20.43 20.52 20.56 21.01 21.08", "- 19.43 20.11", "L", "attesa"],
+    ["11378", "L", "19.23 19.33 19.39 19.43 19.52 19.56 20.01 20.08", "18.25 18.34 18.48"], ["11380", "L", "20.23 20.33 20.39 20.43 20.52 20.56 21.01 21.08", "- 19.43 20.11", "T", "attesa"], ["11380", "F", "20.23 20.33 20.39 20.43 20.52 20.56 21.01 21.08", "18.54 19.05 19.18", "T", "attesa dopo 19:54"],
     ["11383", "A", "21.23 21.33 21.39 21.43 21.52 21.56 22.01 22.08", "20.25 20.34 20.48", "T", "attesa"]];
 
   const esc = t => FM.esc(t == null ? "" : String(t)), due = n => String(n).padStart(2, "0");
@@ -71,7 +72,7 @@
         out.push(x); }); }
     if (dove !== "torino" && busCopre(s)) { const n = giornoBus(s);
       M.bus.corse.forEach(([lin, , f, giorni], k) => { if (giorni[n] !== "1") return; const vuole = i => !f[i][2] && (dove === "bus" || f[i][0].toLowerCase().startsWith(dove)), primo = f.findIndex(y => y[2]); let ult = -1; f.forEach((y, i) => { if (y[2]) ult = i; });
-        let i0, i1; if (verso === "da") { i0 = primo; i1 = -1; f.forEach((y, i) => { if (i > primo && vuole(i) && (dove === "bus" || i1 < 0)) i1 = i; }); } else { i0 = f.findIndex((y, i) => i < ult && vuole(i)); i1 = i0 < 0 ? -1 : ult; }
+        let i0, i1; if (verso === "da") { i0 = primo; i1 = -1; f.forEach((y, i) => { if (i > primo && vuole(i)) i1 = i; }); /* l'ultima fermata del paese: la prima è spesso in periferia */ } else { i0 = f.findIndex((y, i) => i < ult && vuole(i)); i1 = i0 < 0 ? -1 : ult; }
         if (i0 < 0 || i1 < 0) return; const paesi = [...new Set((verso === "da" ? f.slice(i0) : f.slice(0, i1)).filter(y => !y[2]).map(y => y[0].split(",")[0]))];
         out.push({ t: "bus", k: "b" + lin + "-" + f[0][1] + "-" + k, num: lin, p: f[i0][1], a: f[i1][1], da: f[i0][0], al: f[i1][0], paesi, ferm: f.slice(verso === "da" ? i0 : 0, verso === "da" ? f.length : ult + 1).map(y => [y[0], y[1], !!y[2]]) }); }); }
     return out.sort((x, y) => x.p - y.p || x.a - y.a); }
@@ -87,8 +88,19 @@
 .fm .cl-v>summary{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:baseline;list-style:none;padding-left:0;padding-right:0;color:var(--fm-ink,#1c1c1e)}.fm .cl-v>summary::-webkit-details-marker{display:none}
 .cl-o{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.cl-a{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.cl-q{font-size:13px;font-weight:700;white-space:nowrap}
 .cl-s{grid-column:1/-1;font-size:13.5px;color:var(--fm-mut,#5a5a60);overflow-wrap:anywhere}
-.cl-f{list-style:none;margin:0 0 12px;padding:0 0 0 4px;font-size:14.5px;color:var(--fm-ink,#1c1c1e)}.cl-f li{display:flex;gap:10px;padding:3px 0 3px 12px;border-left:3px solid color-mix(in srgb,var(--fm-ink,#1c1c1e) 30%,transparent)}.cl-f li.qui{font-weight:800}.cl-f li.cb{border-left-style:dashed;color:var(--fm-mut,#5a5a60)}.cl-f time{min-width:46px;font-variant-numeric:tabular-nums}
+.cl-f{list-style:none;margin:0 0 12px;padding:0 0 0 4px;font-size:14.5px;color:var(--fm-ink,#1c1c1e)}.cl-f li{display:flex;gap:10px;padding:3px 0 3px 12px;border-left:3px solid color-mix(in srgb,var(--fm-ink,#1c1c1e) 30%,transparent)}.cl-f li.qui{font-weight:800}.cl-f li.cb{border-left-style:dashed;color:var(--fm-mut,#5a5a60)}.cl-f time{min-width:46px;font-variant-numeric:tabular-nums}.cl-p time{min-width:70px;font-weight:700}
 .fm a.cl-t{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:12px;background:color-mix(in srgb,var(--fm-ink,#1c1c1e) 9%,transparent);color:var(--fm-ink,#1c1c1e);font-weight:700;text-decoration:none;margin:8px 0 0;padding:4px 10px;text-align:center}`; document.head.appendChild(st); }
+  const via = (u, t) => `<a class="cl-t" target="_blank" rel="noopener" href="${u}">${t}</a>`, voci = V => V.map(([a, b]) => `<li><time>${a}</time><span>${b}</span></li>`).join("");
+  /* prezzi: tariffa 39/13 di Trenitalia (dal 15/9/2026) con i chilometri dei quadri 11 e 113 (43 Porta Nuova, 37 Porta Susa, 14 Chivasso, 19 Ivrea); prontuario GTT dal 1/7/2026; Formula 41/13, 6 zone (U vale due, poi A B C D) */
+  const TAR = "https://www.trenitalia.com/content/dam/trenitalia/allegati/info/condizioni-generali-di-trasporto/parte-iii-trasporto-regionale/";
+  const COSTI = `<div class="card" id="clCosti"><h3>💶 Biglietti e costi</h3><h4>Treno, solo andata, seconda classe</h4><ul class="cl-f cl-p">${voci([["5,40 €", "Torino Porta Nuova"], ["5,10 €", "Torino Porta Susa"], ["2,60 €", "Chivasso"], ["3,30 €", "Ivrea"]])}</ul><p class="mut">Calcolati dai chilometri con le tariffe dal 15 settembre 2026: il prezzo esatto lo dà l'app Trenitalia.</p>
+      <h4>Bus GTT</h4><ul class="cl-f cl-p">${voci([["2,70 €", "Chivasso (2,80 passando da Foglizzo)"], ["3,30 €", "Ivrea"], ["+ 1 €", "comprando il biglietto a bordo"]])}</ul>
+      <h4>Abbonamento Formula per Torino, 6 zone</h4><ul class="cl-f cl-p">${voci([["30,20 €", "settimanale"], ["107 €", "mensile"]])}</ul><p class="mut">Le zone le ho contate io: fattele confermare quando lo compri.</p>
+      <h4>Regole del biglietto del treno</h4><ul class="cl-f cl-p">${voci([["Carta", "Si timbra prima di salire. Da lì vale 4 ore."], ["Digitale", "Si compra fino a 5 minuti prima. Si mostra con un documento."], ["Senza", "Avvisando subito il capotreno si fa a bordo con 5 € in più. Senza avvisare c'è la multa."]])}</ul>
+      ${via(TAR + "tariffa-39/Tariffa_39_13_Piemonte.pdf", "Fonte: prezzi Trenitalia")}${via(TAR + "tariffa-41/Tariffa_41_13_Piemonte_Formula_e_Piemonte_Torino_Integrato.pdf", "Fonte: abbonamenti Formula")}${via(TAR + "4-Tipologia_tdv-Utilizzo_convalida_validita.pdf", "Fonte: regole dei biglietti")}${via("https://www.gtt.to.it/cms/risorse/intercomunale/prontuario_tariffe_extr_lug_2026.pdf", "Fonte: prezzi GTT")}</div>`;
+  function scadenze() { const conta = f => { const n = Math.round((data(f) - data(oggi())) / 864e5); return n < 0 ? "scaduti" : n === 0 ? "ultimo giorno" : n === 1 ? "ancora 1 giorno" : "ancora " + n + " giorni"; }, r = (t, f) => { const n = Math.round((data(f) - data(oggi())) / 864e5); return `<p>${n <= 30 ? "⚠️ " : ""}<b>${t}: ${conta(f)}</b><br><span class="mut">fino a ${lungo(f)} ${f.slice(0, 4)}</span></p>`; };
+    return `<div class="card" id="clVale"><h3>⏳ Fino a quando valgono</h3>${r("Orari dei treni", VALE[1])}${M.bus ? r("Orari dei bus", piu(M.bus.da, M.bus.corse[0][3].length - 1)) + `<p class="mut">I bus GTT sono aggiornati a ${lungo(M.bus.da)}${giornoBus(oggi()) > 14 ? ": ⚠️ la copia è vecchia, serve la rete per rinnovarla" : ""}.</p>` : ""}${via("https://www.trenitalia.com/content/dam/trenitalia/allegati/info/orario-digitale/orari-regionali/Regionale_Piemonte_Valle_D_Aosta.pdf", "Fonte: orario Trenitalia (quadri 11 e 113)")}</div>`; }
+  const N = () => FM.moduli.novita && FM.moduli.novita.usa, novita = forza => FM.caricaModuli(["novita"]).then(() => N() && N().aggiorna(forza)).finally(disegna);
   let radice = null, giorno = null, tutte = false, timer = 0, firma = "";
   const oggi = () => iso(new Date()), adesso = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
   const tra = m => m <= 0 ? "adesso" : m < 60 ? "tra " + m + " min" : "tra " + Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 : "");
@@ -97,7 +109,7 @@
     const sotto = c.t === "treno" ? `🚆 Regionale ${c.num}` + (cb ? dir ? " · senza cambio" : ` · cambio a Chivasso (${cb[1] - cb[0]} min)` : "") : `🚌 GTT ${esc(c.num)} · ${esc(M.dove === "bus" ? (M.verso === "da" ? "per " : "da ") + c.paesi.join(", ") : c.da + " → " + c.al)}`;
     const el = (n, t, q) => `<li${q ? ' class="qui"' : ""}><time>${ore(t)}</time><span>${esc(n)}</span></li>`, stop = c.ferm.map(f => el(...f)), scambio = cb && !dir ? `<li class="cb"><time></time><span>cambio treno a Chivasso</span></li>` : "";
     const pre = (c.prima || []).map(f => el(...f)).join("") + (c.prima ? el("Chivasso, arrivo", cb[0]) + scambio : ""), dopo = c.poi ? scambio + el("Chivasso, partenza", cb[1]) + c.poi.map(f => el(...f)).join("") : "";
-    return `<details class="cl-v${via ? " via" : ""}" data-k="${esc(c.k)}"><summary><span class="cl-o">${ore(c.p)}</span><span class="cl-a">→ ${ore(c.a)}</span><span class="cl-q">${via ? "passato" : m != null && c.p - m < 180 ? tra(c.p - m) : ""}</span><span class="cl-s">${sotto}</span></summary><ul class="cl-f">${pre}${stop.join("")}${dopo}</ul>${c.altro === "attesa" ? `<p class="mut">Può partire dal capolinea fino a 10 minuti dopo, per aspettare una coincidenza.</p>` : ""}</details>`; }
+    return `<details class="cl-v${via ? " via" : ""}" data-k="${esc(c.k)}"><summary><span class="cl-o">${ore(c.p)}</span><span class="cl-a">→ ${ore(c.a)}</span><span class="cl-q">${via ? "passato" : m != null && c.p - m < 180 ? tra(c.p - m) : ""}</span><span class="cl-s">${sotto}</span></summary><ul class="cl-f">${pre}${stop.join("")}${dopo}</ul>${cb && !dir && M.verso === "da" && cb[1] - cb[0] <= 5 ? `<p class="mut">Cambio stretto: solo ${cb[1] - cb[0]} minuti. Se lo perdi, da Chivasso ci sono altri treni per Torino.</p>` : ""}${/dopo/.test(c.altro) && cb ? `<p class="mut">Si può partire anche alle ${c.altro.slice(-5)} da Porta Nuova, ma restano solo 5 minuti per cambiare.</p>` : ""}${/attesa/.test(c.altro) ? `<p class="mut">Può partire dal capolinea fino a 10 minuti dopo, per aspettare una coincidenza.</p>` : ""}</details>`; }
   function disegna() { const el = radice; if (!el || !el.isConnected) return; const s0 = oggi(); if (!giorno || giorno < s0) giorno = s0;
     const s = giorno, m = s === s0 ? adesso() : null, C = corse(s, M.verso, M.dove), avanti = m == null ? C : C.filter(c => c.p >= m), mostro = tutte ? C : avanti.slice(0, 5), nd = (DOVE.find(x => x[0] === M.dove) || [])[1];
     const treni = M.dove !== "bus", bus = M.dove !== "torino", avvisi = [];
@@ -113,19 +125,22 @@
     const html = `<div class="card" id="clLista"><h3>${M.dove === "bus" ? (M.verso === "da" ? "Bus da Caluso" : "Bus per Caluso") : M.verso === "da" ? "Da Caluso a " + nd : "Da " + nd + " a Caluso"}</h3>${avvisi.map(a => `<p class="mut" role="status">⚠️ ${a}</p>`).join("")}${vuoto}${mostro.map(c => riga(c, m)).join("")}
       ${C.length > avanti.slice(0, 5).length ? `<button class="w alt" data-a="tutte">${tutte ? "Mostra solo le prossime" : "Tutta la giornata (" + C.length + ")"}</button>` : ""}
       ${M.dove === "torino" ? `<p class="mut">I treni che fermano a Caluso di solito non arrivano a Torino: si cambia a Chivasso. La coincidenza è quella dell'orario Trenitalia; se la perdi, da Chivasso ci sono altri treni.</p>` : ""}</div>
-      <div class="card" id="clChiama"><h3>📞 Provibus, il bus a chiamata</h3><p>Caluso e paesi vicini, senza orari fissi. Si prenota per telefono almeno il giorno prima; orari del servizio e prezzo te li dicono loro.</p><a class="cl-t" href="tel:800913291">Prenota: 800 913 291</a><a class="cl-t" href="tel:0125713913">Rezza Viaggi: 0125 713913</a></div>
+      ${N() ? N().carta("caluso") : ""}
+      <div class="card" id="clChiama"><h3>📞 Provibus, il bus a chiamata</h3><p>Caluso e paesi vicini, senza orari fissi. Si prenota per telefono: meglio chiamare almeno il giorno prima, perché molti servizi a chiamata lo chiedono. Giorni, orari e prezzo te li dicono loro: online non li abbiamo trovati.</p><a class="cl-t" href="tel:800913291">Prenota: 800 913 291</a><a class="cl-t" href="tel:0125713913">Rezza Viaggi: 0125 713913</a>${via("https://www.extrato.it/wp-content/uploads/2026/04/Locandina-Provibus-di-Caluso-dal-01-04-2026.pdf", "Fonte: locandina Extra.To")}</div>
+      ${COSTI}
+      ${scadenze()}
       <div class="card" id="clPrima"><h3>Prima di partire</h3><p>Questi sono orari programmati: ritardi, scioperi e lavori non si vedono qui.</p>
-        <a class="cl-t" target="_blank" rel="noopener" href="https://prm.rfi.it/qo_prm/QO_Partenze_SiPMR.aspx?Id=753&amp;lin=&amp;dalle=00.00&amp;alle=23.59&amp;ora=00.00">Stazione di Caluso, orario RFI</a>
+        ${via("https://www.rfi.it/it/stazioni/caluso.html", "Stazione di Caluso (RFI)")}
         <a class="cl-t" target="_blank" rel="noopener" href="https://www.trenitalia.com/it/informazioni/Infomobilita.html">Treni: ritardi e scioperi</a>
         <a class="cl-t" target="_blank" rel="noopener" href="https://www.gtt.to.it/cms/percorari/extraurbano?view=palina&amp;bacino=E&amp;palina=17939&amp;realtime=true">Bus GTT, fermata via Montello</a>
-        <a class="cl-t" target="_blank" rel="noopener" href="https://www.extrato.it/linee-orari/">Bus 265 Torino-Ivrea, orari</a>
-        <p class="mut">Treni: Trenitalia, orario 13 dicembre 2026 - 12 giugno 2027. Bus: GTT S.p.A. – gtt.to.it${M.bus ? ", aggiornati " + lungo(M.bus.da) : ""}.</p></div>`;
+        ${via("https://www.trenitalia.com/it/regionale/piemonte/treni-garantiti-piemonte.html", "Treni garantiti se c'è sciopero")}
+</div>`;
     const corpo = el.querySelector("#clCorpo"); if (html === firma && corpo.firstChild) return; firma = html; const ap = [...el.querySelectorAll("details[open]")].map(d => d.dataset.k); corpo.innerHTML = html;
     el.querySelectorAll("details").forEach(d => { if (ap.includes(d.dataset.k)) d.open = true; }); }
   const cambia = o => { Object.assign(M, o); tutte = false; salva(); disegna(); };
   FM.registra({ id: ID, nome: "Caluso", icona: "🚆",
     riassunto() { const c = prossima(), nd = M.dove === "bus" ? "bus" : (DOVE.find(x => x[0] === M.dove) || [])[1]; return c ? (M.dove === "bus" ? "prossimo bus " : M.verso === "da" ? "per " + nd + " " : "da " + nd + " ") + ore(c.p) : "treni e bus"; },
-    aggiorna, apertura() { aggiorna(false); },
+    aggiorna: forza => Promise.all([aggiorna(forza), novita(forza)]), apertura() { aggiorna(false); novita(false); },
     tasti() { const c = prossima(); return { lab: "Caluso: tasti per la prossima corsa, il verso, domani e il bus a chiamata", titolo: M.verso === "da" ? "si parte da Caluso" : "si torna a Caluso",
       tes: [[c && c.t === "bus" ? "🚌" : "🚆", "prossimo", c ? ore(c.p) : "niente oggi", "lista", "salta"], ["🔁", "inverti", M.verso === "da" ? "torno" : "parto", "inverti", "gira"], ["📅", "domani", "orari", "domani", "batte"], ["📞", "Provibus", "a chiamata", "chiama", "dondola"]] }; },
     azione(a) { const vai = q => { const x = radice && radice.querySelector(q); if (x) x.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -135,6 +150,6 @@
     pagina(el) { stile(); radice = el; firma = ""; giorno = oggi(); tutte = false; clearInterval(timer);
       el.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.verso) return cambia({ verso: b.dataset.verso }); if (b.dataset.dove) return cambia({ dove: b.dataset.dove });
         if (b.dataset.a === "tutte") { tutte = !tutte; disegna(); } else if (b.dataset.a === "prima" || b.dataset.a === "dopo") { giorno = piu(giorno, b.dataset.a === "dopo" ? 1 : -1); tutte = false; disegna(); } };
-      disegna(); aggiorna(false); timer = setInterval(() => { if (!el.isConnected || radice !== el) { clearInterval(timer); return; } if (!document.hidden) disegna(); }, 20000); }
+      disegna(); aggiorna(false); novita(false); timer = setInterval(() => { if (!el.isConnected || radice !== el) { clearInterval(timer); return; } if (!document.hidden) disegna(); }, 20000); }
   });
 })();

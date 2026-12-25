@@ -9,10 +9,13 @@ Sezione 🗓️ **Per me**. Solo informazioni sull'ammissione a Ingegneria al Po
 - CISIA: struttura del TOLC-I, «Come prenotare», domande frequenti, regolamento TOLC 2026.
 - Guida dello studente 2026/27: sessioni d'esame.
 
+- Regolamento delle tasse 2026/27 (D.R. 701/2026): rate, ISEE, scadenze. Regolamento CEnT 2026: quota, quesiti, periodi.
+
 **Da ricontrollare**
+- Le chiusure delle iscrizioni ai CEnT-S sono calcolate con la regola 2026; le tasse 2027/28 non ci sono ancora.
 - Quota (35 euro) e chiusura delle iscrizioni vengono dal regolamento CISIA **2026**: nel 2027 possono cambiare, e la pagina lo dice.
 - Il comunicato parla di sessioni mensili «da gennaio»; il calendario del bando comincia il 17 febbraio. Si usa il bando.
 - Il 13 aprile 2027 esce il Regolamento per l'immatricolazione.
 
-**Aggiornamento.** Le date stanno in `modulo.js` e si cambiano a mano. Non scarica e non salva niente. Usa le schede del modulo `semestre` (`usa`), caricato da solo anche se è spento.
+**Aggiornamento.** Le date stanno in `modulo.js` e si cambiano a mano. Le novità vengono dalla scheda comune `novita`; altro non scarica e non salva. Usa le schede del modulo `semestre` (`usa`), caricato da solo anche se è spento.
 - Prova: `sorgenti/prove/ingegneria_t.py`.

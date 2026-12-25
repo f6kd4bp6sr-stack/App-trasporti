@@ -177,6 +177,15 @@
     "evidenza": true
   },
   {
+    "id": "novita",
+    "nome": "Novità",
+    "icona": "🔔",
+    "descrizione": "Scheda comune usata da altre sezioni: non si accende",
+    "sezione": "mio",
+    "per": [],
+    "nascosto": true
+  },
+  {
     "id": "messaggi",
     "nome": "Messaggi",
     "icona": "💬",

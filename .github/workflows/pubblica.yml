@@ -21,6 +21,8 @@ jobs:
         run: |
           # se GTT non risponde si riprende la copia già pubblicata (il file non sta nel repository): senza, l'app non avrebbe avvisi
           python3 sorgenti/avvisi/feed.py || curl -fsS --max-time 30 -o muoviti/avvisi-gtt.json "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/muoviti/avvisi-gtt.json" || echo "avvisi non letti e nessuna copia pubblicata"
+      - name: Novità delle sezioni (fonti ufficiali, al massimo ogni 5 ore)
+        run: python3 sorgenti/novita/novita.py || curl -fsS --max-time 30 -o muoviti/novita.json "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/muoviti/novita.json" || echo "::warning::novità non lette e nessuna copia pubblicata"
       - name: Costruzione
         run: |
           sudo apt-get install -y -q librsvg2-bin >/dev/null && (cd sorgenti && npm ci --silent)

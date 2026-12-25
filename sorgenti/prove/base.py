@@ -61,7 +61,7 @@ async def gtt(route):
     await route.abort()
 # il file degli avvisi preparato dal feed GTT (muoviti/avvisi-gtt.json) nelle prove non c'è, così il risultato non dipende da quanto è
 # vecchio il file vero: gli avvisi passano dal metodo di riserva. La prova avvisi_feed_t mette al suo posto un file finto.
-SENZA_FEED = re.compile(r'.*/avvisi-gtt\.json(\?.*)?$')
+SENZA_FEED = re.compile(r'.*/(avvisi-gtt|novita)\.json(\?.*)?$')  # lo stesso per le novità delle sezioni
 async def senza_feed(route): await route.fulfill(status=404, body='')
 async def ctx(b):
     c=await b.new_context(viewport={'width':390,'height':800},has_touch=True)

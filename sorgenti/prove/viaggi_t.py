@@ -20,9 +20,9 @@ async def main():
         for E, _ in apps.values(): await E.evaluate("FM.sync()"); await E.wait_for_timeout(1000); await E.add_init_script(OROLOGIO); await E.reload(); await E.wait_for_timeout(2000); await E.evaluate(VIA)
         E, eE = apps['d']
         nav = await E.inner_text('#nav'); atteso('Viaggi' in nav and 'Calcio' not in nav and 'Carte' not in nav, 'il quinto tasto in basso è Viaggi: ' + nav.replace('\n', ' '))
-        await E.evaluate("apri('casa')"); await E.wait_for_timeout(1200); t = await E.inner_text('#main'); atteso('I miei viaggi' in t and 'andata 07:09 → 08:40' in t and 'Calcio' in t and 'Carte' in t, 'in Oggi il prossimo viaggio, e Calcio e Carte restano: ' + t[:300])
+        await E.evaluate("apri('casa')"); await E.wait_for_timeout(1200); t = await E.inner_text('#main'); atteso('I miei viaggi' in t and 'andata 07:09 → 08:11' in t and 'Calcio' in t and 'Carte' in t, 'in Oggi il prossimo viaggio, e Calcio e Carte restano: ' + t[:300])
         await E.click('#nav [data-m="mio:viaggi"]'); await E.wait_for_timeout(1500); c = lambda: E.inner_text('#vgCarta')
-        t = await c(); atteso(all(x in t for x in ('Da Caluso a Torino', '07:09', '08:40', 'tra 9 min', 'cambio a Chivasso (48 min)', 'Poi 08:19 e 09:19')), 'il prossimo viaggio: ' + t)
+        t = await c(); atteso(all(x in t for x in ('Da Caluso a Torino', '07:09', '08:11', 'tra 9 min', 'cambio a Chivasso (16 min)', 'Poi 08:19 e 09:19')), 'il prossimo viaggio: ' + t)
         atteso(await E.locator('#clLista').count() == 1 and await E.locator('#clChiama').count() == 1 and await E.locator('#clPrima').count() == 1, 'sotto: Caluso, Provibus e «Prima di partire»')
         for tema in ('scuro', 'chiaro'):
             await E.evaluate("t=>{document.documentElement.dataset.tema=t}", tema); await E.wait_for_timeout(700); await E.screenshot(path=os.path.join(TMP, f'viaggi-{tema}.png'), full_page=True)
@@ -37,7 +37,7 @@ async def main():
         # ---- dentro Torino: «Percorso» con la stazione e l'ora già messe; la meta scelta resta e al ritorno si scambia ----
         await E.click('[data-v=andata]'); await E.wait_for_timeout(300); await E.click('#vgTorino [data-to="Porta Susa"]'); await E.wait_for_timeout(2500)
         S = "(()=>{const s=PERCORSO.prova.S;return [s.da&&s.da.k,s.a&&s.a.k,s.quando,s.campo]})()"
-        atteso(await E.evaluate("pagina") == 'trasporti' and await E.evaluate(S) == ['PORTA SUSA', None, '08:30', 'a'], 'Percorso da Porta Susa alle 08:30, manca solo la meta: ' + str(await E.evaluate(S)))
+        atteso(await E.evaluate("pagina") == 'trasporti' and await E.evaluate(S) == ['PORTA SUSA', None, '07:54', 'a'], 'Percorso da Porta Susa alle 07:54, manca solo la meta: ' + str(await E.evaluate(S)))
         vis = await E.evaluate("(()=>{const r=document.querySelector('#pcScelta').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1})()"); atteso(vis, 'si vede proprio la pagina Percorso')
         await E.fill('#pcCerca', 'bengasi'); await E.wait_for_timeout(400); await E.click('#pcRis [data-pc=luogo] >> nth=0'); await E.wait_for_timeout(2500); meta = (await E.evaluate(S))[1]; atteso(meta and await E.evaluate("PERCORSO.prova.S.ris&&PERCORSO.prova.S.ris.length>0"), 'il percorso si calcola')
         await E.evaluate("apriAmpliamento('mio','viaggi')"); await E.wait_for_timeout(900); await E.click('[data-v=ritorno]'); await E.click('[data-camb]'); await E.select_option('#vgTrag', label='Da Torino a Caluso'); await E.wait_for_timeout(300)
