@@ -5,11 +5,12 @@ exec(open(os.path.join(QUI, 'leggibile.py'), encoding='utf-8').read())
 """Statistiche, la pagina di Regia (25/12/2026). Famiglia finta e numeri di prova messi a mano, così ogni numero atteso si può ricontare:
 1. la scheda della famiglia: chi ha aperto oggi, aperture in 7 giorni e nei 7 prima, una riga per persona con stato e 14 quadretti;
 2. gli stati: collegato, app da aggiornare, nessun segnale da giorni (con ⚠️ da una settimana), non collegato; tratteggio dove il telefono tace;
-3. una persona aperta: tre numeri, cinque settimane, che cosa apre, modulo acceso e mai aperto, telefono, idee, i due tasti;
-4. «Che cosa si usa» per settimana, 4 settimane e 3 mesi, con chi la usa; moduli accesi e mai aperti;
+3. una persona aperta: tre numeri, cinque settimane, che cosa apre, modulo acceso senza aperture contate, telefono, idee, i due tasti;
+4. «Che cosa si usa» per settimana, 4 settimane e 3 mesi, con chi la usa; moduli accesi senza aperture contate nelle tredici settimane che si vedono;
 5. la pagina si ridisegna a ogni sincronizzazione: persona aperta e periodo scelto restano;
-6. senza la versione pubblicata non si dice «da aggiornare»; con nomi e numeri scritti apposta non entra codice nella pagina;
-7. telefono stretto e largo, iPad, chiaro e scuro: niente esce di lato, scritte da 13 punti in su, tasti alti almeno 44, contrasto sufficiente."""
+6. senza la versione pubblicata non si dice «da aggiornare», e dopo una pubblicazione nuova la versione si rilegge; con nomi e numeri scritti apposta non entra codice nella pagina;
+7. telefono stretto e largo, iPad, chiaro e scuro: niente esce di lato, scritte da 13 punti in su, tasti alti almeno 44, contrasto sufficiente;
+   i numeri di due cifre stanno nei quadretti anche sul telefono più stretto."""
 VIA = "document.querySelectorAll('.benv,.fm-festa,.fm-busta,#pop').forEach(x=>x.hidden=true)"
 NOMI = {'a': 'Anna', 'b': 'Bice', 'c': 'Carlo', 'd': 'Dario', 'e': 'Elena', 'f': '<i id="xssN">Franco</i>'}
 MODULI = {'a': ['lista', 'regali'], 'b': ['barzellette'], 'c': ['carte'], 'd': ['turni', 'calcio'], 'e': ['turni'], 'f': ['carte']}
@@ -20,7 +21,7 @@ DATI = """(pub)=>{ const T=FM.tutti(), oggi=new Date(), iso=d=>d.getFullYear()+'
   const gg=n=>{const d=new Date(oggi);d.setDate(d.getDate()-n);return iso(d)}, lun=n=>{const d=new Date(oggi);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)-7*n);return iso(d)};
   const base=k=>({c:k,msgs:[],rq:[],prof:{},ris:{},nomi:{},cene:[],rsvp:{},comp:{},lett:{},reaz:{},fiss:{},mod:{},moduli:{},moduliT:{},scelte:{},modT:{},fotoIniz:{},via:[],chiavi:{},lettere:{},voti:{},decisi:{},tk:{}});
   const ga={}; for(let i=0;i<40;i++)ga[gg(i)]=2; ga[gg(0)]=7; ga[gg(1)]=4;
-  T.a=Object.assign(base('a'),{at:Date.now()-1000,ver:pub,uso:{g:ga,s:{casa:210,mio:88},sett:{[lun(0)]:{trasporti:6,calendario:5,lista:7,sconosciuta:50,casa:9},[lun(1)]:{trasporti:5,lista:6,barzellette:1,guida:1,imp:1},[lun(4)]:{trasporti:10},[lun(11)]:{agenda:1,note:1},[lun(12)]:{lista:20},[lun(13)]:{lista:100}}}});
+  T.a=Object.assign(base('a'),{at:Date.now()-1000,ver:pub,uso:{g:ga,s:{casa:210,mio:88},sett:{[lun(0)]:{trasporti:6,calendario:5,lista:7,sconosciuta:50,casa:9},[lun(1)]:{trasporti:5,lista:6,barzellette:1,guida:1,imp:1},[lun(4)]:{trasporti:10},[lun(11)]:{agenda:1,note:1},[lun(12)]:{lista:20},[lun(13)]:{lista:100,regali:3}}}});
   T.b=Object.assign(base('b'),{at:Date.now()-1000,ver:'vecchia123',rq:[{id:'x1',t:Date.now()-3*864e5,x:'prova'},{id:'x2',t:Date.now()-9*864e5,x:'prova'},{id:'x3',t:Date.now()-2*864e5,x:'prova'}],uso:{g:{[gg(0)]:1,[gg(2)]:3,[gg(8)]:2,[gg(20)]:150},s:{},sett:{[lun(0)]:{barzellette:9,calendario:3,'<b id="xssK">k</b>':99},[lun(2)]:{barzellette:10}}}});
   T.c=Object.assign(base('c'),{at:Date.now()-3*864e5,ver:pub,msgs:[4,5,10].map(n=>({id:'m'+n,a:'tutti',t:Date.now()-n*864e5,x:'ciao'})),uso:{g:{[gg(3)]:2,[gg(5)]:1},s:{},sett:{[lun(0)]:{carte:2}}}});
   T.d=Object.assign(base('d'),{at:Date.now()-9*864e5,ver:'<img src=x onerror="window._xssV=1">',uso:{g:{[gg(9)]:6,[gg(10)]:1},s:{},sett:{[lun(1)]:{calcio:11}}}});
@@ -70,6 +71,8 @@ async def main():
         atteso(gg == attese, 'sopra i quadretti le iniziali dei 14 giorni, oggi in evidenza: ' + ''.join(gg))
         atteso(await R.evaluate("[...document.querySelectorAll('#fmCorpo .st-p')].map(p=>p.dataset.st).join('')") == 'abcdef', 'una riga per persona, da A a F')
         atteso('nessun segnale dal telefono' in await R.inner_text('#fmCorpo .st-lg'), 'la legenda spiega il tratteggio')
+        nota = (await R.inner_text('#fmCorpo .st-nota')).replace('\n', ' ')
+        atteso('non dicono a che ora' in nota and 'quando si aprono con un tocco' in nota and "all'avvio non conta" in nota and 'ultime tredici settimane' in nota and '25/12/2026' in nota, 'la nota in fondo dice che cosa conta come apertura, da quando, e quante settimane si vedono: ' + nota)
 
         # ---- 2. gli stati e i quadretti ----
         ra = await riga('a'); print('a:', ra)
@@ -86,7 +89,7 @@ async def main():
         atteso(await R.evaluate("[...document.querySelectorAll('#fmCorpo .st-sc button')].map(b=>b.textContent.trim()+':'+b.getAttribute('aria-pressed')).join()") == 'Settimana:false,4 settimane:true,3 mesi:false', 'tre periodi, all\'inizio «4 settimane»')
         atteso(v1 == [['barzellette', '😂 Libro delle barzellette', 'AB', 20], ['lista', '🛒 Lista condivisa', 'A', 13], ['calcio', '⚽ Calcio', 'D', 11], ['trasporti', '🚋 Muoviti', 'A', 11], ['calendario', '🗓️ Calendario', 'AB', 8], ['carte', '🃏 Carte', 'C', 2], ['guida', '📖 Come funziona', 'A', 1], ['imp', '⚙️ Impostazioni', 'A', 1]], 'in 4 settimane: pagine e moduli col nome, chi li usa e il totale, dal più usato (voci sconosciute e «Oggi» non compaiono): ' + str(v1))
         atteso(f'Da lunedì {lun(3).day} {MESI[lun(3).month - 1]}' in await R.inner_text('#fmCorpo .st-uso'), 'si dice da che giorno si conta: ' + (await R.inner_text('#fmCorpo .st-da')))
-        mai = (await R.inner_text('#fmCorpo .st-uso .st-mai')).replace('\n', ' '); atteso(mai == 'Accesi e mai aperti: 🎁 Regali (Anna), 🗓️ Calendario e turni (Dario)', 'moduli accesi e mai aperti, solo per chi ha già cominciato a contare: ' + mai)
+        mai = (await R.inner_text('#fmCorpo .st-uso .st-mai')).replace('\n', ' '); atteso(mai == 'Accesi, nessuna apertura contata: 🎁 Regali (Anna), 🗓️ Calendario e turni (Dario)', 'moduli accesi senza aperture contate nelle tredici settimane che si vedono (un\'apertura di quattordici settimane fa non basta), solo per chi ha già cominciato a contare: ' + mai)
         larg = await R.evaluate("[...document.querySelectorAll('#fmCorpo .st-uso .st-b .tr u')].map(u=>Math.round(u.getBoundingClientRect().width/u.parentElement.getBoundingClientRect().width*100))")
         atteso(larg[0] == 100 and larg[1] == 65 and larg[5] == 10 and larg[-1] == 5, 'le barre sono in proporzione al più usato: ' + str(larg))
         await R.click('#fmCorpo [data-st-per="0"]'); await R.wait_for_timeout(300); v0 = await R.evaluate(VOCI, '#fmCorpo .st-uso')
@@ -103,19 +106,19 @@ async def main():
         sett = await R.evaluate("(()=>{const k=document.querySelector('#fmCorpo .st-p[data-st=\"a\"] .st-k');return {date:[...k.querySelectorAll('em.d')].map(e=>e.textContent.trim()),celle:[...k.querySelectorAll('i')].map(i=>(i.className||'-')+':'+i.textContent.trim())}})()")
         atteso(sett['date'] == [f'{lun(n).day} {MESI[lun(n).month - 1][:3]}' for n in (4, 3, 2, 1, 0)] and len(sett['celle']) == 35 and sett['celle'][28 + oggi.weekday()] == 'q3 og:7' and sett['celle'].count('fu:') == 6 - oggi.weekday() and sett['celle'][0] == 'q1:2', 'cinque settimane da lunedì a domenica, oggi contornato, i giorni che devono venire vuoti: ' + str(sett))
         va = await R.evaluate(VOCI, '#fmCorpo .st-p[data-st="a"] .st-d'); atteso(va == [['lista', '🛒 Lista condivisa', '', 13], ['trasporti', '🚋 Muoviti', '', 11], ['calendario', '🗓️ Calendario', '', 5], ['barzellette', '😂 Libro delle barzellette', '', 1], ['guida', '📖 Come funziona', '', 1], ['imp', '⚙️ Impostazioni', '', 1]] and 'Che cosa apre, in 4 settimane' in da, 'che cosa apre lei in 4 settimane: ' + str(va))
-        atteso('Acceso e mai aperto: 🎁 Regali' in da and 'App aggiornata' in da and 'ultimo segnale oggi' in da and 'idee' not in da and 'idea' not in da and 'messagg' not in da, 'modulo acceso e mai aperto, app aggiornata, ultimo segnale (niente idee né messaggi da dire): ' + da[-200:])
+        atteso('Acceso, nessuna apertura contata: 🎁 Regali' in da and 'App aggiornata' in da and 'ultimo segnale oggi' in da and 'idee' not in da and 'idea' not in da and 'messagg' not in da, 'modulo acceso senza aperture contate, app aggiornata, ultimo segnale (niente idee né messaggi da dire): ' + da[-200:])
         await R.click('#fmCorpo [data-st-apri="b"]'); await R.wait_for_timeout(300); db = (await R.inner_text('#fmCorpo .st-p[data-st="b"] .st-d')).replace('\n', ' ')
         atteso((await riga('a'))['aperta'] == 'true' and (await riga('b'))['aperta'] == 'true', 'aprirne una seconda non chiude la prima (la pagina non salta)')
-        atteso('App da aggiornare' in db and 'si aggiorna da sola' in db and '2 idee ancora aperte' in db and 'mai apert' not in db, 'versione di prima e idee senza risposta (quella già risposta non conta): ' + db[-220:])
+        atteso('App da aggiornare' in db and 'si aggiorna da sola' in db and '2 idee ancora aperte' in db and 'nessuna apertura contata' not in db, 'versione di prima e idee senza risposta (quella già risposta non conta): ' + db[-220:])
         cb = await R.evaluate("[...document.querySelectorAll('#fmCorpo .st-p[data-st=\"b\"] .st-k i')].map(i=>(i.className||'-')+':'+i.textContent.trim())")
         atteso('q3:99' in cb and all(len(x.split(':')[1]) <= 2 for x in cb), 'un giorno con 150 aperture: nel quadretto sta scritto 99, mai tre cifre: ' + str([x for x in cb if x.startswith('q3')]))
         await R.click('#fmCorpo [data-st-apri="a"]'); await R.wait_for_timeout(300)
         atteso((await riga('a'))['aperta'] == 'false' and await R.locator('#fmCorpo .st-p[data-st="a"] .st-d').count() == 0, 'un altro tocco la richiude')
-        for k, frase in (('d', 'ultimo segnale 9 giorni fa'), ('e', 'Ancora nessun numero'), ('f', 'Non è ancora collegato')):
+        for k, frase in (('d', 'ultimo segnale 9 giorni fa'), ('e', 'Ancora nessuna apertura contata: pagine e moduli si contano dal 25/12/2026, sui telefoni aggiornati.'), ('f', 'Non è ancora collegato')):
             await R.click(f'#fmCorpo [data-st-apri="{k}"]'); await R.wait_for_timeout(250); dk = (await R.inner_text(f'#fmCorpo .st-p[data-st="{k}"] .st-d')).replace('\n', ' ')
             atteso(frase in dk, f'{k} aperta: «{frase}»: ' + dk[-240:])
-        dd = (await R.inner_text('#fmCorpo .st-p[data-st="d"] .st-d')).replace('\n', ' '); atteso('Acceso e mai aperto: 🗓️ Calendario e turni' in dd and await R.evaluate(VOCI, '#fmCorpo .st-p[data-st="d"] .st-d') == [['calcio', '⚽ Calcio', '', 11]], 'd: il Calcio sì, i turni mai: ' + dd[-200:])
-        de = (await R.inner_text('#fmCorpo .st-p[data-st="e"] .st-d')).replace('\n', ' '); atteso('mai apert' not in de and '25/12/2026' in de, 'chi non ha ancora la versione che conta: niente «mai aperto», e si dice da quando si conta: ' + de[-200:])
+        dd = (await R.inner_text('#fmCorpo .st-p[data-st="d"] .st-d')).replace('\n', ' '); atteso('Acceso, nessuna apertura contata: 🗓️ Calendario e turni' in dd and await R.evaluate(VOCI, '#fmCorpo .st-p[data-st="d"] .st-d') == [['calcio', '⚽ Calcio', '', 11]], 'd: il Calcio sì, i turni senza aperture contate: ' + dd[-200:])
+        de = (await R.inner_text('#fmCorpo .st-p[data-st="e"] .st-d')).replace('\n', ' '); atteso('Acceso' not in de and 'App aggiornata' in de and 'riceve' not in de, 'chi ha il telefono aggiornato ma non ha ancora aperto pagine o moduli: nessun elenco di moduli, e la frase non contraddice «App aggiornata»: ' + de[-200:])
 
         # ---- 5. la sincronizzazione ridisegna la pagina: aperture e periodo restano ----
         nodo = await R.evaluate("window._st=document.querySelector('#fmCorpo .st')"); await R.evaluate("window.dispatchEvent(new Event('fm-sync'))"); await R.wait_for_timeout(500)
@@ -154,8 +157,8 @@ async def main():
         fam = (await R.inner_text('#fmCorpo .st-fam .st-n')).replace('\n', ' ')
         atteso('3 messaggi in 7 giorni' in fam, 'con la chat accesa per qualcuno: i messaggi della famiglia in 7 giorni (2 suoi, 1 di Regia; quello di 10 giorni fa no): ' + fam)
         if (await riga('c'))['aperta'] != 'true': await R.click('#fmCorpo [data-st-apri="c"]'); await R.wait_for_timeout(300)
-        dc = await det('c'); atteso('2 messaggi in 7 giorni' in dc and 'Acceso e mai aperto: 💬 Messaggi' in dc and 'messagg' not in await det('b'), 'i messaggi di chi ha la chat, e solo i suoi: ' + dc[-200:])
-        mai = (await R.inner_text('#fmCorpo .st-uso .st-mai')).replace('\n', ' '); atteso(mai == 'Accesi e mai aperti: 🎁 Regali (Anna), 🗓️ Calendario e turni (Dario), 💬 Messaggi (Carlo)', 'la chat accesa e mai aperta compare tra i moduli mai aperti: ' + mai)
+        dc = await det('c'); atteso('2 messaggi in 7 giorni' in dc and 'Acceso, nessuna apertura contata: 💬 Messaggi' in dc and 'messagg' not in await det('b'), 'i messaggi di chi ha la chat, e solo i suoi: ' + dc[-200:])
+        mai = (await R.inner_text('#fmCorpo .st-uso .st-mai')).replace('\n', ' '); atteso(mai == 'Accesi, nessuna apertura contata: 🎁 Regali (Anna), 🗓️ Calendario e turni (Dario), 💬 Messaggi (Carlo)', 'la chat accesa e non ancora aperta compare tra i moduli senza aperture contate: ' + mai)
         an = "getComputedStyle(document.querySelector('#fmCorpo .st-p[data-st=\"c\"] .st-d')).animationName"
         await R.click('#fmCorpo [data-st-apri="c"]'); await R.wait_for_timeout(200); await R.click('#fmCorpo [data-st-apri="c"]'); await R.wait_for_timeout(50); a1 = await R.evaluate(an)
         await R.emulate_media(reduced_motion='reduce'); await R.wait_for_timeout(100); a2 = await R.evaluate(an); await R.emulate_media(reduced_motion='no-preference')
@@ -166,6 +169,24 @@ async def main():
         atteso(re_['stato'] == 'nessun segnale' and re_['celle'] == ['nn:'] * 14 and 'ultimo segnale mai arrivato' in de, 'file senza data: nessun segnale, tutto tratteggiato, niente date inventate: ' + str(re_['stato']) + ' / ' + de[-160:])
         await R.evaluate("FM.tutti().e.at=Date.now()-864e5;" + rifai); await R.wait_for_timeout(400); re_ = await riga('e'); de = await det('e')
         atteso(re_['stato'] == '0 in 7 giorni' and re_['celle'][-2:] == ['-:·', 'nn:'] and 'ultimo segnale ieri' in de, 'ultimo segnale ieri: oggi è ancora tratteggiato: ' + str(re_['celle'][-3:]) + ' / ' + de[-120:])
+
+        # ---- 6b. una pubblicazione nuova mentre l'app di Regia resta aperta: la versione pubblicata si rilegge (non a ogni ridisegno) ----
+        letture = []
+        async def nuova(route): letture.append(1); await route.fulfill(status=200, content_type='application/json', body='{"v":"nuova999"}')
+        await R.route('**/family/a/version.json*', nuova)
+        await R.evaluate("FM.tutti().e.ver='nuova999'; window._ora=Date.now; Date.now=()=>window._ora()+6*60e3;" + rifai); await R.wait_for_timeout(900)
+        dopo = [(await riga('a'))['stato'], (await riga('e'))['stato']]
+        atteso(dopo == ['21 in 7 giorni · app da aggiornare', '0 in 7 giorni'], 'pubblicata una versione nuova, dopo qualche minuto Regia la rilegge: chi è rimasto a quella di prima risulta «da aggiornare», chi ha già la nuova no: ' + str(dopo))
+        for _ in range(3): await R.evaluate(rifai); await R.wait_for_timeout(250)
+        atteso(len(letture) == 1, 'la versione pubblicata non si richiede a ogni ridisegno della pagina: letture ' + str(len(letture)))
+        await R.evaluate("Date.now=window._ora"); await R.unroute('**/family/a/version.json*')
+
+        # ---- 7b. numeri di due cifre in tutti i quadretti, sul telefono più stretto: stanno dentro ----
+        await R.evaluate("(()=>{const g=FM.tutti().a.uso.g;Object.keys(g).forEach(k=>{g[k]=88})})();" + rifai); await R.set_viewport_size({'width': 320, 'height': 568}); await R.wait_for_timeout(400)
+        stretti = await R.evaluate("""[...document.querySelectorAll('#fmCorpo .st-p[data-st="a"] .st-c i')].map(i=>{const r=document.createRange();r.selectNodeContents(i);return [i.textContent.trim(), Math.round(r.getBoundingClientRect().width*10)/10, Math.round(i.getBoundingClientRect().width*10)/10]})""")
+        f = await R.evaluate(FUORI); print('320 punti, due cifre:', stretti[:3], f)
+        atteso(len(stretti) == 14 and all(t == '88' and w <= c + 1 for t, w, c in stretti) and not f, 'a 320 punti i numeri di due cifre stanno nei quadretti e niente esce di lato: ' + str(stretti[:4]) + ' ' + str(f))
+        await R.set_viewport_size({'width': 393, 'height': 852}); await R.wait_for_timeout(300)
 
         # ---- 9. tema scuro: nelle pagine di Regia anche i tasti secondari sono oro (prendevano il colore personale di Marco) ----
         await R.evaluate("mvTema.imposta('scuro')"); await R.click('#fmMenuBtn'); await R.wait_for_timeout(250); await R.click('#fmMenuV [data-k=collega]'); await R.wait_for_timeout(700)

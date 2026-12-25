@@ -13,7 +13,7 @@ async def main():
         M, eM = await ctx(b); await M.goto(await R.evaluate('FM.linkInstallazione("a")')); await M.wait_for_timeout(500)
         await M.click('[data-a=b]'); t = await M.inner_text('#main')
         atteso('Benvenuto in Family' in t and 'Cosa vede Regia' in t, 'il primo schermo resta il benvenuto, con che cosa vede Regia')
-        DICE = ('si aprono le sue pagine e i suoi moduli', 'non dicono a che ora', 'si è collegato l\'ultima volta')  # statistiche del 25/12/2026: va detto prima di entrare
+        DICE = ("quante volte al giorno si apre l'app", 'si aprono le sue pagine e i suoi moduli', 'non dicono a che ora', 'si è collegato l\'ultima volta')  # statistiche del 25/12/2026: va detto prima di entrare
         atteso(all(x in t for x in DICE), 'il benvenuto dice che Regia conta anche pagine e moduli (solo numeri, senza l\'ora) e vede l\'ultimo collegamento: ' + t[t.find('Cosa vede Regia'):][:420].replace('\n', ' '))
         await M.click('[data-a=ok]'); await M.wait_for_timeout(300); await M.fill('#cod', M.url); await M.click('[data-a=inc]'); await M.wait_for_timeout(1800)
         s = await M.evaluate("({passi:document.querySelectorAll('.passi').length, nav:!!document.querySelector('nav button'), pagina:typeof pagina==='string'?pagina:'', fine:L.get('passo',0)>=PASSI.length, pronto:!!(FM.mio().prof||{}).pronto, t:document.querySelector('#main').innerText})")

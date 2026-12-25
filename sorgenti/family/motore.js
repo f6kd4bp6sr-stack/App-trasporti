@@ -767,7 +767,7 @@
 .fm .st-k i{height:29px;border-radius:7px;font-size:14.5px}.fm .st-k i.og{box-shadow:0 0 0 2px var(--fm-card,#fff),0 0 0 4px var(--fm-ink,#1c1c1e)}.fm .st-k i.fu{background:none}
 .fm .st-sc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}.fm .st-sc button{min-width:0;min-height:44px;margin:0;padding:6px 3px;border-radius:12px;background:var(--st-v);box-shadow:none;text-shadow:none;color:var(--fm-ink,#1c1c1e);font-size:14.5px;font-weight:600;line-height:1.2}
 .fm .st-sc button[aria-pressed=true]{background:color-mix(in srgb,var(--st-c) 22%,transparent);box-shadow:inset 0 0 0 2px var(--st-c);font-weight:700}.fm .st-sc button:active,.fm .st-az button:active{opacity:.7}
-.fm .st-b{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--fm-line,#e3e0da);font-size:16px;color:var(--fm-ink,#1c1c1e)}.fm .st-b:first-of-type{border-top:0}.fm .st-b .st-v{min-width:0;overflow-wrap:anywhere}
+.fm .st-b{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--fm-line,#e3e0da);font-size:16px;color:var(--fm-ink,#1c1c1e)}.fm .st-b .st-v{min-width:0;overflow-wrap:anywhere}
 .fm .st-b .ch{display:flex;gap:3px;align-items:center;justify-content:flex-end}.fm .st-b .ch b{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
 .fm .st-b .chi{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:700;color:var(--fm-ink,#1c1c1e);background:color-mix(in srgb,var(--k) 24%,var(--fm-card,#fff));box-shadow:inset 0 0 0 1.5px var(--k)}
 .fm .st-b .tr{grid-column:1/-1;height:8px;border-radius:4px;background:var(--st-v);overflow:hidden}.fm .st-b .tr u{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--st-c)}
@@ -1660,7 +1660,9 @@
   }
   const giornoIso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   /* Numeri d'uso, per le statistiche di Regia. Senza argomento: un'apertura dell'app, per giorno (90 giorni). Con una voce (dal 25/12/2026):
-     una pagina o un modulo aperto, contato nella settimana in corso (sett: { lunedì: { voce: n } }, tredici settimane). Non si contano
+     una pagina o un modulo aperto, contato nella settimana in corso (sett: { lunedì: { voce: n } }). Restano le quattordici settimane più
+     recenti, a numero e non a data: l'orologio del telefono può essere sbagliato (una data cambiata per un gioco) e non deve cancellare
+     settimane vere; quali guardare lo decide la pagina di Regia, col suo orologio. Non si contano
      Oggi né gli elenchi dei moduli; Regia e un'app senza collegamento non contano niente. Mai l'ora, mai quello che si legge o si scrive. */
   const lunedi = (d, prima) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7 - 7 * (prima || 0)); return giornoIso(x); };
   function uso(voce) {
@@ -1668,8 +1670,8 @@
     const u = mio.uso && typeof mio.uso === "object" ? mio.uso : (mio.uso = { g: {}, s: {} }); u.g = u.g || {};
     if (voce === undefined) { const k = giornoIso(new Date()); u.g[k] = (u.g[k] || 0) + 1; const giorni = Object.keys(u.g).sort(); giorni.slice(0, Math.max(0, giorni.length - 90)).forEach(x => delete u.g[x]); salvaMio(); return; }
     if (voce === "casa" || Object.keys(SEZIONI).includes(voce) || !VOCE_USO.test(voce)) return;
-    const w = lunedi(new Date()), primo = lunedi(new Date(), 12); u.sett = OGG(u.sett); Object.keys(u.sett).forEach(x => { if (x < primo || x > w) delete u.sett[x]; });
-    const s = u.sett[w] = OGG(u.sett[w]); s[voce] = (+s[voce] || 0) + 1; salvaMio();
+    const w = lunedi(new Date()); u.sett = OGG(u.sett); const s = u.sett[w] = OGG(u.sett[w]); s[voce] = (+s[voce] || 0) + 1;
+    Object.keys(u.sett).sort().slice(0, -14).forEach(x => delete u.sett[x]); salvaMio();
   }
   /* ---------- statistiche (solo Regia) ----------
      Pagina a quadretti (25/12/2026): la famiglia a colpo d'occhio (14 giorni, il numero delle aperture dentro ogni quadretto) e che cosa
@@ -1684,14 +1686,15 @@
     const mezza = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }, num = v => Math.max(0, Math.round(+v || 0));
     const msgIn7 = d => (Array.isArray(d.msgs) ? d.msgs : []).filter(m => m && m.a === CHAT && m.t > Date.now() - 7 * 864e5).length;
     const nomeVoce = v => PAGINE_USO.get(v) || (c => c ? (c.icona || "🧩") + " " + c.nome : "")(CATALOGO.find(x => x.id === v)); /* una voce senza nome (modulo tolto, dato rovinato) non si mostra */
+    const ANCORA = "Ancora nessuna apertura contata: pagine e moduli si contano dal 25/12/2026, sui telefoni aggiornati."; /* non dice che il telefono non è aggiornato: può esserlo, e nessuno ha ancora aperto niente */
     const iniziale = k => (nome(k).startsWith("Ingresso ") ? k : Array.from(nome(k))[0] || "?").toUpperCase(), plur = (n, uno, tanti) => n + " " + (n === 1 ? uno : tanti);
     const P = membri.map(k => { const d = tutti[k] || null, u = OGG(d && d.uso), g = OGG(u.g), sett = OGG(u.sett), at = +(d && d.at) || 0, conta = Object.keys(sett).length > 0;
       const val = x => num(g[giornoIso(x)]), somma = (da, n) => [...Array(n)].reduce((s, _, i) => s + val(fa(da + i)), 0), ult = at > 0 ? giornoIso(new Date(at)) : "";
       const voci = n => { const tot = {}; [...Array(n)].forEach((_, i) => { const m = OGG(sett[lunedi(oggi, i)]); Object.keys(m).forEach(v => { const q = num(m[v]); if (q && nomeVoce(v)) tot[v] = (tot[v] || 0) + q; }); }); return tot; };
-      const aperti = new Set(); Object.keys(sett).forEach(w => { const m = OGG(sett[w]); Object.keys(m).forEach(v => { if (num(m[v])) aperti.add(v); }); });
+      const aperti = voci(13); /* le tredici settimane che la pagina guarda: un'apertura più vecchia non conta */
       return { k, d, at, val, conta, voci, muto: x => !ult || giornoIso(x) > ult, fermo: ult ? Math.max(0, Math.round((mezza(oggi) - mezza(at)) / 864e5)) : null,
         a7: somma(0, 7), p7: somma(7, 7), in30: [...Array(30)].filter((_, i) => val(fa(i))).length, vecchia: !!(d && o.pubblicata && d.ver && d.ver !== o.pubblicata),
-        mai: d && conta ? moduliAttivi(k).filter(id => CATALOGO.some(c => c.id === id) && !aperti.has(id)) : [], /* «mai aperto» solo per chi ha già cominciato a contare */
+        mai: d && conta ? moduliAttivi(k).filter(id => CATALOGO.some(c => c.id === id) && !aperti[id]) : [], /* accesi e senza aperture contate: solo per chi ha già cominciato a contare */
         idee: d ? (Array.isArray(d.rq) ? d.rq : []).filter(r => r && !risDi(r.id)).length : 0,
         msg7: d && haMessaggi(k) ? msgIn7(d) : -1 }; }); /* -1: non ha la chat, dei suoi messaggi non si dice niente */
     const cella = (x, v, og) => x.muto(v) ? `<i class="nn${og ? " og" : ""}"></i>` : (n => `<i class="${[n >= 6 ? "q3" : n >= 3 ? "q2" : n ? "q1" : "", og ? "og" : ""].filter(Boolean).join(" ")}">${n ? Math.min(99, n) : "·"}</i>`)(x.val(v));
@@ -1706,8 +1709,8 @@
       tel.push((tel.length ? "u" : "U") + "ltimo segnale " + (x.fermo === null ? "mai arrivato" : x.fermo === 0 ? "oggi" : x.fermo === 1 ? "ieri" : x.fermo + " giorni fa (" + quando.getDate() + "/" + (quando.getMonth() + 1) + ")"));
       return `<div class="st-d"><div class="st-3"><div><b>${x.a7}</b>${x.a7 === 1 ? "apertura" : "aperture"} in 7 giorni</div><div><b>${x.p7}</b>nei 7 giorni prima</div><div><b>${x.in30} su 30</b>giorni in cui l'ha aperta</div></div>
         <h5>Le ultime cinque settimane</h5><div class="st-k"><em></em>${["L", "M", "M", "G", "V", "S", "D"].map(g => `<em>${g}</em>`).join("")}${[...Array(35)].map((_, i) => { const n = lun + 28 - i; return (i % 7 ? "" : `<em class="d">${fa(n).getDate()} ${MESI3[fa(n).getMonth()]}</em>`) + (n < 0 ? `<i class="fu"></i>` : cella(x, fa(n), n === 0)); }).join("")}</div>
-        <h5>Che cosa apre, in 4 settimane</h5>${L.length ? righe(L, false) : `<p class="st-x">${x.conta ? "Niente nelle ultime 4 settimane." : "Ancora nessun numero: pagine e moduli si contano da quando il suo telefono riceve l'aggiornamento del 25/12/2026."}</p>`}
-        ${x.mai.length ? `<p class="st-x st-mai">${x.mai.length === 1 ? "Acceso e mai aperto" : "Accesi e mai aperti"}: ${x.mai.map(id => `<b>${esc(nomeVoce(id))}</b>`).join(", ")}</p>` : ""}
+        <h5>Che cosa apre, in 4 settimane</h5>${L.length ? righe(L, false) : `<p class="st-x">${x.conta ? "Niente nelle ultime 4 settimane." : ANCORA}</p>`}
+        ${x.mai.length ? `<p class="st-x st-mai">${x.mai.length === 1 ? "Acceso" : "Accesi"}, nessuna apertura contata: ${x.mai.map(id => `<b>${esc(nomeVoce(id))}</b>`).join(", ")}</p>` : ""}
         <p class="st-x st-tel">📱 ${tel.join(" · ")}${x.idee ? `<br>💡 ${plur(x.idee, "idea ancora aperta", "idee ancora aperte")}` : ""}${x.msg7 >= 0 ? `<br>💬 ${plur(x.msg7, "messaggio", "messaggi")} in 7 giorni` : ""}</p>
         ${STATO.scartati[x.k] ? `<p class="st-x">⚠️ Ultimi dati scartati: firma non valida o chiave nuova (vedi Collegamenti).</p>` : ""}
         ${vai ? `<div class="st-az"><button type="button" data-st-vai="ampliamenti">🧩 I suoi moduli</button><button type="button" data-st-vai="collega">🔗 Il collegamento</button></div>` : ""}</div>`; };
@@ -1722,9 +1725,9 @@
       <div class="st-lg"><i></i>nessun segnale dal telefono</div></div>
       <div class="card st-uso"><h3>🧩 Che cosa si usa</h3><div class="st-sc" role="group" aria-label="Periodo">${periodi.map((p, i) => `<button type="button" data-st-per="${i}" aria-pressed="${i === statPeriodo}">${p[0]}</button>`).join("")}</div>
       <p class="st-x st-da">Da lunedì ${da.getDate()} ${MESI[da.getMonth()]}</p>
-      ${L.length ? righe(L, true) : `<p class="st-x">${P.some(x => x.conta) ? "Niente in questo periodo." : "Ancora nessun numero: pagine e moduli si contano da quando ogni telefono riceve l'aggiornamento del 25/12/2026."}</p>`}
-      ${maiDi.length ? `<p class="st-x st-mai">${nMai === 1 ? "Acceso e mai aperto" : "Accesi e mai aperti"}: ${maiDi.map(y => `<b>${esc(nomeVoce(y.id))}</b> (${esc(y.chi.map(nome).join(", "))})`).join(", ")}</p>` : ""}</div>
-      <p class="mut st-nota">Ogni telefono conta le proprie aperture e le manda quando si sincronizza: i numeri non dicono a che ora, né che cosa si legge o si scrive. Pagine e moduli si contano dal 25/12/2026 e si tengono per tredici settimane.</p></div>`;
+      ${L.length ? righe(L, true) : `<p class="st-x">${P.some(x => x.conta) ? "Niente in questo periodo." : ANCORA}</p>`}
+      ${maiDi.length ? `<p class="st-x st-mai">${nMai === 1 ? "Acceso" : "Accesi"}, nessuna apertura contata: ${maiDi.map(y => `<b>${esc(nomeVoce(y.id))}</b> (${esc(y.chi.map(nome).join(", "))})`).join(", ")}</p>` : ""}</div>
+      <p class="mut st-nota">Ogni telefono conta le proprie aperture e le manda quando si sincronizza: i numeri non dicono a che ora, né che cosa si legge o si scrive. Pagine e moduli si contano dal 25/12/2026, quando si aprono con un tocco (la pagina che compare all'avvio non conta); qui si vedono le ultime tredici settimane.</p></div>`;
     el.onclick = e => { const b = e.target.closest("[data-st-apri],[data-st-per],[data-st-vai]"); if (!b || !el.contains(b)) return;
       if (b.dataset.stVai) { if (vai) o.vai(b.dataset.stVai); return; }
       const k = b.dataset.stApri, apre = !!k && !statAperti.has(k);

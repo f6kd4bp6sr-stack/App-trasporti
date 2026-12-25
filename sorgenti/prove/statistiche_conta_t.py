@@ -6,7 +6,8 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), e
 2. i numeri arrivano a Regia; sui telefoni degli altri non restano;
 3. numeri rovinati o scritti apposta: a Regia arrivano solo settimane e numeri nella forma attesa;
 4. due telefoni con la stessa lettera: per settimana e per voce vale il numero più alto;
-5. la settimana comincia il lunedì (anche a cavallo dell'anno e nel giorno del cambio dell'ora) e se ne tengono tredici;
+5. la settimana comincia il lunedì (anche a cavallo dell'anno e nel giorno del cambio dell'ora); se ne tengono quattordici, le più recenti,
+   e un orologio sbagliato (avanti di un anno, indietro di settimane) non cancella le settimane vere;
 6. Regia e l'app delle Carte da sola non contano niente.
 Tutti i telefoni della prova hanno l'ora di Roma."""
 VIA = "document.querySelectorAll('.benv,.fm-festa,.fm-busta,#pop').forEach(x=>x.hidden=true)"
@@ -88,15 +89,21 @@ async def main():
         atteso(await conta(D2) == {'calcio': 5, 'turni': 4}, 'uniti i due telefoni, per ogni voce resta il numero più alto: ' + await sett(D2))
         atteso((await conta(D)).get('calcio') == 5, 'il primo telefono non perde i suoi: ' + await sett(D))
 
-        # ---- 5. la settimana comincia il lunedì; se ne tengono tredici ----
+        # ---- 5. la settimana comincia il lunedì; se ne tengono quattordici, e l'orologio sbagliato non cancella niente ----
         for quando, attesa in (('2027-01-03T23:30:00+01:00', '2026-12-28'), ('2027-01-04T00:10:00+01:00', '2027-01-04'), ('2027-03-28T23:50:00+02:00', '2027-03-22'), ('2027-03-29T00:20:00+02:00', '2027-03-29')):
             await D.clock.set_fixed_time(quando); await D.evaluate("FM.uso('calendario')"); s = json.loads(await sett(D))
             atteso(s.get(attesa, {}).get('calendario') == 1, f'alle {quando[11:16]} del {quando[:10]} si conta nella settimana di lunedì {attesa}: ' + str(sorted(s)))
-        s = sorted(json.loads(await sett(D))); print('settimane tenute:', s)
-        atteso(s == ['2027-01-04', '2027-03-22', '2027-03-29'], 'restano solo le ultime tredici settimane (dal 4 gennaio al 29 marzo 2027): ' + str(s))
+        s = sorted(json.loads(await sett(D))); print('settimane tenute:', s); vere = sorted({lun, '2026-12-28', '2027-01-04', '2027-03-22', '2027-03-29'})
+        atteso(s == vere, 'passati tre mesi le settimane di prima non si cancellano contando (quelle in più le toglie il limite di quattordici): ' + str(s))
+        # la data del telefono cambiata per un gioco: un anno avanti, poi indietro di mesi. Le settimane vere restano tutte
+        await D.clock.set_fixed_time('2028-06-15T12:00:00+02:00'); await D.evaluate("FM.uso('calendario')"); s1 = sorted(json.loads(await sett(D)))
+        atteso(s1 == sorted(vere + ['2028-06-12']), 'orologio avanti di un anno: si conta nella settimana sbagliata ma quelle vere restano: ' + str(s1))
+        await D.clock.set_fixed_time('2026-11-30T12:00:00+01:00'); await D.evaluate("FM.uso('calendario')"); s2 = sorted(json.loads(await sett(D)))
+        atteso(s2 == sorted(vere + ['2028-06-12', '2026-11-30']), 'orologio indietro di mesi: le settimane più recenti non si cancellano: ' + str(s2))
+        await D.clock.set_fixed_time('2027-03-29T00:20:00+02:00')
         await D.evaluate("()=>{const w=FM.mio().uso.sett; for(let i=0;i<45;i++){const d=new Date(2026,7,3+7*i,12); w[d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')]={calendario:1}} FM.uso('guida')}")
         s = sorted(json.loads(await sett(D)))
-        atteso(len(s) == 13 and s[0] == '2027-01-04' and s[-1] == '2027-03-29', 'con quarantacinque settimane in memoria (dieci nel futuro) ne restano tredici, fino a quella in corso: ' + str(s))
+        atteso(len(s) == 14 and s[-1] == '2028-06-12' and s[0] == '2027-03-15' and '2027-03-29' in s, 'con cinquanta settimane in memoria ne restano quattordici, le più recenti (quella in corso c\'è): ' + str(s))
 
         # ---- 6. Regia e le Carte da sole non contano ----
         await R.evaluate("FM.apriModulo('calcio'); FM.uso('trasporti')")
