@@ -115,6 +115,9 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 - Per tornare indietro: `MEZZI_VIVI = false` (app personali) o togliere `mezzi:true` (app di Marco) e una pubblicazione; per tutto,
   `git revert` dei commit di questa modifica su main.
 
+## Caluso: treni e bus, un modulo spento (25/12/2026)
+Modulo «🚆 Caluso» (Per me): treni Trenitalia, bus GTT, Provibus. Lo accende Regia; vedi `sorgenti/family/moduli/caluso/LEGGIMI.md`. **I treni vanno riscritti a ogni cambio orario: il prossimo è il 13 giugno 2027.**
+
 ## Riparti da zero: una lettera alla volta (23/12/2026)
 Regia → Collegamenti → «🧹 Riparti da zero», sotto ogni lettera già collegata (`FM.azzeraIngresso(k)`): per rifare una consegna pulita senza rinnovare lo spazio di tutti.
 - Dallo spazio spariscono i file di quella lettera (`k.fm`, `.sig`, `.pub`) e l'invito in sospeso. Restano nome, foto, moduli e lettera impostati da Regia. Non si annulla, nemmeno con la copia di ripristino.

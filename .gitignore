@@ -1,10 +1,11 @@
 # cartelle pubblicate: le costruisce GitHub
 /family/
-# in muoviti/ restano nel repository solo i dati (fermate, vie, linee, mappa): il resto lo costruisce GitHub
+# in muoviti/ restano nel repository solo i dati (fermate, vie, linee, bus di Caluso, mappa): il resto lo costruisce GitHub
 /muoviti/*
 !/muoviti/fermate.json
 !/muoviti/strade.json
 !/muoviti/linee-gtt.json
+!/muoviti/caluso.json
 !/muoviti/mappa/
 !/muoviti/icon-180.png
 !/muoviti/icon-192.png

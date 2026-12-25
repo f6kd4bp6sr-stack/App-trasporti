@@ -16,11 +16,12 @@ jobs:
       - name: Scarica il GTFS e prepara i file
         run: |
           python3 sorgenti/vicino/fermate.py
+          python3 sorgenti/vicino/caluso.py || echo "::warning::bus di Caluso non aggiornati: resta il file di prima"
       - name: Salva se è cambiato
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898296+github-actions[bot]@users.noreply.github.com"
-          git add muoviti/fermate.json muoviti/strade.json muoviti/linee-gtt.json 2>/dev/null || true
+          git add muoviti/fermate.json muoviti/strade.json muoviti/linee-gtt.json muoviti/caluso.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "nessun cambiamento"; exit 0; fi
           git commit -m "Muoviti: fermate GTT aggiornate (GTFS)"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 15; done
