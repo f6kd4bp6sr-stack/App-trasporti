@@ -12,7 +12,7 @@ async def main():
         VIA = "document.querySelectorAll('#pop').forEach(x=>x.hidden=true);document.querySelectorAll('.benv,.fm-festa').forEach(x=>x.remove())"
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate(VIA)
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        await R.evaluate("FM.impostaNome('a','Anna'); FM.impostaNome('b','Bice'); FM.impostaNome('c','Carlo'); FM.salvaLettera('a','Cara Anna'); FM.sync()"); await R.wait_for_timeout(1200)
+        await R.evaluate("FM.impostaNome('a','Anna'); FM.impostaNome('b','Bice'); FM.impostaNome('c','Carlo'); FM.sync()"); await R.wait_for_timeout(1200)
         A, eA = await entra(b, R, 'a', linee=[{'lin': '4', 'pal': paline_di('4')}]); C, eC = await entra(b, R, 'c')
         await A.evaluate("FM.profilo({nome:'Annina'}); FM.nuovoEvento({id:'evA',k:'cena',n:'Cena vecchia',q:'2027-01-14T20:00',d:'da noi',per:'tutti'}); FM.sync()"); await A.wait_for_timeout(1200)
         await C.evaluate("FM.nuovoEvento({id:'evC',k:'cena',n:'Cena di Carlo',q:'2027-01-15T20:00',d:'da noi',per:'tutti'}); FM.sync()"); await C.wait_for_timeout(1200)
@@ -26,7 +26,7 @@ async def main():
         atteso((await R.evaluate(ST, 'a')) == 'non collegato' and 'collegato ·' in await R.evaluate(ST, 'c') and 'Fatto' in await R.inner_text('[data-azz=a]'), 'dopo: a «non collegato», c resta collegato: ' + await R.evaluate(ST, 'a'))
         await R.locator('[data-qr=a]').scroll_into_view_if_needed(); await R.screenshot(path=os.path.join(TMP, 'riparti.png'))
         atteso(not any(k.startswith('a.') for k in G[gid]) and {'c.fm', 'r.fm'} <= set(G[gid]), 'dallo spazio spariscono solo i file di a')
-        atteso(await R.evaluate("FM.nome('a')") == 'Anna' and await R.evaluate("FM.mio().moduli.a") == mod0 and await R.evaluate("FM.lettera('a')") is not None, 'restano nome, moduli e lettera scelti da Regia')
+        atteso(await R.evaluate("FM.nome('a')") == 'Anna' and await R.evaluate("FM.mio().moduli.a") == mod0, 'restano nome e moduli scelti da Regia')
         # ---- 2. un telefono con la versione di prima rimanda i suoi file: non valgono per nessuno ----
         G[gid].update({k: dict(v) for k, v in vecchi.items()})
         for X in (C, R): await X.evaluate("FM.sync()"); await X.wait_for_timeout(1100)

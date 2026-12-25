@@ -35,7 +35,7 @@ jobs:
         run: |
           [ -n "$NOMI" ] || { echo "chiave NOMI_PRIVATI non impostata: controllo dei nomi saltato"; exit 0; }
           printf '%s\n' "$NOMI" > /tmp/nomi
-          if grep -r -n -I -i -w -F -f /tmp/nomi family muoviti festa stampa carte sorgenti configurazione | grep -q .; then echo "✗ un nome vero è nel codice"; exit 1; fi
+          if grep -r -n -I -i -w -F -f /tmp/nomi family muoviti festa carte sorgenti configurazione | grep -q .; then echo "✗ un nome vero è nel codice"; exit 1; fi
       - if: github.event_name != 'schedule' && (github.event.inputs.prove || 'veloci') != 'nessuna'
         name: Prove
         run: |
@@ -43,7 +43,7 @@ jobs:
           if [ "${{ github.event.inputs.prove || 'veloci' }}" = "tutte" ]; then sh sorgenti/prove/tutte.sh; else sh sorgenti/prove/tutte.sh $(cat strumenti/prove-veloci.txt); fi
       - name: Sito
         run: |
-          mkdir -p _sito && cp -r family muoviti festa stampa carte _sito/ && cp strumenti/vuota.html _sito/index.html && cp strumenti/robots.txt _sito/robots.txt
+          mkdir -p _sito && cp -r family muoviti festa carte _sito/ && cp strumenti/vuota.html _sito/index.html && cp strumenti/robots.txt _sito/robots.txt
       - uses: actions/upload-pages-artifact@v3
         with: { path: _sito }
   pubblica:

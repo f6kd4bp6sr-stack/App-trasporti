@@ -1,33 +1,17 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
-import asyncio
+import asyncio, base64, json
 """La festa di Natale del biglietto: pagina staccata da Family. Il QR stampato porta lì con nome, firma e lettera dentro l'indirizzo;
-la pagina non chiede niente alla rete, non usa niente di Family; fuochi, scritta e alla fine la lettera con «Buon Natale da …»."""
+la pagina non chiede niente alla rete, non usa niente di Family; fuochi, scritta e alla fine la lettera con «Buon Natale da …».
+Le lettere sono state consegnate e la pagina di Regia che scriveva i QR non c'è più (25/12/2026): la festa resta per i QR già stampati.
+Qui si apre un indirizzo scritto dalla versione che li stampava (nome e testo inventati), più altri scritti dalla prova."""
 LETT="Cara Bice,\nquesta è una lettera di prova con accenti: è, à, ù.\n\nIl regalo te lo metto io sul telefono.\n\nTi voglio bene."
+# scritto dalla pagina «Biglietti» pubblicata fino al 25/12/2026, con la lettera qui sopra, la firma «papà» e Jingle Bells (forma N1, compressa)
+QR_STAMPATO='N1.HcoxDsIwDAXQq3x5jjowZoSJnbGLCW4VKbVL6iIkxF069grMuRiC-b0XKUU65iQUaKBIM89to0BPinTiyvhZ6PW-yuKMtmNVRhF3qYxbxlztwUim4JREPUe0PaBtAe3T9drruaDKyMXggmKYxN2QDcta4FJkMLX_vGQ8bCzZcBWVjgJNFA_vLw'
+def indirizzo(d): return 'http://localhost:8766/festa/#N0.'+base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip('=')  # forma N0, non compressa
 async def main():
-    global ctx
-    ctx=ctx3
     async with async_playwright() as pw:
-        b=await pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']); R,eR=await ctx(b); await R.set_viewport_size({'width':393,'height':852})
-        await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
-        await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
-        await R.evaluate("FM.impostaNome('b','Bice'); FM.impostaNome('a','Anna')"); await R.evaluate("(x)=>{FM.salvaLettera('b',x);FM.salvaLettera('a','Cara Anna, prova.')}", LETT)
-        await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=biglietti]'); await R.wait_for_timeout(700); await R.click('[data-apri=b]'); await R.wait_for_timeout(900)
-        link=await R.evaluate("document.querySelector('[data-festa=b]').href"); print('link:', link[:70]+'…', len(link), 'caratteri')
-        atteso('/festa/#N1.' in link and '/family/' not in link and 'FM1' not in link, 'il collegamento porta solo alla pagina della festa')
-        chiave=await R.evaluate("FM.cfg().key"); token=await R.evaluate("FM.cfg().token"); gist=await R.evaluate("FM.cfg().gist")
-        atteso(chiave not in link and token not in link and gist not in link, 'nel collegamento non ci sono chiave, token né spazio di famiglia')
-        info=await R.evaluate("document.querySelector('[data-qrinfo=b]').textContent"); print('nota QR:', info); atteso('si legge bene' in info, 'la nota dice quanto è fitto il QR')
-        await R.click('[data-qrgr=b]'); await R.wait_for_timeout(600); atteso(await R.evaluate("!!document.querySelector('.lt-grande svg')"), 'il QR si ingrandisce a tutto schermo per inquadrarlo'); await R.click('.lt-grande'); await R.wait_for_timeout(500)
-        atteso(await R.evaluate("FM.firmaFesta('b')")=='papà' and await R.evaluate("FM.firmaFesta('a')")==await R.evaluate("FM.nome('r')"), 'firma: papà per tutti, il nome per due ingressi')
-        print('impaginazione Biglietti:', await R.evaluate(CHK)); atteso(not await R.evaluate(CHK), 'la pagina Biglietti non esce di lato')
-        # il QR sulla lettera da stampare si legge e dice proprio quel collegamento
-        S=await (await b.new_context(viewport={'width':900,'height':1200})).new_page(); await S.goto(await R.evaluate("document.querySelector('[data-stampa=b]').href")); await S.wait_for_timeout(1000); await S.add_script_tag(path=os.path.join(QUI,'..','..','licenze','jsqr.js'))
-        letto=await S.evaluate("""new Promise(ok=>{const sv=document.querySelector('.fms-qr svg'); if(!sv) return ok('nessun QR'); const x=new XMLSerializer().serializeToString(sv), im=new Image();
-          im.onload=()=>{const c=document.createElement('canvas'); c.width=c.height=900; const k=c.getContext('2d'); k.fillStyle='#fff'; k.fillRect(0,0,900,900); k.drawImage(im,0,0,900,900); const d=k.getImageData(0,0,900,900); const r=jsQR(d.data,900,900); ok(r?r.data:'non letto')};
-          im.onerror=()=>ok('immagine non caricata'); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)})""")
-        atteso(letto==link, 'il QR della lettera da stampare, letto, è il collegamento della festa: '+letto[:60])
-        st=await S.inner_text('#fogli'); atteso('Buon Natale da papà' in st and 'accenti: è, à, ù' in st and 'PER BICE' not in st.upper(), 'sulla lettera da stampare ci sono il testo e la firma; la scritta «Per …» in cima non c\'è più (21/12/2026)'); await S.close()
+        b=await pw.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']); link='http://localhost:8766/festa/#'+QR_STAMPATO
         # --- la pagina della festa, come la vede chi inquadra
         c=await b.new_context(viewport={'width':390,'height':844},has_touch=True); F=await c.new_page(); eF=[]; F.on('pageerror',lambda e:eF.append(str(e))); rq=[]; F.on('request',lambda r:rq.append(r.url))
         await F.goto(link); await F.wait_for_timeout(800)
@@ -82,13 +66,13 @@ async def main():
         await F.screenshot(path=os.path.join(TMP,'fn_2.png'))
         fuori=[u for u in rq if '/festa/' not in u]; print('richieste fuori dalla pagina:', fuori); atteso(not fuori, 'la pagina della festa non chiede niente in rete e non carica niente di Family')
         atteso(await F.evaluate("typeof FM")=='undefined', 'nella pagina della festa Family non esiste')
-        # firma con il nome
-        await R.click('[data-firma=nome][data-per=b]'); await R.wait_for_timeout(500); await R.click('[data-canz="1"][data-per=b]'); await R.wait_for_timeout(700); link2=await R.evaluate("document.querySelector('[data-festa=b]').href")
+        # un'altra firma e un'altra canzone
+        link2=indirizzo({'n':'Bice','f':'Dario','x':LETT,'m':1})
         await F.goto('about:blank'); await F.goto(link2); await F.wait_for_timeout(600); await F.evaluate("document.getElementById('regalo').click()"); await F.wait_for_timeout(400); await F.click('#salta'); await F.wait_for_timeout(900)
         atteso(await F.evaluate("!document.getElementById('lAvviso').hidden && document.getElementById('lAvviso').textContent.includes('rivolgiti a ')"), 'con «Salta» la scritta del QR resta sotto la lettera')
         atteso(await F.evaluate("__festa.stato().lettera && !__festa.stato().babbo && document.getElementById('slitta').hidden"), '«Salta» porta subito alla lettera')
         atteso('accesa' in await F.evaluate("__festa.stato().albero"), 'saltando, dietro la lettera l\'albero è già tutto addobbato')
-        nr=await R.evaluate("FM.nome('r')"); atteso(('Buon Natale da '+nr) in await F.inner_text('#lettera'), 'con l\'altra firma: «Buon Natale da <nome>»')
+        atteso('Buon Natale da Dario' in await F.inner_text('#lettera'), 'con un\'altra firma: «Buon Natale da <nome>»')
         await F.wait_for_timeout(900); atteso((await F.evaluate("__festa.stato()"))['canzone']=='Astro del ciel', 'la canzone scelta per quella persona è quella che parte')
         # iPhone vecchi (prima di iOS 16.4) non hanno DecompressionStream: la lettera compressa si apre lo stesso, con la decompressione scritta nella pagina
         V=await c.new_page(); await V.add_init_script("delete window.DecompressionStream"); await V.goto(link); await V.wait_for_timeout(700)
@@ -98,5 +82,5 @@ async def main():
             await F.goto('about:blank'); await F.goto('http://localhost:8766/festa/'+coda); await F.wait_for_timeout(600)
             ok=await F.evaluate("!window._x && !document.querySelector('#intro img, #lettera img, #lettera script, #lettera b') && !!document.getElementById('regalo')")
             atteso(ok, 'festa '+cosa+': si apre lo stesso, il testo resta testo')
-        print('errori',eR,eF); await b.close()
+        print('errori',eF); await b.close()
 asyncio.run(main())

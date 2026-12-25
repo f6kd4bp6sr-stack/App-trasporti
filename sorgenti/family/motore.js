@@ -50,20 +50,24 @@
   function setCfg(c) { if (DEMO) return; if (c) jset(CFG, c); else { try { localStorage.removeItem(CFG); } catch (e) {} } idb(c ? JSON.stringify(c) : null); }
   async function ripristina() { if (DEMO) return; try { if (!localStorage.getItem(CFG)) { let v = await idb(); if (!v && NS) { const w = await idb(undefined, "family"); try { if (w && JSON.parse(w).me === NS) v = w; } catch (e) {} } if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, lettere: {}, voti: {}, decisi: {}, tk: {}, uso: { g: {}, s: {} } });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, voti: {}, decisi: {}, tk: {}, uso: { g: {}, s: {} } });
   let mio = Object.assign(vuoto(""), jget(MIO, {})); if (mio.ck) { delete mio.ck; jset(MIO, mio); } /* i vecchi check-in (funzione tolta il 23/12/2026, dati compresi) si cancellano da soli, qui e nello spazio di famiglia */
+  /* anche le lettere di Natale (funzione tolta il 25/12/2026: consegnate su carta) si cancellano da sole: la voce nel file di questo
+     telefono (tolta l'impronta dell'ultimo invio, al primo collegamento il file nello spazio di famiglia si riscrive senza) e, sul
+     telefono di Regia, le bozze con le firme e le canzoni scelte */
+  if (mio.lettere) { delete mio.lettere; jset(MIO, mio); try { localStorage.removeItem(K("hash")); } catch (e) {} }
+  try { ["lettB", "lettF", "lettM"].forEach(k => localStorage.removeItem(K(k))); } catch (e) {}
   ["cene"].forEach(k => { if (!Array.isArray(mio[k])) mio[k] = []; }); if (!mio.rsvp) mio.rsvp = {}; if (!mio.mod) mio.mod = {}; if (!mio.moduli) mio.moduli = {}; if (!mio.moduliT || typeof mio.moduliT !== "object") mio.moduliT = {}; if (!mio.scelte || typeof mio.scelte !== "object") mio.scelte = {}; if (!mio.modT || typeof mio.modT !== "object") mio.modT = {}; if (!mio.fotoIniz) mio.fotoIniz = {}; if (!mio.chiavi || typeof mio.chiavi !== "object") mio.chiavi = {}; if (!mio.uso || typeof mio.uso !== "object") mio.uso = { g: {}, s: {} };
   if (!mio.tk || typeof mio.tk !== "object") mio.tk = {};
   /* nomi, compleanni, foto iniziali e chiavi sono valori semplici: l'ora dell'ultima modifica (o cancellazione) sta in tk, così due
      dispositivi della stessa persona (iPhone e iPad di Regia) arrivano allo stesso risultato invece di sovrascriversi a turno */
   const tocca = (campo, chiave) => { mio.tk = mio.tk || {}; (mio.tk[campo] = mio.tk[campo] || {})[chiave] = Date.now(); };
-  /* la famiglia finta della dimostrazione: nomi inventati, qualche messaggio, una cena proposta, un sondaggio, una lettera di prova */
+  /* la famiglia finta della dimostrazione: nomi inventati, qualche messaggio, una cena proposta, un sondaggio */
   function famigliaDemo() { const ora = Date.now(), g = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
     const nomi = { a: "Anna", b: "Bice", c: "Carlo", d: "Dario", e: "Elena", f: "Franco" }, T = {}; CODICI.forEach(c => { if (c !== NS) T[c] = Object.assign(vuoto(c), { at: ora }); });
     const altri = CODICI.filter(c => c !== "r" && c !== NS), u = T[altri[0]], v = T[altri[1]], si = { s: "si", p: "", t: ora }, natale = new Date().getFullYear() + "-12-24T19:00";
     T.r.nomi = nomi; T.r.cene = [{ id: "demonatale", t: ora - 9e8, q: natale, k: "cena", n: "Cena di Natale", d: "a casa", x: "", per: "tutti" }]; T.r.rsvp = { demosab: si };
     T.r.msgs = [{ id: "dm2", t: ora - 69e5, a: "tutti", x: "Buongiorno a tutti! Chi c'è stasera?" }, { id: "dm4", t: ora - 18e5, a: "tutti", x: "📊 Cosa mangiamo? (Pizza / Sushi / Grigliata)", sd: { q: "Cosa mangiamo?", o: ["Pizza", "Sushi", "Grigliata"] } }];
-    T.r.lettere = { [NS]: { x: "Ciao " + nomi[NS] + ",\nquesta è una lettera di prova: qui comparirà quella vera, scritta per te.\n\nNell'app trovi il calendario con le cene e i tuoi mezzi con gli orari veri.\n\nBuon Natale!", t: ora, ok: true } };
     u.msgs = [{ id: "dm1", t: ora - 72e5, a: "tutti", x: "Buongiorno famiglia! ☀️" }, { id: "dm3", t: ora - 36e5, a: "tutti", x: "🍝 Cena: domani alle 20:00 · da noi. Ci siete?", ev: "demosab" }];
     u.cene = [{ id: "demosab", t: ora - 36e5, q: g(1) + "T20:00", k: "cena", n: "", d: "da noi", x: "", per: "tutti" }]; u.rsvp = { demosab: si, demonatale: si }; u.voti = { dm4: { i: 1, t: ora } };
     v.msgs = [{ id: "dm5", t: ora - 9e5, a: "tutti", x: "Io ci sono, porto il dolce 🍰" }]; v.rsvp = { demosab: si }; v.voti = { dm4: { i: 0, t: ora } };
@@ -237,7 +241,7 @@
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
-        const impronta = x => JSON.stringify([x.msgs, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.lettere, x.voti, x.decisi, x.azzera]);
+        const impronta = x => JSON.stringify([x.msgs, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.voti, x.decisi, x.azzera]);
         /* il file l'ha scritto un altro dispositivo con la stessa lettera e questa versione non è ancora stata unita: si unisce sempre
            (non solo se «più nuova»: due salvataggi quasi insieme, o un orologio un po' indietro, non devono far perdere niente) */
         if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)) || (rem.w === DEV && (rem.at || 0) > (mio.at || 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
@@ -249,7 +253,7 @@
         if (c.me !== "r") for (const L of Object.keys(tutti)) if (tutti[L] && tutti[L].uso !== undefined) { tutti[L] = Object.assign({}, tutti[L]); delete tutti[L].uso; }
         jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
-        const h = JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere, mio.voti, mio.decisi, mio.azzera]);
+        const h = JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.voti, mio.decisi, mio.azzera]);
         if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); } // stessi dati dell'altro dispositivo: niente da rimandare
         if (!STATO.sostituito && (unito || indietro || impr(h) !== ultimoPush || !(g.files || {})[c.me + ".fm"])) {
           mio.at = Date.now(); mio.w = DEV; if (c.z) mio.z = c.z; salvaMio();
@@ -274,7 +278,7 @@
     if (!d || typeof d !== "object" || Array.isArray(d)) return null; const o = Object.assign({}, d), lim = Date.now() + 5 * 60000;
     const ok = x => x && typeof x === "object" && !Array.isArray(x) && typeof x.id === "string" && x.id.length <= 60;
     o.msgs = Array.isArray(d.msgs) ? d.msgs.filter(x => ok(x) && typeof x.x === "string" && typeof x.a === "string") : [];
-    delete o.ck; /* i check-in non ci sono più */
+    delete o.ck; delete o.lettere; /* i check-in e le lettere di Natale non ci sono più */
     o.rq = Array.isArray(d.rq) ? d.rq.filter(x => ok(x) && typeof x.x === "string") : [];
     o.cene = Array.isArray(d.cene) ? d.cene.filter(x => ok(x) && typeof x.q === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x.q)) : [];
     o.msgs = o.msgs.filter(x => typeof x.t === "number").map(x => x.t > lim ? Object.assign({}, x, { t: Date.now() }) : x); /* orologio avanti: l'ora non può stare nel futuro */
@@ -287,8 +291,8 @@
       o.voti = numeri(d.voti); o.decisi = numeri(d.decisi); }
     o.ver = typeof d.ver === "string" ? d.ver.slice(0, 40) : "";
     o.via = Array.isArray(d.via) ? d.via.filter(x => typeof x === "string") : [];
-    ["prof", "ris", "nomi", "rsvp", "moduli", "moduliT", "fotoIniz", "chiavi", "uso", "reaz", "fiss", "lett", "comp", "lettere", "tk"].forEach(k => { o[k] = OGG(d[k]); });
-    o.reaz = frena(o.reaz, lim, 0); o.fiss = frena(o.fiss, lim, 0); o.lettere = frena(o.lettere, lim, 0);
+    ["prof", "ris", "nomi", "rsvp", "moduli", "moduliT", "fotoIniz", "chiavi", "uso", "reaz", "fiss", "lett", "comp", "tk"].forEach(k => { o[k] = OGG(d[k]); });
+    o.reaz = frena(o.reaz, lim, 0); o.fiss = frena(o.fiss, lim, 0);
     { const tk = o.tk; o.tk = {}; Object.keys(tk).forEach(f => { if (f === "__proto__") return; const m = OGG(tk[f]); o.tk[f] = {}; Object.keys(m).forEach(j => { if (j === "__proto__") return; const t = +m[j] || 0; o.tk[f][j] = t > lim ? 0 : t; }); }); }
     const conti = v => { const m = OGG(v), u = {}; Object.keys(m).slice(0, 400).forEach(j => { if (j !== "__proto__") u[j] = Math.max(0, Math.round(+m[j] || 0)); }); return u; };
     if (d.azzera !== undefined) o.azzera = conti(d.azzera);
@@ -307,10 +311,10 @@
   function unisci(remoto, locale) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale
     const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
     out.via = [...via].slice(-500);
-    delete out.ck; ["msgs", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || 0) >= (v.get(x.id).ed || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
+    delete out.ck; delete out.lettere; ["msgs", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || 0) >= (v.get(x.id).ed || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
     /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
-    ["ris", "reaz", "fiss", "rsvp", "scelte", "lettere", "voti", "decisi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
+    ["ris", "reaz", "fiss", "rsvp", "scelte", "voti", "decisi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
       Object.keys(L0).forEach(j => { if (j in R0) out[k][j] = piuNuovo(R0[j], L0[j]); }); });
     /* valori semplici (nomi, compleanni, foto iniziali, chiavi): per ogni voce vince l'ultima modifica segnata in tk, anche quando è una
        cancellazione; senza ore (dati di prima) resta quello di questo dispositivo */
@@ -690,12 +694,6 @@
 .fm .msg .sd-o span{flex:1;min-width:0;overflow-wrap:anywhere}.fm .msg .sd-o em{flex:none;font-style:normal;font-weight:800}.fm .msg .sd-o.on{box-shadow:inset 0 0 0 2px var(--a)}.fm .msg .sd-o.vince{background:var(--a);color:#fff}.fm .msg .sd-o:disabled{opacity:1;cursor:default}
 .fm .msg.riga{align-self:center;max-width:94%;padding:3px 10px;border-radius:var(--r-s,10px);background:var(--fm-line);color:var(--fm-mut);font-size:13px;line-height:1.35;white-space:normal;text-align:center}
 .fm .fm-prom{border-left:4px solid #b45309;margin:0 0 12px}.fm .fm-prom .ev-s{display:grid}.fm .fm-prom .pr-t{margin:0;font-size:16px}
-.fm .lt-card{padding:4px 12px}.fm .lt-riga{display:flex;align-items:center;gap:10px;width:100%;padding:8px 0;background:none;color:var(--fm-ink);text-align:left;border-radius:0}
-.fm .lt-riga .fm-av{width:40px;height:40px;flex:none}.fm .lt-riga .t{flex:1;min-width:0;font-size:16px;font-weight:700}.fm .lt-riga small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--fm-mut);line-height:1.3}.fm .lt-riga i{flex:none;font-style:normal;color:var(--fm-mut)}
-.fm .lt-pan{padding:2px 0 10px}.fm .lt-eti{margin:12px 0 5px;font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--fm-mut)}
-.fm .lt-qr{display:flex;gap:12px;align-items:center}.fm .lt-qrb{flex:none;width:124px;height:124px;padding:6px;border-radius:var(--r-m,14px);background:#fff}.fm .lt-qrb svg,.fm .lt-grande svg{display:block;width:100%;height:100%}
-.fm .lt-grande{position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#fff;color:#1c1c1e;text-align:center}
-.fm .lt-grande p{margin:0;font-weight:700;font-size:18px}.fm .lt-grande .mut{font-weight:400;font-size:14px;color:#666}.fm .lt-grande [data-qrbox]{display:block;width:min(86vw,60vh,420px);aspect-ratio:1}
 .fm .rapidi button.pr{background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--at,var(--a));font-weight:800}
 .fm .prform{margin:6px 0 0;padding:10px 12px}.fm .prform input{margin-top:8px}.fm .prform .ev-s{margin-top:8px}.fm .pr-b{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}
 .fm .rapidi button{flex:none;min-height:38px;border:0;border-radius:var(--r-m,14px);padding:8px 12px;background:var(--fm-line);color:var(--fm-ink);font:600 14px -apple-system,system-ui,sans-serif;white-space:nowrap}
@@ -1266,8 +1264,8 @@
   const firmaDelModulo = id => { try { return id + "|" + JSON.stringify(datiModuloTutti(id)); } catch (e) { return id; } };
   const rinfrescaDisegno = () => { try { if (typeof window.FM_DIS_RINFRESCA === "function") window.FM_DIS_RINFRESCA(); } catch (e) {} }; /* il disegno in alto dipende dall'ampliamento aperto */
   const moduloDaRidisegnare = () => !!(sezAperta && MODULI[sezAperta] && (!idsSezione(sezioneDi(sezAperta)).includes(sezAperta) /* Regia l'ha spento mentre era aperto */ || (firmaModulo && firmaModulo !== firmaDelModulo(sezAperta))));
-  /* pagine con cose scritte e non ancora salvate che un ridisegno farebbe perdere: il modulo «＋ Nuovo» del calendario, le bozze incollate */
-  const occupato = () => { try { const b = document.getElementById("fmBozze"); return (calPag === 1 && !!document.getElementById("fmEn")) || !!(b && b.value.trim()) || (!!formApri && !!document.querySelector(".prform")); } catch (e) { return false; } };
+  /* pagine con cose scritte e non ancora salvate che un ridisegno farebbe perdere: il modulo «＋ Nuovo» del calendario */
+  const occupato = () => { try { return (calPag === 1 && !!document.getElementById("fmEn")) || (!!formApri && !!document.querySelector(".prform")); } catch (e) { return false; } };
   /* tendine (details con data-k) dei moduli: restano aperte anche quando l'app ridisegna la pagina (catalogo arrivato, dati nuovi
      da un altro telefono, «trascina per aggiornare»). Prima un ridisegno le richiudeva: «Prima di cominciare» delle Carte sembrava
      a volte non aprirsi. Si ricordano per modulo, solo finché l'app resta aperta. */
@@ -1409,141 +1407,6 @@
         `Stato: ${r.ris ? STATI[r.ris.s] : "nuova"}${r.ris && r.ris.r ? " — risposta di Marco: " + r.ris.r : ""}.\n\n` +
         `Repository f6kd4bp6sr-stack/App-trasporti, sorgenti in sorgenti/family/ (leggi README.md). Regole: nessun nome o dato personale nel codice pubblico, gli ingressi si chiamano solo con la lettera; pubblica con python3 sorgenti/family/pubblica.py e poi python3 sorgenti/muoviti/pubblica.py, poi push su main.`;
       try { await navigator.clipboard.writeText(testo); c.textContent = "Copiato ✓"; } catch (er) { c.textContent = "Copia non riuscita"; }
-    };
-  }
-  /* ---------- 🎄 lettere e biglietti di Natale ----------
-     Regia scrive una lettera per ognuno (cifrata nel suo file, come tutto il resto: nel codice nessun testo personale). La lettera va
-     1) nel biglietto da stampare: A4 fronte e retro, piegato a metà (fuori retro e copertina, dentro la lettera e lo spazio per il QR
-        della festa di Natale: sul biglietto non c'è nessun link di installazione né chiave);
-     2) nella busta che si apre nell'app di quella persona dopo la consegna. */
-  /* Le lettere si scrivono in bozza: le bozze restano SOLO su questo telefono di Regia (non vanno nello spazio di famiglia, quindi
-     nessun altro telefono le riceve). Con «Consegna» il testo entra nel file di Regia con ok:true e l'app di quella persona mostra la
-     busta; «ritira» lo toglie di nuovo dallo spazio. Una lettera consegnata non si modifica: prima si ritira. */
-  const LETT_B = K("lettB"), bozzeLettere = () => OGG(jget(LETT_B, {}));
-  const letteraConsegnata = k => { const x = io() === "r" && mio.lettere && mio.lettere[k]; return !!(x && x.ok === true); };
-  const letteraDi = k => { if (io() === "r") { const b = bozzeLettere(); if (typeof b[k] === "string") return b[k]; const x = mio.lettere && mio.lettere[k]; return x && typeof x.x === "string" ? x.x : ""; }
-    const x = tutti.r && tutti.r.lettere && tutti.r.lettere[k]; return x && typeof x.x === "string" && x.ok === true ? x.x : ""; };
-  function salvaLettera(k, x) { if (io() !== "r" || k === "r" || !CODICI.includes(k) || letteraConsegnata(k)) return; const v = String(x || "").replace(/\r/g, "").slice(0, 3000), b = bozzeLettere(); if (b[k] === v) return; b[k] = v; jset(LETT_B, b); }
-  function consegnaLettera(k, si) { if (io() !== "r" || k === "r" || !CODICI.includes(k)) return; const testo = letteraDi(k), b = bozzeLettere(); b[k] = testo; jset(LETT_B, b);
-    mio.lettere = Object.assign({}, mio.lettere, { [k]: si ? { x: testo, f: firmaDi(k), t: Date.now(), ok: true } : { x: "", t: Date.now(), ok: false } }); salvaMio(); avvisa(); presto(); }
-  /* lettere scritte con la versione di prima (già nello spazio ma non consegnate): tornano bozze di questo telefono e spariscono dallo spazio */
-  function lettereInBozza() { if (io() !== "r") return; const b = bozzeLettere(); let cambiato = false; Object.keys(OGG(mio.lettere)).forEach(k => { const x = mio.lettere[k]; if (!x || x.ok === true || !x.x) return;
-    if (typeof b[k] !== "string" || !b[k]) b[k] = String(x.x); mio.lettere = Object.assign({}, mio.lettere, { [k]: { x: "", t: Date.now(), ok: false } }); cambiato = true; }); if (cambiato) { jset(LETT_B, b); salvaMio(); presto(); } }
-  const testoLettera = x => esc(String(x || "").trim()).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
-  const MANO = `"Noteworthy","Bradley Hand","Segoe Print","Comic Sans MS",cursive`;
-  function stileBiglietti() { if (document.getElementById("fmBigl")) return; const st = document.createElement("style"); st.id = "fmBigl"; st.textContent = `
-.fm-busta{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 28%,color-mix(in srgb,var(--bc) 35%,#fff),color-mix(in srgb,var(--bc) 60%,#141414));transition:opacity .4s;font-family:-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-.fm-busta.via{opacity:0}.fm-busta [hidden]{display:none!important}.fm-busta .fb-scena{width:100%;max-width:420px}.fm-busta .fb-su{transition:opacity .3s}.fm-busta.aperta .fb-su{opacity:0}.fm-busta .fb-scena{text-align:center;color:#fff}.fm-busta .fb-su{margin:0 0 30px;font:800 23px/1.2 -apple-system,system-ui,sans-serif;text-shadow:0 1px 8px rgba(0,0,0,.3)}
-.fm-busta .fb-giu{margin:30px 0 0;font-weight:700;opacity:.92;transition:opacity .3s}.fm-busta.aperta .fb-giu{opacity:0}
-.fm-busta .fb-busta{position:relative;display:block;width:min(300px,78vw);aspect-ratio:3/2;margin:0 auto;padding:0;border:0;background:none;cursor:pointer;perspective:900px;animation:fbOnda 2.6s ease-in-out infinite}
-.fm-busta.aperta .fb-busta{animation:none}.fm-busta .fb-busta>*{position:absolute}
-.fm-busta .fb-retro{inset:0;border-radius:var(--r-s,10px);background:color-mix(in srgb,var(--bc) 72%,#000);z-index:0}
-.fm-busta .fb-foglio{left:7%;right:7%;top:7%;height:86%;border-radius:6px;background:#fffdf6;color:#333;z-index:1;display:flex;justify-content:center;padding-top:9%;font:700 19px ${MANO};transition:transform 1s .55s cubic-bezier(.2,.8,.2,1)}
-.fm-busta.aperta .fb-foglio{transform:translateY(-62%)}
-.fm-busta .fb-davanti{inset:0;width:100%;height:100%;z-index:2;filter:drop-shadow(0 -1px 2px rgba(0,0,0,.15))}
-.fm-busta .fb-nome{left:0;right:0;bottom:12%;z-index:3;color:#fff;font:700 20px ${MANO};text-shadow:0 1px 3px rgba(0,0,0,.3)}
-.fm-busta .fb-lembo{left:0;top:0;width:100%;height:62%;z-index:4;transform-origin:50% 0;transition:transform .6s ease-in-out,z-index 0s .3s}
-.fm-busta.aperta .fb-lembo{transform:rotateX(180deg);z-index:0}
-.fm-busta .fb-sigillo{left:50%;top:52%;z-index:5;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#b91c1c;box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 0 0 3px rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:22px;transition:opacity .25s,transform .25s}
-.fm-busta.aperta .fb-sigillo{opacity:0;transform:scale(1.4)}
-.fm-busta .fb-lettera{width:100%;max-width:540px;display:flex;flex-direction:column;gap:14px;max-height:100%;opacity:0;transform:translateY(24px);transition:opacity .5s,transform .5s}
-.fm-busta .fb-lettera.su{opacity:1;transform:none}
-.fm-busta .fb-carta{overflow:auto;-webkit-overflow-scrolling:touch;padding:24px 22px;border-radius:var(--r-m,14px);background:#fffdf6;color:#2b2b2b;box-shadow:0 12px 40px rgba(0,0,0,.35);font:19px/1.5 ${MANO}}
-.fm-busta .fb-carta p{margin:0 0 12px}.fm-busta .fb-carta p:last-child{margin:0}
-.fm-busta .fb-entra{flex:none;min-height:52px;border:0;border-radius:var(--r-m,14px);background:#fff;color:#1c1c1e;font:800 18px -apple-system,system-ui,sans-serif;box-shadow:var(--om-2,0 4px 16px rgba(0,0,0,.28))}
-@keyframes fbOnda{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-6px) rotate(1deg)}}
-@media (prefers-reduced-motion:reduce){.fm-busta .fb-busta{animation:none}.fm-busta *{transition:none!important}}`; document.head.appendChild(st); }
-  /* 🎆 La festa di Natale del biglietto: una pagina a sé (../festa/), senza niente di Family. Nome, firma e lettera viaggiano dentro
-     l'indirizzo, dopo «#» (quella parte non arriva a nessun server: la legge solo la pagina, sul telefono di chi inquadra il QR).
-     N1 = JSON compresso (deflate), N0 = non compresso. La firma («papà» o il nome di Regia) si sceglie per ognuno, su questo telefono. */
-  const FIRME = K("lettF"), FIRMA_NOME = ["a", "e", "f"];
-  const firmaDi = k => { const f = jget(FIRME, {})[k]; return f === "nome" || (f !== "papa" && FIRMA_NOME.includes(k)) ? (nome("r") || "papà") : "papà"; };
-  const impostaFirma = (k, v) => { const f = jget(FIRME, {}); f[k] = v === "nome" ? "nome" : "papa"; jset(FIRME, f); };
-  /* la canzone che parte con la lettera, per ognuno (0 Tu scendi dalle stelle, 1 Astro del ciel, 2 Jingle Bells: l'ordine della pagina della festa) */
-  const CANZONI_FESTA = ["Tu scendi dalle stelle", "Astro del ciel", "Jingle Bells"], MUSICHE = K("lettM");
-  const canzoneDi = k => { const m = jget(MUSICHE, {})[k]; return Number.isInteger(m) && m >= 0 && m < CANZONI_FESTA.length ? m : 2; };
-  const impostaCanzone = (k, m) => { const o = jget(MUSICHE, {}); o[k] = +m; jset(MUSICHE, o); };
-  async function tokenFesta(k) { const n = nome(k), o = { n: /^Ingresso /.test(n) ? "" : n, f: firmaDi(k), x: letteraDi(k).trim(), m: canzoneDi(k) }, raw = new TextEncoder().encode(JSON.stringify(o)); let pre = "N0.", b = raw;
-    try { if (typeof CompressionStream !== "undefined") { const c = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); if (c.length < raw.length) { b = c; pre = "N1."; } } } catch (e) {}
-    return pre + b64u(b); }
-  const linkFesta = async k => new URL("../festa/", location.href).href + "#" + await tokenFesta(k);
-  /* 🖨 la stampa: una pagina a sé (../stampa/), fuori dall'app, che si apre in Safari (dalle app sulla schermata Home l'iPhone non
-     stampa). Riceve dopo «#» i dati dei QR della festa delle persone scelte, separati da «~»: mezzo A4 a colori per lettera. */
-  /* ognuno ha la sua grafica (A–F, disegnate dalla pagina di stampa): «!» e la lettera in coda al dato, che resta fuori dal QR */
-  const GRAFICA_LETT = { a: "B", b: "E", c: "A", d: "C", e: "D", f: "F" };
-  const linkStampa = async ks => { const t = []; for (const k of ks) t.push(await tokenFesta(k) + "!" + (GRAFICA_LETT[k] || "B")); return new URL("../stampa/", location.href).href + "#" + t.join("~"); };
-  /* il QR della festa: correzione media se resta leggibile, altrimenti bassa; lato = quadretti per lato (più sono, più va stampato nitido) */
-  const qrFesta = (qrcode, link) => { let g = null; for (const liv of ["M", "L"]) { try { g = qrcode(0, liv); g.addData(link); g.make(); } catch (e) { g = null; } if (g && (liv === "L" || g.getModuleCount() <= 97)) break; }
-    return g ? { svg: g.createSvgTag(3, 2), lato: g.getModuleCount() } : { svg: "", lato: 0 }; };
-  /* la busta che si apre: al primo avvio dell'app (una volta), da «Rileggi la lettera», e in Regia per provarla */
-  function mostraLettera(poi, k) {
-    k = k || io(); const x = letteraDi(k); if (!x.trim() || document.querySelector(".fm-busta")) { if (poi) poi(); return; }
-    stileBiglietti(); const col = COLORI[k] || "#c0392b", piano = matchMedia("(prefers-reduced-motion: reduce)").matches, n = nome(k);
-    const f = document.createElement("div"); f.className = "fm-busta"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", "Una lettera per te"); f.style.setProperty("--bc", col);
-    f.innerHTML = `<div class="fb-scena"><p class="fb-su">📩 Una lettera per te</p>
-        <button type="button" class="fb-busta" aria-label="Apri la lettera"><span class="fb-retro"></span><span class="fb-foglio">Buon Natale!</span>
-          <svg class="fb-davanti" viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0L75 56L150 0V100H0Z" fill="${col}"/><path d="M0 100L62 48M150 100L88 48" stroke="rgba(0,0,0,.12)" stroke-width="1.2"/></svg>
-          <span class="fb-nome">${esc(n)}</span>
-          <svg class="fb-lembo" viewBox="0 0 150 62" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H150L75 62Z" fill="color-mix(in srgb, ${col} 85%, #fff)" style="fill:${col};filter:brightness(1.12)"/></svg>
-          <span class="fb-sigillo" aria-hidden="true">🎄</span></button>
-        <p class="fb-giu">Tocca la busta per aprirla</p></div>
-      <div class="fb-lettera" hidden><div class="fb-carta">${testoLettera(x)}${(() => { const r = io() === "r" ? mio.lettere : tutti.r && tutti.r.lettere, fm = r && r[k] && r[k].f; return fm ? `<p style="text-align:right;margin-top:18px">${esc(fm)}</p>` : ""; })()}</div><button type="button" class="fb-entra">Entra nella tua app ➜</button></div>`;
-    const apri = () => { if (f.classList.contains("aperta")) return; f.classList.add("aperta"); setTimeout(() => { f.querySelector(".fb-scena").hidden = true; const l = f.querySelector(".fb-lettera"); l.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => l.classList.add("su"))); }, piano ? 0 : 1700); };
-    f.querySelector(".fb-busta").onclick = apri;
-    f.querySelector(".fb-entra").onclick = () => { f.classList.add("via"); setTimeout(() => { f.remove(); if (poi) poi(); }, 400); };
-    document.body.appendChild(f); if (piano) apri();
-  }
-  /* 🎄 la console delle lettere (solo Regia): una riga per persona con lo stato; toccandola si apre il suo pannello con la lettera da
-     correggere, le varianti (firma, canzone), il QR della sua festa da inquadrare per prova, la stampa e la consegna nell'app.
-     Le bozze stanno solo su questo telefono; nel codice non c'è nessun testo personale: si incollano (dagli appunti, in un tocco). */
-  let bigApri = null, bigQR = null;
-  function uiBiglietti(el, qrcode) {
-    stile(); el.classList.add("fm");
-    if (io() !== "r") { el.innerHTML = `<p class="mut">Solo Regia.</p>`; return; }
-    const ks = CODICI.filter(k => k !== "r"); lettereInBozza(); if (bigApri && !ks.includes(bigApri)) bigApri = null;
-    const scritte = ks.filter(k => letteraDi(k).trim()).length, consegnate = ks.filter(letteraConsegnata).length;
-    const pannello = k => { const cons = letteraConsegnata(k), fp = firmaDi(k) === "papà", cz = canzoneDi(k);
-      return `<div class="lt-pan"><textarea data-lett="${k}" rows="9" maxlength="3000" placeholder="Caro/a ${esc(nome(k))}, …"${cons ? " readonly" : ""}>${esc(letteraDi(k))}</textarea>${cons ? `<p class="mut" style="font-size:13px;margin:4px 0 0">Consegnata nell'app: per correggerla prima ritirala.</p>` : ""}
-        <p class="lt-eti">Firma</p><div class="rsvp">${[["papa", "papà"], ["nome", nome("r") || "il mio nome"]].map(([v, t]) => `<button type="button" class="mini ${fp === (v === "papa") ? "" : "alt"}" data-firma="${v}" data-per="${k}" aria-pressed="${fp === (v === "papa")}">Buon Natale da ${esc(t)}</button>`).join("")}</div>
-        <p class="lt-eti">Canzone alla fine</p><div class="rsvp">${CANZONI_FESTA.map((t, i) => `<button type="button" class="mini ${cz === i ? "" : "alt"}" data-canz="${i}" data-per="${k}" aria-pressed="${cz === i}">${esc(t)}</button>`).join("")}</div>
-        <p class="lt-eti">Il suo QR (porta solo alla sua festa)</p><div class="lt-qr"><button type="button" class="lt-qrb" data-qrgr="${k}" aria-label="Ingrandisci il QR"><span data-qrbox="${k}"></span></button><div><p class="mut" data-qrinfo="${k}" style="font-size:13px;margin:0 0 6px"></p><a class="btn" data-festa="${k}" target="_blank" rel="noopener" href="../festa/" style="padding:8px 12px;font-size:14px;border-radius:var(--r-s,10px)">🎆 Prova la festa</a><p class="mut" style="font-size:13px;margin:6px 0 0">Tocca il QR per ingrandirlo e inquadrarlo da un altro telefono.</p></div></div>
-        <div class="rsvp" style="margin-top:10px"><a class="btn" data-stampa="${k}" target="_blank" rel="noopener" href="../stampa/" style="padding:7px 10px;font-size:14px;border-radius:var(--r-s,10px)">🖨 Stampa la lettera</a><button class="mini alt" data-busta="${k}">✉️ Prova la busta nell'app</button><button class="mini ${cons ? "" : "alt"}" data-consegna="${k}" aria-pressed="${cons}">${cons ? "📬 Nell'app · ritira" : "📭 Consegna nell'app"}</button></div></div>`; };
-    el.innerHTML = statoHtml() + `<div class="card"><h3>🎄 Lettere di Natale</h3><p>Per ognuno una lettera con il suo QR. Stampata: 16,6 × 11,5 cm a colori (la misura della busta), con la lettera e il QR. Inquadrato con l'iPhone, il QR apre la festa (fuochi, Babbo Natale, la busta) e alla fine la stessa lettera. «📭 Consegna nell'app» la fa comparire anche in Family, alla prima apertura.</p>
-        <p class="mut">${scritte} su ${ks.length} scritte · ${consegnate} nell'app. Le bozze restano solo su questo telefono. Nel QR ci sono solo nome, firma, canzone e lettera: niente di Family, che si installa da 🔗 Collegamenti, di persona.</p></div>
-      <details class="card"${scritte ? "" : " open"}><summary><b>📋 Incolla le bozze</b></summary><p class="mut">Copia tutto il testo delle bozze (con [A] … [F] su righe da sole) e tocca «Incolla dagli appunti»: ogni lettera va al suo posto, poi le correggi una per una.</p>
-        <button class="w" data-a="appunti">📋 Incolla dagli appunti</button><textarea id="fmBozze" rows="4" placeholder="…oppure incolla qui: [A]&#10;Cara …&#10;[B]&#10;…" style="margin-top:8px"></textarea><button class="w alt" data-a="distribuisci">Metti le lettere al loro posto</button><p class="mut" id="fmBozzeEsito"></p></details>` +
-      ks.map(k => { const n = letteraDi(k).trim().length, ap = bigApri === k; return `<div class="card lt-card"><button type="button" class="lt-riga" data-apri="${k}" aria-expanded="${ap}">${av(k)}<span class="t">${esc(nome(k))}<small>${n ? "✍️ " + n + " caratteri" : "✏️ da scrivere"} · da ${esc(firmaDi(k))} · 🎵 ${esc(CANZONI_FESTA[canzoneDi(k)])}${letteraConsegnata(k) ? " · 📬 nell'app" : ""}${tutti[k] ? " · app collegata" : ""}</small></span><i>${ap ? "▴" : "▾"}</i></button>${ap ? pannello(k) : ""}</div>`; }).join("") +
-      `<a class="btn" data-stampa="tutti" target="_blank" rel="noopener" href="../stampa/" style="display:block;margin-top:8px">🖨 Stampa tutte le lettere (due per foglio A4)</a><p class="mut" style="font-size:13px;text-align:center;margin:6px 0 0">Si apre una pagina in Safari con le lettere pronte: lì «Stampa», oppure Condividi → Stampa.</p>` +
-      (bigQR ? `<div class="lt-grande" data-a="qrchiudi" role="dialog" aria-label="QR della festa di ${esc(nome(bigQR))}"><p>La festa di ${esc(nome(bigQR))}</p><span data-qrbox="${bigQR}" data-grande="1"></span><p class="mut">Inquadralo con la Fotocamera di un altro iPhone. Tocca per chiudere.</p></div>` : "");
-    /* QR e collegamenti si rifanno quando cambiano lettera, firma o canzone */
-    const festeAggiorna = only => ks.filter(k => (!only || k === only) && (k === bigApri || k === bigQR)).forEach(k => linkFesta(k).then(u => { const a = el.querySelector(`[data-festa="${k}"]`), i = el.querySelector(`[data-qrinfo="${k}"]`), q = qrcode ? qrFesta(qrcode, u) : { svg: "", lato: 0 }; if (a) a.href = u;
-      el.querySelectorAll(`[data-qrbox="${k}"]`).forEach(b => { b.innerHTML = q.svg || "QR non disponibile"; });
-      if (i) i.textContent = !letteraDi(k).trim() ? "La lettera è ancora vuota: il QR apre la festa con un augurio generico." : q.lato > 113 ? `⚠️ Lettera lunga: QR molto fitto (${q.lato}×${q.lato}). Accorciala un po' o prova a inquadrarlo stampato.` : `QR ${q.lato}×${q.lato} quadretti: si legge bene.`; }).catch(() => {}));
-    festeAggiorna();
-    const stampeAggiorna = () => { linkStampa(ks).then(u => { const a = el.querySelector('[data-stampa="tutti"]'); if (a) a.href = u; }).catch(() => {}); if (bigApri) linkStampa([bigApri]).then(u => { const a = el.querySelector(`[data-stampa="${bigApri}"]`); if (a) a.href = u; }).catch(() => {}); };
-    stampeAggiorna();
-    const salvaAperta = () => el.querySelectorAll("[data-lett]").forEach(t => salvaLettera(t.dataset.lett, t.value));
-    const distribuisci = testo => { const parti = String(testo || "").split(/^[ \t]*\[([A-Fa-f])\][ \t]*$/m); let n = 0, saltate = 0;
-      for (let i = 1; i < parti.length; i += 2) { const k = parti[i].toLowerCase(), x = (parti[i + 1] || "").trim(); if (!ks.includes(k) || !x) continue; if (letteraConsegnata(k)) { saltate++; continue; } salvaLettera(k, x); n++; }
-      const es = el.querySelector("#fmBozzeEsito"); if (es) es.textContent = n ? `Fatto: ${n} ${n === 1 ? "lettera" : "lettere"} al loro posto.${saltate ? " " + saltate + " già consegnate non toccate." : ""}` : "Non trovo [A] … [F] su righe da sole.";
-      if (n) { const b = el.querySelector("#fmBozze"); if (b) b.value = ""; setTimeout(() => uiBiglietti(el, qrcode), 900); } return n; };
-    el.oninput = e => { const t = e.target.closest("[data-lett]"); if (t) { clearTimeout(t._t); t._t = setTimeout(() => { salvaLettera(t.dataset.lett, t.value); festeAggiorna(t.dataset.lett); stampeAggiorna(); }, 700); } };
-    el.onchange = e => { const t = e.target.closest("[data-lett]"); if (t) { salvaLettera(t.dataset.lett, t.value); festeAggiorna(t.dataset.lett); stampeAggiorna(); } };
-    el.onclick = async e => {
-      const a = e.target.closest("[data-a]");
-      if (a && a.dataset.a === "qrchiudi") { bigQR = null; uiBiglietti(el, qrcode); return; }
-      if (a && a.dataset.a === "appunti") { let t = ""; try { t = await navigator.clipboard.readText(); } catch (x) {} if (!t.trim()) { el.querySelector("#fmBozzeEsito").textContent = "Negli appunti non c'è testo (o l'iPhone non ha dato il permesso): incolla qui sotto e tocca «Metti le lettere al loro posto»."; return; } distribuisci(t); return; }
-      if (a && a.dataset.a === "distribuisci") { distribuisci(el.querySelector("#fmBozze").value); return; }
-      const ap = e.target.closest("[data-apri]"); if (ap) { salvaAperta(); bigApri = bigApri === ap.dataset.apri ? null : ap.dataset.apri; uiBiglietti(el, qrcode); return; }
-      const fi = e.target.closest("[data-firma]"); if (fi && fi !== el && fi.dataset.per) { salvaAperta(); impostaFirma(fi.dataset.per, fi.dataset.firma); uiBiglietti(el, qrcode); return; }
-      const cz = e.target.closest("[data-canz]"); if (cz) { salvaAperta(); impostaCanzone(cz.dataset.per, cz.dataset.canz); uiBiglietti(el, qrcode); return; }
-      const qg = e.target.closest("[data-qrgr]"); if (qg) { salvaAperta(); bigQR = qg.dataset.qrgr; uiBiglietti(el, qrcode); return; }
-      const co = e.target.closest("[data-consegna]"); if (co) { const k = co.dataset.consegna; salvaAperta(); const si = !letteraConsegnata(k);
-        if (si && !letteraDi(k).trim()) { alert("Prima scrivi la lettera."); return; }
-        if (!si || confirm(`Consegnare la lettera a ${nome(k)}? La troverà nella sua app, alla prima apertura.`)) { consegnaLettera(k, si); uiBiglietti(el, qrcode); } return; }
-      const b = e.target.closest("[data-busta]"); if (b) { salvaAperta(); mostraLettera(null, b.dataset.busta); return; }
-      /* «Stampa» è un collegamento vero (si apre in Safari): qui si salva solo quello che si stava scrivendo; l'indirizzo è già aggiornato */
-      if (e.target.closest("[data-stampa]")) salvaAperta();
     };
   }
   /* ---------- 🛟 copie di ripristino (solo Regia) ----------
@@ -2011,8 +1874,8 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const ora = Date.now(); mio.moduli[k] = Object.assign({}, scelteRegia(k), Object.fromEntries((ids || []).map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries((ids || []).map(id => [id, ora]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
     apriModulo: (mid, senzaContare) => { if (mid !== sezAperta) { aperture++; if (!senzaContare) uso(mid); } sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
-    ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
-    aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, azzeraIngresso, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
+    ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
+    aggiornaOra, riapriTendine, azzeraIngresso, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
     chiudiChat: () => { chatAperta = false; msgTutti = false; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();
 

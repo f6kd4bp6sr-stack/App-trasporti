@@ -13,10 +13,5 @@ async def main():
         st=lambda: R.evaluate("JSON.stringify({pag:document.querySelector('.tu-tabs .on')?.textContent, left:Math.round(document.querySelector('.tu-pag').scrollLeft), perc:document.querySelector('.tu-percd')?.open, scroll:Math.round(window._sc.scrollTop), nodo:document.querySelector('.tu-pag')===window._n})")
         await R.evaluate("window._n=document.querySelector('.tu-pag')"); print('prima  :', await st())
         await R.evaluate("window.dispatchEvent(new Event('fm-sync'))"); await R.wait_for_timeout(700); print('dopo sync:', await st())
-        # lettere: cosa vede un membro nei dati
-        await R.evaluate("FM.salvaLettera('a','Lettera privata per A'); FM.salvaLettera('b','Lettera per B'); FM.sync()"); await R.wait_for_timeout(1500)
-        E,eE=await entra(b,R,'b'); await E.wait_for_timeout(2500)
-        print('B: busta subito =', await E.evaluate("!!document.querySelector('.fm-busta')"), '| B legge nei dati le lettere di:', await E.evaluate("Object.keys(FM.tutti().r.lettere||{}).join(',')"))
-        atteso(not await E.evaluate("!!document.querySelector('.fm-busta')"), 'lettera non consegnata: nessuna busta')
-        print('errori',eR,eE); await b.close()
+        print('errori',eR); await b.close()
 asyncio.run(main())

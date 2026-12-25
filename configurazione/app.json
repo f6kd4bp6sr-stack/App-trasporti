@@ -62,9 +62,6 @@
   "festa": {
    "staccata": true
   },
-  "stampa": {
-   "staccata": true
-  },
   "carte": {
    "da": "sorgenti/family/moduli/carte"
   }

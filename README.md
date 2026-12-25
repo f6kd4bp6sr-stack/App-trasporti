@@ -1,6 +1,6 @@
 # App trasporti
 
-Casa nuova di **Family**, di **Muoviti** (con le pagine Marco e Regia) e delle app collegate (Festa, Stampa, Carte).
+Casa nuova di **Family**, di **Muoviti** (con le pagine Marco e Regia) e delle app collegate (Festa, Carte).
 
 > **Stato: pubblicato da qui dal 20/12/2026.** Le copie vecchie in `mie-app` sono state tolte il 23/12/2026 ([MIGRAZIONE.md](MIGRAZIONE.md)).
 
@@ -10,7 +10,7 @@ Casa nuova di **Family**, di **Muoviti** (con le pagine Marco e Regia) e delle a
 |---|---|---|
 | Muoviti, con Marco e Regia (tre pagine affiancate) | `…/App-trasporti/muoviti/` | Regia, su iPhone e iPad |
 | Family, un ingresso per lettera | `…/App-trasporti/family/a/` … `/f/` | gli ingressi A–F |
-| Festa e Stampa | `…/App-trasporti/festa/`, `…/stampa/` | aperte dai QR dei biglietti |
+| Festa | `…/App-trasporti/festa/` | aperta dai QR stampati sulle lettere di Natale |
 | Carte | `…/App-trasporti/carte/` | segnapunti da solo, stesso codice di Family |
 
 Indirizzo di base: `https://f6kd4bp6sr-stack.github.io/App-trasporti/`. Le cartelle restano quelle di oggi,
@@ -19,7 +19,7 @@ così i collegamenti tra le app non cambiano.
 ## Come è organizzato
 
 ```
-sorgenti/            il codice: family, muoviti, festa, stampa, carte-app, mappa, vicino, avvisi, prove, controlla.sh,
+sorgenti/            il codice: family, muoviti, festa, carte-app, mappa, vicino, avvisi, prove, controlla.sh,
                      comprimi.py (la compressione dei file pubblicati, la stessa per tutte le app)
 licenze/             lettore e generatore di QR, con le loro licenze
 configurazione/

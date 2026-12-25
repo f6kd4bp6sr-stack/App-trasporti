@@ -310,6 +310,7 @@ La pagina dei turni ha tre pagine da scorrere di lato (o con le linguette): 🗓
   supp, patrono, paga }], per giorno anche `da2`, `a2`, `mance`, `bp`. `inTurno` del motore guarda anche la seconda fascia.
 
 ## 🎄 Biglietti e lettere di Natale (8/12/2026)
+> **Tolto il 25/12/2026** (lettere consegnate su carta): la pagina di Regia, la busta nelle app e la stampa non ci sono più. Resta solo la pagina della festa, per i QR già stampati. Vedi «Lettere di Natale tolte (25/12/2026)», in fondo. Quello che segue racconta com'era.
 Regia → 🎄 Biglietti (dal menu ☰ di Muoviti): per ogni ingresso una lettera, cifrata nel file di Regia (`lettere` = { lettera: { x, t } },
 unita come gli altri dati: vince la più recente). Nel codice nessun testo personale: le bozze si incollano in «📋 Incolla le bozze di Claude»
 con [A] … [E] su righe da sole.
@@ -481,6 +482,7 @@ La chat serve a decidere una cena o una festa. Nella riga dei messaggi rapidi ci
 - In arrivo dagli altri: `ev`, `sd`, `voti`, `decisi` passano da `pulisci` (forme e lunghezze attese). Prova: `proposte_t`.
 
 ## 🎆 La festa di Natale del biglietto (8/12/2026)
+> **Dal 25/12/2026** la pagina resta pubblicata, identica, solo per i QR già stampati: in Regia non c'è più niente che ne scriva di nuovi (`FM.linkFesta` e «🎄 Biglietti» tolti).
 Il QR stampato sul biglietto porta a `festa/` (sorgente `sorgenti/festa/index.html`, pubblicata da `sorgenti/festa/pubblica.py`):
 **una pagina a sé, staccata da Family**. Non carica il motore, non ha chiavi, non usa la memoria del telefono, non fa richieste in
 rete, non ha service worker né manifest; `controlla.sh` si ferma se nella pagina compare una di queste cose.
@@ -522,6 +524,7 @@ rete, non ha service worker né manifest; `controlla.sh` si ferma se nella pagin
   altre. Ogni canzone ha la sua uscita audio (si spegne quella, non il canale) e il contesto audio viene risvegliato a ogni tocco.
 
 ## Console delle lettere, lettere stampate, prima apertura e dimostrazione (8/12/2026)
+> **Tolto il 25/12/2026** (lettere consegnate su carta): la pagina di Regia, la busta nelle app e la stampa non ci sono più. Resta solo la pagina della festa, per i QR già stampati. Vedi «Lettere di Natale tolte (25/12/2026)», in fondo. Quello che segue racconta com'era.
 - **Regia → 🎄 Biglietti è la console delle lettere.** Una riga per persona con lo stato (caratteri, firma, canzone, se è nell'app);
   toccandola si apre il suo pannello: la lettera da correggere, le varianti (firma «papà»/nome, canzone della festa), **il suo QR a
   schermo** (tocca per ingrandirlo e inquadrarlo da un altro telefono), «🎆 Prova la festa», «🖨 Stampa la lettera», «✉️ Prova la
@@ -1221,3 +1224,31 @@ Ripete la consegna vera (pagina «Installa» in Safari, icona, benvenuto, invito
 (`DEMO`, memoria `fmd-…`). L'invito `inv-p.fmi` contiene solo `{prova:1}`: niente chiavi, nessun ingresso occupato, nessuna chiave nuova da
 accettare. Vale 3 giorni e più volte; rifarlo sostituisce quello di prima. Per provare non si usano i link veri: il telefono di prova
 prenderebbe il posto di quello della persona. Funzioni `linkProva`, `verificaProva`, `leggiInvito` in `motore.js`; prova `prova_consegna_t`.
+
+## Lettere di Natale tolte (25/12/2026)
+Le lettere sono state consegnate su carta: la funzione è stata tolta per intero, dati compresi (deciso da Marco).
+- **Tolto**: Regia → 🎄 Biglietti (console, «Incolla le bozze», firme, canzoni, QR di prova, consegna nell'app); nelle app personali la
+  busta «Una lettera per te», «📩 La tua lettera» in «Come funziona» e «La lettera di Natale · Rileggila» in Oggi; la lettera di prova
+  della dimostrazione; la pagina di stampa (`sorgenti/stampa/`, cartella `stampa/` del sito: non si costruisce e non si pubblica più);
+  nel motore `FM.ui.biglietti`, `FM.lettera`, `FM.salvaLettera`, `FM.consegnaLettera`, `FM.mostraLettera`, `FM.linkFesta`,
+  `FM.linkStampa`, `FM.firmaFesta`, `FM.canzoneFesta`, `FM.impostaCanzoneFesta` e la voce `lettere` dei file.
+- **Resta**: la pagina della festa (`festa/`, sorgente `sorgenti/festa/index.html`), identica, perché i QR già stampati continuino ad
+  aprirsi; la piccola festa dentro l'app (24 dicembre e compleanni, `festa.js`) e «🎂 Compleanni» in Regia non c'entrano e non cambiano.
+- **Dati che si cancellano da soli**: all'avvio ogni telefono toglie `lettere` dal proprio file (e l'impronta dell'ultimo invio, così al
+  primo collegamento il file nello spazio di famiglia si riscrive senza); leggendo i file degli altri la voce si scarta (`pulisci`,
+  `unisci`), anche se la manda un telefono non ancora aggiornato. Sui dispositivi di Regia spariscono le bozze, le firme e le canzoni
+  scelte (`lettB`, `lettF`, `lettM`): non si recuperano. Sui telefoni di famiglia resta, inutile, il segno «busta già vista»
+  (`lettera`): una busta rifatta un altro anno con la stessa chiave non si aprirebbe da sola a chi l'aveva già vista.
+- **Dove può restare ancora per un po'** (provato con la versione di prima e quella nuova fianco a fianco): se Regia ha un secondo
+  dispositivo non ancora aggiornato e l'ultimo a scrivere è stato lui, il file di Regia nello spazio tiene la voce finché dal
+  dispositivo aggiornato non cambia davvero qualcosa o finché l'altro non si aggiorna (per l'impronta i dati sono «uguali», quindi
+  niente rinvio: è anche ciò che evita il botta e risposta tra i due). Le app aggiornate non la mostrano mai; un telefono di famiglia
+  aggiornato la tiene nella copia letta dagli altri (`tutti`) solo fino al primo collegamento riuscito. Le copie di ripristino di
+  Regia (le ultime 10 su quel telefono, e i file esportati) sono fotografie dello spazio: una lettera consegnata nell'app ci resta
+  finché dieci copie più nuove non le sostituiscono; le bozze non ci sono mai entrate, e ripristinare una copia non riporta le
+  lettere.
+- **Prove**: `biglietti_t` controlla che sia tutto tolto (pagina, chiavi sul telefono di Regia, voce nel file, busta, stampa);
+  `festa_natale_t` apre un indirizzo scritto dalla versione che stampava i QR; `dimostrazione_t`, `blindatura_t`,
+  `sincronizzazione_t` e `riparti_t` non usano più le lettere.
+- Per riaverle un altro anno il codice si riprende dalla storia della repository: l'ultima versione che le aveva è il commit
+  `45bb12b` (pubblicato il 25/12/2026).

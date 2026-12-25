@@ -1,8 +1,8 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 """La consegna del regalo, come succede davvero, per tutti e sei gli ingressi (22/12/2026):
-Regia prepara nome, modulo e lettera e mostra il QR → la persona apre il link in Safari (che non deve consumare l'invito) → aggiunge alla
-schermata Home → la prima apertura dall'icona collega da sola → trova nome, modulo e lettera → riaprendo l'icona resta collegata."""
+Regia prepara nome e modulo e mostra il QR → la persona apre il link in Safari (che non deve consumare l'invito) → aggiunge alla
+schermata Home → la prima apertura dall'icona collega da sola → trova nome e modulo → riaprendo l'icona resta collegata."""
 ICONA = "Object.defineProperty(navigator,'standalone',{value:true,configurable:true});"
 async def main():
     async with async_playwright() as pw:
@@ -10,7 +10,7 @@ async def main():
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500); gid = await R.evaluate("FM.cfg().gist")
         for k in 'abcdef':
-            await R.evaluate("([k])=>{FM.impostaNome(k,'Prova '+k.toUpperCase());FM.assegnaModuli(k,['lista']);FM.salvaLettera(k,'Cara Prova, auguri.')}", [k])
+            await R.evaluate("([k])=>{FM.impostaNome(k,'Prova '+k.toUpperCase());FM.assegnaModuli(k,['lista'])}", [k])
         await R.evaluate("FM.sync()"); await R.wait_for_timeout(1200)
         for k in 'abcdef':
             await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.wait_for_timeout(400)

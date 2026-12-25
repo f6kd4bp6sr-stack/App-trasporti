@@ -94,7 +94,7 @@ async def entra_vuota(b, R, k, guida=False):
     M,e=await ctx(b); await M.goto(await R.evaluate(f'FM.linkInstallazione("{k}")')); await M.wait_for_timeout(500)
     await M.click('[data-a=b]'); await M.click('[data-a=ok]'); await M.wait_for_timeout(300); await M.fill('#cod', M.url); await M.click('[data-a=inc]'); await M.wait_for_timeout(1300)
     await M.wait_for_timeout(1200)
-    # alla prima apertura l'app mostra «Come funziona» (con la lettera): le prove partono da Oggi, tranne quella che la controlla (guida=True)
+    # alla prima apertura l'app mostra «Come funziona»: le prove partono da Oggi, tranne quella che la controlla (guida=True)
     if not guida: await M.evaluate("typeof pagina !== 'undefined' && pagina === 'guida' && apri('casa')"); await M.wait_for_timeout(300)
     return M,e
 

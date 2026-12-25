@@ -913,7 +913,7 @@ window.mvOrari=()=>{if(pagina()<3)caricaRT().finally(()=>{try{if($("go").hidden)
 (function(){const P=$("ptr");let y0=null,x0=0,d=0,verso="",busy=false;
  const fam=()=>document.documentElement.classList.contains("fm-aperta"),FR=()=>document.getElementById("fmRegia");
  const inCima=()=>fam()?(FR()?FR().scrollTop<=0:false):(window.scrollY||document.documentElement.scrollTop)<=0;
- const libero=()=>$("go").hidden&&$("pop").hidden&&!document.querySelector(".cg,.fm-busta,.fm-festa,.fm-lettura,#fmMenu.aperto,#mvMenu.aperto");
+ const libero=()=>$("go").hidden&&$("pop").hidden&&!document.querySelector(".cg,.fm-festa,.fm-lettura,#fmMenu.aperto,#mvMenu.aperto");
  const via=()=>{y0=null;verso="";if(!busy)P.classList.remove("on")};
  addEventListener("touchstart",e=>{const ok=!busy&&libero()&&e.touches.length===1&&inCima()&&!e.target.closest("input,select,textarea,.vc-mappa")&&(fam()||$("pager").scrollLeft%Math.max(1,$("pager").clientWidth)<2);
   y0=ok?e.touches[0].clientY:null;x0=ok?e.touches[0].clientX:0;d=0;verso=""},{passive:true});
@@ -1063,7 +1063,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.service
 let nuova=null;
 /* si aggiorna quando non si sta scrivendo (un campo attivo) e non c'è il popup della partenza; i campi già compilati
    (pausa, paga, note dei turni…) non bloccano più l'aggiornamento */
-const libero=()=>{const a=document.activeElement;return $("pop").hidden&&$("go").hidden&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!document.querySelector(".fm-busta,.fm-festa")&&!(window.FM&&FM.occupato&&FM.occupato())};
+const libero=()=>{const a=document.activeElement;return $("pop").hidden&&$("go").hidden&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!document.querySelector(".fm-festa")&&!(window.FM&&FM.occupato&&FM.occupato())};
 function aggiorna(v){let n=0;try{n=+sessionStorage.getItem("mv-rl-"+v)||0}catch(e){}
  if(n>=1)return; // già tentato per questa versione: niente loop, riprova alla prossima apertura
  try{sessionStorage.setItem("mv-rl-"+v,String(n+1))}catch(e){}
@@ -1180,7 +1180,7 @@ window.MUOVITI_PROSSIMO=()=>{try{const n=Math.floor(nowF()),d=dir,up=prossime(d,
   messaggi:{messaggi:["💬 Famiglia",el=>FM.ui.messaggi(el)]},/* una sola chat, quella di famiglia */
   calendario:{calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)]},
   regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{el.classList.add("fm");el.onclick=null;el.onchange=null;const g=el.dataset.giro;FM.caricaModuli(["turni"]).then(()=>{if(el.dataset.giro!==g)return;const m=FM.moduli.turni;if(!m){el.innerHTML='<div class="card"><p>Non riesco a caricare il modulo dei turni: controlla la connessione e riprova.</p></div>';return}el.innerHTML='<div id="fmMod"></div>';try{m.pagina(el.querySelector("#fmMod"))}catch(e){el.innerHTML='<div class="card"><p>Il modulo dei turni ha dati che non riesce a leggere.</p></div>'}disFam()})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>{verIngressi();FM.ui.statistiche(el,{pubblicata:verIng,vai:vaiSub})}],ampliamenti:["🧩 Moduli",el=>{/* il catalogo si scarica una volta per apertura dell'app; a ogni ridisegno si usa quello già letto (niente «Carico…» né salto in cima); se nel frattempo si è cambiata pagina non si disegna */
-   const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",collegamenti],biglietti:["🎄 Biglietti",el=>FM.ui.biglietti(el,window.qrcode)],festa:["🎂 Compleanni",provaFesta]}};
+   const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",collegamenti],festa:["🎂 Compleanni",provaFesta]}};
  /* 🔗 Collegamenti (12/12/2026). Due difetti del beta test, corretti qui senza toccare il motore:
     1. la pagina aperta non si aggiornava quando un membro si collegava (i nomi scritti a mano contavano come «sta scrivendo» e fermavano il ridisegno):
        a ogni «fm-sync» si aggiornano sul posto lo stato di ogni ingresso, gli avvisi e le versioni (aggiornaColl), senza rifare la pagina:
