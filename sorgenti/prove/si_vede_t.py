@@ -11,6 +11,11 @@ VEDE = """async q=>{const box=document.querySelector(q);if(!box)return ['manca '
    const r=t.getBoundingClientRect();e=document.elementFromPoint(r.left+Math.min(12,r.width/2),r.top+r.height/2)}
   if(!e||!c.contains(e))out.push(n+' è coperta da '+(e?e.id||e.className||e.tagName:'niente'))}
  for(let i=1;i<C.length;i++){const a=C[i-1].getBoundingClientRect(),b=C[i].getBoundingClientRect();if(b.top<a.bottom-2&&b.left<a.right-2&&a.left<b.right-2)out.push((C[i].id||'scheda '+i)+' è sopra la precedente')}return out}"""
+async def guarda(p, q):
+    # una scheda che si ridisegna proprio mentre la si misura (Calcio, quando arrivano i dati) dà un falso difetto: si riguarda una volta. Un difetto vero resta.
+    m = await p.evaluate(VEDE, q)
+    if m: await p.wait_for_timeout(900); m = await p.evaluate(VEDE, q)
+    return m
 async def main():
     global ctx
     ctx = ctx3
@@ -22,10 +27,10 @@ async def main():
         for k in ids:
             await R.evaluate(VIA); await R.click('#fmMenuBtn'); await R.wait_for_timeout(350); v = R.locator(f'#fmMenuV [data-k=prova-{k}]')
             if not await v.count(): await R.keyboard.press('Escape'); atteso(k == 'turni', f'{k} è nel menu di Marco'); await R.reload(); await R.wait_for_timeout(1200); continue
-            await v.click(); await R.wait_for_timeout(1300); m = await R.evaluate(VEDE, '#fmProva'); atteso(not m, f'da Marco, {k}: {m[:6]}'); await R.evaluate("scrollTo(0,0)"); await R.screenshot(path=os.path.join(TMP, f'marco-{k}.png'))
+            await v.click(); await R.wait_for_timeout(1300); m = await guarda(R, '#fmProva'); atteso(not m, f'da Marco, {k}: {m[:6]}'); await R.evaluate("scrollTo(0,0)"); await R.screenshot(path=os.path.join(TMP, f'marco-{k}.png'))
         await R.evaluate("ids=>FM.assegnaModuli('c',ids)", ids); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1000); await E.evaluate("FM.sync()"); await E.wait_for_timeout(1000)
         await E.evaluate("apri('trasporti')"); await E.wait_for_timeout(900); atteso(await E.locator('#fmSf').count() == 1, 'nell\'app di famiglia gli sfondi sono caricati')
         for k in ids:
-            await E.evaluate(VIA); await E.evaluate("k=>apriAmpliamento('mio',k)", k); await E.wait_for_timeout(1300); m = await E.evaluate(VEDE, '#fmMod'); atteso(not m, f'in famiglia, {k}: {m[:6]}')
+            await E.evaluate(VIA); await E.evaluate("k=>apriAmpliamento('mio',k)", k); await E.wait_for_timeout(1300); m = await guarda(E, '#fmMod'); atteso(not m, f'in famiglia, {k}: {m[:6]}')
         print('errori', eR + eE); atteso(not (eR + eE), 'nessun errore'); await b.close()
 asyncio.run(main())
