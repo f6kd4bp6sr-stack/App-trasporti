@@ -1,6 +1,6 @@
 # 🔔 Novità
 
-Scheda comune alle sezioni Caluso (e I miei viaggi), Semestre filtro e Ingegneria PoliTo: data, titolo, spiegazione e link alla fonte. Nel catalogo è `nascosto`: non si accende, la caricano gli altri moduli.
+Scheda comune alle sezioni Caluso, Semestre filtro e Ingegneria PoliTo: data, titolo, spiegazione e link alla fonte. Nel catalogo è `nascosto`: non si accende, la caricano gli altri moduli.
 
 - **Raccolta**: `sorgenti/novita/novita.py`, dentro `pubblica.yml`, più volte al giorno (al massimo ogni 5 ore). Scrive `muoviti/novita.json`, che non sta nel repository: la memoria è la copia pubblicata.
 - **Fonti**: Extra.To, Ministero dell'Università, avvisi UPO (dal file dell'app Semestre filtro), Politecnico di Torino, CISIA; documenti nuovi nelle pagine UPO e Politecnico; cambiamenti dei documenti usati dalle schede (`base.json`).

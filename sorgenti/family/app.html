@@ -311,8 +311,6 @@ const salvaLinee = v => FM.profilo({ linee: v });
 function mezzoPagina(i) { const L0 = linee(); if (i < L0.length) return TRAM.includes(String(L0[i].lin)) ? "tram" : "bus"; return i === L0.length + NP + 1 ? "metro" : ""; } /* pagine: le linee, Cerca, (Percorso), Metro, ⋯ */
 /* «Percorso» (percorso.js): una pagina in più tra le linee e la metro, per chi ce l'ha nel profilo */
 const NP = P.percorso && window.PERCORSO ? 1 : 0;
-/* un ampliamento («I miei viaggi») apre «Percorso» con una stazione già messa: solo per chi ha quella pagina */
-if (NP) window.FM_PERCORSO = (campo, nome, quando) => { pgT = linee().length + 1; L.set("pgT", pgT); apri("trasporti"); PERCORSO.imposta(campo, nome, quando).catch(() => {}); };
 const ETI = ["Andata", "Ritorno"];
 const tra = m => { const d = Math.round(m - nowF()); return d <= 0 ? "ora" : d <= 90 ? "tra " + d + "′" : ""; };
 /* orario scelto da ciascuno per ogni fermata (nessuna fascia fissa): vuoto = adesso */

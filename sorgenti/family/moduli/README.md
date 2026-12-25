@@ -17,7 +17,6 @@ sorgenti/family/moduli/
   calcio/              Calcio: Serie A, squadre, classifica, giocatori (Per me, D, E ed F)
   carte/               Carte: segnapunti da 2 a 4 giocatori, serata, regole e regole di casa (Per me, C ed F)
   caluso/              Caluso: treni e bus, spento per tutti finché Regia non lo accende (Per me)
-  viaggi/              I miei viaggi: andata e ritorno sopra la pagina di Caluso, spento per tutti (Per me)
   semestre/            Semestre filtro: solo informazioni e avvisi, spento per tutti (Per me)
   ingegneria/          Ingegneria al Politecnico di Torino: solo informazioni, spento per tutti (Per me)
   <nuovo>/modulo.js    un ampliamento nuovo

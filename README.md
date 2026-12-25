@@ -117,7 +117,7 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 
 ## Caluso: treni e bus, un modulo spento (25/12/2026)
 Modulo «🚆 Caluso» (Per me): treni Trenitalia, bus GTT, Provibus. Lo accende Regia; vedi `sorgenti/family/moduli/caluso/LEGGIMI.md`. **I treni vanno riscritti a ogni cambio orario: il prossimo è il 13 giugno 2027.**
-Modulo «🧭 I miei viaggi» (Per me): andata e ritorno propri, sopra la stessa pagina di Caluso, e «Percorso» per dentro Torino. Spento anche questo; vedi `sorgenti/family/moduli/viaggi/LEGGIMI.md`.
+Il modulo «I miei viaggi» è stato tolto prima di essere usato (25/12/2026): se serve, è nella storia di git, commit 9f481c1 e ec0d635.
 
 ## Semestre filtro: solo informazioni, un modulo spento (25/12/2026)
 Modulo «🩺 Semestre filtro» (Per me): prossimo appello, regole nazionali, UPO di Novara, date e avvisi. Fonti e differenze in `sorgenti/family/moduli/semestre/LEGGIMI.md`.
@@ -163,4 +163,4 @@ telefono («troppe richieste»). Risultato del 23/12/2026, sulla versione con la
   collegato». Lasciato com'è alla vigilia della consegna: tocca il codice dei primi passi.
 
 ## Novità: data e fonte, controllate ogni giorno (25/12/2026)
-Scheda «🔔 Novità» comune a Caluso, I miei viaggi, Semestre filtro e Ingegneria PoliTo. La prepara `sorgenti/novita/novita.py` durante la pubblicazione, al massimo ogni 5 ore. Segnala anche i documenti ufficiali che cambiano; **le schede poi si correggono a mano**. Vedi `sorgenti/family/moduli/novita/LEGGIMI.md`.
+Scheda «🔔 Novità» comune a Caluso, Semestre filtro e Ingegneria PoliTo. La prepara `sorgenti/novita/novita.py` durante la pubblicazione, al massimo ogni 5 ore. Segnala anche i documenti ufficiali che cambiano; **le schede poi si correggono a mano**. Vedi `sorgenti/family/moduli/novita/LEGGIMI.md`.

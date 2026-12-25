@@ -18,7 +18,7 @@ async def main():
         b = await pw.chromium.launch(); R, eR = await ctx(b); await R.set_viewport_size({'width': 393, 'height': 852}); await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate(VIA)
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         E, eE = await entra(b, R, 'c'); await E.set_viewport_size({'width': 393, 'height': 852}); await E.evaluate(VIA)
-        ids = await R.evaluate("FM.catalogo().filter(x=>x.evidenza&&!x.nascosto&&x.sezione==='mio').map(x=>x.id)"); atteso({'viaggi', 'caluso', 'semestre', 'ingegneria'} <= set(ids), 'le sezioni da vedere: ' + str(ids))
+        ids = await R.evaluate("FM.catalogo().filter(x=>x.evidenza&&!x.nascosto&&x.sezione==='mio').map(x=>x.id)"); atteso({'caluso', 'semestre', 'ingegneria'} <= set(ids), 'le sezioni da vedere: ' + str(ids))
         for k in ids:
             await R.evaluate(VIA); await R.click('#fmMenuBtn'); await R.wait_for_timeout(350); v = R.locator(f'#fmMenuV [data-k=prova-{k}]')
             if not await v.count(): await R.keyboard.press('Escape'); atteso(k == 'turni', f'{k} è nel menu di Marco'); await R.reload(); await R.wait_for_timeout(1200); continue

@@ -101,18 +101,6 @@
     "evidenza": true
   },
   {
-    "id": "viaggi",
-    "nome": "I miei viaggi",
-    "breve": "Viaggi",
-    "icona": "🧭",
-    "descrizione": "Andata e ritorno scelti da te: il prossimo treno o bus, le coincidenze e come continuare dentro Torino. Comprende Caluso",
-    "stato": "nuovo",
-    "sezione": "mio",
-    "per": [],
-    "evidenza": true,
-    "barra": true
-  },
-  {
     "id": "calcio",
     "nome": "Calcio",
     "icona": "⚽",

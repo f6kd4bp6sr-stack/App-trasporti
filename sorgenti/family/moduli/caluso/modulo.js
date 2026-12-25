@@ -145,7 +145,6 @@
       tes: [[c && c.t === "bus" ? "🚌" : "🚆", "prossimo", c ? ore(c.p) : "niente oggi", "lista", "salta"], ["🔁", "inverti", M.verso === "da" ? "torno" : "parto", "inverti", "gira"], ["📅", "domani", "orari", "domani", "batte"], ["📞", "Provibus", "a chiamata", "chiama", "dondola"]] }; },
     azione(a) { const vai = q => { const x = radice && radice.querySelector(q); if (x) x.scrollIntoView({ behavior: "smooth", block: "start" }); };
       if (a === "inverti") cambia({ verso: M.verso === "da" ? "a" : "da" }); else if (a === "domani") { giorno = piu(oggi(), 1); tutte = true; disegna(); vai("#clLista"); } else if (a === "lista") { giorno = oggi(); tutte = false; disegna(); vai("#clLista"); } else if (a === "chiama") vai("#clChiama"); },
-    usa: { corse, cambia, piu, lungo, ore, tra, oggi, adesso }, /* per «I miei viaggi», che mostra questa stessa pagina sotto i propri tragitti */
     prova: { corse, corre, festivo, treni: () => ({ GIU, SU, VERSO_CHIVASSO, VERSO_IVREA }), memoria: () => M },
     pagina(el) { stile(); radice = el; firma = ""; giorno = oggi(); tutte = false; clearInterval(timer);
       el.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.verso) return cambia({ verso: b.dataset.verso }); if (b.dataset.dove) return cambia({ dove: b.dataset.dove });
