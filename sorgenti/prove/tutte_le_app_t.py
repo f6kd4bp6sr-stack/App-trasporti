@@ -17,6 +17,8 @@ async def main():
         await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         for k,n in NOMI.items(): await R.fill(f'[data-nome={k}]',n)
         await R.wait_for_timeout(1200); await R.evaluate("FM.sync()"); await R.wait_for_timeout(1500)
+        # un appuntamento sempre «di domani»: con la cena del 24 dicembre la prova falliva dal giorno dopo
+        await R.evaluate("(()=>{const d=new Date();d.setDate(d.getDate()+1);const v=FM.vista();FM.setVista('regia');FM.nuovoEvento({id:'provacena',k:'cena',n:'Cena di domani',q:FM.iso(d)+'T19:00',d:'a casa',x:'',per:'tutti'});FM.setVista(v)})()")
         app={}; err={}
         for k in 'abcdef':
             app[k],err[k]=await entra(b,R,k)
@@ -35,7 +37,7 @@ async def main():
                 if w not in t and not (w=='Noi due' and ' e ' in t): problemi.append((k,'manca riquadro',w))
             for w in ATTESI[k]['no']:
                 if w in t: problemi.append((k,'riquadro di troppo',w))
-            if 'Cena di Natale' not in t: problemi.append((k,'Natale non in Oggi',t[:200]))
+            if 'Cena di domani' not in t: problemi.append((k,'cena di domani non in Oggi',t[:200]))
             await X.click('#menuBtn'); await X.wait_for_timeout(300); menu=(await X.inner_text('#menuV')).replace('\n',' '); await X.click('#menu .velo',position={'x':20,'y':300})
             if 'Condivisi' in menu or 'Condivisi' in t: problemi.append((k,'la sezione Condivisi non deve esserci',menu))
             if ('Calcio' in nav)!=(k in 'def') or ('Barzellette' in nav)!=(k=='b'): problemi.append((k,'barra in basso: Calcio per d, e ed f, Barzellette per b',nav))
@@ -59,7 +61,7 @@ async def main():
             if (any('Percorso' in x for x in schede))!=bool(ATTESI[k].get('percorso')) or (ATTESI[k].get('percorso') and (any(x.split()[-1] in ('3','13') for x in schede) or 'Da dove a dove' not in tr)): problemi.append((k,'pagina Percorso solo per a, d ed f, senza le linee 3 e 13',schede))
             if 'I miei posti' in tr or 'maps.apple' in await X.content(): problemi.append((k,'Mappe ancora presente'))
             await X.evaluate("apri('calendario')"); await X.wait_for_timeout(500)
-            if 'Cena di Natale' not in await X.inner_text('#main'): problemi.append((k,'Natale non in calendario'))
+            if 'Cena di domani' not in await X.inner_text('#main'): problemi.append((k,'cena di domani non in calendario'))
             # (23/12/2026) i Messaggi sono un modulo spento per tutti: né barra, né menu, né Oggi, né guida; la pagina non si apre (acceso: messaggi_modulo_t)
             await X.evaluate("apri('messaggi')"); await X.wait_for_timeout(300)
             if await X.evaluate("pagina")!='casa' or await X.locator('#fmTxt').count() or 'essagg' in nav+menu+t: problemi.append((k,'i Messaggi non devono esserci finché Regia non li assegna',nav+' | '+menu))
