@@ -689,7 +689,7 @@ const RICORDA_MIN = 30;
 const ULTIMA = (() => { const u = L.get("ultima", null), da = u && typeof u === "object" && typeof u.p === "string" ? Date.now() - (+u.t || 0) : -1; return da >= -60000 && da < RICORDA_MIN * 60000 ? u : null; })();
 const ricorda = () => { try { if (L.get("passo", 0) >= PASSI.length && typeof pagina === "string") L.set("ultima", { p: pagina, m: FM.sezioneAperta() || "", t: Date.now() }); } catch (e) {} };
 let pagina = (ULTIMA ? ULTIMA.p : null) || pref().inizio || "casa"; pagina = VECCHIE[pagina] || pagina;
-if (ULTIMA && ULTIMA.m && typeof ULTIMA.m === "string" && FM.SEZIONI[pagina]) FM.apriModulo(ULTIMA.m); /* se nel frattempo non c'è più, la sezione si apre sul suo elenco */
+if (ULTIMA && ULTIMA.m && typeof ULTIMA.m === "string" && FM.SEZIONI[pagina]) FM.apriModulo(ULTIMA.m, true); /* se nel frattempo non c'è più, la sezione si apre sul suo elenco */
 document.addEventListener("click", () => setTimeout(ricorda, 0), true); addEventListener("pagehide", ricorda); document.addEventListener("visibilitychange", () => { if (document.hidden) ricorda(); });
 if (pagina === "checkin") pagina = "casa"; /* un telefono che la ricorda ancora */
 if (!L.get("guida", 0)) pagina = "guida"; /* alla prima apertura: la lettera e come funziona l'app */
@@ -709,7 +709,7 @@ addEventListener("scroll", () => { const h = document.querySelector("header"); i
    della zona («🔍 Cerca»), con le fermate vicine: una ricerca o un percorso lasciati aperti si chiudono (VICINO.daCapo). Le mie linee restano a un tocco.
    Da Oggi un mezzo preciso apre ancora la sua pagina (lì si sceglie pgT e si chiama apri() senza passare di qui). Chi è già in Trasporti resta dov'è. */
 const mappaPrima = k => { if (MAPPA_PRIMA && (VECCHIE[k] || k) === "trasporti" && pagina !== "trasporti") { pgT = linee().length; L.set("pgT", pgT); if (window.VICINO && VICINO.daCapo) VICINO.daCapo(); } };
-function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); if (FM.cfg()) FM.uso(k); pagina = pagine()[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; L.set("pagina", pagina); ricorda(); render(); scrollTo(0, 0); if (pagina !== eraPagina) entrata(); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona(mezzoPagina(pgT) || "trasporti"); }
+function apri(k) { k = VECCHIE[k] || k; chiudiMenu(); const eraPagina = pagina; if (pagina === "guida" && k !== "guida") L.set("guida", 1); if (k !== "messaggi") FM.chiudiChat(); FM.chiudiSezione(); pagina = pagine()[k] || NASCOSTE[k] || sezioniAttive().includes(k) ? k : "casa"; if (FM.cfg() && pagina !== eraPagina) FM.uso(pagina); /* statistiche di Regia: la pagina conta quando ci si entra, non a ogni tocco */ L.set("pagina", pagina); ricorda(); render(); scrollTo(0, 0); if (pagina !== eraPagina) entrata(); if (pagina === "trasporti" && eraPagina !== "trasporti") FM.suoni.suona(mezzoPagina(pgT) || "trasporti"); }
 /* disegno sopra la pagina (disegni.js, come in Muoviti): si riscrive solo se cambia, così l'animazione non riparte a ogni sincronizzazione */
 const conLista = () => sezioniAttive().find(k => FM.idsSezione(k).includes("lista"));
 /* la barra in basso: le quattro pagine e, per chi ce l'ha, il primo ampliamento in evidenza (Calcio, Barzellette), così si trova subito */
@@ -776,7 +776,7 @@ $("nav").addEventListener("click", e => { const b = e.target.closest("button"); 
 /* menu laterale: entra da destra (☰ o scorrendo verso sinistra), con tutte le sezioni */
 /* ampliamenti «in evidenza» nel catalogo (Calcio, Libro delle barzellette): un tocco e si aprono, da Oggi e dal menu */
 const inEvidenza = () => sezioniAttive().flatMap(k => FM.idsSezione(k).map(id => ({ k, id, c: (FM.catalogo() || []).find(m => m.id === id) }))).filter(x => x.c && x.c.evidenza && (!x.c.proprietario || x.c.proprietario === P.code)); /* l'angolo di un altro resta nella sua sezione */
-function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; const era = pagina === k && FM.sezioneAperta() === id; apri(k); FM.apriModulo(id); render(); if (!era) entrata(); if (!era && FM.suoni.nomi().includes(id)) FM.suoni.suona(id); }
+function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; const era = pagina === k && FM.sezioneAperta() === id; apri(k); FM.apriModulo(id, era); render(); if (!era) entrata(); if (!era && FM.suoni.nomi().includes(id)) FM.suoni.suona(id); }
 function vociMenu() { return Object.assign({}, pagine(), vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
 function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
   const ev = inEvidenza();

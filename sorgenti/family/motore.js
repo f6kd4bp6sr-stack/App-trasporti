@@ -245,6 +245,8 @@
         /* riservatezza: i dati degli ampliamenti «Noi due» (regali, lista…) di cui questo telefono non fa parte non si tengono, né in memoria né salvati */
         if (c.me !== "r") try { for (const [L, d] of Object.entries(tutti)) if (d && d.mod && typeof d.mod === "object") { const tolti = Object.keys(d.mod).filter(mid => sezioneDi(mid) === "noi" && !partecipanti(mid).includes(L));
           if (tolti.length) { const mod = Object.assign({}, d.mod); tolti.forEach(mid => delete mod[mid]); tutti[L] = Object.assign({}, d, { mod }); } } } catch (e) {}
+        /* i numeri d'uso degli altri servono solo a Regia, per le statistiche: sui telefoni di famiglia non si tengono (25/12/2026) */
+        if (c.me !== "r") for (const L of Object.keys(tutti)) if (tutti[L] && tutti[L].uso !== undefined) { tutti[L] = Object.assign({}, tutti[L]); delete tutti[L].uso; }
         jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
         const h = JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.lettere, mio.voti, mio.decisi, mio.azzera]);
@@ -264,6 +266,7 @@
   }
   /* file degli altri: solo i tipi attesi, voci senza id scartate, tempi nel futuro azzerati (non possono «vincere» per sempre) */
   const OGG = v => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  const VOCE_USO = /^[a-z0-9][a-z0-9-]{0,29}$/i; /* nome di una pagina o di un modulo nei numeri d'uso */
   function frena(v, lim, prof) { if (prof > 6 || !v || typeof v !== "object") return v;
     if (Array.isArray(v)) return v.map(x => frena(x, lim, prof + 1));
     const o = {}; for (const [k, x] of Object.entries(v)) { if (k === "__proto__") continue; o[k] = k === "t" && typeof x === "number" && x > lim ? 0 : frena(x, lim, prof + 1); } return o; }
@@ -289,7 +292,10 @@
     { const tk = o.tk; o.tk = {}; Object.keys(tk).forEach(f => { if (f === "__proto__") return; const m = OGG(tk[f]); o.tk[f] = {}; Object.keys(m).forEach(j => { if (j === "__proto__") return; const t = +m[j] || 0; o.tk[f][j] = t > lim ? 0 : t; }); }); }
     const conti = v => { const m = OGG(v), u = {}; Object.keys(m).slice(0, 400).forEach(j => { if (j !== "__proto__") u[j] = Math.max(0, Math.round(+m[j] || 0)); }); return u; };
     if (d.azzera !== undefined) o.azzera = conti(d.azzera);
-    o.uso = { g: conti(o.uso.g), s: conti(o.uso.s) }; /* solo numeri: finiscono nella pagina delle statistiche */
+    /* pagine e moduli aperti, settimana per settimana: solo lunedì scritti come data, voci semplici, numeri interi (al più 14 settimane) */
+    const settimane = v => { const m = OGG(v), u = {}; Object.keys(m).filter(j => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(j)).sort().slice(-14).forEach(j => { const w = OGG(m[j]); u[j] = {};
+      Object.keys(w).filter(k => VOCE_USO.test(k)).slice(0, 60).forEach(k => { u[j][k] = Math.min(99999, Math.max(0, Math.round(+w[k] || 0))); }); }); return u; };
+    o.uso = { g: conti(o.uso.g), s: conti(o.uso.s), sett: settimane(o.uso.sett) }; /* solo numeri: finiscono nella pagina delle statistiche */
     if (o.prof.interessi !== undefined) o.prof = Object.assign({}, o.prof, { interessi: Array.isArray(o.prof.interessi) ? o.prof.interessi.filter(x => typeof x === "string").slice(0, 40) : [] });
     /* linee e tratte del profilo: solo nella forma attesa (un elenco rovinato non deve bloccare le pagine che le mostrano) */
     if (o.prof.linee !== undefined) o.prof = Object.assign({}, o.prof, { linee: Array.isArray(o.prof.linee) ? o.prof.linee.filter(l => typeof l === "string" || (l && typeof l === "object" && typeof l.lin === "string")).map(l => typeof l === "string" ? l : Object.assign({}, l, { pal: Array.isArray(l.pal) ? l.pal.map(x => typeof x === "string" ? x : "").slice(0, 4) : ["", ""] })).slice(0, 20) : [] });
@@ -320,7 +326,8 @@
     if (remoto.azzera || locale.azzera) { out.azzera = Object.assign({}, OGG(remoto.azzera)); Object.entries(OGG(locale.azzera)).forEach(([j, v]) => { out.azzera[j] = Math.max(+out.azzera[j] || 0, +v || 0); }); }
     /* contatori d'uso: per giorno e per sezione il numero più alto (non si perdono a ogni unione) */
     { const ru = OGG(remoto.uso), lu = OGG(locale.uso), piu = (x, y) => { const o = {}; [OGG(x), OGG(y)].forEach(v => Object.keys(v).forEach(j => { if (j !== "__proto__") o[j] = Math.max(o[j] || 0, +v[j] || 0); })); return o; };
-      out.uso = { g: piu(ru.g, lu.g), s: piu(ru.s, lu.s) }; }
+      const rs = OGG(ru.sett), ls = OGG(lu.sett), sett = {}; new Set(Object.keys(rs).concat(Object.keys(ls))).forEach(j => { if (j !== "__proto__") sett[j] = piu(rs[j], ls[j]); }); /* lo stesso per settimana e per voce */
+      out.uso = { g: piu(ru.g, lu.g), s: piu(ru.s, lu.s), sett }; }
     out.lett = {}; [remoto.lett || {}, locale.lett || {}].forEach(o => Object.keys(o).forEach(k => { const v = +o[k] || 0; if (v > (out.lett[k] || 0)) out.lett[k] = v; })); // letto fino a: vince il più avanti
     out.prof = ((remoto.prof || {}).t || 0) > ((locale.prof || {}).t || 0) ? Object.assign({}, locale.prof || {}, remoto.prof) : Object.assign({}, remoto.prof || {}, locale.prof || {});
     /* dati dei moduli tra due dispositivi della stessa persona: per ogni modulo vince l'ultimo salvato (così i due telefoni arrivano allo stesso risultato) */
@@ -1288,7 +1295,7 @@
       el.innerHTML = (sez === "angolo" ? `<div class="card"><h3>⭐ ${io() === prop || (io() !== "r" && !condivisoCon(prop)) ? "Il tuo angolo" : "L'angolo di " + esc(nome(prop))}</h3><p>${io() === prop || (io() !== "r" && !condivisoCon(prop)) ? (chiVede.filter(c => c !== io()).length ? "Qui ci sono le tue cose: le condividi con " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(" e ") + "." : "Qui ci sono le tue cose.") : io() === "r" ? (chiVede.filter(c => c !== "r").length ? "Lo vedono " + chiVede.filter(c => c !== "r").map(c => esc(nome(c))).join(" e ") + " (e tu, da Regia)." : "") : (chiVede.filter(c => c !== io()).length ? "Lo condividi con " + chiVede.filter(c => c !== io()).map(c => esc(nome(c))).join(", ") + "." : "")}</p></div>` : "") + (sez === "noi" && altri.length ? `<div class="card"><div class="row" style="border:0">${altri.map(av).join("")}<div class="t"><b>Tu e ${esc(altri.map(nome).join(", "))}</b><small>in Family lo vedete solo voi</small></div></div></div>` : "") +
         (ids.length ? ids.map(mid => { const m = MODULI[mid]; if (!m) { const c = CATALOGO.find(x => x.id === mid) || {}; return `<div class="card"><h3>${esc(c.icona || "🧩")} ${esc(c.nome || mid)}</h3>${caricando ? `<p class="mut">Carico…</p>` : `<p class="mut">Non riesco a caricarlo adesso: forse manca la rete.</p><button class="w" data-riprova>Riprova</button>`}</div>`; }
           return `<div class="card" data-sezmod="${esc(mid)}" style="cursor:pointer"><h3>${esc(m.icona || "🧩")} ${esc(m.nome)}</h3><p>Tocca per aprire</p></div>`; }).join("") : `<div class="card"><p>Nessun ampliamento acceso per ora.</p></div>`);
-      el.onclick = e => { if (e.target.closest("[data-riprova]")) { uiSezione(el, sez, titolo); return; } const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uiSezione(el, sez, titolo); rinfrescaDisegno(); SUONI.suona(sezAperta); } };
+      el.onclick = e => { if (e.target.closest("[data-riprova]")) { uiSezione(el, sez, titolo); return; } const c = e.target.closest("[data-sezmod]"); if (c) { sezAperta = c.dataset.sezmod; uso(sezAperta); uiSezione(el, sez, titolo); rinfrescaDisegno(); SUONI.suona(sezAperta); } };
     }
   }
 
@@ -1624,10 +1631,17 @@
     };
   }
   const giornoIso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  function uso(sezione) { // un'apertura (senza argomento) o una visita a una sezione
-    const u = mio.uso && typeof mio.uso === "object" ? mio.uso : (mio.uso = { g: {}, s: {} }); u.g = u.g || {}; u.s = u.s || {};
-    const k = giornoIso(new Date()); if (sezione) u.s[sezione] = (u.s[sezione] || 0) + 1; else u.g[k] = (u.g[k] || 0) + 1;
-    const giorni = Object.keys(u.g).sort(); giorni.slice(0, Math.max(0, giorni.length - 90)).forEach(x => delete u.g[x]); salvaMio();
+  /* Numeri d'uso, per le statistiche di Regia. Senza argomento: un'apertura dell'app, per giorno (90 giorni). Con una voce (dal 25/12/2026):
+     una pagina o un modulo aperto, contato nella settimana in corso (sett: { lunedì: { voce: n } }, tredici settimane). Non si contano
+     Oggi né gli elenchi dei moduli; Regia e un'app senza collegamento non contano niente. Mai l'ora, mai quello che si legge o si scrive. */
+  const lunedi = (d, prima) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7 - 7 * (prima || 0)); return giornoIso(x); };
+  function uso(voce) {
+    if (!io() || io() === "r") return;
+    const u = mio.uso && typeof mio.uso === "object" ? mio.uso : (mio.uso = { g: {}, s: {} }); u.g = u.g || {};
+    if (voce === undefined) { const k = giornoIso(new Date()); u.g[k] = (u.g[k] || 0) + 1; const giorni = Object.keys(u.g).sort(); giorni.slice(0, Math.max(0, giorni.length - 90)).forEach(x => delete u.g[x]); salvaMio(); return; }
+    if (voce === "casa" || Object.keys(SEZIONI).includes(voce) || !VOCE_USO.test(voce)) return;
+    const w = lunedi(new Date()), primo = lunedi(new Date(), 12); u.sett = OGG(u.sett); Object.keys(u.sett).forEach(x => { if (x < primo || x > w) delete u.sett[x]; });
+    const s = u.sett[w] = OGG(u.sett[w]); s[voce] = (+s[voce] || 0) + 1; salvaMio();
   }
   function uiStatistiche(el) {
     stile(); el.classList.add("fm");
@@ -1918,7 +1932,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const ora = Date.now(); mio.moduli[k] = Object.assign({}, scelteRegia(k), Object.fromEntries((ids || []).map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries((ids || []).map(id => [id, ora]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
-    apriModulo: mid => { if (mid !== sezAperta) aperture++; sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
+    apriModulo: (mid, senzaContare) => { if (mid !== sezAperta) { aperture++; if (!senzaContare) uso(mid); } sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, biglietti: uiBiglietti, stile },
     aggiornaOra, riapriTendine, lettera: letteraDi, salvaLettera, consegnaLettera, mostraLettera, azzeraIngresso, linkFesta, linkStampa, firmaFesta: firmaDi, canzoneFesta: canzoneDi, impostaCanzoneFesta: impostaCanzone, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
