@@ -34,7 +34,16 @@ In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `�
 Finché non viene usato, il link apre la famiglia: va dato solo alla persona. Il codice di riserva di Regia resta il codice completo `FM1:` (va tenuto nelle Note protette, non è un link da mandare). I codici `FM1:` delle versioni precedenti funzionano ancora. Prova: `sorgenti/prove/inviti_t.py`.
 
 ## Statistiche (Regia → 📊)
-Ogni app registra nel proprio file aperture per giorno e sezioni visitate (ultimi 90 giorni). Regia mostra per ciascuno: attività degli ultimi 14 giorni, aperture a 7 e 30 giorni, giorni attivi, messaggi e check-in della settimana, idee, sezioni più usate, versione. Il benvenuto lo dichiara.
+Dal 25/12/2026. Ogni app registra nel proprio file (`uso`):
+- `g`: le aperture per giorno, ultimi 90 giorni (`FM.uso()` senza argomenti, al massimo una al minuto);
+- `sett`: quante volte si apre ogni pagina e ogni modulo, settimana per settimana (chiave: il lunedì, `AAAA-MM-GG`; dentro `{ voce: n }`), per tredici settimane. Conta `FM.uso(voce)` quando si entra in una pagina o in un modulo: non «Oggi», non gli elenchi dei moduli, non il secondo tocco sulla pagina già aperta, non il modulo che l'app riapre da sola all'avvio. Mai l'ora, mai i contenuti. Regia e le app senza collegamento non contano niente;
+- `s`: i vecchi totali «da sempre» per sezione, non più aggiornati né mostrati (restano nei file di chi li aveva).
+
+Tra due telefoni della stessa lettera vale, per voce, il numero più alto. I numeri d'uso degli altri non restano sui telefoni di famiglia: li tiene solo Regia. Alla lettura passano solo settimane scritte come date e voci dal nome semplice, con numeri interi.
+
+La pagina di Regia (`FM.ui.statistiche(el, { pubblicata, vai })`) mostra: quanti hanno aperto l'app oggi e le aperture della famiglia in 7 giorni; per ogni ingresso 14 quadretti col numero delle aperture (tre gradi dello stesso colore; tratteggio = dal telefono non è arrivato niente) e lo stato (collegato, app da aggiornare, nessun segnale da N giorni, dati scartati, non collegato); toccando la riga, i numeri della persona (7 giorni, i 7 prima, giorni su 30, cinque settimane, che cosa apre in 4 settimane, moduli accesi e mai aperti, idee ancora aperte, ultimo segnale col giorno); sotto, «Che cosa si usa» per settimana, 4 settimane o 3 mesi, con chi lo usa. «App da aggiornare» si dice solo dopo aver letto la versione pubblicata degli ingressi (`family/a/version.json`, uguale per tutte le lettere): la legge Muoviti quando si apre la pagina.
+
+Il benvenuto e «Come funziona» lo dichiarano («Cosa vede Regia»). Prove: `sorgenti/prove/statistiche_conta_t.py` (i telefoni), `sorgenti/prove/statistiche_t.py` (la pagina).
 
 ## Sfondo
 Pagina bianca e riquadri grigio chiarissimo. Dal 18/12/2026 il tema di base è «come l'iPhone» (chiaro di giorno, scuro se il telefono è scuro); chi aveva già scelto chiaro o scuro nel questionario lo tiene. Si cambia in Impostazioni → Aspetto.

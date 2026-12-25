@@ -13,10 +13,13 @@ async def main():
         M, eM = await ctx(b); await M.goto(await R.evaluate('FM.linkInstallazione("a")')); await M.wait_for_timeout(500)
         await M.click('[data-a=b]'); t = await M.inner_text('#main')
         atteso('Benvenuto in Family' in t and 'Cosa vede Regia' in t, 'il primo schermo resta il benvenuto, con che cosa vede Regia')
+        DICE = ('si aprono le sue pagine e i suoi moduli', 'non dicono a che ora', 'si è collegato l\'ultima volta')  # statistiche del 25/12/2026: va detto prima di entrare
+        atteso(all(x in t for x in DICE), 'il benvenuto dice che Regia conta anche pagine e moduli (solo numeri, senza l\'ora) e vede l\'ultimo collegamento: ' + t[t.find('Cosa vede Regia'):][:420].replace('\n', ' '))
         await M.click('[data-a=ok]'); await M.wait_for_timeout(300); await M.fill('#cod', M.url); await M.click('[data-a=inc]'); await M.wait_for_timeout(1800)
         s = await M.evaluate("({passi:document.querySelectorAll('.passi').length, nav:!!document.querySelector('nav button'), pagina:typeof pagina==='string'?pagina:'', fine:L.get('passo',0)>=PASSI.length, pronto:!!(FM.mio().prof||{}).pronto, t:document.querySelector('#main').innerText})")
         atteso(s['fine'] and s['passi'] == 0 and s['nav'] and s['pronto'], 'dopo il collegamento si è già nell\'app, con la barra in basso: ' + str({k: s[k] for k in ('fine', 'passi', 'nav', 'pronto', 'pagina')}))
         atteso(not any(x in s['t'] for x in ('I tuoi interessi', 'Com\'è la tua Family', 'Cosa vorresti trovare', 'Il tuo nome')), 'nessuna richiesta di preferenze alla consegna')
+        atteso(s['pagina'] == 'guida' and 'Cosa vede Regia' in s['t'] and all(x in s['t'] for x in DICE), 'lo stesso testo si ritrova in «Come funziona» (chi ha già l\'app non rivede il benvenuto): ' + s['pagina'] + ' ' + s['t'][-330:].replace('\n', ' '))
         await M.wait_for_timeout(5500); await M.evaluate("document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove())"); await M.wait_for_timeout(800)
         atteso(await M.locator('.foglio').count() == 0, 'nessun foglio di domande all\'apertura (idee, pallino, foto di sfondo)')
         # le Impostazioni offrono ancora aspetto e nome: si aprono e si chiudono tornando nell'app

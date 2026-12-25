@@ -167,6 +167,14 @@ async def main():
         await R.evaluate("FM.tutti().e.at=Date.now()-864e5;" + rifai); await R.wait_for_timeout(400); re_ = await riga('e'); de = await det('e')
         atteso(re_['stato'] == '0 in 7 giorni' and re_['celle'][-2:] == ['-:·', 'nn:'] and 'ultimo segnale ieri' in de, 'ultimo segnale ieri: oggi è ancora tratteggiato: ' + str(re_['celle'][-3:]) + ' / ' + de[-120:])
 
+        # ---- 9. tema scuro: nelle pagine di Regia anche i tasti secondari sono oro (prendevano il colore personale di Marco) ----
+        await R.evaluate("mvTema.imposta('scuro')"); await R.click('#fmMenuBtn'); await R.wait_for_timeout(250); await R.click('#fmMenuV [data-k=collega]'); await R.wait_for_timeout(700)
+        col = await R.evaluate("(()=>{const b=document.querySelector('#fmCorpo button.alt[data-qr]');return [b?getComputedStyle(b).color:'manca', document.getElementById('fmRegia').classList.contains('regia')]})()")
+        atteso(col == ['rgb(245, 197, 66)', True], 'scuro, Collegamenti di Regia: il tasto secondario ha la scritta oro: ' + str(col))
+        await R.click('#fmTab [data-t=oggi]'); await R.wait_for_timeout(600)
+        marco = await R.evaluate("(()=>{const r=document.getElementById('fmRegia');return [getComputedStyle(r.querySelector('.fm')||r).getPropertyValue('--at').trim().toLowerCase(), r.classList.contains('regia')]})()")
+        atteso(marco[1] is False and marco[0] not in ('', '#f5c542'), 'la pagina di Marco tiene il suo colore personale: ' + str(marco))
+        await R.evaluate("mvTema.imposta('chiaro')")
         print('errori', eR); atteso(not eR, 'nessun errore nella pagina')
         await b.close()
 asyncio.run(main())
