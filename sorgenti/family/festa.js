@@ -281,9 +281,10 @@
     const F = sp.stoppini.map((s, i) => ({ x: s.x * kt, y: s.y * kt, acc: 2000 + i * (cifre ? 420 : 230), f1: R(0, TAU), f2: R(0, TAU), fatto: false }));
     /* dove si posa un coriandolo: quelli lontani dietro la torta (tra l'orlo del tavolo e la base), quelli vicini davanti al piatto o più giù dello schermo */
     const terra = d => d ? by + 52 * kt + rnd() * (H + 70 - by - 52 * kt) * 1.2 : v.ye + 5 + rnd() * Math.max(4, by - v.ye - 9);
-    const pezzo = (g, p, dx, dy, col) => { g.save(); g.translate(p.x + dx, p.y + dy); g.scale(1, clamp(RHO / v.u(p.y), .16, .6)); g.rotate(p.r); g.fillStyle = col; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); };
-    /* un coriandolo tocca il tavolo: non sotto la scritta in basso (lì prosegue e si posa più avanti); altrimenti resta dipinto sul fondale, steso, con la sua ombra */
-    const posa = p => { if (riga && Math.abs(p.x - bx) < riga.mezzo + p.h && p.y > riga.su - 6 && p.y < riga.giu + 6) return riga.giu + 8 + rnd() * 16;
+    const stesa = y => clamp(RHO / v.u(y), .16, .6), pezzo = (g, p, dx, dy, col) => { g.save(); g.translate(p.x + dx, p.y + dy); g.scale(1, stesa(p.y)); g.rotate(p.r); g.fillStyle = col; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); };
+    /* un coriandolo tocca il tavolo: non sotto la scritta in basso né a ridosso (5 punti liberi oltre il pezzo steso e la sua ombra: su iPad i pezzi sono più grandi). Lì prosegue
+       e si posa più avanti, dove capita fino a fuori schermo (non tutti in fila sotto la scritta); altrimenti resta dipinto sul fondale, steso, con la sua ombra */
+    const posa = p => { if (riga) { const e = 6.3 + stesa(p.y) * Math.hypot(p.w, p.h) / 2; if (Math.abs(p.x - bx) < riga.mezzo + p.h && p.y > riga.su - e && p.y < riga.giu + e) return riga.giu + e + rnd() * Math.max(24, H + 40 - riga.giu - e); }
       if (dietro && p.y < H + 10) { dietro.globalAlpha = lerp(1, .5, clamp((p.y - by) / Math.max(1, H - by), 0, 1)); pezzo(dietro, p, 1.3, 1.3, "rgba(10,4,28,.5)"); pezzo(dietro, p, 0, 0, COL[p.c]); dietro.globalAlpha = 1; }
       return 0; };
     const ultima = F[F.length - 1].acc + 300, cor = Coriandoli(rnd, 170, z, terra, posa), pal = Palloncini(rnd), luci = Luci(rnd, W, H, 14 * clamp(Math.floor(W * H / 335000), 1, 3)), fumo = [], sc = [];
@@ -297,9 +298,10 @@
       c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; const h = 27 * s, w = 8.5 * s, gr = c.createLinearGradient(0, 2, 0, -h); gr.addColorStop(0, "#ff7b1a"); gr.addColorStop(.45, "#ffc94d"); gr.addColorStop(1, "#fff6d0");
       c.fillStyle = gr; c.beginPath(); c.moveTo(0, 2); c.bezierCurveTo(w, -h * .15, w * .9, -h * .6, 0, -h); c.bezierCurveTo(-w * .9, -h * .6, -w, -h * .15, 0, 2); c.fill();
       c.fillStyle = "rgba(255,255,255,.9)"; c.beginPath(); c.ellipse(0, -h * .26, w * .36, h * .2, 0, 0, TAU); c.fill(); c.restore(); };
-    /* il finale: due getti di coriandoli dai lati della torta e otto palloncini che salgono, poi una pioggia leggera */
+    /* il finale: due getti di coriandoli dai lati della torta e otto palloncini che salgono (i quattro vicini da sotto lo schermo, i quattro lontani da dietro il tavolo:
+       spuntano subito dall'orlo), poi una pioggia leggera */
     const scatta = () => { finale = t; cor.getto(bx - 150 * kt, by - 16, -Math.PI * .37, .75, 1500 * z, 62); cor.getto(bx + 150 * kt, by - 16, -Math.PI * .63, .75, 1500 * z, 62);
-      for (let i = 0; i < 8; i++) { const lato = i % 2 ? 1 : -1, p = i < 4 ? 1 : 2; pal.crea(W / 2 + lato * W * (.3 + rnd() * .17), H + (40 + rnd() * 280) * q, (p === 2 ? 30 : 21) * k * (.85 + rnd() * .3), COL[i % 6], -(p === 2 ? 118 : 84) * (.85 + rnd() * .3) * q, p); } };
+      for (let i = 0; i < 8; i++) { const lato = i % 2 ? 1 : -1, p = i < 4 ? 1 : 2; pal.crea(W / 2 + lato * W * (.3 + rnd() * .17), p === 2 ? H + (40 + rnd() * 280) * q : v.ye + (40 + rnd() * 180) * q, (p === 2 ? 30 : 21) * k * (.85 + rnd() * .3), COL[i % 6], -(p === 2 ? 118 : 84) * (.85 + rnd() * .3) * q, p); } };
     const accesa = (f, i) => { const on = fuori((t - f.acc) / 260), off = soffio < 0 ? 0 : clamp((t - soffio - i * 70) / 300, 0, 1); return { s: on * (1 - off), off }; };
     return {
       passo(dt) { t += dt; const s = dt / 1000, yT = by + salita(); luci.passo(dt);
@@ -343,8 +345,9 @@
       const scritta = f.querySelector("small"), tx = f.querySelector(".tx"), cv = f.querySelector("canvas"), fo = f.querySelector(".fondale"), dpr = Math.min(2, window.devicePixelRatio || 1), ferma = fermo();
       const colore = /^#[0-9a-f]{6}$/i.test(o.colore) ? o.colore : "#ff5fa2", cifre = anni ? String(anni).split("") : null;
       let sc = null, cx = null, cf = null, W = 0, H = 0, rotta = false, soffiato = -1, ultimo = 0, resto = 0;
-      /* la festa non deve mai bloccare l'app: se il disegno non parte o si rompe restano il testo e «Tocca per entrare» */
-      const senza = () => { rotta = true; cancelAnimationFrame(raf); fo.remove(); scritta.textContent = "Tocca per entrare"; f.classList.add("su", "tocca"); };
+      /* la festa non deve mai bloccare l'app: se il disegno non parte o si rompe, anche a scena avviata, restano il testo e «Tocca per entrare» sullo sfondo di sempre:
+         il fondale se ne va e la tela che si muove si svuota (riassegnarle la larghezza la azzera, qualunque cosa fosse rimasta a metà) */
+      const senza = () => { rotta = true; cancelAnimationFrame(raf); fo.remove(); cv.width = cv.width; scritta.textContent = "Tocca per entrare"; f.classList.add("su", "tocca"); };
       const dipingi = () => { const st = sc.stato(), s = ferma ? "Tocca per entrare" : st.scritta; f.classList.toggle("su", ferma || st.testo); f.classList.toggle("tocca", ferma || st.tocca); if (scritta.textContent !== s) scritta.textContent = s;
         cx.clearRect(0, 0, W, H); sc.disegna(cx); return st; };
       /* la scena alla misura dello schermo; se lo schermo cambia (rotazione) si rifà uguale e si riporta al punto in cui era, soffio compreso */
@@ -358,8 +361,8 @@
         raf = requestAnimationFrame(giro); }; // il browser sospende da solo questo giro quando la pagina non si vede: la scena riprende da dov'era
       f.addEventListener("click", () => { if (rotta || ferma) { chiudi(); return; } const e = sc.tocco(); if (e === "preso") soffiato = sc.tempo(); else if (e === "chiudi") chiudi(); });
       /* in ogni caso non resta aperta (da sola la scena finisce prima: al più tardi dopo 15 secondi). Il conto si fa solo con l'app davanti agli occhi: chi esce
-         un momento a festa aperta la ritrova dov'era */
-      limite = () => { clearTimeout(timer.pop()); if (!document.hidden) timer.push(setTimeout(chiudi, ferma ? 11000 : 20000)); }; limite(); document.addEventListener("visibilitychange", limite);
+         un momento a festa aperta la ritrova dov'era, ridipinta da capo (iOS può svuotare le tele di un'app in secondo piano, e il fondale si dipinge una volta sola) */
+      limite = () => { clearTimeout(timer.pop()); if (!document.hidden) { timer.push(setTimeout(chiudi, ferma ? 11000 : 20000)); if (sc) misura(); } }; limite(); document.addEventListener("visibilitychange", limite);
       misura(); addEventListener("resize", misura); if (!rotta && !ferma) raf = requestAnimationFrame(giro);
       return f;
     }

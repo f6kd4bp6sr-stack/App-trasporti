@@ -99,7 +99,8 @@ compleanno · compirai …»). Se le feste vicine sono due vince la più vicina;
   torta si vede un po' dall'alto (`RHO`: ogni cerchio appoggiato è un ovale); la luce viene da sinistra, in alto, e le ombre cadono a
   destra (sul tavolo, sul piatto, tra i piani, sotto glassa e cifre, dei festoni sulla parete); le candeline accese rischiarano torta,
   parete e tovaglia. I coriandoli stanno su due piani (dietro e davanti alla torta), si posano sul tavolo e ci restano, mai sotto la
-  scritta in basso. Se il disegno si rompe il fondale se ne va col resto.
+  scritta in basso né a ridosso. Se il disegno si rompe, anche a scena avviata, fondale e torta se ne vanno insieme: restano il testo
+  e «Tocca per entrare». Al ritorno nell'app la scena si ridipinge da capo, fondale compreso.
 - La data di nascita la scrive Regia in «🎂 Compleanni» (anche la propria), nel suo file cifrato (`comp`: "AAAA-MM-GG", accettato
   anche il vecchio "MM-GG"; `FM.nascite()`, `FM.compleanni()`). Niente di nuovo nei dati salvati.
 - Regia → 🎂 Compleanni (solo nell'app di Marco): conto alla rovescia per Natale e per ogni compleanno (giorni e anni in grande),
@@ -1299,13 +1300,32 @@ app (`festa.js` è uno solo). Testi, tempi, tocchi e dati salvati non cambiano; 
   tavolo, e rimpicciolisce mentre si allontana.
 - **Una luce sola**, da sinistra in alto: riflessi a sinistra, ombre a destra (la torta sul tavolo, il piano di sopra su quello di
   sotto, la glassa sul fianco, le cifre sulla glassa, i festoni sulla parete). In più la luce calda delle candeline su torta, parete e,
-  sugli schermi larghi, tovaglia, finché sono accese.
+  dove c'è spazio ai lati della torta (iPad da 13 pollici, schermi di traverso), tovaglia, finché sono accese.
 - **Coriandoli su due piani** (quelli lontani, più piccoli e lenti, passano dietro la torta): si posano sul tavolo e restano dipinti
-  sul fondale, stesi e con la loro ombra; mai sotto la scritta in basso.
+  sul fondale, stesi e con la loro ombra; mai sotto la scritta in basso né a ridosso (5 punti liberi oltre il pezzo steso, misurati sul
+  pezzo: su iPad sono più grandi). Chi ci finirebbe sopra prosegue e si posa più avanti, dove capita, non in fila subito sotto.
+- **Palloncini del finale**: i quattro vicini salgono da sotto lo schermo, i quattro lontani da dietro il tavolo (spuntano dall'orlo
+  entro due o tre secondi: partendo anche loro da sotto lo schermo, su iPad due non facevano in tempo a vedersi).
+- **Non blocca mai l'app**: se il disegno o i conti del movimento si rompono, anche a scena avviata, il fondale se ne va e la tela che
+  si muove si svuota (niente torta ferma a metà senza tavolo): restano testo e «Tocca per entrare». Chi esce dall'app e torna trova la
+  scena ridipinta da capo (iOS può svuotare le tele di un'app in secondo piano, e il fondale si dipinge una volta sola).
+- **Telefono di traverso**: la torta è circa un decimo più piccola di prima, perché sotto la base ci sta il piatto visto dall'alto.
 - **Costo**: niente ombre sfocate (`shadowBlur`) e niente tele create mentre la scena gira; torta, chiarore e candeline sono disegnati
   una volta e poi copiati. Misurato in Chromium senza scheda grafica, col processore rallentato di quattro volte: un fotogramma costa
   come prima sul telefono (402×874) e circa un quinto in più sull'iPad da 13 pollici nel momento più pesante (candeline accese).
 - **Prova nuova** `festa_profondita_t`: due tele col fondale dietro, orlo del tavolo sotto il testo, tovaglia che si infittisce verso
-  il fondo, fondale disegnato una volta sola, piatto ovale, ombra morbida a destra, coriandoli posati solo sul tavolo e mai sotto la
-  scritta, disegno rotto senza fondale a metà, contrasto delle scritte almeno 4,5 sui sei schermi di riferimento coi bordi veri.
+  il fondo, fondale disegnato una volta sola, piatto ovale, ombra morbida a destra (e nessuna ombra prima che la torta arrivi),
+  coriandoli posati solo sul tavolo e mai sotto la scritta; disegno rotto dall'inizio o a scena avviata (nel disegno o nei conti):
+  niente fondale né torta a metà. Poi la festa intera di chi festeggia coi bordi veri, su telefono e iPad: un palloncino sopra il
+  tavolo un secondo e mezzo dopo il finale, nessun coriandolo posato a meno di 4 punti dalla scritta, niente mucchio subito sotto
+  (contato su quattro feste), fondale ridipinto al ritorno nell'app e rifatto alla misura nuova se lo schermo gira. Infine il
+  contrasto delle scritte, almeno 4,5, sui sette schermi di riferimento coi bordi veri.
+- **Revisione indipendente** prima di pubblicare: nessun difetto grave; corretti palloncini lontani, margine e mucchio dei coriandoli
+  attorno alla scritta, scena rotta a metà, ritorno nell'app, e tre controlli della prova che non potevano fallire o mancavano.
+  Lasciati, perché c'erano già e riguardano casi rari: una raffica di cambi di misura su iPad (finestre affiancate) rifà la scena a
+  ogni evento; telefono di traverso con testo molto grande e titolo su tre righe: le candeline entrano nel testo (6 punti più di prima).
+- **Come provarla sul telefono**: Regia → Compleanni → «Prova la festa» (sull'app di Marco), oppure «Rivedi la festa» in Oggi nel
+  giorno di un compleanno. Guardare: la torta che arriva da davanti, l'ombra a destra, i palloncini che spuntano da dietro il tavolo
+  al finale, i coriandoli che restano sul tavolo senza coprire «Tocca per entrare»; girare lo schermo a festa aperta; uscire dall'app
+  e rientrare; su iPad anche di traverso. Con «Riduci movimento» la scena è ferma, con le candeline accese.
 - Tovaglia: a pallini. Provate anche a quadretti e a righe: cambia solo il disegno della tovaglia dentro `fondale`.
