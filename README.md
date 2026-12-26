@@ -154,7 +154,8 @@ Il modulo resta spento per tutti: cambia che cosa trova chi lo riceverà da Regi
   su iPad e di traverso), una riga sola in alto: il messaggio fissato, oppure chi legge la chat.
 - **«? Come si usa»** (`guidaChat` in `disegni.js`): un telefono disegnato che risponde ai tocchi, cinque argomenti (Scrivi, Spunte, Tocca, Decidi, Nuovi). Non manda
   e non salva niente. Si apre in alto a destra nella chat, compare da solo se la chat è vuota, e in Regia → 🧩 Moduli anche col modulo spento.
-- Dati salvati: nessuna forma nuova e niente si cancella. Cambia solo l'ora di un messaggio scritto senza rete, quando parte.
+- Dati salvati: niente si cancella. Un campo nuovo e facoltativo nei messaggi partiti più di due minuti dopo: `s`, quando erano stati scritti («scritto alle …»);
+  le versioni di prima lo ignorano. Sul telefono, due appunti nuovi: `attesa` (che cosa non è ancora partito) e `msgToccato`.
 - Prove: `messaggi_rete_t`, `messaggi_lettura_t`, `messaggi_scrittura_t`, `messaggi_aspetto_t`, `messaggi_guida_t`, `messaggi_guida_aspetto_t` (pezzi comuni in `chat.py`).
 
 ## Stress test finale (23/12/2026)
