@@ -223,8 +223,8 @@
     const f = document.createElement("div"); f.className = "fm-festa" + (torta ? " torta" : ""); f.setAttribute("role", "dialog"); f.setAttribute("aria-label", String(o.titolo || "Festa"));
     f.innerHTML = `<canvas aria-hidden="true"></canvas><div class="tx"><h1>${X(o.titolo)}</h1>${anni ? `<p class="vh">${anni} anni</p>` : ""}${o.sotto ? `<p>${X(o.sotto)}</p>` : ""}</div><small>Tocca per entrare</small>`;
     (o.dentro || document.body).appendChild(f); if (o.dentro) f.classList.add("dentro"); // «dentro»: solo per l'anteprima in un riquadro
-    let chiuso = false, raf = 0, misura = null; const timer = [];
-    const chiudi = () => { if (chiuso) return; chiuso = true; timer.forEach(clearTimeout); f.classList.add("via"); setTimeout(() => { cancelAnimationFrame(raf); try { removeEventListener("resize", misura); } catch (e) {} f.remove(); if (poi) poi(); }, 600); };
+    let chiuso = false, raf = 0, misura = null, limite = null; const timer = [];
+    const chiudi = () => { if (chiuso) return; chiuso = true; timer.forEach(clearTimeout); f.classList.add("via"); setTimeout(() => { cancelAnimationFrame(raf); try { removeEventListener("resize", misura); document.removeEventListener("visibilitychange", limite); } catch (e) {} f.remove(); if (poi) poi(); }, 600); };
     if (torta) {
       const scritta = f.querySelector("small"), tx = f.querySelector(".tx"), cv = f.querySelector("canvas"), dpr = Math.min(2, window.devicePixelRatio || 1), ferma = fermo();
       const colore = /^#[0-9a-f]{6}$/i.test(o.colore) ? o.colore : "#ff5fa2", cifre = anni ? String(anni).split("") : null;
@@ -242,7 +242,9 @@
         try { resto += Math.min(100, ora - (ultimo || ora)); ultimo = ora; while (resto >= PASSO) { resto -= PASSO; sc.passo(PASSO); } if (dipingi().fine) chiudi(); } catch (e) { senza(); return; }
         raf = requestAnimationFrame(giro); }; // il browser sospende da solo questo giro quando la pagina non si vede: la scena riprende da dov'era
       f.addEventListener("click", () => { if (rotta || ferma) { chiudi(); return; } const e = sc.tocco(); if (e === "preso") soffiato = sc.tempo(); else if (e === "chiudi") chiudi(); });
-      timer.push(setTimeout(chiudi, ferma ? 11000 : 20000)); // in ogni caso non resta aperta (da sola la scena finisce prima: al più tardi dopo 15 secondi)
+      /* in ogni caso non resta aperta (da sola la scena finisce prima: al più tardi dopo 15 secondi). Il conto si fa solo con l'app davanti agli occhi: chi esce
+         un momento a festa aperta la ritrova dov'era */
+      limite = () => { clearTimeout(timer.pop()); if (!document.hidden) timer.push(setTimeout(chiudi, ferma ? 11000 : 20000)); }; limite(); document.addEventListener("visibilitychange", limite);
       misura(); addEventListener("resize", misura); if (!rotta && !ferma) raf = requestAnimationFrame(giro);
       return f;
     }
