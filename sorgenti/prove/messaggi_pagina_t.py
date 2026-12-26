@@ -10,7 +10,7 @@ CI_SONO = "() => { const t = FM.tutti(); FM.CODICI.forEach(k => { if (k !== FM.i
 PAGINA = """() => { const q = s => document.querySelector(s), n = x => Math.round(x * 10) / 10, r = e => { if (!e || !e.offsetHeight) return null; const x = e.getBoundingClientRect(); return { su: n(x.top), giu: n(x.bottom), da: n(x.left), a: n(x.right) }; }, S = q('.chat').closest('#fmRegia') || document.scrollingElement;
   return { riga: r(q('.chat-t')), tondi: [...document.querySelectorAll('.ch-chi > *')].map(e => Object.assign({ x: e.innerText, foto: /url\\(/.test(getComputedStyle(e).backgroundImage), copre: (() => { const b = e.getBoundingClientRect(); return e.contains(document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2)); })() }, r(e))),
     chi: (q('.ch-chi') || { getAttribute() {} }).getAttribute('aria-label') || '', usa: r(q('[data-a=usa]')), dice: q('[data-a=usa]').innerText.replace(/\\s+/g, ' ').trim(), largo: q('[data-a=usa] span') ? q('[data-a=usa] span').offsetWidth : 0, vuota: r(q('.ch-vuota')), testo: (q('.ch-vuota') || {}).innerText || '',
-    disegno: !!q('.gd'), casella: r(q('.compose2')), barra: r(q('nav:not([hidden]), #fmTab')), scorre: S.scrollHeight - S.clientHeight }; }"""
+    disegno: !!q('.gd'), casella: r(q('.compose2')), campo: r(q('.compose2 .compose')), barra: r(q('nav:not([hidden]), #fmTab')), scorre: S.scrollHeight - S.clientHeight }; }"""
 CONTRASTI = "() => { const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map(x => { x /= /^color/.test(c) ? 1 : 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }; return [...document.querySelectorAll('.ch-chi > *')].map(e => { const s = getComputedStyle(e), a = lum(s.color), b = lum(s.backgroundColor); return Math.round((Math.max(a, b) + .05) / (Math.min(a, b) + .05) * 10) / 10; }); }"
 async def main():
     async with async_playwright() as pw:
@@ -28,7 +28,7 @@ async def main():
             atteso(not g['disegno'], f'{nome}: chat vuota, nessuna spiegazione si apre da sola')
             atteso(v and 'Ancora nessun messaggio' in g['testo'] and len(g['testo']) < 90 and v['giu'] - v['su'] <= 150, f'{nome}: il riquadro è piccolo: {v} {g["testo"]!r}')
             atteso(v and v['su'] >= g['riga']['giu'] and v['giu'] <= c['su'], f'{nome}: il riquadro non finisce sotto niente: {v}'); atteso(v and abs((v['su'] + v['giu']) - (g['riga']['giu'] + c['su'])) <= 40, f'{nome}: sta al centro: {v}')
-            atteso(-2 <= g['barra']['su'] - c['giu'] <= 14 and g['scorre'] <= 2, f'{nome}: casella sopra la barra e pagina ferma: {c} {g["scorre"]}')
+            atteso(g['campo'] and 0 <= g['barra']['su'] - g['campo']['giu'] <= 18 and g['scorre'] <= 2, f'{nome}: casella sopra la barra e pagina ferma: {g["campo"]} {g["barra"]["su"]} {g["scorre"]}'); atteso(c['giu'] >= g['barra']['su'], f'{nome}: la fascia della casella arriva fino alla barra (in mezzo non spunta la chat): {c["giu"]} {g["barra"]["su"]}')
             t = g['tondi']; atteso(g['riga']['giu'] - g['riga']['su'] <= 54, f'{nome}: in alto una riga sola: {g["riga"]}')
             atteso(''.join(x['x'] for x in t) == ('MACDEF' if io == 'b' else 'ABCDEF'), f'{nome}: un tondo per ogni altra persona: {[x["x"] for x in t]}')
             atteso(all(x['a'] - x['da'] >= 30 and abs((x['a'] - x['da']) - (x['giu'] - x['su'])) <= .5 and x['copre'] for x in t) and all(p['a'] <= q['da'] + .5 for p, q in zip(t, t[1:])) and t and t[-1]['a'] <= g['usa']['da'], f'{nome}: i tondi si vedono interi: {t}')
