@@ -171,6 +171,46 @@ Il modulo resta spento per tutti: cambia che cosa trova chi lo riceverà da Regi
   `messaggi_guida_aspetto_t`, `messaggi_pagina_t` (pezzi comuni in `chat.py`). Le misure contano i bordi veri degli iPhone (l'orologio in alto, la barretta in basso:
   `schermo` e `TELEFONI`): senza, una pagina che nella prova stava in una schermata sul telefono finiva sotto la barra.
 
+## Messaggi verso il rilascio: più svelti, limiti detti chiari, pagina rifinita (26/12/2026)
+Chiesto da Marco in vista del rilascio a tutti: aggiornamento all'apertura e controlli leggeri, limite a 300, nessun avviso ma il pallino sull'icona, solo
+testo, grafica migliore. Il modulo resta spento finché Regia non lo assegna. Tocca tutte le app Family e l'app di Marco (`motore.js` e `disegni.js` sono
+comuni). I dati salvati non cambiano forma e niente si cancella.
+- **Aggiornata appena si apre.** Aprendo i Messaggi parte subito un controllo (nelle app personali l'ultimo messaggio compariva al controllo a tempo, anche
+  venti secondi dopo). A chat aperta il controllo resta ogni 20 secondi.
+- **Controlli leggeri.** La lettura dello spazio di famiglia chiede a GitHub «è cambiato qualcosa?» (`If-None-Match` con l'impronta `ETag` dell'ultima
+  risposta): se niente è cambiato torna un 304 senza contenuto e vale la copia in memoria (`copiaDi`). Ogni trenta «niente di nuovo» di fila si rilegge tutto
+  comunque (`FILA_304`); se la domanda non passa si scarica tutto, come prima. Verificato sull'API vera di GitHub: con un browser vero il 200 porta un `ETag`
+  leggibile e la domanda riceve un 304 vuoto; dalla riga di comando, con la chiave, il 304 non consuma il tetto delle richieste. Non verificato:
+  l'indirizzo dei gist e Safari su un iPhone vero (lo dice la prova con due telefoni). Se lì la domanda non passasse, i dati arriverebbero come prima ma
+  ogni controllo costerebbe due richieste invece di una, senza che si veda. La lettura leggera vale per tutti i dati comuni, non solo per i messaggi:
+  arriva a ogni app anche col modulo spento.
+- **Meno scritture del «letto».** Il segno viaggia col controllo dell'apertura; a chat aperta il primo parte subito, poi, quando cambia solo lui, al più
+  uno ogni 30 secondi (`OGNI_LETTI`). Prima il limite era 8 secondi e in più il primo controllo a tempo che passava se lo portava via: con la chat aperta
+  erano fino a tre scritture al minuto a testa. Ora, mentre aspetta il suo turno, i controlli a tempo non lo mandano (`aspetta` in `sync`); viaggia con
+  qualunque altra cosa parta (un messaggio proprio), e quello che manca parte uscendo dalla chat o mettendo via l'app. Ogni scrittura cambia lo spazio
+  per tutti e pesa sul tetto di scritture dell'unico account di famiglia: a chat aperta, coi messaggi che arrivano di continuo, sono al più due al minuto
+  a testa, oltre ai messaggi scritti. Costo: chi ha scritto vede le ✓✓ quando il segno è partito dal telefono di chi legge (al più 30 secondi) e il
+  proprio telefono ha fatto il suo controllo (a chat aperta al più altri 20).
+- **Limiti detti chiari**: «? Come si usa» ha un sesto argomento, «Limiti» (`guidaChat` in `disegni.js`): solo testo (niente foto, video o vocali); di ognuno
+  restano gli ultimi 300 messaggi e i più vecchi spariscono per tutti (`MAXMSG`, com'era già); con l'app chiusa non arriva niente; il pallino sull'icona si
+  attiva dalle Impostazioni e ad app chiusa non cambia da solo.
+- **Nessun avviso, pallino sull'icona.** Non c'è nessun servizio di notifiche. Il pallino c'era già e non cambia (vedi «Pallino sull'icona» in
+  `sorgenti/family/README.md`): cambiano i testi della scheda nelle Impostazioni, che ora dicono che il permesso per le notifiche serve solo al numero, che
+  notifiche non ne arrivano e che ad app chiusa il numero non cambia da solo (per quello servirebbe un servizio di notifiche push, che non c'è).
+- **Pagina rifinita.** In alto «A tutti» accanto ai volti (sparisce sotto i 360 punti e con la guida aperta; per VoiceOver la riga si legge «Scrivi a
+  tutti: …» coi nomi). Fumetti con un'ombra leggera e l'angolo stretto verso chi scrive sul primo di ogni gruppo; nel tema scuro un filo chiaro attorno a
+  quelli degli altri. La riga dei tasti rapidi sfuma a destra. Il tasto «↓» è colorato solo quando sotto ci sono messaggi nuovi («↓ 3 nuovi»), altrimenti
+  è chiaro (scuro al buio). La fascia della casella scende 20 punti dietro la barra in basso: coi bordi veri dell'iPhone restava una striscia da cui
+  spuntavano i messaggi; casella e tasti non si spostano e i messaggi si fermano dove prima (`misureChat` somma altezza e distanza dal fondo).
+- Prove: `messaggi_veloce_t` (controllo all'apertura, domande «è cambiato?» e ritorno alla lettura piena, scritture del «letto» coi controlli a tempo
+  in mezzo), il finto GitHub comune a tutte le prove (`base.py`) che ora risponde con l'impronta e il 304 come quello vero, `messaggi_pallino_t` (il
+  numero sull'icona su un telefono finto, i testi della scheda), `messaggi_grafica_t` (testata, fumetti, sfumatura, tasto «↓», striscia sotto la casella: su
+  tutti gli schermi, chiaro e scuro); aggiornate `messaggi_guida_t`, `messaggi_guida_aspetto_t`, `messaggi_pagina_t` e `messaggi_aspetto_t`.
+- Come provarla sul telefono (due telefoni col modulo dato da Regia → 🧩 Moduli): scrivere da uno con la chat aperta sull'altro (arriva entro 20 secondi) e
+  con la chat chiusa (aprendola c'è subito); leggere e guardare le ✓✓ sul primo (entro un minuto scarso; entro 20 secondi se chi legge esce dalla chat); lasciare la chat
+  aperta dieci minuti senza scrivere e poi mandare un messaggio (deve arrivare lo stesso); «?» → «Limiti»; Impostazioni → «🔴 Pallino sull'icona», attivarlo e
+  mettere via l'app con un messaggio non letto; guardare la pagina in chiaro e in scuro, scorrere in alto una chat lunga (tasto «↓», niente sotto la casella).
+
 ## Oggi più compatta (26/12/2026)
 Vale per l'app di Marco e per le sei di famiglia; nessun dato salvato cambia. Prova: `oggi_compatta_t`.
 - **«Fermate vicine» su due righe per fermata** (`sezOggi` in `vicino.js`): nome e distanza; sotto i minuti dei prossimi passaggi e, in grigio, le altre linee

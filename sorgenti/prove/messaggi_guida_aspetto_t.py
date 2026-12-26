@@ -3,7 +3,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), e
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'leggibile.py'), encoding='utf-8').read())
 """Messaggi, «Come si usa»: il telefono disegnato si vede bene ovunque. Seguendo la manina in tutti gli argomenti: tasti comodi, scritte leggibili e mai tagliate, niente
 una sopra l'altra, telefono sempre alto uguale; sugli iPhone di famiglia, coi loro bordi veri, sta tutto in una schermata e la frase è di due righe al massimo. Con «Riduci movimento» non si muove niente."""
-ARG = ['scrivi', 'spunte', 'tocca', 'decidi', 'nuovi']
+ARG = ['scrivi', 'spunte', 'tocca', 'decidi', 'nuovi', 'limiti']
 ASPETTO = """() => { const g = document.querySelector('.gd'), T = g.querySelector('.gd-tel'), r = e => e.getBoundingClientRect(), t = r(T), n = Math.round, vis = e => e.offsetWidth && e.offsetHeight, qual = e => (e.className || e.tagName) + ' «' + (e.innerText || e.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim().slice(0, 24) + '»', v = [...g.querySelectorAll('*')].filter(vis), f = [...T.children];
   const nav = document.querySelector('nav:not([hidden]), #fmTab'), male = [
     ...v.filter(e => e.tagName === 'BUTTON' && (n(r(e).width) < 44 || n(r(e).height) < 44)).map(e => 'tasto piccolo ' + qual(e) + ' ' + n(r(e).width) + '×' + n(r(e).height)),

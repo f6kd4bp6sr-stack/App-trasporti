@@ -136,16 +136,27 @@
   /* ---------- GitHub ---------- */
   /* GitHub dice «troppe richieste» (403/429 con x-ratelimit-remaining 0 o retry-after): niente richieste fino all'ora indicata */
   let ghPausa = 0;
-  async function gh(path, opt, token) {
+  /* «È cambiato qualcosa?» (26/12/2026). GitHub dà a ogni risposta un'impronta (ETag): chi la rimanda (If-None-Match) e non è cambiato niente riceve un 304
+     senza contenuto, e vale l'ultima lettura. copia = { etag, dati, n } di chi chiama: la riempie la lettura piena e resta solo in memoria (riaperta l'app, la
+     prima lettura è piena). Dopo trenta «niente di nuovo» di fila si rilegge tutto comunque; se la domanda non passa (rete, o una risposta che il browser
+     non lascia leggere) si richiede subito senza: al peggio si scarica tutto, come prima */
+  const FILA_304 = 30;
+  async function gh(path, opt, token, copia) {
     if (Date.now() < ghPausa) { const e = new Error("GitHub chiede una pausa: riprovo alle " + new Date(ghPausa).toTimeString().slice(0, 5)); e.status = 429; throw e; }
-    const r = await fetch(API + path, Object.assign({ cache: "no-store" }, opt || {}, { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }));
+    const hd = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, chiedi = () => fetch(API + path, Object.assign({ cache: "no-store" }, opt || {}, { headers: hd }));
+    let r;
+    if (copia && copia.etag && copia.n < FILA_304) { hd["If-None-Match"] = copia.etag;
+      try { r = await chiedi(); } catch (e) { delete hd["If-None-Match"]; copia.etag = ""; r = await chiedi(); }
+      if (r.status === 304) { copia.n++; return copia.dati; } }
+    else r = await chiedi();
     if (!r.ok && (r.status === 403 || r.status === 429)) { const h = n => { try { return r.headers.get(n); } catch (x) { return null; } }, ra = +h("retry-after"), rs = +h("x-ratelimit-reset");
       let limite = ra > 0 || h("x-ratelimit-remaining") === "0"; if (!limite) { try { limite = /rate limit/i.test(await r.clone().text()); } catch (x) {} } /* intestazioni non leggibili: vale il messaggio di GitHub */
       if (limite) { ghPausa = Math.min(Date.now() + 3600e3, Math.max(Date.now() + 60e3, ra > 0 ? Date.now() + ra * 1000 : rs > 0 ? rs * 1000 : 0));
         const e = new Error("GitHub chiede una pausa: riprovo alle " + new Date(ghPausa).toTimeString().slice(0, 5)); e.status = r.status; throw e; } }
     if (!r.ok) { const e = new Error(r.status === 401 ? "chiave GitHub non valida" : r.status === 404 ? "spazio di famiglia non trovato" : r.status === 403 ? "permesso negato o troppe richieste" : "errore " + r.status); e.status = r.status; throw e; }
     if (r.status === 204) return null;
-    try { return await r.json(); } catch (x) { const e = new Error("GitHub non risponde bene: riprovo"); e.status = r.status; throw e; } /* pagina HTML al posto dei dati */
+    try { const j = await r.json(); if (copia) { let et = ""; try { et = r.headers.get("etag") || ""; } catch (x) {} copia.etag = et; copia.dati = j; copia.n = 0; } return j; }
+    catch (x) { const e = new Error("GitHub non risponde bene: riprovo"); e.status = r.status; throw e; } /* pagina HTML al posto dei dati */
   }
 
   /* ---------- sincronizzazione ---------- */
@@ -153,8 +164,13 @@
   /* impronta dei dati inviati l'ultima volta (due hash da 32 bit e la lunghezza): prima qui stava una seconda copia intera dei dati */
   const impr = x => { let a = 5381, b = 2166136261; for (let i = 0; i < x.length; i++) { const c = x.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = Math.imul(b ^ c, 16777619) >>> 0; } return a.toString(36) + "." + b.toString(36) + "." + x.length; };
   let inCorso = null, ultimoPush = jget(K("hash"), ""), timer = null;
+  /* il segno «letto» della chat (vedi mandaLetti): il conto alla rovescia del suo turno, il via a partire con la prossima sincronizzazione, e com'era nell'ultima scrittura */
+  let lettiT = 0, lettiVia = false, lettPush = "";
   const DEV = jget(K("dev"), "") || (() => { const d = b64u(rnd(6)); jset(K("dev"), d); return d; })();
-  const avvisa = () => { try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} };
+  let inAvviso = false; /* vero mentre le pagine si ridisegnano perché una sincronizzazione è finita */
+  const avvisa = () => { inAvviso = true; try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} inAvviso = false; };
+  /* l'ultima lettura dello spazio di famiglia, per chiedere solo «è cambiato?» (vedi gh): vale per quello spazio e quella chiave */
+  let copiaSpazio = null; const copiaDi = c => { const di = c.gist + " " + c.token; if (!copiaSpazio || copiaSpazio.di !== di) copiaSpazio = { di, etag: "", dati: null, n: 0 }; return copiaSpazio; };
   let ancora = false;
   /* messaggi scritti o corretti su questo telefono e non ancora arrivati nello spazio di famiglia: { id: ora del tocco }. Sta nella memoria del
      telefono: chi chiude l'app senza rete li ritrova in attesa */
@@ -196,7 +212,7 @@
       const c = cfg(); if (!c || !c.token || !c.gist || !c.key) { STATO.fase = "scollegato"; avvisa(); return; }
       if (!mio.c) mio.c = c.me;
       try {
-        const g = await gh("/gists/" + c.gist, null, c.token), F = g.files || {}, nuovi = {}, testi = {}; let proprioIllegibile = false;
+        const g = await gh("/gists/" + c.gist, null, c.token, copiaDi(c)), F = g.files || {}, nuovi = {}, testi = {}; let proprioIllegibile = false;
         for (const [fn, f] of Object.entries(F)) {
           const m = /^([a-z])\.fm$/.exec(fn); if (!m || !CODICI.includes(m[1])) continue;
           let txt = f.content;
@@ -266,13 +282,17 @@
         jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
         const partono = STATO.sostituito ? {} : inPartenza(rem);
-        const h = JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.voti, mio.decisi, mio.azzera]);
-        if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); } // stessi dati dell'altro dispositivo: niente da rimandare
-        if (!STATO.sostituito && (unito || indietro || impr(h) !== ultimoPush || !(g.files || {})[c.me + ".fm"])) {
+        const corpo = lett => JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.voti, mio.decisi, mio.azzera]), h = corpo(mio.lett), lettOra = JSON.stringify(mio.lett) || "null";
+        if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); lettPush = lettOra; } // stessi dati dell'altro dispositivo: niente da rimandare
+        /* è cambiato solo il segno «letto» della chat e il suo turno non è arrivato: aspetta, questo controllo non scrive (fino al 26/12/2026 il primo controllo a
+           tempo se lo portava via). Qualunque altra cosa da mandare parte come sempre e lo porta con sé; senza un conto alla rovescia acceso non aspetta niente */
+        const via = lettiVia; lettiVia = false;
+        const aspetta = lettiT && !via && lettPush && impr(h) !== ultimoPush && impr(corpo(JSON.parse(lettPush))) === ultimoPush;
+        if (!STATO.sostituito && (unito || indietro || (impr(h) !== ultimoPush && !aspetta) || !(g.files || {})[c.me + ".fm"])) {
           mio.at = Date.now(); mio.w = DEV; if (c.z) mio.z = c.z; salvaMio();
           const testo = await cifra(mio, c.key), fz = await firma(testo);
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);
-          ultimoPush = impr(h); jset(K("hash"), ultimoPush); jset(K("visto"), mio.at);
+          ultimoPush = impr(h); jset(K("hash"), ultimoPush); jset(K("visto"), mio.at); lettPush = lettOra;
         }
         arrivati(partono);
         STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
@@ -545,10 +565,12 @@
     const visti = new Set(vistiQui().concat(passati)), v = jget(K("vistiM"), {}); v[CHAT] = altri.filter(m => m.t > fin && visti.has(m.id)).map(m => m.id); jset(K("vistiM"), v);
     if (fin > prima) { mio.lett = Object.assign({}, OGG(mio.lett), { [CHAT]: fin }); salvaMio(); mandaLetti(); }
     setTimeout(avvisa, 0); return restano; }; /* anche il numero nella barra segue */
-  /* il segno parte subito, così chi legge e chiude lo lascia a chi ha scritto; poi al massimo ogni 8 secondi (cento messaggi letti di fila non sono cento scritture);
-     mettendo via l'app, quello che manca parte in quel momento */
-  let lettiT = 0, lettiA = 0; const partonoLetti = () => { clearTimeout(lettiT); lettiT = 0; lettiA = Date.now(); sync(); };
-  const mandaLetti = () => { if (!lettiT) lettiT = setTimeout(partonoLetti, Math.min(8000, Math.max(600, lettiA + 8000 - Date.now()))); };
+  /* il segno parte subito, così chi legge e chiude lo lascia a chi ha scritto; poi, da solo, al massimo ogni 30 secondi (cento messaggi letti di fila non sono
+     cento scritture; fino al 26/12/2026 ogni 8: ma ogni scrittura cambia lo spazio per tutti, a ognuno il controllo dopo torna pieno, e pesa sul tetto di scritture
+     dell'unico account di famiglia). Mentre aspetta il suo turno i controlli a tempo non lo mandano (lo decide sync); viaggia con qualunque altra cosa parta, per
+     esempio un messaggio mio. Quello che manca parte uscendo dalla chat (chiudiChat) o mettendo via l'app; aprendo la chat viaggia col controllo dell'apertura */
+  const OGNI_LETTI = 30000; let lettiA = 0; const partonoLetti = () => { clearTimeout(lettiT); lettiT = 0; lettiA = Date.now(); lettiVia = true; sync(); };
+  const mandaLetti = () => { if (!lettiT) lettiT = setTimeout(partonoLetti, Math.min(OGNI_LETTI, Math.max(600, lettiA + OGNI_LETTI - Date.now()))); };
   document.addEventListener("visibilitychange", () => { if (document.hidden && lettiT) partonoLetti(); });
   /* testo di un messaggio con gli indirizzi toccabili: solo http e https, ogni pezzo (anche l'indirizzo) passa per esc(), nient'altro diventa HTML */
   const conLink = t => { let out = "", da = 0; const re = /https?:\/\/[^\s<>"'`]+/gi; let m; t = String(t == null ? "" : t);
@@ -695,7 +717,8 @@
    pochi messaggi; le misure --ch-* le scrive misureChat() */
 .fm .chat{display:flex;flex-direction:column;width:100%;max-width:760px;min-height:var(--ch-alta,0);margin:0 auto var(--ch-fine,0)}.fm :is(.chat,.chat-t,.compose2)>:empty{display:none}
 .fm .chat-t{position:sticky;top:calc(var(--ch-testa,0px) - 1px);z-index:1;display:flex;align-items:center;gap:6px;min-height:44px;padding:2px 0 4px;background:var(--fm-bg,#fff)}.fm .chat-t>div{flex:1;min-width:0}
-.fm .chat-h{font-size:15px;color:var(--fm-mut)}.fm .ch-chi{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,38px)}.fm .ch-chi .fm-av{width:32px;height:32px;background:var(--pp,#666) center/cover;box-shadow:0 0 0 2px var(--fm-bg,#fff)}
+.fm .chat-h{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--fm-mut)}.fm .ch-a{flex:none;color:var(--fm-ink);font-weight:700;white-space:nowrap}.fm .conguida .ch-a{display:none}@media (max-width:359px){.fm .ch-a{display:none}}
+.fm .ch-chi{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,38px)}.fm .ch-chi .fm-av{width:32px;height:32px;background:var(--pp,#666) center/cover;box-shadow:0 0 0 2px var(--fm-bg,#fff)}
 .fm .ch-usa{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:4px 10px;border-radius:var(--r-m,14px);background:none;box-shadow:none;color:var(--at,var(--a));font-size:15px;font-weight:700}.fm .ch-usa b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor;font-size:16px;line-height:1}.fm .chat:not(.conguida) .ch-usa span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .fm .fisso{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 13%,transparent);font-size:15px;cursor:pointer}
 .fm .fisso span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm :is(.fisso,.cbar) button{border:0;background:none;font-size:16px;padding:0;color:inherit;min-width:44px;min-height:44px;margin:-4px -10px -4px 0}
@@ -704,8 +727,9 @@
 .fm .ch-vuota{margin:auto;padding:10px 22px;text-align:center;font-size:16px;color:var(--fm-mut)}.fm .ch-vuota i{display:block;font-size:34px;line-height:1.2;font-style:normal}.fm .ch-vuota b{display:block;font-size:18px;color:var(--fm-ink)}@media (max-height:600px){.fm .ch-vuota i{display:none}}
 .fm :is(.msg,.azz,.nuovi){scroll-margin:var(--ch-su,0) 0 var(--ch-sotto,0)}
 /* un messaggio: chi scrive si riconosce dal tondo (iniziale o foto), dal nome nel suo colore e da una tinta leggera; i miei a destra, nel colore dell'app */
-.fm .msg{position:relative;max-width:min(calc(100% - 40px),560px);margin-left:40px;padding:6px 10px;border-radius:var(--r-m,14px);font-size:17px;background:color-mix(in srgb,var(--pc,transparent) 9%,var(--fm-card,#fff));border:1px solid transparent;align-self:flex-start;white-space:pre-wrap;word-wrap:break-word;cursor:pointer}
-.fm .msg:is(.me,.carta,.riga){margin-left:0}.fm .msg.me{align-self:flex-end;max-width:min(84%,560px);background:var(--a);color:#fff}.fm .msg.capo{margin-top:7px}
+.fm .msg{position:relative;max-width:min(calc(100% - 40px),560px);margin-left:40px;padding:6px 10px;border-radius:var(--r-m,14px);font-size:17px;background:color-mix(in srgb,var(--pc,transparent) 9%,var(--fm-card,#fff));border:1px solid transparent;box-shadow:0 1px 2px rgba(0,0,0,.12);align-self:flex-start;white-space:pre-wrap;word-wrap:break-word;cursor:pointer}
+.fm .msg:is(.me,.carta,.riga){margin-left:0}.fm .msg.me{align-self:flex-end;max-width:min(84%,560px);background:var(--a);color:#fff}.fm .msg.capo{margin-top:7px;border-top-left-radius:5px}.fm .msg.capo.me{border-radius:var(--r-m,14px) 5px var(--r-m,14px) var(--r-m,14px)}
+:root[data-tema=scuro] .fm .msg:not(.me,.carta,.riga){border-color:rgba(255,255,255,.1)}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm .msg:not(.me,.carta,.riga){border-color:rgba(255,255,255,.1)}}
 .fm .msg.capo:not(.me)::before{content:attr(data-i);position:absolute;left:-41px;top:-1px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--pp,#666) center/cover;color:#fff;font:700 15px/1 -apple-system,system-ui,sans-serif}
 .fm .msg b{display:block;font-size:14px;color:var(--pt,inherit)}:root[data-tema=scuro] .fm .msg b{color:var(--ps,inherit)}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm .msg b{color:var(--ps,inherit)}}
 .fm .msg i{float:right;margin:6px 0 0 10px;font-size:13px;line-height:1.2;color:var(--fm-mut);font-style:normal;white-space:nowrap}.fm .msg.me i{color:#fff}
@@ -720,14 +744,16 @@
 .fm .az-r{display:flex;justify-content:space-between}.fm .az-r button{flex:1 1 44px;min-width:0;max-width:62px;height:44px;padding:0;border-radius:var(--r-s,10px);background:none;font-size:24px;line-height:1}.fm .az-r button[aria-pressed=true]{background:color-mix(in srgb,var(--a) 18%,transparent);box-shadow:inset 0 0 0 2px var(--a)}
 .fm .az-b{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 3px 0}.fm .az-b button{min-width:0;min-height:44px;padding:6px 8px;border-radius:var(--r-s,10px);background:var(--fm-line);color:var(--fm-ink);font-size:16px}.fm .azz button:active{opacity:.6}
 .fm .azz p{margin:6px 7px 0;font-size:14px;color:var(--fm-ink)}
-/* la casella: cresce col testo; sopra, solo se serve, la rete che manca, la risposta o la correzione in corso */
-.fm .compose2{position:sticky;bottom:var(--fm-sotto,0px);z-index:1;margin:auto 0 0;padding:2px 0 0;background:var(--fm-bg,#fff)}
+/* la casella: cresce col testo; sopra, solo se serve, la rete che manca, la risposta o la correzione in corso. La sua fascia scende 20 punti sotto il bordo della
+   barra in basso (--fm-sotto ne stima l'altezza): coi bordi veri dell'iPhone restava in mezzo una striscia da cui spuntavano i messaggi. I comandi non si spostano */
+.fm .compose2{position:sticky;bottom:calc(var(--fm-sotto,0px) - 20px);z-index:1;margin:auto 0 0;padding:2px 0 20px;background:var(--fm-bg,#fff)}
 .fm .compose{display:flex;gap:6px;align-items:flex-end;padding:4px 0 6px}.fm .compose textarea{min-height:44px;height:44px;max-height:140px;margin:0;padding:10px 14px;border-radius:var(--r-l,20px);font-size:17px;line-height:1.3;resize:none}.fm .compose button{width:48px;min-width:48px;height:44px;padding:0;border-radius:var(--r-l,20px);font-size:18px}.fm .compose button:disabled{background:var(--fm-line);color:var(--fm-mut);cursor:default}
 .fm .ch-giu{position:absolute;right:0;bottom:calc(100% + 8px)}.fm .ch-su{position:sticky;top:var(--ch-su,0);z-index:1;display:flex;justify-content:flex-end;align-items:flex-start;height:0}.fm :is(.ch-giu,.ch-su) button{min-width:44px;min-height:44px;padding:8px 14px;border-radius:var(--r-l,20px);font-size:15px;box-shadow:var(--om-2,0 4px 16px rgba(0,0,0,.28))}
+.fm .ch-giu button[aria-label]{background:var(--fm-bg,#fff);color:var(--at,var(--a));box-shadow:0 0 0 1px var(--fm-line),var(--om-1,0 1px 4px rgba(0,0,0,.15))} /* senza messaggi nuovi sotto: chiaro, non ruba l'occhio ai fumetti */
 .fm .ch-rete p{margin:4px 0 0;padding:7px 10px;border-radius:var(--r-s,10px);background:color-mix(in srgb,#b45309 14%,var(--fm-bg,#fff));color:#7c3a06;font-size:14px}:root[data-tema=scuro] .fm .ch-rete p{color:#fdba74}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm .ch-rete p{color:#fdba74}}
 .fm .mhint{margin:5px 0 0;font-size:14px;color:var(--fm-mut);text-align:center}.fm .conta{margin:0 4px 6px;font-size:14px;color:var(--fm-mut)}.fm .conta b{color:#b3261e}:root[data-tema=scuro] .fm .conta b{color:#ff9d94}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm .conta b{color:#ff9d94}}
 .fm .cbar{display:flex;align-items:center;gap:8px;min-height:40px;margin-top:4px;padding:0 10px;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 13%,transparent);font-size:15px}.fm .cbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fm .rapidi{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}.fm .rapidi::-webkit-scrollbar{display:none}
+.fm .rapidi{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}.fm .rapidi::after{content:"";flex:0 0 18px}.fm .rapidi::-webkit-scrollbar{display:none}
 .fm :is(.conform :is(.rapidi,.compose,.conta),.corregge .rapidi,.conguida>:not(.chat-t,.ch-guida)){display:none}
 /* telefono piccolo: in alto resta solo il messaggio fissato. Di traverso: niente resta in alto e i tasti rapidi stanno accanto alla casella */
 @media (max-height:700px){.fm .chat:not(.fissa) .chat-t{position:static}}
@@ -740,7 +766,7 @@
 .fm .msg .pr-d{display:block;width:100%;min-height:44px;margin-top:8px;padding:8px;border-radius:var(--r-s,10px);background:none;color:var(--at,var(--a));font-size:14px;font-weight:700}
 .fm .msg .sd-o{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:6px;padding:10px 11px;border-radius:var(--r-s,10px);background:linear-gradient(90deg,color-mix(in srgb,var(--a) 24%,var(--fm-line)) var(--p,0%),var(--fm-line) var(--p,0%));color:var(--fm-ink);font-size:15px;text-align:left}
 .fm .msg .sd-o span{flex:1;min-width:0;overflow-wrap:anywhere}.fm .msg .sd-o em{flex:none;font-style:normal;font-weight:800}.fm .msg .sd-o.on{box-shadow:inset 0 0 0 2px var(--a)}.fm .msg .sd-o.vince{background:var(--a);color:#fff}.fm .msg .sd-o:disabled{opacity:1;cursor:default}
-.fm .msg.riga{align-self:center;max-width:94%;margin:2px 0;padding:3px 10px;border-radius:var(--r-s,10px);background:var(--fm-line);color:var(--fm-mut);font-size:13px;white-space:normal;text-align:center}
+.fm .msg.riga{align-self:center;max-width:94%;margin:2px 0;padding:3px 10px;border-radius:var(--r-s,10px);box-shadow:none;background:var(--fm-line);color:var(--fm-mut);font-size:13px;white-space:normal;text-align:center}
 .fm .fm-prom{border-left:4px solid #b45309;margin:0 0 8px}.fm .fm-prom .ev-s{display:grid}.fm .fm-prom .pr-t{margin:0;font-size:16px}
 .fm .rapidi button.pr{background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--at,var(--a));font-weight:800}
 .fm .prform{margin:6px 0 0}.fm .prform input{margin-top:6px}.fm .pr-b{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-top:8px}
@@ -853,7 +879,7 @@
   /* ---------- messaggi: la chat di famiglia ----------
      Una sola conversazione, tutti dentro: serve a mettersi d'accordo (la cena, una festa). Tocca un messaggio: reazioni, «Rispondi», «In alto» (la decisione
      presa), «Modifica» ed «Elimina» (i propri, quando si vuole; spariscono o cambiano per tutti), chi l'ha letto e chi ha reagito. 🕓 non ancora partito,
-     ✓ arrivato, ✓✓ letto da tutti. La bozza resta su questo telefono. Con la chat aperta i messaggi nuovi si controllano ogni 20 secondi.
+     ✓ arrivato, ✓✓ letto da tutti. La bozza resta su questo telefono. I messaggi nuovi si controllano aprendo la chat e poi ogni 20 secondi.
      L'ossatura (.chat) si scrive una volta sola e ogni parte si riscrive solo se cambia (25/12/2026): la casella è sempre la stessa, con testo, cursore e
      tastiera, anche quando arriva un messaggio o la rete va e viene. */
   let chatAperta = false, rispostaA = null, inModifica = null, azioniDi = null, pollChat = 0, chatEl = null, msgTutti = false, chatGiu = false, inviatoA = 0, chatGuida = false;
@@ -998,7 +1024,7 @@
     const alto = chatGuida ? null : fis; ["conform", "corregge", "conguida", "fissa"].forEach((k, i) => box.classList.toggle(k, [!!formApri, !!inModifica, chatGuida, !!alto][i]));
     const cambiato = [parteChat(box, ".ch-col", colori, foto.map(([c, f]) => c + f.length + f.slice(-32)).join()),
       parteChat(box, ".ch-tel", (typeof DecompressionStream === "undefined" ? statoHtml() : "") + telefonoHtml()),
-      parteChat(box, ".chat-h", alto ? "" : altri.length ? `<div class="ch-chi" role="img" aria-label="Con te: ${esc(altri.map(nome).join(", "))}">${altri.map(c => `<span class="fm-av p-${c}">${fotoDi(c) ? "" : esc(iniziale(c))}</span>`).join("")}</div>` : "Per ora ci sei solo tu"), parteChat(box, ".ch-usa", !haGuida() ? "" : chatGuida ? `<b aria-hidden="true">‹</b><span>Torna ai messaggi</span>` : `<b aria-hidden="true">?</b><span>Come si usa</span>`),
+      parteChat(box, ".chat-h", alto ? "" : altri.length ? `<b class="ch-a" aria-hidden="true">A tutti</b><div class="ch-chi" role="img" aria-label="Scrivi a tutti: ${esc(altri.map(nome).join(", "))}">${altri.map(c => `<span class="fm-av p-${c}">${fotoDi(c) ? "" : esc(iniziale(c))}</span>`).join("")}</div>` : "Per ora ci sei solo tu"), parteChat(box, ".ch-usa", !haGuida() ? "" : chatGuida ? `<b aria-hidden="true">‹</b><span>Torna ai messaggi</span>` : `<b aria-hidden="true">?</b><span>Come si usa</span>`),
       parteChat(box, ".ch-fis", alto ? `<div class="fisso" data-vai="${esc(alto.id)}">📌<span>${fisTesto(alto)}</span><button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button></div>` : ""),
       parteChat(box, ".thread", corpo || `<div class="card ch-vuota"><i aria-hidden="true">💬</i><b>Ancora nessun messaggio</b>Scrivi tu il primo: lo leggono tutti.</div>`),
       parteChat(box, ".ch-rete", rete && `<p>${rete}</p>`), parteChat(box, ".ch-bar", barra), parteChat(box, ".ch-form", formHtml, formApri ? formApri + formV.k : ""),
@@ -1007,9 +1033,13 @@
     if (chatGuida && !gd.firstChild) FM_DISEGNI.guidaChat(gd, true); else if (!chatGuida && gd.firstChild) gd.innerHTML = ""; gd.classList.toggle("card", chatGuida);
     const bt = box.querySelector('[data-a="invia"]'), sg = inModifica ? "✓" : "➤"; if (bt.textContent !== sg) { bt.textContent = sg; bt.setAttribute("aria-label", inModifica ? "Salva la modifica" : "Invia"); }
     crescoCasella(box); misureChat(box);
-    if (apre) requestAnimationFrame(() => { if (chatBox() !== box) return; vaiGiu(box, nl[0]); guardaLetti(); }); /* dopo che l'app ha riportato la pagina in cima */
+    /* chat appena aperta: si guarda subito se è arrivato qualcosa (26/12/2026: nelle app personali l'ultimo messaggio compariva al controllo a tempo, anche
+       venti secondi dopo). Con lo stesso controllo parte il segno di quello che si è appena letto: una scrittura sola. Non quando la pagina si rifà
+       perché una sincronizzazione è appena finita (sarebbe un controllo dietro l'altro) */
+    const guarda = apre && !inAvviso;
+    if (apre) requestAnimationFrame(() => { if (chatBox() !== box) return; vaiGiu(box, nl[0]); guardaLetti(); if (guarda) { clearTimeout(lettiT); lettiT = 0; lettiVia = true; sync(); } }); /* dopo che l'app ha riportato la pagina in cima */
     else { if (giu && cambiato && !azioniDi && !chatGuida) vaiGiu(box, appena[0]); guardaLetti(); }
-    /* chat aperta: messaggi nuovi ogni 20 secondi (finché la pagina la mostra) */
+    /* poi ogni 20 secondi, finché la pagina la mostra */
     if (!pollChat) pollChat = setInterval(() => { if (!chatBox()) { clearInterval(pollChat); pollChat = 0; return; } if (!document.hidden) sync(); }, 20000);
   }
   function scrivoChat(e) { if (!chatAperta) return; /* cambiando pagina la casella che sparisce manda ancora un «change»: la bozza è già a posto */ const box = e.currentTarget; if (e.target.id === "fmTxt") { const c = box.querySelector(".compose2"), alta = c.offsetHeight, giu = inFondo(box); if (inModifica) correzione(e.target.value); else bozza(e.target.value);
@@ -1935,7 +1965,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
 :is(html,#fmRegia).sf-su .fm .card,html.sf-su #main :is(.card,.tile,.oggi-tram,.vc-oggi){background:color-mix(in srgb,var(--fm-card) var(--sf-v),transparent);background-image:linear-gradient(122deg,var(--v-r) 0,var(--v-r2) 26%,transparent 26.4%),linear-gradient(180deg,var(--v-g),transparent 36%);-webkit-backdrop-filter:blur(var(--sf-b)) saturate(1.25);backdrop-filter:blur(var(--sf-b)) saturate(1.25);border-color:color-mix(in srgb,var(--fm-ink) 9%,transparent);box-shadow:inset 0 1px 0 var(--v-l),inset 0 -1px 0 var(--v-o),inset 0 -10px 14px -12px var(--v-o),0 0 0 1px var(--v-b),var(--v-d)}
 :is(html,#fmRegia).sf-su .fm .back{background:color-mix(in srgb,var(--fm-card) 86%,transparent);margin:0 0 6px;padding:7px 14px 7px 11px;border-radius:999px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fm-ink) 9%,transparent)}
 :is(html,#fmRegia).sf-su #fmDis{background:color-mix(in srgb,var(--fm-bg) 64%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border-radius:var(--r-l,20px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fm-ink) 6%,transparent)}
-:is(html,#fmRegia).sf-su .fm :is(.chat-t,.compose2){background:color-mix(in srgb,var(--fm-bg) 72%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);margin:4px -8px 0;padding:4px 8px 4px;border-radius:var(--r-l,20px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fm-ink) 7%,transparent)}:is(html,#fmRegia).sf-su .fm .chat-t{margin:0 -8px;padding:3px 8px;border-radius:0 0 var(--r-l,20px) var(--r-l,20px)}
+:is(html,#fmRegia).sf-su .fm :is(.chat-t,.compose2){background:color-mix(in srgb,var(--fm-bg) 72%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);margin:4px -8px 0;padding:4px 8px 4px;border-radius:var(--r-l,20px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fm-ink) 7%,transparent)}:is(html,#fmRegia).sf-su .fm .chat-t{margin:0 -8px;padding:3px 8px;border-radius:0 0 var(--r-l,20px) var(--r-l,20px)}:is(html,#fmRegia).sf-su .fm .compose2{padding-bottom:24px}
 :is(html,#fmRegia).sf-su .fm>.mut,:is(html,#fmRegia).sf-su #fmCorpo>p.mut,html.sf-su #main>.mut,html.sf-su #main>p{text-shadow:0 0 8px var(--fm-bg),0 0 3px var(--fm-bg)}
 /* la scheda delle Impostazioni */
 .fm .sf-riga{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:7px 0 0}.fm .sf-riga>b{flex:1 0 100%;font-size:14px}.fm .sf-riga button{flex:1 1 auto}.fm .sf-riga button[aria-pressed=true]{box-shadow:0 0 0 2px color-mix(in srgb,var(--a) 35%,transparent)}`; document.head.appendChild(st); }
@@ -2025,7 +2055,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, quandoBreve, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
     aggiornaOra, riapriTendine, azzeraIngresso, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
-    chiudiChat: () => { chatAperta = msgTutti = chatGuida = false; daMid = nuoviDa = ""; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
+    chiudiChat: () => { if (lettiT) partonoLetti(); /* uscendo dalla chat il segno di quello che si è letto non aspetta */ chatAperta = msgTutti = chatGuida = false; daMid = nuoviDa = ""; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();
 
 /* iPhone, app sulla schermata Home: dopo la tastiera (o tornando nell'app) iOS a volte lascia la pagina più bassa di 50–60 punti

@@ -8,7 +8,7 @@ FALLITI = []
 def atteso(ok, cosa):
     """Controllo esplicito: se non vale, la prova è fallita (tutte.sh cerca la parola FALLITO)."""
     if not ok: FALLITI.append(cosa); print("FALLITO:", cosa)
-import asyncio, json, re, datetime
+import asyncio, json, re, datetime, hashlib
 from playwright.async_api import async_playwright
 # (23/12/2026) i mezzi in movimento sulla mappa arrivano da soli da «Muoversi a Torino» (mezzi.js): nelle prove quel collegamento non deve mai
 # uscire dal computer. Ogni contesto nasce quindi con un server finto che apre e tace; la prova che vuole un server che risponde lo mette sulla
@@ -41,6 +41,7 @@ if not getattr(_Browser, '_senza_mezzi', False):
     _Tipo.launch = _lancio
 G={}; N=[0]
 def hhmm(d): t=datetime.datetime.now()+datetime.timedelta(minutes=d); return t.strftime('%H:%M')
+def impronta(gid): return 'W/"'+hashlib.sha256(json.dumps(G[gid],sort_keys=True).encode()).hexdigest()+'"'
 async def gh(route):
     req=route.request; u=req.url; m=req.method
     if u.endswith('/user'): return await route.fulfill(json={'login':'family-test'})
@@ -54,7 +55,11 @@ async def gh(route):
             else: G[gid][k]=v
         return await route.fulfill(json={'id':gid})
     if m=='DELETE': del G[gid]; return await route.fulfill(status=204,body='')
-    return await route.fulfill(json={'id':gid,'files':{k:{'content':v['content'],'truncated':False} for k,v in G[gid].items()}})
+    # come GitHub vero (dal 26/12/2026 l'app glielo chiede): ogni lettura dello spazio ha la sua impronta (ETag), leggibile dalla pagina; a chi la rimanda,
+    # se niente è cambiato, un 304 senza contenuto
+    H={'Content-Type':'application/json; charset=utf-8','ETag':impronta(gid),'Access-Control-Expose-Headers':'ETag'}
+    if req.headers.get('if-none-match')==H['ETag']: return await route.fulfill(status=304,headers=H,body='')
+    return await route.fulfill(status=200,headers=H,body=json.dumps({'id':gid,'files':{k:{'content':v['content'],'truncated':False} for k,v in G[gid].items()}}))
 async def gtt(route):
     if 'gtt' in route.request.url:
         return await route.fulfill(json=[{'Linea':'10','Passaggi':';'.join(hhmm(x) for x in (4,11,19)),'PassaggiRT':[hhmm(4)]},{'Linea':'60','Passaggi':';'.join(hhmm(x) for x in (7,22)),'PassaggiRT':[]}])

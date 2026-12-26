@@ -138,7 +138,7 @@ e `storie-raccontami` (da tenere).
 - Barra in basso: la pagina aperta sta su una pastiglia nel colore dell'app e fa un piccolo salto.
 
 ## Pallino sull'icona
-A installazione finita (e una volta anche a chi aveva già installato) compare «Attiva il pallino»: su iPhone il numero sull'icona richiede il permesso notifiche, che iOS non permette di saltare.
+Si attiva solo dalle Impostazioni (dal 20/12/2026 non viene più proposto all'apertura): su iPhone il numero sull'icona richiede il permesso notifiche, che iOS non permette di saltare. L'app non manda notifiche: il permesso serve solo al numero, e la scheda lo dice (26/12/2026).
 Impostazioni (ingressi) e home di Marco (Muoviti) → «Attiva il pallino»: con il permesso notifiche l'icona mostra il numero delle novità (messaggi da leggere, cene senza risposta; per Marco anche le richieste nuove). Si aggiorna quando l'app viene aperta o chiusa: senza un servizio di notifiche push non cambia ad app chiusa.
 
 ## Più dispositivi con la stessa lettera
