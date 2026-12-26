@@ -134,5 +134,11 @@ async def main():
         await manda(R, 'Allora a dopo'); await controlla(A, 1, 300); letto = await finche(A, LETTO, 'Allora a dopo'); k = len(sA); L = await A.evaluate("() => FM.mio().lett.tutti"); await controlla(A, 1, 300); await allinea(R)
         atteso(letto and len(sA) == k and await R.evaluate(NON_SA, L), f"letto un altro messaggio, il segno aspetta di nuovo: letto {letto}, scritture {len(sA) - k}")
         await altrove(A); await A.wait_for_timeout(500); await allinea(R); atteso(len(sA) == k + 1 and await R.evaluate(SA, L), f"uscendo dalla chat parte subito, con una scrittura: {len(sA) - k}")
+        # la scrittura del segno cade per strada (rete persa a metà): non resta fermo ad aspettare un turno che non c'è più, parte col primo controllo che riesce
+        await chat(A); await A.wait_for_timeout(900); await A.evaluate(SCORRI, -1); await manda(R, 'Buon appetito'); await controlla(A, 1, 300); letto = await finche(A, LETTO, 'Buon appetito'); L = await A.evaluate("() => FM.mio().lett.tutti")
+        await allinea(R); aspettava = await R.evaluate(NON_SA, L); await A.route('https://api.github.com/gists/*', lambda r: r.abort('failed') if r.request.method == 'PATCH' else r.fallback())
+        k = len(sA); await A.evaluate("() => FM.chiudiChat()"); await A.wait_for_timeout(500); caduta = len(sA) - k; st = await A.evaluate("() => FM.stato.fase"); await A.unroute('https://api.github.com/gists/*')
+        k = len(sA); await controlla(A, 1, 500); await allinea(R)
+        atteso(letto and aspettava and caduta == 1 and st == 'errore' and len(sA) == k + 1 and await R.evaluate(SA, L), f"la scrittura del segno cade: riparte col controllo dopo: letto {letto}, aspettava {aspettava}, cadute {caduta} ({st}), scritture dopo {len(sA) - k}")
         print('storie · C', da(cC, 0), '· B', da(cB, 0), '· R', da(cR, 0)); print('errori', eR, eA, eB, eC); await b.close()
 asyncio.run(main())
