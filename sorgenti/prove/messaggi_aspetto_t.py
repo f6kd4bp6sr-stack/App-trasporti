@@ -24,6 +24,10 @@ LUM = "c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map(x => { x
 TONDI = "() => { const lum = " + LUM + "; return [...document.querySelectorAll('.thread .msg')].map(m => { const s = getComputedStyle(m, '::before'), c = s.content; if (!c || c === 'none' || c === 'normal' || parseFloat(s.width) < 20) return null; const a = lum(s.color), b = lum(s.backgroundColor); return { id: m.dataset.mid, x: c.replace(/\"/g, ''), w: parseFloat(s.width), foto: /^url\\(\"data:image/.test(s.backgroundImage), con: Math.round((Math.max(a, b) + .05) / (Math.min(a, b) + .05) * 10) / 10, sin: m.getBoundingClientRect().left + parseFloat(s.left) }; }).filter(Boolean); }"
 NOMI_VISTI = "() => [...document.querySelectorAll('.thread .msg')].filter(m => !m.classList.contains('carta') && m.querySelector('b')).map(m => m.dataset.mid + ' ' + m.querySelector('b').innerText)"
 FOTO_FINTA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+MAI_LETTI = "() => { const t = FM.tutti(); FM.mio().lett = {}; t.r = Object.assign({}, t.r, { moduliT: {} }); Object.keys(localStorage).filter(k => /-(letti|vistiM)$/.test(k)).forEach(k => localStorage.removeItem(k)); }"
+# una foto difficile come sfondo dell'app: macchie bianche e nere su colori accesi
+FOTO_SFONDO = """() => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 400; c.height = 800; x.fillStyle = '#c0392b'; x.fillRect(0, 0, 400, 800);
+  for (let i = 0; i < 160; i++) { x.fillStyle = i % 2 ? '#fff' : '#000'; x.fillRect((i % 8) * 50, Math.floor(i / 8) * 40, 50, 40); } L.set('sfondo', c.toDataURL('image/jpeg', .7)); L.set('tinta', 'foto'); applicaSfondo(); }"""
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); R, eR = await regia(b); await R.evaluate("() => { 'acdef'.split('').forEach(k => FM.assegnaModuli(k, ['messaggi'])); return FM.sync(); }"); B, eB = await persona(b, R, 'b'); await allinea(B, R)
@@ -43,6 +47,15 @@ async def main():
                 await P.emulate_media(color_scheme=tema); await chat(P); await P.evaluate("() => { const m = [...document.querySelectorAll('.thread .msg.me')].pop(); m.click(); }"); await P.wait_for_timeout(350); mis, male = 0, []; f = (await P.evaluate(SCORRI, 0))[1]
                 for y in range(0, int(f) + 401, 400): await P.evaluate(SCORRI, y); await P.wait_for_timeout(120); a, m = await leggibile(P, radici=radici); mis += a; male += m
                 atteso(mis >= 40 and not male, f'{nome} {tema}: ogni scritta si legge (misurate {mis}): {male[:6]}')
+
+        # 2b. con una foto come sfondo dell'app (qui a macchie bianche e nere, il caso peggiore): si legge tutto lo stesso, anche «Nuovi messaggi», e le due fasce della chat hanno gli angoli tondi
+        await B.evaluate(FOTO_SFONDO)
+        for tema in ('light', 'dark'):
+            await B.emulate_media(color_scheme=tema); await altrove(B); await B.evaluate(MAI_LETTI); await chat(B); mis, male = 0, []; nuovi = await B.locator('.nuovi').count(); f = (await B.evaluate(SCORRI, 0))[1]
+            for y in range(0, int(f) + 401, 400): await B.evaluate(SCORRI, y); await B.wait_for_timeout(120); a, m = await leggibile(B, radici=('#main',)); mis += a; male += m
+            atteso(nuovi == 1 and mis >= 40 and not male, f'con una foto di sfondo, {tema}: ogni scritta si legge (misurate {mis}, «Nuovi messaggi» {nuovi}): {male[:6]}')
+        q = await B.evaluate("() => ['.chat-t', '.compose2'].map(k => { const e = document.querySelector(k), t = document.querySelector('.thread').getBoundingClientRect(), r = e.getBoundingClientRect(); return [k, parseFloat(getComputedStyle(e).borderBottomLeftRadius), Math.round(t.left - r.left)]; })"); atteso(all(x[1] >= 12 and x[2] >= 6 for x in q), f'le due fasce hanno gli angoli tondi e sono un filo più larghe dei messaggi: {q}')
+        await B.evaluate("() => { L.set('tinta', 'bianco'); L.set('sfondo', ''); applicaSfondo(); }"); await B.emulate_media(color_scheme='light')
 
         # 3. ogni schermo: niente esce di lato, testo grande abbastanza, tasti comodi, casella in fondo (qui la rete manca apposta: lo spazio si conta senza quella riga, che sul telefono sta in una riga sola)
         await B.emulate_media(color_scheme='light'); await R.emulate_media(color_scheme='light')

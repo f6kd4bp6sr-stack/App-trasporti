@@ -2,7 +2,8 @@ import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
 """Messaggi quando la rete va e viene: quello che si vede deve essere vero. Un messaggio scritto senza rete e arrivato in ritardo conta come nuovo per
 chi legge, sta nell'ordine in cui è arrivato e dice quando era stato scritto; chi l'ha scritto vede ✓✓ solo quando l'hanno aperto; 🕓 su tutto quello che non
-è ancora partito (messaggi, correzioni, proposte, sondaggi); il segno di lettura parte subito; chi riceve il modulo oggi non trova la storia come «da leggere»."""
+è ancora partito (messaggi, correzioni, proposte, sondaggi); il segno di lettura parte subito; chi riceve il modulo oggi non trova la storia come «da leggere»;
+se serve l'aiuto di Marco, c'è scritto."""
 ORDINE = "() => FM.messaggi().map(m => m.x)"
 async def main():
     async with async_playwright() as pw:
@@ -19,7 +20,7 @@ async def main():
         o = await R.evaluate(ORDINE); atteso(o == ['Scritto dopo, con la rete', 'Scritto in galleria'], f'sta nell\'ordine in cui è arrivato: {o}')
         await altrove(C); await chat(C); s = await C.evaluate(SEGNO, 'galleria'); atteso(s.startswith('✓') and '✓✓' not in s, f'nessuno l\'ha ancora aperto: una spunta sola: {s}')
         await chat(R); t = await R.evaluate("() => [...document.querySelectorAll('.thread .msg')].pop().innerText"); hh = await C.evaluate("() => { const d = new Date(Date.now() - 600000); return String(d.getHours()).padStart(2, '0'); }")
-        atteso(re.search(r'scritto alle \d\d:\d\d', t) and 'scritto alle ' + hh in t, f'dice quando era stato scritto: {t!r}')
+        atteso(re.search('scritto (ieri )?alle ' + hh + r':\d\d', t), f'dice quando era stato scritto: {t!r}')
         atteso(await R.evaluate("() => { const m = FM.messaggi().slice(-1)[0], v = document.querySelectorAll('.thread .msg'); return v[0].innerText.includes('scritto alle'); }") is False, 'un messaggio partito subito non lo dice')
 
         # 2. chi legge e chiude subito l'app: chi ha scritto lo sa
@@ -65,5 +66,20 @@ async def main():
         D, eD = await persona(b, R, 'd'); await allinea(D)
         n = await D.evaluate("FM.messaggi().length"); atteso(n >= 6 and await D.evaluate("FM.nonLetti()") == 0, f'{n} messaggi di prima, nessuno «da leggere»: {await D.evaluate("FM.nonLetti()")}')
         await allinea(B); await B.evaluate("FM.invia('Benvenuto')"); await B.wait_for_timeout(900); await allinea(D); atteso(await D.evaluate("FM.nonLetti()") == 1, 'il primo messaggio dopo conta')
+
+        # 8. gli invii falliscono (GitHub in errore) ma le letture no: quando alla fine parte, dice ancora quando era stato scritto davvero
+        async def rifiuta(route): return await (route.fulfill(status=500, json={}) if route.request.method == 'PATCH' else gh(route))
+        await D.route('https://api.github.com/**', rifiuta); t0 = datetime.datetime.now(); await D.clock.set_fixed_time(t0); await D.evaluate("() => { FM.invia('Scritto quattro minuti prima'); return FM.sync(); }")
+        for k in (1, 2, 3): await D.clock.set_fixed_time(t0 + datetime.timedelta(minutes=k)); await D.evaluate("() => FM.sync()")
+        await altrove(D); await chat(D); s = await D.evaluate(SEGNO, 'quattro minuti'); atteso('🕓' in s, f'finché non passa resta in attesa: {s}')
+        await D.unroute('https://api.github.com/**'); await D.clock.set_fixed_time(t0 + datetime.timedelta(minutes=4)); await D.evaluate("() => FM.sync()"); await allinea(R); await altrove(R); await chat(R)
+        t = await R.evaluate("() => [...document.querySelectorAll('.thread .msg')].find(m => m.innerText.includes('quattro minuti')).innerText"); atteso(re.search('scritto (ieri )?alle ' + t0.strftime('%H:%M'), t), f'dopo tre invii falliti dice ancora l\'ora vera: {t!r}, scritto alle {t0:%H:%M}')
+
+        # 9. se a sistemare deve essere Marco, la riga sopra la casella lo dice invece di promettere che riparte da solo
+        def risponde(stato): return lambda r: r.fulfill(status=stato, json={})
+        for stato, solo in ((401, False), (404, False), (500, True)):
+            await C.route('https://api.github.com/**', risponde(stato)); await C.evaluate("() => FM.sync()"); await chat(C); t = await C.inner_text('.ch-rete'); await C.unroute('https://api.github.com/**')
+            atteso(('da solo' in t) is solo and ('Marco' in t) is not solo and 'resta qui' in t, f'errore {stato}: {t!r}')
+        await R.route('https://api.github.com/**', risponde(401)); await R.evaluate("() => FM.sync()"); await chat(R); t = await R.inner_text('.ch-rete'); await R.unroute('https://api.github.com/**'); atteso('da solo' not in t and 'Collegamenti' in t, f'nell\'app di Marco: {t!r}')
         print('errori', eR, eB, eC, eI, eD); await b.close()
 asyncio.run(main())

@@ -34,7 +34,7 @@ async def main():
         # 2. la chat ancora vuota: il disegno c'è da solo e la casella si usa; scritto il primo messaggio lascia il posto alla chat
         await allinea(R, B); await chat(B); s = await B.evaluate(ORA); atteso(s and s['arg'] == 'scrivi', f'chat vuota: il disegno compare da solo: {s and s["arg"]}')
         atteso(await B.locator('#fmTxt').is_visible() and 'Ancora nessun messaggio' in await B.inner_text('.thread') and not await B.locator('[data-a=usa]').is_visible(), 'chat vuota: la casella è pronta, e il tasto «Come si usa» non serve')
-        PARTITI = []; B.on('request', lambda r: PARTITI.append(r.method) if 'api.github.com' in r.url and r.method != 'GET' else None); prima = await B.evaluate("() => JSON.stringify(FM.mio())")
+        await allinea(B); PARTITI = []; B.on('request', lambda r: PARTITI.append(r.method) if 'api.github.com' in r.url and r.method != 'GET' else None); prima = await B.evaluate("() => JSON.stringify(FM.mio())")
         storia = {k: await segui(B, k) for k in ARG}
 
         # 3. ogni argomento: seguendo la manina si arriva in fondo; a ogni tocco la frase cambia, e il telefono non cambia mai altezza (la pagina non salta)
@@ -89,5 +89,16 @@ async def main():
         veri = set(await B.evaluate(TASTI, '.rapidi button, .compose button')); await B.evaluate(TOCCA, 'senza rete'); await B.wait_for_timeout(150); veri |= set(await B.evaluate(TASTI, '.azz button')); await B.evaluate("() => { FM.proponi({ k: 'cena', q: FM.iso(new Date(Date.now() + 1728e5)) + 'T20:00' }); }"); await B.wait_for_timeout(500); veri |= set(await B.evaluate(TASTI, '.carta button'))
         finti = {t for v in storia.values() for x in v for t in x['tasti']}; uguali = {'👍 Ok', '✅ Ci sono', '⏰ Faccio tardi', '➤', '❤️', '👍', '😂', '😮', '🙏', '↩︎ Rispondi', '📌 In alto', '✏️ Modifica', '🗑 Elimina', '✓ Ci sono', '? Forse', '✗ No', '📌 Deciso: metti in alto', '🍝 Proponi', '📊 Sondaggio'}
         atteso(uguali <= veri, f'tasti della chat vera cambiati: {uguali - veri}'); atteso(uguali <= finti, f'nel disegno mancano: {uguali - finti}')
+
+        # 8. le promesse del disegno e della chat sono vere: un messaggio in attesa parte da solo, ma con l'app aperta; un messaggio in alto lascia il posto a quello seguente
+        await B.click('[data-a=usa]'); await B.click('.gd [data-gt=spunte]'); n = await B.inner_text('.gd .gd-no'); await B.click('[data-a=usa]'); atteso('app aperta' in n, f'il disegno dice che l\'app deve essere aperta: {n!r}')
+        await stacca(B); await manda(B, 'un altro senza rete'); t = [await B.evaluate("() => [...document.querySelectorAll('.sp.att')].pop().title"), await B.inner_text('.ch-rete')]; await riattacca(B); await allinea(B); atteso('app aperta' in t[0] and "apri l'app" in t[1], f'lo dice anche la chat: {t}')
+        await B.click('[data-a=usa]'); await B.click('.gd [data-gt=tocca]'); await B.click('.gd [data-ga=capo]'); await B.click('.gd .gd-tel [data-ga=anna]'); await B.click('.gd .gd-tel [data-ga=fissa]'); n = (await B.evaluate(ORA))['dice']; await B.click('[data-a=usa]'); atteso('un altro' in n and '✕' in n, f'in alto ce n\'è uno solo: {n!r}')
+
+        # 9. con un disegni.js vecchio o mancante la chat e la pagina «Moduli» funzionano lo stesso, senza il tasto
+        await B.evaluate("() => { delete FM_DISEGNI.guidaChat; }"); await chat(B); atteso(await B.locator('.thread .msg').count() > 3 and not await B.locator('[data-a=usa]').is_visible(), 'senza il disegno la chat c\'è, e il tasto «?» no')
+        await B.evaluate("() => FM.messaggi().filter(m => m.da === 'b').forEach(m => FM.eliminaMsg(m.id))"); await R.evaluate("() => { FM.messaggi().filter(m => m.da === 'r').forEach(m => FM.eliminaMsg(m.id)); return FM.sync(); }"); await allinea(B); await chat(B); atteso(await B.evaluate("FM.messaggi().length") == 0 and 'Ancora nessun messaggio' in await B.evaluate("() => (document.querySelector('.thread') || {}).innerText || ''") and await B.locator('#fmTxt').is_visible(), 'anche da vuota')
+        await R.evaluate("() => { delete FM_DISEGNI.guidaChat; }"); await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.wait_for_timeout(300); await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=ampliamenti]'); await R.wait_for_timeout(700)
+        atteso(await R.locator('#fmCorpo [data-mod=messaggi]').count() > 1 and await R.locator('#fmCorpo [data-usa]').count() == 0, 'e nella pagina «Moduli» i tasti ci sono tutti, senza «Come si usa»')
         print('errori', eR, eB); await b.close()
 asyncio.run(main())
