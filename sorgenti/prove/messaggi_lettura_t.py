@@ -37,6 +37,9 @@ async def main():
         # 5. toccando il fissato si arriva al suo messaggio, in vista
         await B.evaluate("() => document.querySelector('.fisso').click()"); await B.wait_for_timeout(1300); v = await B.evaluate(DOVE, 'di prima numero 5:'); atteso(bene(v), f'dal fissato al messaggio: {v}')
 
+        # arriva per ultimo un messaggio partito prima del primo che si vede (scritto senza rete): sotto i 150 non si nasconde mai niente
+        await scrive(C, [['tardi', 8990, 'Partito prima di tutti']]); await allinea(B); await B.wait_for_timeout(200); v = await B.evaluate("() => [FM.messaggi().length, document.querySelectorAll('.thread .msg').length, document.querySelector('.thread .msg').innerText, !!document.querySelector('[data-a=precedenti]')]"); atteso(v[0] == v[1] < 150 and 'Partito prima di tutti' in v[2] and not v[3], f'si vedono tutti, anche quello arrivato in ritardo: {v}')
+
         # 6. molti messaggi: l'elenco non scivola via da sotto agli occhi quando ne arriva uno, e «precedenti» lascia la pagina dov'è
         await scrive(C, [[f'z{i}', 9000 - i, f'Vecchissimo {i}'] for i in range(140)]); await allinea(B); await chat(B); await B.evaluate(SCORRI, 0); await B.wait_for_timeout(200); primo = "() => document.querySelector('.thread .msg').innerText"; p0 = await B.evaluate(primo); n0 = await B.evaluate("() => document.querySelectorAll('.thread .msg').length")
         await manda(R, 'Uno in più'); await allinea(B); await B.wait_for_timeout(200); atteso(n0 == 150 and await B.evaluate(primo) == p0, f'il primo messaggio mostrato resta lo stesso: {n0} {p0!r} {await B.evaluate(primo)!r}')

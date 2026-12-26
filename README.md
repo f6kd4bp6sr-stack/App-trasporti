@@ -140,9 +140,22 @@ Deciso da Marco: per ora niente Messaggi in nessuna app, con la possibilità di 
 - Da spenta non compare da nessuna parte: barra, menu, Oggi, guida, benvenuto, scelte dell'aspetto, sfondi, statistiche, «Raccontala alla
   famiglia» nelle Barzellette. Cene e feste si propongono e si rispondono dal Calendario, come prima.
 - Dati salvati: nessuno cambia forma e niente si cancella; i messaggi già scritti tornano se il modulo si riaccende.
-- Da sapere, prima di riaccenderla: un messaggio scritto senza rete e arrivato dopo che si è già letta la chat non conta come «da leggere»
-  (`nonLetti` in `motore.js` guarda la data prima dell'elenco dei visti).
 - Prova: `messaggi_modulo_t`; le prove della chat mettono `CON_MESSAGGI = True` (`base.py`).
+
+## Messaggi: errori corretti, più leggibili, «Come si usa» da provare (26/12/2026)
+Il modulo resta spento per tutti: cambia che cosa trova chi lo riceverà da Regia → 🧩 Moduli.
+- **Letto vuol dire visto.** Prima bastava aprire la chat e risultava letto tutto. Ora si apre dal primo messaggio nuovo (riga «Nuovi messaggi») ed è letto
+  quello che è passato sullo schermo, con l'app davanti agli occhi; «↓ 3 nuovi» porta agli altri. Chi legge in alto resta dov'è.
+- **Con la rete che va e viene si vede il vero.** 🕓 finché il messaggio (o la sua correzione) non è arrivato, poi ✓. L'ora è quella della partenza: un messaggio
+  scritto senza rete arriva come nuovo anche a chi aveva già letto il resto. Chi legge e chiude subito l'app lo fa sapere comunque a chi ha scritto.
+- **La casella non perde mai il testo**: resta scritto cambiando pagina, chiudendo l'app, aprendo «Proponi», rispondendo o correggendo un altro messaggio. Fino a
+  2000 caratteri: oltre lo dice e non taglia. Le risposte pronte («👍 Ok») si aggiungono a quello che si sta scrivendo.
+- **Si legge meglio**: nome una volta per gruppo col colore e il tondo di chi scrive, testo da 17 a 18, proposte e sondaggi larghi, casella sempre in fondo (anche
+  su iPad e di traverso), una riga sola in alto: il messaggio fissato, oppure chi legge la chat.
+- **«? Come si usa»** (`guidaChat` in `disegni.js`): un telefono disegnato che risponde ai tocchi, cinque argomenti (Scrivi, Spunte, Tocca, Decidi, Nuovi). Non manda
+  e non salva niente. Si apre in alto a destra nella chat, compare da solo se la chat è vuota, e in Regia → 🧩 Moduli anche col modulo spento.
+- Dati salvati: nessuna forma nuova e niente si cancella. Cambia solo l'ora di un messaggio scritto senza rete, quando parte.
+- Prove: `messaggi_rete_t`, `messaggi_lettura_t`, `messaggi_scrittura_t`, `messaggi_aspetto_t`, `messaggi_guida_t`, `messaggi_guida_aspetto_t` (pezzi comuni in `chat.py`).
 
 ## Stress test finale (23/12/2026)
 `sh sorgenti/prove/tutte.sh stress_finale` (circa 5 minuti; non fa parte delle prove di ogni pubblicazione). Sette telefoni insieme, Regia e i

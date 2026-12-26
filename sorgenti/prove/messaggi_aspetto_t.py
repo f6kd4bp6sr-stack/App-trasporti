@@ -27,11 +27,11 @@ FOTO_FINTA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); R, eR = await regia(b); await R.evaluate("() => { 'acdef'.split('').forEach(k => FM.assegnaModuli(k, ['messaggi'])); return FM.sync(); }"); B, eB = await persona(b, R, 'b'); await allinea(B, R)
-        # da qui in poi niente sincronizzazioni: le conversazioni sono messe a mano
-        for P in (B, R): await P.route('https://api.github.com/**', lambda r: r.abort()); await P.evaluate("() => { FM.sync = () => Promise.resolve(); }"); await P.evaluate(TUTTI)
+        # da qui in poi niente sincronizzazioni: le conversazioni sono messe a mano, e sono sempre le 15 (a cavallo della mezzanotte due messaggi vicini starebbero in due giorni)
+        for P in (B, R): await P.clock.set_fixed_time(datetime.datetime.fromtimestamp(await P.evaluate("() => new Date().setHours(15, 0, 0, 0)") / 1000)); await P.route('https://api.github.com/**', lambda r: r.abort()); await P.evaluate("() => { FM.sync = () => Promise.resolve(); }"); await P.evaluate(TUTTI)
 
         # 1. chi scrive: il nome una volta sola per gruppo, col tondo; da capo se cambia persona o giorno; la foto al posto dell'iniziale
-        await chat(B); n = await B.evaluate(NOMI_VISTI); print('nomi:', n); atteso(n == ['c1 Carlo', 'r1 Marco', 'a1 Anna', 'a2 Anna', 'c4 Carlo', 'd1 Dario', 'e1 Elena', 'f2 Franco', 'f3 Franco', 'r3 Marco'] or n == ['c1 Carlo', 'r1 Marco', 'a1 Anna', 'a2 Anna', 'c4 Carlo', 'd1 Dario', 'e1 Elena', 'f2 Franco', 'r3 Marco'], f'il nome una volta per gruppo: {n}')
+        await chat(B); n = await B.evaluate(NOMI_VISTI); print('nomi:', n); atteso(n == ['c1 Carlo', 'r1 Marco', 'a1 Anna', 'a2 Anna', 'c4 Carlo', 'd1 Dario', 'e1 Elena', 'f2 Franco', 'r3 Marco'], f'il nome una volta per gruppo: {n}')
         atteso('r4 Marco' not in n and 'f3 Franco' not in n, 'due messaggi di fila della stessa persona: il nome c\'è solo sul primo')
         t = await B.evaluate(TONDI); atteso([x['id'] for x in t] == [x.split(' ')[0] for x in n], f'ogni gruppo degli altri ha il suo tondo: {[x["id"] for x in t]}'); atteso(all(x['con'] >= 4.5 and x['w'] >= 28 and x['sin'] >= 0 for x in t) and len(t) > 5, f'l\'iniziale nel tondo si legge: {t}')
         atteso({x['x'] for x in t} == set('CMADEF'), f'iniziali: {sorted(x["x"] for x in t)}')

@@ -531,16 +531,16 @@
   const chatDal = () => io() === "r" ? 0 : +OGG(OGG(OGG(tutti.r).moduliT)[io()]).messaggi || 0;
   /* non letto = arrivato da un altro e mai mostrato con la chat aperta (l'elenco degli id visti sta su questo telefono);
      la data di prima (e quella sincronizzata, per un telefono nuovo) vale come «già letto fin qui» */
-  const daLeggere = () => { const me = io(), fin = Math.max(+(jget(LETTI, {})[CHAT]) || 0, +(OGG(mio.lett)[CHAT]) || 0, chatDal()), v = jget(K("vistiM"), {})[CHAT], visti = Array.isArray(v) ? v : [];
-    return messaggi().filter(m => m.da !== me && m.t > fin && !visti.includes(m.id)); };
+  const daLeggere = () => { const me = io(), fin = Math.max(+(jget(LETTI, {})[CHAT]) || 0, +(OGG(mio.lett)[CHAT]) || 0, chatDal()), v = jget(K("vistiM"), {})[CHAT], visti = new Set(Array.isArray(v) ? v : []);
+    return messaggi().filter(m => m.da !== me && m.t > fin && !visti.has(m.id)); };
   const nonLetti = () => daLeggere().length;
   const membriChat = () => CODICI.filter(c => haMessaggi(c) && (c === io() || c === "r" || tutti[c]));
   /* si segnano letti i messaggi degli altri fino a mid, l'ultimo passato sullo schermo (25/12/2026: prima bastava aprire la chat, e chi leggeva in alto non
      sapeva di averne di nuovi), e solo con l'app davanti agli occhi: non in secondo piano né bloccata. Il segno parte subito: chi legge e chiude lo lascia a chi ha scritto */
   const segnaLetto = mid => { if (document.hidden || document.documentElement.classList.contains("locked")) return;
     const l = messaggi(), k = l.findIndex(m => m.id === mid), altri = l.filter(m => m.da !== io()), visti = l.slice(0, k + 1).filter(m => m.da !== io()), ultimo = visti.reduce((t, m) => Math.max(t, m.t), 0);
-    const v = jget(K("vistiM"), {}), prima = Array.isArray(v[CHAT]) ? v[CHAT] : [], ci = new Set(altri.map(m => m.id)), ids = [...new Set(prima.filter(i => ci.has(i)).concat(visti.map(m => m.id)))]; let nuovo = ids.length !== prima.length;
-    if (nuovo || ids.some(i => !prima.includes(i))) { nuovo = true; v[CHAT] = ids; jset(K("vistiM"), v); }
+    const v = jget(K("vistiM"), {}), prima = Array.isArray(v[CHAT]) ? v[CHAT] : [], gia = new Set(prima), ci = new Set(altri.map(m => m.id)), ids = [...new Set(prima.filter(i => ci.has(i)).concat(visti.map(m => m.id)))]; let nuovo = ids.length !== prima.length;
+    if (nuovo || ids.some(i => !gia.has(i))) { nuovo = true; v[CHAT] = ids; jset(K("vistiM"), v); }
     mio.lett = mio.lett || {}; if (ultimo > (mio.lett[CHAT] || 0)) { nuovo = true; mio.lett[CHAT] = ultimo; salvaMio(); presto(); }
     if (nuovo) setTimeout(avvisa, 0); }; /* anche il numero nella barra segue */
   /* testo di un messaggio con gli indirizzi toccabili: solo http e https, ogni pezzo (anche l'indirizzo) passa per esc(), nient'altro diventa HTML */
@@ -689,7 +689,7 @@
 .fm .chat{display:flex;flex-direction:column;width:100%;max-width:760px;min-height:var(--ch-alta,0);margin:0 auto var(--ch-fine,0)}.fm :is(.chat,.chat-t,.compose2)>:empty{display:none}
 .fm .chat-t{position:sticky;top:calc(var(--ch-testa,0px) - 1px);z-index:1;display:flex;align-items:center;gap:6px;min-height:44px;padding:2px 0 4px;background:var(--fm-bg,#fff)}.fm .chat-t>div{flex:1;min-width:0}
 .fm .chat-h{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.25;color:var(--fm-mut)}.fm .chat-h .fm-av{width:32px;height:32px}.fm .chat-h span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.fm .ch-usa{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:4px 10px;border-radius:var(--r-m,14px);background:none;box-shadow:none;color:var(--at,var(--a));font-size:15px;font-weight:700}.fm .ch-usa b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor;font-size:14px;line-height:1}.fm .fissa .ch-usa span{display:none}
+.fm .ch-usa{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:4px 10px;border-radius:var(--r-m,14px);background:none;box-shadow:none;color:var(--at,var(--a));font-size:15px;font-weight:700}.fm .ch-usa b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor;font-size:14px;line-height:1}.fm .fissa .ch-usa span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .fm .fisso{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 13%,transparent);font-size:15px;cursor:pointer}
 .fm .fisso span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm :is(.fisso,.cbar) button{border:0;background:none;font-size:16px;padding:0;color:inherit;min-width:44px;min-height:44px;margin:-4px -10px -4px 0}
 .fm .thread>.pr-d{align-self:center;min-height:44px;margin:4px 0 8px;background:none;color:var(--at,var(--a));font-size:15px}
@@ -720,7 +720,7 @@
 .fm .mhint{margin:5px 0 0;font-size:14px;color:var(--fm-mut);text-align:center;line-height:1.35}.fm .conta{margin:0 4px 6px;font-size:14px;color:var(--fm-mut)}.fm .conta b{color:#b3261e}:root[data-tema=scuro] .fm .conta b{color:#ff9d94}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm .conta b{color:#ff9d94}}
 .fm .cbar{display:flex;align-items:center;gap:8px;min-height:40px;margin-top:4px;padding:0 10px;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 13%,transparent);font-size:15px}.fm .cbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fm .rapidi{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}.fm .rapidi::-webkit-scrollbar{display:none}
-.fm :is(.conform :is(.rapidi,.compose,.conta),.corregge .rapidi,.conguida>:not(.chat-t,.ch-guida),.conguida .ch-fis){display:none}
+.fm :is(.conform :is(.rapidi,.compose,.conta),.corregge .rapidi,.conguida>:not(.chat-t,.ch-guida)){display:none}
 /* telefono piccolo: in alto resta solo il messaggio fissato. Di traverso: niente resta in alto e i tasti rapidi stanno accanto alla casella */
 @media (max-height:700px){.fm .chat:not(.fissa) .chat-t{position:static}}
 @media (orientation:landscape) and (max-height:500px){.fm .chat .chat-t{position:static}.fm .compose2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:10px;align-items:end}.fm .compose2>:not(.rapidi,.compose){grid-column:1/-1}.fm .corregge .compose{grid-column:1/-1}.fm .rapidi{padding:4px 0 6px}.fm .compose textarea{max-height:84px}}
@@ -889,8 +889,9 @@
     m.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); m.classList.remove("trova"); void m.offsetWidth; m.classList.add("trova"); }
   /* che cosa si è letto: fino all'ultimo messaggio che spunta sopra la casella. Da qui anche il tasto ↓, con quanti ne mancano */
   function guardaLetti() { const box = chatBox(); if (!box || chatGuida) return;
-    const q = box.querySelectorAll(".thread>.msg"), su = box.querySelector(".compose2").getBoundingClientRect().top - 12; let i = q.length - 1; while (i >= 0 && q[i].getBoundingClientRect().top > su) i--;
-    if (i >= 0) segnaLetto(q[i].dataset.mid); box.dataset.fondo = inFondo(box) ? "1" : "";
+    const q = box.querySelectorAll(".thread>.msg"), su = box.querySelector(".compose2").getBoundingClientRect().top - 12; let i = 0, f = q.length; /* cercato a metà per volta: con migliaia di messaggi lo scorrimento resta leggero */
+    while (i < f) { const m = (i + f) >> 1; if (q[m].getBoundingClientRect().top > su) f = m; else i = m + 1; }
+    if (i) segnaLetto(q[i - 1].dataset.mid); box.dataset.fondo = inFondo(box) ? "1" : "";
     const n = nonLetti(), S = scorre(box); parteChat(box, ".ch-giu", n ? `<button type="button" data-a="giu">↓ ${n} ${n === 1 ? "nuovo" : "nuovi"}</button>` : S.scrollHeight - S.scrollTop > 2 * S.clientHeight ? `<button type="button" data-a="giu" aria-label="Vai in fondo">↓</button>` : ""); }
   let guardaT = 0; document.addEventListener("scroll", () => { if (chatAperta && !guardaT) guardaT = setTimeout(() => { guardaT = 0; guardaLetti(); }, 120); }, { capture: true, passive: true });
   addEventListener("resize", () => { const box = chatBox(); if (!box) return; const giu = box.dataset.fondo === "1"; crescoCasella(box); misureChat(box); if (giu) vaiGiu(box); });
@@ -950,8 +951,8 @@
       return `<div class="azz${mio_ ? " me" : ""}" role="toolbar" aria-label="Azioni sul messaggio"><div class="az-r">${REAZ.map(e => `<button type="button" data-rz="${e}" aria-label="Reazione ${e}" aria-pressed="${mia === e}">${e}</button>`).join("")}</div>` +
         `<div class="az-b"><button type="button" data-a="rispondi">↩︎ Rispondi</button><button type="button" data-a="fissa">${fis && fis.id === m.id ? "📍 Togli dall'alto" : "📌 In alto"}</button>` +
         (mio_ ? (m.ev || m.sd ? "" : `<button type="button" data-a="modifica">✏️ Modifica</button>`) + `<button type="button" data-a="elimina">🗑 Elimina</button>` : "") + `</div>${chiRz ? `<p>${chiRz}</p>` : ""}${chiL ? `<p>${chiL}</p>` : ""}</div>`; };
-    /* l'elenco: dagli ultimi 150 in poi, e il punto di partenza resta fermo finché la chat è aperta */
-    const daPrima = daMid ? lista.findIndex(m => m.id === daMid) : -1, da = msgTutti ? 0 : daPrima >= 0 ? daPrima : Math.max(0, lista.length - MOSTRA_MSG); daMid = lista.length ? lista[da].id : "";
+    /* l'elenco: dagli ultimi 150 in poi, e il punto di partenza resta fermo finché la chat è aperta (uno più vecchio arrivato in ritardo sotto i 150 si vede) */
+    const ultimi = Math.max(0, lista.length - MOSTRA_MSG), daPrima = daMid ? lista.findIndex(m => m.id === daMid) : -1, da = msgTutti ? 0 : daPrima >= 0 ? Math.min(daPrima, ultimi) : ultimi; daMid = lista.length ? lista[da].id : "";
     const iNuovi = nuoviDa ? lista.findIndex(m => m.id === nuoviDa) : -1;
     const suNuovi = iNuovi >= 0 && iNuovi < da ? lista.slice(iNuovi, da).filter(m => m.da !== me).length : 0;
     let corpo = da ? `<button type="button" class="pr-d" data-a="precedenti">${da === 1 ? "Mostra il messaggio precedente" : "Mostra i " + da + " messaggi precedenti"}${suNuovi ? " · " + suNuovi + (suNuovi === 1 ? " nuovo" : " nuovi") : ""}</button>` : "", gg = "", chiPrima = "";
@@ -967,21 +968,23 @@
         formV.o.map((o, i) => `<input data-so="${i}" placeholder="${["Prima risposta", "Seconda risposta", "Terza (facoltativa)", "Quarta (facoltativa)"][i]}" maxlength="40" value="${esc(o)}">`).join("") + `<div class="pr-b"><button type="button" data-a="chiedi">Chiedi</button><button type="button" class="alt" data-a="formChiudi">Annulla</button></div></div>` : "";
     const rete = STATO.fase === "errore" ? (STATO.err === "manca la rete" ? "🕓 Manca la rete: parte tutto appena torna" : "⚠️ " + esc(STATO.err) + ": quello che scrivi resta qui e riparte da solo") : STATO.fase === "scollegato" ? "Questo telefono non è collegato alla famiglia" : "";
     const barra = rm ? `<div class="cbar"><span>↩ <b>${esc(nome(rm.da))}:</b> ${esc(corto(rm.x, 60))}</span><button type="button" data-a="annulla" aria-label="Annulla la risposta">✕</button></div>` : inModifica ? `<div class="cbar"><span>✏️ Modifica del messaggio</span><button type="button" data-a="annulla" aria-label="Annulla la modifica">✕</button></div>`
-      : lista.length && !formApri && !jget(K("msgToccato"), 0) ? `<p class="mhint">👆 Tocca un messaggio per rispondere o mettere un ❤️</p>` : "";
+      : lista.length && !formApri && !jget(K("msgToccato"), 0) ? `<p class="mhint">👆 Tocca un messaggio per rispondere o mettere ❤️</p>` : "";
     /* i colori e le foto di chi scrive, una volta sola per tutta la pagina */
     const foto = CODICI.map(c => [c, fotoDi(c)]), colori = foto.map(([c, f]) => { const L = leggibili(COLORI[c]); return `.fm .p-${c}{--pc:${COLORI[c]};--pp:${L.p};--pt:${L.t};--ps:${L.ts}}` + (f ? `.fm .msg.p-${c}.capo:not(.me)::before{content:"";background-image:url("${f}")}` : ""); }).join("");
-    ["conform", "corregge", "conguida", "fissa"].forEach((k, i) => box.classList.toggle(k, [!!formApri, !!inModifica, chatGuida, !!fis][i]));
+    const alto = chatGuida ? null : fis; ["conform", "corregge", "conguida", "fissa"].forEach((k, i) => box.classList.toggle(k, [!!formApri, !!inModifica, chatGuida, !!alto][i]));
     const cambiato = [parteChat(box, ".ch-col", colori, foto.map(([c, f]) => c + f.length + f.slice(-32)).join()),
       parteChat(box, ".ch-tel", (typeof DecompressionStream === "undefined" ? statoHtml() : "") + telefonoHtml()),
-      parteChat(box, ".chat-h", fis ? "" : `<div class="fm-av" style="background:var(--a)">👪</div><span>${esc(nomi(chi))}</span>`), parteChat(box, ".ch-usa", `<b aria-hidden="true">?</b><span>Come si usa</span>`),
-      parteChat(box, ".ch-fis", fis ? `<div class="fisso" data-vai="${esc(fis.id)}">📌<span>${fisTesto(fis)}</span><button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button></div>` : ""),
+      parteChat(box, ".chat-h", alto ? "" : `<div class="fm-av" style="background:var(--a)">👪</div><span>${esc(nomi(chi))}</span>`), parteChat(box, ".ch-usa", !lista.length && !chatGuida ? "" : chatGuida ? `<b aria-hidden="true">‹</b><span>Torna ai messaggi</span>` : `<b aria-hidden="true">?</b><span>Come si usa</span>`),
+      parteChat(box, ".ch-fis", alto ? `<div class="fisso" data-vai="${esc(alto.id)}">📌<span>${fisTesto(alto)}</span><button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button></div>` : ""),
       parteChat(box, ".thread", corpo || `<p class="mut" style="text-align:center">Ancora nessun messaggio. Scrivi tu il primo: lo leggono tutti.</p>`),
       parteChat(box, ".ch-rete", rete && `<p>${rete}</p>`), parteChat(box, ".ch-bar", barra), parteChat(box, ".ch-form", formHtml, formApri ? formApri + formV.k : ""),
       parteChat(box, ".rapidi", `<button type="button" class="pr" data-a="formProp">🍝 Proponi</button><button type="button" class="pr" data-a="formSond">📊 Sondaggio</button>${rapidi().map(t => `<button type="button" data-rapido="${esc(t)}">${esc(t)}</button>`).join("")}`)].some(Boolean);
+    const gd = box.querySelector(".ch-guida"), spiega = window.FM_DISEGNI && (chatGuida || (!lista.length && !formApri)); /* resta com'è finché si vede: ha i suoi passi */
+    if (spiega && !gd.firstChild) FM_DISEGNI.guidaChat(gd, true); else if (!spiega && gd.firstChild) gd.innerHTML = ""; gd.classList.toggle("card", !!spiega);
     const bt = box.querySelector('[data-a="invia"]'), sg = inModifica ? "✓" : "➤"; if (bt.textContent !== sg) { bt.textContent = sg; bt.setAttribute("aria-label", inModifica ? "Salva la modifica" : "Invia"); }
     crescoCasella(box); misureChat(box);
     if (apre) requestAnimationFrame(() => { if (chatBox() !== box) return; vaiGiu(box); guardaLetti(); }); /* dopo che l'app ha riportato la pagina in cima */
-    else { if (giu && cambiato && !azioniDi) vaiGiu(box, false, mioInvio); guardaLetti(); }
+    else { if (giu && cambiato && !azioniDi && !chatGuida) vaiGiu(box, false, mioInvio); guardaLetti(); }
     /* chat aperta: messaggi nuovi ogni 20 secondi (finché la pagina la mostra) */
     if (!pollChat) pollChat = setInterval(() => { if (!chatBox()) { clearInterval(pollChat); pollChat = 0; return; } if (!document.hidden) sync(); }, 20000);
   }
@@ -1003,6 +1006,7 @@
     if (!a && e.target.closest("a.lnk")) return; /* un indirizzo nel messaggio: si apre, senza far comparire le azioni */
     if (!a) { const b = e.target.closest(".msg[data-mid]"); if (!b) return; azioniDi = azioniDi === b.dataset.mid ? null : b.dataset.mid; if (azioniDi) jset(K("msgToccato"), 1); ridisegna(); const z = box.querySelector(".azz"); if (z) z.scrollIntoView({ block: "nearest" }); return; }
     const x = a.dataset.a, fine = () => { if (inModifica) ta.value = bozza(); rispostaA = inModifica = null; }, scrivi = () => { ridisegna(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); };
+    if (x === "usa") { chatGuida = !chatGuida; azioniDi = null; ridisegna(); if (chatGuida) scorre(box).scrollTop = 0; else { vaiGiu(box); guardaLetti(); } return; }
     if (x === "giu") { const nl = daLeggere(); if (nl.length) { nuoviDa = nl[0].id; ridisegna(); } vaiGiu(box, true); return; }
     if (x === "formProp" || x === "formSond") { formApri = x === "formProp" ? "prop" : "sond"; azioniDi = null; ridisegna(); return; }
     if (x === "formChiudi") { formApri = null; ridisegna(); return; }
@@ -1413,7 +1417,8 @@
   }
 
   /* Regia → Moduli (16/12/2026): ogni modulo si può dare a chiunque. In cima chi ha cosa, poi un modulo per scheda con tutti i nomi */
-  function uiAmpliamenti(el, catalogo) {
+  let guidaMod = false; /* nella scheda «Messaggi» è aperto il disegno «Come si usa» */
+  function uiAmpliamenti(el, catalogo, daCapo) {
     stile(); el.classList.add("fm");
     const tuttoCat = Array.isArray(catalogo) ? catalogo : [], membri = CODICI.filter(k => k !== "r"); setCatalogo(tuttoCat);
     const cat = tuttoCat.filter(m => m && !m.nascosto && !String(m.id).startsWith("_")); /* i moduli tolti dalle app non compaiono */
@@ -1423,9 +1428,11 @@
         return `<div class="row">${av(k)}<div class="t">${esc(nome(k))}<small>${ids.length ? esc(ids.map(nomeMod).join(" · ")) : "nessun modulo"}</small></div></div>`; }).join("")}</div>` : "") +
       (cat.length ? cat.map(m => `<div class="card"><div class="row"><div class="fm-av" style="background:var(--a)">${esc(m.icona || "🧩")}</div><div class="t"><b>${esc(m.nome)}</b><small>${esc(m.descrizione || "")}</small></div></div>
         <div class="rsvp">${membri.map(k => `<button class="mini ${moduliAttivi(k).includes(m.id) ? "" : "alt"}" data-mod="${esc(m.id)}" data-per="${k}" aria-pressed="${moduliAttivi(k).includes(m.id)}">${esc(nome(k))}</button>`).join("")}<button class="mini alt" data-mod="${esc(m.id)}" data-per="*">${membri.every(k => moduliAttivi(k).includes(m.id)) ? "nessuno" : "tutti"}</button></div>
-        ${(() => { const cs = (Array.isArray(m.per) ? m.per : []).filter(k => membri.includes(k) && !moduliAttivi(k).includes(m.id) && (!Array.isArray(m.solo) || m.solo.includes(k))); return cs.length ? `<p class="mut" style="font-size:13px;margin-top:6px">💡 Pensato per ${esc(cs.map(nome).join(", "))}: non ancora assegnato.</p>` : ""; })()}${condivisioni(m.id)}${m.sezione === "noi" && membri.some(k => k !== "a" && moduliAttivi(k).includes(m.id)) ? `<p class="mut" style="font-size:13px;margin-top:6px">⚠️ È un modulo di «Noi due»: chi lo riceve oltre a ${esc(nome("a"))} vede anche quello che ci scrivi tu (non quello di ${esc(nome("a"))}).</p>` : ""}</div>`).join("")
+        ${(() => { const cs = (Array.isArray(m.per) ? m.per : []).filter(k => membri.includes(k) && !moduliAttivi(k).includes(m.id) && (!Array.isArray(m.solo) || m.solo.includes(k))); return cs.length ? `<p class="mut" style="font-size:13px;margin-top:6px">💡 Pensato per ${esc(cs.map(nome).join(", "))}: non ancora assegnato.</p>` : ""; })()}${condivisioni(m.id)}${m.sezione === "noi" && membri.some(k => k !== "a" && moduliAttivi(k).includes(m.id)) ? `<p class="mut" style="font-size:13px;margin-top:6px">⚠️ È un modulo di «Noi due»: chi lo riceve oltre a ${esc(nome("a"))} vede anche quello che ci scrivi tu (non quello di ${esc(nome("a"))}).</p>` : ""}${m.id === "messaggi" ? `<button type="button" class="alt w" data-usa aria-expanded="${guidaMod}">${guidaMod ? "Chiudi" : "? Come si usa"}</button><div class="gd-qua"></div>` : ""}</div>`).join("")
         : `<div class="card"><p>Nessun modulo per ora.</p></div>`);
-    el.onclick = e => { const b = e.target.closest("[data-mod]"); if (!b) return; const mid = b.dataset.mod, per = b.dataset.per;
+    const qua = el.querySelector(".gd-qua"); if (guidaMod && qua && window.FM_DISEGNI) FM_DISEGNI.guidaChat(qua, daCapo);
+    el.onclick = e => { if (e.target.closest("[data-usa]")) { guidaMod = !guidaMod; uiAmpliamenti(el, catalogo, true); return; }
+      const b = e.target.closest("[data-mod]"); if (!b) return; const mid = b.dataset.mod, per = b.dataset.per;
       const chi = per === "*" ? membri : [per], acceso = per === "*" ? !membri.every(k => moduliAttivi(k).includes(mid)) : !moduliAttivi(per).includes(mid);
       chi.forEach(k => { mio.moduli[k] = Object.assign({}, scelteRegia(k), { [mid]: acceso }); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, { [mid]: Date.now() }); });
       salvaMio(); presto(); uiAmpliamenti(el, catalogo); };
