@@ -84,8 +84,8 @@ prima. Da 30 a 11 giorni è una riga sottile, del colore dei riquadri («🎂 Co
 compleanno · compirai …»). Se le feste vicine sono due vince la più vicina; lo stesso giorno, Natale.
 `festa.js` (lo stesso in Muoviti) ha due scene su canvas, con un testo al centro:
 - 24 dicembre: i fuochi d'artificio, «Buon Natale!», «Auguri da tutta la famiglia 🎄» (anche per chi compie gli anni quel giorno).
-- Compleanni: la torta con le candeline (`Torta`, scena «torta» di `FM_FESTA.oggi`). I festoni si srotolano, la torta sale, le
-  candeline si accendono: sono le cifre degli anni (cinque candeline se l'anno non c'è) e la glassa ha il colore del tondino di chi
+- Compleanni: la torta con le candeline (`Torta`, scena «torta» di `FM_FESTA.oggi`). I festoni si srotolano, la torta arriva sul
+  tavolo scivolando da davanti, le candeline si accendono: sono le cifre degli anni (cinque candeline se l'anno non c'è) e la glassa ha il colore del tondino di chi
   festeggia (`FM.colore(lettera)`; rosa se i festeggiati sono due). Chi compie gli anni legge «Tanti auguri, nome!» e spegne le
   candeline con un tocco (fumo, poi coriandoli e palloncini), con un secondo tocco entra; gli altri leggono «Oggi è il compleanno di
   nome!» davanti alla torta accesa ed entrano con un tocco (la scritta compare dopo il titolo). Gli anni non sono più un numero
@@ -94,6 +94,12 @@ compleanno · compirai …»). Se le feste vicine sono due vince la più vicina;
   che il testo lascia libero: sui telefoni dritti è quella approvata, su iPad torta e testo sono più grandi, a schermo di traverso o
   con un titolo lungo torta e festoni rimpiccioliscono invece di coprire il testo. Se lo schermo viene girato si rifà e riprende dal
   punto in cui era.
+  La scena ha profondità: dietro la tela che si muove c'è un fondale fermo, dipinto una volta sola su una seconda tela (`fondale`): la
+  parete in penombra, due mazzi di palloncini lontani e sfocati, il tavolo con la tovaglia a pallini in prospettiva (`Vista`). La
+  torta si vede un po' dall'alto (`RHO`: ogni cerchio appoggiato è un ovale); la luce viene da sinistra, in alto, e le ombre cadono a
+  destra (sul tavolo, sul piatto, tra i piani, sotto glassa e cifre, dei festoni sulla parete); le candeline accese rischiarano torta,
+  parete e tovaglia. I coriandoli stanno su due piani (dietro e davanti alla torta), si posano sul tavolo e ci restano, mai sotto la
+  scritta in basso. Se il disegno si rompe il fondale se ne va col resto.
 - La data di nascita la scrive Regia in «🎂 Compleanni» (anche la propria), nel suo file cifrato (`comp`: "AAAA-MM-GG", accettato
   anche il vecchio "MM-GG"; `FM.nascite()`, `FM.compleanni()`). Niente di nuovo nei dati salvati.
 - Regia → 🎂 Compleanni (solo nell'app di Marco): conto alla rovescia per Natale e per ogni compleanno (giorni e anni in grande),
@@ -1281,3 +1287,25 @@ a 1); Natale resta com'era (fuochi, conto negli ultimi 10 giorni). Vale per tutt
   fiamme che si spengono, fumo, coriandoli, palloncini; fine da sola, disegno rotto, uscita dall'app, niente che resti acceso dopo).
 - Lasciato com'era: il titolo dei fuochi di Natale nell'app di Marco prende il colore arancione dei titoli di Muoviti (nelle altre
   app è bianco); la velocità dei fuochi dipende dallo schermo.
+
+## Festa di compleanno con ombre, prospettiva e fondale (26/12/2026)
+Chiesto da Marco su una schermata della festa: grafica più ricca, ombre e prospettive, uno sfondo in tre dimensioni. Vale per tutte le
+app (`festa.js` è uno solo). Testi, tempi, tocchi e dati salvati non cambiano; Natale e la pagina `festa/` dei QR restano com'erano.
+- **Fondale fermo su una seconda tela** (`<canvas class="fondale">`, dietro quella che si muove, che resta la prima): parete in penombra
+  rischiarata da sinistra, due mazzi di palloncini lontani e sfocati, tavolo con la tovaglia a pallini in prospettiva (verso il fondo
+  più piccoli, schiacciati e fitti), buio verso chi guarda, dove sta la scritta in basso. Si dipinge una volta per misura dello schermo.
+- **Torta vista un po' dall'alto**: piatto con lo spessore, due piani a cilindro, glassa che cola (del colore pieno della persona),
+  perle e zuccherini con la loro ombra, cifre d'oro in rilievo oppure cinque candeline su un arco. Arriva da davanti scivolando sul
+  tavolo, e rimpicciolisce mentre si allontana.
+- **Una luce sola**, da sinistra in alto: riflessi a sinistra, ombre a destra (la torta sul tavolo, il piano di sopra su quello di
+  sotto, la glassa sul fianco, le cifre sulla glassa, i festoni sulla parete). In più la luce calda delle candeline su torta, parete e,
+  sugli schermi larghi, tovaglia, finché sono accese.
+- **Coriandoli su due piani** (quelli lontani, più piccoli e lenti, passano dietro la torta): si posano sul tavolo e restano dipinti
+  sul fondale, stesi e con la loro ombra; mai sotto la scritta in basso.
+- **Costo**: niente ombre sfocate (`shadowBlur`) e niente tele create mentre la scena gira; torta, chiarore e candeline sono disegnati
+  una volta e poi copiati. Misurato in Chromium senza scheda grafica, col processore rallentato di quattro volte: un fotogramma costa
+  come prima sul telefono (402×874) e circa un quinto in più sull'iPad da 13 pollici nel momento più pesante (candeline accese).
+- **Prova nuova** `festa_profondita_t`: due tele col fondale dietro, orlo del tavolo sotto il testo, tovaglia che si infittisce verso
+  il fondo, fondale disegnato una volta sola, piatto ovale, ombra morbida a destra, coriandoli posati solo sul tavolo e mai sotto la
+  scritta, disegno rotto senza fondale a metà, contrasto delle scritte almeno 4,5 sui sei schermi di riferimento coi bordi veri.
+- Tovaglia: a pallini. Provate anche a quadretti e a righe: cambia solo il disegno della tovaglia dentro `fondale`.
