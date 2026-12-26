@@ -1737,7 +1737,7 @@
   /* ---------- i suoni: tutti creati qui con Web Audio (oscillatori e rumore filtrato). Nessun file audio, niente di copiato.
      L'iPhone lascia suonare solo dopo un tocco: al primo tocco l'audio si sveglia. Se non è sveglio il suono si salta (non parte in ritardo).
      Si spengono da Impostazioni (chiave «fm-suoni» sul telefono). Con il tasto laterale del silenzioso l'iPhone li tace comunque. ---------- */
-  const SUONI = (() => { let ac = null, usc = null, bianco = null; const reg = [], ultimo = {};
+  const SUONI = (() => { let ac = null, usc = null, bianco = null, lungo = null; const reg = [], ultimo = {};
     const acceso = () => { try { return localStorage.getItem("fm-suoni") !== "0"; } catch (e) { return true; } };
     const ctx = () => { if (ac) return ac; const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
       try { ac = new C(); usc = ac.createGain(); usc.gain.value = .85; const co = ac.createDynamicsCompressor(); usc.connect(co); co.connect(ac.destination);
@@ -1752,7 +1752,7 @@
        «acceso» ma muto, e risvegliarlo non basta. Per questo al primo tocco dopo ogni ritorno (e ogni volta che lo stato non è buono) l'audio
        si rifà da capo: costa pochissimo. Un suono muto di un istante, dentro il tocco, lo sblocca del tutto. */
     let sospetto = false, sbloccato = null, rifatti = 0;
-    const rifai = () => { const v = ac; if (v) rifatti++; ac = null; usc = null; bianco = null; sbloccato = null; try { if (v && v.close) { const r = v.close(); if (r && r.catch) r.catch(() => {}); } } catch (e) {} };
+    const rifai = () => { const v = ac; if (v) rifatti++; ac = null; usc = null; bianco = null; sbloccato = null; lungo = null; try { if (v && v.close) { const r = v.close(); if (r && r.catch) r.catch(() => {}); } } catch (e) {} };
     const sveglia = () => { if (!acceso()) return; if (ac && (sospetto || ac.state === "interrupted" || ac.state === "closed")) rifai(); sospetto = false; const a = ctx(); if (!a) return; sessione();
       if (a.state !== "running") { try { a.resume().catch(() => {}); } catch (e) {} }
       if (sbloccato !== a) { try { const b = a.createBufferSource(); b.buffer = a.createBuffer(1, 1, a.sampleRate); b.connect(a.destination); b.start(0); sbloccato = a; } catch (e) {} } };
@@ -1770,6 +1770,15 @@
     /* un soffio di rumore passato in un filtro: f la frequenza del filtro (f2 se scivola), q quanto è stretto */
     function soffio(o) { const t = ac.currentTime + (o.t || 0), a = o.a || .002, s = ac.createBufferSource(), fi = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = bianco; s.loop = true; fi.type = o.tipo || "bandpass"; fi.frequency.setValueAtTime(o.f || 2000, t); if (o.f2) fi.frequency.exponentialRampToValueAtTime(o.f2, t + a + o.d); fi.Q.value = o.q || 1;
       inv(g, t, a, o.d, o.v || .2); s.connect(fi); fi.connect(g); esci(g, o.pan); s.start(t, Math.random() * .9); s.stop(t + a + o.d + .08); }
+    /* un suono lungo (la canzoncina del compleanno) ha un canale suo: «resta» dice quanti millesimi mancano alla fine (0 se non sta suonando), «zitto» lo fa
+       tacere sfumando, come la festa che si chiude. Se l'audio viene chiuso (app in secondo piano) tace insieme a tutto il resto */
+    const resta = () => lungo && lungo.ac === ac && ac.state === "running" ? Math.max(0, Math.round((lungo.fino - ac.currentTime) * 1000)) : 0;
+    const zitto = () => { const l = lungo; lungo = null; if (!l || l.ac !== ac) return;
+      try { l.nodi.forEach(n => { n.gain.cancelScheduledValues(ac.currentTime); n.gain.setTargetAtTime(0, ac.currentTime, .09); }); setTimeout(() => l.nodi.forEach(n => { try { n.disconnect(); } catch (e) {} }), 700); } catch (e) {} };
+    /* «Tanti auguri a te»: melodia tradizionale, di pubblico dominio. Note [altezza MIDI, durata in quarti] in sol, tre quarti, con la levata; il nome è tenuto un quarto in più.
+       Sotto, gli accordi [nome, quarti] */
+    const AUGURI = [[74, .75], [74, .25], [76, 1], [74, 1], [79, 1], [78, 2], [74, .75], [74, .25], [76, 1], [74, 1], [81, 1], [79, 2], [74, .75], [74, .25], [86, 1], [83, 1], [79, 1], [78, 1], [76, 2], [84, .75], [84, .25], [83, 1], [79, 1], [81, 1], [79, 3]],
+      VALZER = [["G", 3], ["D", 3], ["D", 3], ["G", 3], ["G", 3], ["C", 4], ["G", 2], ["D", 1], ["G", 3]], ACCORDI = { G: [43, 55, 59, 62], D: [50, 57, 62, 66], C: [48, 55, 60, 64] };
     const fischio = (t, d, v) => { tono({ t, f: 2860, d, v: v * .5, tipo: "square", vib: [47, 70], a: .012 }); tono({ t, f: 2985, d, v: v * .4, tipo: "sine", vib: [47, 90], a: .012 }); soffio({ t, f: 3000, q: 3, d, v: v * .5, a: .012 }); };
     const campana = (t, f, v) => [[1, 1, 1.1], [2.76, .5, .7], [5.4, .22, .4], [8.9, .1, .25]].forEach(p => tono({ t, f: f * p[0], d: p[2], v: v * p[1], a: .002 }));
     const R = {
@@ -1808,7 +1817,22 @@
       tram() { campana(0, 1245, .26); campana(.3, 1245, .3); soffio({ t: .05, tipo: "lowpass", f: 140, q: .7, d: .9, v: .2, a: .2 }); soffio({ t: .5, f: 2600, q: 6, d: .5, v: .03, a: .2 }); },
       bus() { soffio({ tipo: "highpass", f: 3200, f2: 1400, q: .6, d: .42, v: .22, a: .03 }); tono({ t: .5, f: 659.3, d: .45, v: .16, tipo: "triangle", a: .01 }); tono({ t: .5, f: 1318.5, d: .3, v: .04 }); tono({ t: .82, f: 523.3, d: .6, v: .16, tipo: "triangle", a: .01 }); tono({ t: .82, f: 1046.5, d: .35, v: .04 }); tono({ t: .1, f: 78, f2: 62, d: 1.1, v: .12, tipo: "sawtooth", a: .2 }); },
       metro() { [[0, 880], [.2, 698.5], [.4, 587.3]].forEach(([t, f]) => { tono({ t, f, d: .34, v: .17, a: .008 }); tono({ t, f: f * 2, d: .2, v: .04, a: .008 }); }); soffio({ t: .55, f: 260, f2: 1100, q: .7, d: 1.1, v: .22, a: .5 }); soffio({ t: .7, tipo: "lowpass", f: 120, q: .8, d: 1, v: .18, a: .4 }); },
-      prova() { campana(0, 1046.5, .22); campana(.22, 1318.5, .22); }
+      prova() { campana(0, 1046.5, .22); campana(.22, 1318.5, .22); },
+      /* compleanni: «Tanti auguri a te» tutta, nota per nota, col timbro da carillon della canzone della pagina di Natale: campanelle di onde pure a volume basso, un'eco leggera
+         al posto del riverbero, niente compressore (ha un canale suo, dritto all'uscita). Sotto, un valzer leggero: il basso sul primo quarto, l'accordo sui due dopo.
+         Una nota ribattuta smorza quella di prima alla stessa altezza (come un dito sulla campanella): due onde uguali, sfasate, si mangerebbero a vicenda. o.tra = fra quanti secondi parte */
+      auguri(o) { zitto(); const u = .38, da = ac.currentTime + (o.tra || 0) + .05, can = ac.createGain(), eco = ac.createDelay(1), rit = ac.createGain(), fil = ac.createBiquadFilter(), bag = ac.createGain(), hz = m => 440 * Math.pow(2, (m - 69) / 12), viva = {};
+        eco.delayTime.value = .31; rit.gain.value = .26; fil.type = "lowpass"; fil.frequency.value = 2400; bag.gain.value = .2; can.connect(ac.destination); can.connect(eco); eco.connect(fil); fil.connect(rit); rit.connect(eco); fil.connect(bag); bag.connect(ac.destination);
+        const onda = (f, t, fine, g) => { const os = ac.createOscillator(); os.frequency.value = f; os.connect(g); os.start(t); os.stop(fine); };
+        /* una campanella: attacca in 8 millesimi e si spegne da sola (in «coda» secondi scende a un terzo); l'ottava e la doppia ottava si spengono prima: parte brillante, si fa morbida */
+        const campanella = (m, t, v, coda) => { const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.setTargetAtTime(0, t + .008, coda); g.connect(can);
+          [[1, 1, 0], [2, .44, .35], [4, .11, .12]].forEach(([k, a, c]) => { const p = ac.createGain(); p.gain.setValueAtTime(a, t); if (c) p.gain.setTargetAtTime(0, t, c); p.connect(g); onda(hz(m) * k, t, t + coda * 6 + .1, p); });
+          if (viva[m]) viva[m].gain.setTargetAtTime(0, t - .03, .008); viva[m] = g; };
+        const morbida = (m, t, v, dur) => { const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .03); g.gain.setTargetAtTime(0, t + Math.max(.05, dur * .6), .22); g.connect(can); onda(hz(m), t, t + dur + 1.6, g); };
+        let t = da, b = da + u;
+        AUGURI.forEach(([m, d]) => { campanella(m, t, .16, Math.min(1.1, .32 + d * u * .7)); t += d * u; });
+        VALZER.forEach(([n, q]) => { const a = ACCORDI[n]; morbida(a[0], b, .1, q * u); for (let k = 1; k < Math.min(q, 3); k++) a.slice(1).forEach(m => morbida(m, b + k * u, .034, u)); b += q * u; });
+        lungo = { ac, nodi: [can, bag], fino: t + 1 }; }
     };
     /* suona(nome, {…}): torna true se il suono è partito (o partirà appena l'audio si sveglia) */
     function suona(nome, o) { o = o || {}; reg.push(nome); if (reg.length > 80) reg.shift(); if (!acceso() || !R[nome]) return false; const a = ctx(); if (!a) return false;
@@ -1818,7 +1842,7 @@
     /* la scheda «Suoni» delle Impostazioni (la stessa in Family e in Muoviti) e i suoi tasti: acceso/spento, prova con esito, «anche col silenzioso» */
     let esito = "";
     function scheda() { const on = acceso(), f = forte();
-      return `<div class="card" id="impSuoni"><h3>🔊 Suoni</h3><p>${on ? "Accesi: un suono quando apri Muoviti, le Barzellette, il Calcio o le Carte, i dadi che rimbalzano, il fischio al gol." : "Spenti."}</p>
+      return `<div class="card" id="impSuoni"><h3>🔊 Suoni</h3><p>${on ? "Accesi: un suono quando apri Muoviti, le Barzellette, il Calcio o le Carte, i dadi che rimbalzano, il fischio al gol, la canzoncina alla festa di compleanno." : "Spenti."}</p>
         <div style="display:flex;gap:8px"><button class="w alt" data-a="suoni" aria-pressed="${on}">${on ? "Spegni i suoni" : "Accendi i suoni"}</button>${on ? `<button class="w alt" data-a="suonoprova">Prova</button>` : ""}</div>
         ${on ? `<p class="mut" id="impSuoniEsito" role="status" style="margin-top:6px">${esc(esito || (f && puoForte() ? "Si sentono anche con il silenzioso." : "Se non senti niente: guarda il tasto laterale del silenzioso e il volume. Col silenzioso l'iPhone fa tacere questi suoni."))}</p>` : ""}
         ${on && puoForte() ? `<button class="w alt" data-a="suonoforte" aria-pressed="${f}" style="margin-top:6px">${f ? "🔔 Anche col silenzioso: sì" : "🔕 Anche col silenzioso: no"}</button><p class="mut" style="font-size:13px;margin-top:6px">Se lo accendi i suoni si sentono anche col tasto del silenzioso (e la musica di altre app si ferma quando suonano).</p>` : ""}</div>`; }
@@ -1827,7 +1851,7 @@
       if (a === "suonoprova") { rifai(); sveglia(); const ok = suona("prova", { sempre: true }); esito = !ok ? "Questo telefono non riesce a far partire l'audio." : "Suono mandato…";
         setTimeout(() => { esito = ac && ac.state === "running" ? "Il suono è partito. Se non l'hai sentito: tasto del silenzioso o volume." : "L'audio non è ancora partito: tocca di nuovo «Prova»."; const p = document.getElementById("impSuoniEsito"); if (p) p.textContent = esito; }, 450); return true; }
       return false; }
-    return { suona, acceso, scheda, azione, forte, puoForte, imposta: v => { try { localStorage.setItem("fm-suoni", v ? "1" : "0"); } catch (e) {} if (!v) rifai(); sessione(); if (v) sveglia(); }, registro: () => reg.slice(), rifatti: () => rifatti, stato: () => ac ? ac.state : "", nomi: () => Object.keys(R),
+    return { suona, resta, zitto, acceso, scheda, azione, forte, puoForte, imposta: v => { try { localStorage.setItem("fm-suoni", v ? "1" : "0"); } catch (e) {} if (!v) rifai(); sessione(); if (v) sveglia(); }, registro: () => reg.slice(), rifatti: () => rifatti, stato: () => ac ? ac.state : "", nomi: () => Object.keys(R),
       /* per le prove: esegue ogni ricetta e dice quali non riescono */
       collauda: () => { if (!ctx()) return ["niente audio"]; return Object.keys(R).map(n => { try { R[n]({ forza: .7, pan: .3 }); R[n]({ moneta: true, venti: true }); return ""; } catch (e) { return n + ": " + (e && e.message); } }).filter(Boolean); } }; })();
 
