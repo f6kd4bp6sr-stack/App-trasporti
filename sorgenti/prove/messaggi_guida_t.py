@@ -52,6 +52,8 @@ async def main():
         atteso('Nuovi messaggi' not in tel['nuovi'][0] and any('Nuovi messaggi' in x and '↓ 2 nuovi' in x for x in tel['nuovi']) and storia['nuovi'][0]['qui'].endswith('3') and '↓' not in tel['nuovi'][-1], f'nuovi: dal numero al primo non letto, poi in fondo: {tel["nuovi"][-1]}')
         fl = ' | '.join(x['dice'] for x in storia['limiti'][1:]); atteso(all(p in fl for p in ('niente foto, video o vocali', 'restano gli ultimi 300', 'spariscono per tutti', 'app chiusa non arriva niente', 'Impostazioni', 'non cambia da solo')), f'limiti: le quattro cose sono dette chiare: {fl}')
         atteso(all(p in tel['limiti'][0] for p in ('Solo testo', '300 messaggi a testa', 'Nessun avviso', "Pallino sull'icona")) and len(storia['limiti']) == 5, f'limiti: quattro riquadri da toccare uno dopo l\'altro: {tel["limiti"][0]}')
+        voce = await B.evaluate("() => [...document.querySelectorAll('.gd .gd-tel .gd-li button')].map(b => (b.getAttribute('aria-label') || [...b.childNodes].filter(n => !(n.nodeType === 1 && n.getAttribute('aria-hidden') === 'true')).map(n => n.textContent).join(' ')).replace(/\\s+/g, ' ').trim())")
+        atteso(voce == ['Solo testo', '300 messaggi a testa', 'Nessun avviso', "Pallino sull'icona"], f'limiti: a chi ascolta lo schermo ogni riquadro dice quello che si legge, il 300 compreso: {voce}')
         await B.click('.gd [data-gt=scrivi]'); await B.click('.gd .gd-qui'); await B.click('.gd [data-ga=capo]'); s = await B.evaluate(ORA); atteso(s['dice'] == storia['scrivi'][0]['dice'], '«Da capo» ricomincia l\'argomento')
 
         # «Avanti ›» accompagna da un argomento al seguente, nell'ordine dei tasti in alto; dopo l'ultimo non c'è più

@@ -1,19 +1,23 @@
-import os, time, hashlib
+import os, time
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
 """Messaggi più svelti e più leggeri (26/12/2026).
 Aprendo i Messaggi nell'app personale l'ultimo arrivato si vede subito (prima anche venti secondi dopo: si aspettava il controllo a tempo).
 I controlli chiedono a GitHub «è cambiato qualcosa?»: rimandano l'impronta (ETag) dell'ultima risposta; se niente è cambiato arriva un 304 senza
 contenuto e vale la copia in memoria, se qualcosa è cambiato arriva tutto, come prima. Ogni trenta «niente di nuovo» di fila si rilegge tutto
-comunque; se la domanda non passa si scarica tutto, come prima; con un GitHub senza impronta (il finto delle altre prove) non cambia niente.
+comunque; se la domanda non passa si scarica tutto, come prima; con un GitHub senza impronta non cambia niente. Il finto GitHub comune a tutte le prove
+risponde già con l'impronta, come quello vero: qui sopra ce n'è uno uguale che in più tiene la storia delle letture e sa guastarsi.
 Una famiglia inventata, GitHub finto, nessuna rete vera. I conti guardano la storia delle letture (P piena senza domanda, 3 «non è cambiato niente»,
 F domanda con risposta piena, X domanda caduta), così un controllo a tempo capitato in mezzo non li sposta."""
 VEDE = "x => [...document.querySelectorAll('.thread .msg')].some(e => e.innerText.includes(x))"
 HA = "x => FM.messaggi().some(m => m.x.includes(x))"
+LETTO = "x => { const m = FM.messaggi().find(m => m.x === x); return !!m && ((FM.mio().lett || {}).tutti || 0) >= m.t; }" # l'ho letto (il mio segno ci arriva)
+SA = "t => (FM.tutti().a.lett || {}).tutti === t" # a chi guarda è arrivato il segno di A
+NON_SA = "t => (FM.tutti().a.lett || {}).tutti !== t"
 def conto(): return {'storia': [], 'byte': 0, 'scritte': 0}
-def impronta(gid): return 'W/"' + hashlib.sha256(json.dumps(G[gid], sort_keys=True).encode()).hexdigest() + '"'
 def github_vero(c, rotto=None, impronte=True):
-    """GitHub come risponde davvero: ogni lettura dello spazio ha la sua impronta, leggibile dalla pagina; a chi la rimanda, se niente è cambiato, 304 senza contenuto.
-    rotto[0] vero: la domanda «è cambiato?» cade per strada (come una risposta che il browser non lascia leggere). Il resto lo fa il finto GitHub comune"""
+    """GitHub come risponde davvero (e come il finto comune): ogni lettura dello spazio ha la sua impronta, leggibile dalla pagina; a chi la rimanda, se niente è
+    cambiato, 304 senza contenuto. In più segna ogni lettura nella storia. rotto[0] vero: la domanda «è cambiato?» cade per strada (come una risposta che il
+    browser non lascia leggere); impronte falso: risponde senza impronta. Il resto lo fa il finto GitHub comune"""
     async def f(route):
         req = route.request; m = re.search(r'/gists/([^/?]+)$', req.url)
         if req.method == 'PATCH': c['scritte'] += 1
@@ -51,9 +55,8 @@ async def main():
 
         # 3. controlli leggeri. C non ha mai aperto la chat e resta su Oggi (niente segni di lettura né pagine contate da mandare); GitHub risponde con l'impronta
         await controlla(C, 2, 200); cC = conto(); rotto = [False]; await C.route('https://api.github.com/gists/*', github_vero(cC, rotto))
-        await controlla(C); atteso(da(cC, 0)[:1] == 'P', f"la prima lettura con l'impronta è piena e senza domanda: {da(cC, 0)}")
-        peso = cC['byte']; quanti = await C.evaluate("() => FM.messaggi().length"); k = len(cC['storia']); await controlla(C, 3)
-        atteso(set(da(cC, k)) == {'3'} and len(da(cC, k)) >= 3 and cC['byte'] == peso, f"niente di nuovo: tre controlli, tre «non è cambiato niente», nessun contenuto scaricato (la lettura piena pesa {peso} byte): {da(cC, k)}, {cC['byte']} byte")
+        await controlla(C); peso = cC['byte']; quanti = await C.evaluate("() => FM.messaggi().length"); k = len(cC['storia']); await controlla(C, 3)
+        atteso(set(da(cC, k)) == {'3'} and len(da(cC, k)) >= 3 and cC['byte'] == peso, f"niente di nuovo: tre controlli, tre «non è cambiato niente», nessun contenuto scaricato: {da(cC, k)}, {cC['byte'] - peso} byte")
         st = await C.evaluate("() => [FM.stato.fase, FM.stato.err, FM.messaggi().length, Object.keys(FM.tutti()).sort().join('')]"); atteso(st == ['ok', '', quanti, 'abr'] and quanti >= 3, f"e l'app resta a posto, con i messaggi e le persone di prima: {st}")
         atteso(cC['scritte'] == 0, f"senza niente da dire non si scrive niente: {cC['scritte']} scritture")
         # un altro scrive: il controllo dopo scarica tutto e il messaggio c'è
@@ -88,12 +91,12 @@ async def main():
         atteso(da(cC, k)[-2:] == '33' and await C.evaluate(HA, 'Sono arrivata'), f"e poi leggera, con i messaggi al loro posto: {da(cC, k)}")
 
         # 6b. una pagina che si rifà da capo a ogni sincronizzazione (non dovrebbe: ma un errore lì non deve diventare una raffica di richieste a GitHub)
-        k = len(cC['storia']); await C.evaluate("() => { window._rifa = () => { const d = document.createElement('div'); document.body.appendChild(d); FM.ui.messaggi(d); setTimeout(() => d.remove(), 0); }; addEventListener('fm-sync', window._rifa); return FM.sync(); }"); await C.wait_for_timeout(2500)
-        raffica = len(da(cC, k)); await C.evaluate("() => { removeEventListener('fm-sync', window._rifa); FM.chiudiChat(); }"); atteso(raffica <= 3, f"la chat ridisegnata da capo a ogni sincronizzazione non fa partire controlli a catena: {raffica} letture in due secondi e mezzo")
+        k = len(cC['storia']); await C.evaluate("() => { window._rifa = () => { if (window._rifatta) window._rifatta.remove(); const d = window._rifatta = document.createElement('div'); document.body.appendChild(d); FM.ui.messaggi(d); }; addEventListener('fm-sync', window._rifa); return FM.sync(); }"); await C.wait_for_timeout(2500)
+        raffica = len(da(cC, k)); await C.evaluate("() => { removeEventListener('fm-sync', window._rifa); FM.chiudiChat(); window._rifatta.remove(); }"); atteso(raffica <= 3, f"la chat ridisegnata da capo a ogni sincronizzazione non fa partire controlli a catena: {raffica} letture in due secondi e mezzo")
 
-        # 7. GitHub senza impronta (il finto di tutte le altre prove): nessuna domanda, tutto come prima
+        # 7. GitHub senza impronta (o con un'impronta che la pagina non riesce a leggere): dopo l'ultima che aveva, nessuna domanda, tutto come prima
         await altrove(B); await B.wait_for_timeout(900); await controlla(B, 2, 200); cB = conto(); await B.route('https://api.github.com/gists/*', github_vero(cB, impronte=False)); await controlla(B, 3)
-        atteso(set(da(cB, 0)) == {'P'} and len(da(cB, 0)) >= 3, f"senza impronta: tre controlli, tre letture piene, nessuna domanda: {da(cB, 0)}")
+        x = da(cB, 0); atteso(x[:1] in ('P', 'F') and set(x[1:]) == {'P'} and len(x) >= 3, f"senza impronta: tre controlli, tre letture piene, e dopo la prima nessuna domanda: {x}")
 
         # 8. a chat aperta, nell'app di Marco: i controlli senza novità sono leggeri e il messaggio nuovo si vede
         cR = conto(); await R.route('https://api.github.com/gists/*', github_vero(cR)); await chat(R); await R.wait_for_timeout(1300); await controlla(R, 3, 200)
@@ -110,12 +113,26 @@ async def main():
         q = await R.evaluate("([t, x]) => [FM.tutti().b.lett.tutti === t, FM.messaggi().find(m => m.x === x).t <= t]", [L, 'Buonanotte a tutti'])
         atteso(q == [True, True] and len(sB) == 2, f"a chat aperta, il messaggio che arriva e si legge è segnato subito: letto {q[1]}, arrivato a chi ha scritto {q[0]}, scritture {len(sB)}")
         await altrove(B); await B.wait_for_timeout(700)
-        # tanti messaggi nuovi letti di fila
-        await altrove(A); await manda(R, *[f'Riga numero {i:02d} per riempire la pagina' for i in range(60)]); await allinea(A); await A.wait_for_timeout(900)
+        # tanti messaggi nuovi letti di fila, ad app appena riaperta (così nessun segno è partito da poco: il turno si conta dall'ultimo)
+        await A.reload(); await A.wait_for_timeout(1800); await A.evaluate(TOGLI); await altrove(A); await manda(R, *[f'Riga numero {i:02d} per riempire la pagina' for i in range(60)]); await allinea(A); await A.wait_for_timeout(900)
         sA = []; A.on('request', PATCH(sA)); t0 = time.time(); await chat(A)
         for _ in range(12): await A.evaluate("() => { document.scrollingElement.scrollTop += 300; }"); await A.wait_for_timeout(900)
-        tempi = [round(x - t0, 1) for x in sA]; atteso(1 <= len(sA) <= 2 and tempi[-1] < 3, f"dodici secondi a leggere messaggi nuovi: al più due scritture, subito, e poi basta: {tempi}")
-        L = await A.evaluate("() => FM.mio().lett.tutti"); await allinea(R); atteso(await R.evaluate("t => (FM.tutti().a.lett || {}).tutti !== t", L), 'quello che si è letto dopo aspetta (non una scrittura a ogni schermata)')
-        k = len(sA); await altrove(A); await A.wait_for_timeout(500); await allinea(R); atteso(len(sA) == k + 1 and await R.evaluate("t => FM.tutti().a.lett.tutti === t", L), f"uscendo dalla chat parte subito, con una scrittura: {len(sA) - k}")
+        tempi = [round(x - t0, 1) for x in sA]; atteso(len(sA) == 2 and tempi[-1] < 3, f"dodici secondi a leggere messaggi nuovi: due scritture subito (l'apertura e il primo segno), e poi basta: {tempi}")
+        L = await A.evaluate("() => FM.mio().lett.tutti"); await allinea(R); atteso(await R.evaluate(NON_SA, L), 'quello che si è letto dopo aspetta (non una scrittura a ogni schermata)')
+        # i controlli a tempo (ogni venti secondi a chat aperta, ogni minuto dappertutto) non lo fanno partire prima del suo turno: fino al 26/12/2026 il primo
+        # controllo che passava se lo portava via, e a chat aperta le scritture erano tre al minuto a testa, non due
+        k = len(sA); await controlla(A, 2, 200); await allinea(R)
+        atteso(len(sA) == k and await R.evaluate(NON_SA, L), f"un controllo a tempo non fa partire il segno che aspetta: {len(sA) - k} scritture")
+        while len(sA) == k and time.time() - sA[-1] < 36: await A.wait_for_timeout(500)
+        passo = round(sA[-1] - sA[-2], 1) if len(sA) == k + 1 and k else 0; await A.wait_for_timeout(300); await allinea(R)
+        atteso(28 <= passo <= 36 and await R.evaluate(SA, L), f"parte al suo turno, trenta secondi dopo il precedente (in mezzo è passato anche il controllo dei venti secondi): dopo {passo} secondi, scritture {len(sA) - k}, tempi {[round(x - t0, 1) for x in sA]}")
+        # quello che scrivo io porta con sé anche il segno che aspetta: una scrittura sola
+        await A.evaluate(SCORRI, -1); await manda(R, 'Chi apparecchia?'); await controlla(A, 1, 300); letto = await finche(A, LETTO, 'Chi apparecchia?'); k = len(sA); L = await A.evaluate("() => FM.mio().lett.tutti")
+        await manda(A, 'Apparecchio io'); await allinea(R); q = await R.evaluate("([t, y]) => [FM.tutti().a.lett.tutti === t, FM.messaggi().some(m => m.x === y)]", [L, 'Apparecchio io'])
+        atteso(letto and q == [True, True] and len(sA) == k + 1, f"scrivo mentre un segno aspetta: viaggia col mio messaggio, una scrittura sola: letto {letto}, arrivato {q[0]}, messaggio {q[1]}, scritture {len(sA) - k}")
+        # e uscendo dalla chat il segno che aspetta parte subito
+        await manda(R, 'Allora a dopo'); await controlla(A, 1, 300); letto = await finche(A, LETTO, 'Allora a dopo'); k = len(sA); L = await A.evaluate("() => FM.mio().lett.tutti"); await controlla(A, 1, 300); await allinea(R)
+        atteso(letto and len(sA) == k and await R.evaluate(NON_SA, L), f"letto un altro messaggio, il segno aspetta di nuovo: letto {letto}, scritture {len(sA) - k}")
+        await altrove(A); await A.wait_for_timeout(500); await allinea(R); atteso(len(sA) == k + 1 and await R.evaluate(SA, L), f"uscendo dalla chat parte subito, con una scrittura: {len(sA) - k}")
         print('storie · C', da(cC, 0), '· B', da(cB, 0), '· R', da(cR, 0)); print('errori', eR, eA, eB, eC); await b.close()
 asyncio.run(main())

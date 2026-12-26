@@ -164,6 +164,8 @@
   /* impronta dei dati inviati l'ultima volta (due hash da 32 bit e la lunghezza): prima qui stava una seconda copia intera dei dati */
   const impr = x => { let a = 5381, b = 2166136261; for (let i = 0; i < x.length; i++) { const c = x.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = Math.imul(b ^ c, 16777619) >>> 0; } return a.toString(36) + "." + b.toString(36) + "." + x.length; };
   let inCorso = null, ultimoPush = jget(K("hash"), ""), timer = null;
+  /* il segno «letto» della chat (vedi mandaLetti): il conto alla rovescia del suo turno, il via a partire con la prossima sincronizzazione, e com'era nell'ultima scrittura */
+  let lettiT = 0, lettiVia = false, lettPush = "";
   const DEV = jget(K("dev"), "") || (() => { const d = b64u(rnd(6)); jset(K("dev"), d); return d; })();
   let inAvviso = false; /* vero mentre le pagine si ridisegnano perché una sincronizzazione è finita */
   const avvisa = () => { inAvviso = true; try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} inAvviso = false; };
@@ -280,13 +282,17 @@
         jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
         const partono = STATO.sostituito ? {} : inPartenza(rem);
-        const h = JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, mio.lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.voti, mio.decisi, mio.azzera]);
-        if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); } // stessi dati dell'altro dispositivo: niente da rimandare
-        if (!STATO.sostituito && (unito || indietro || impr(h) !== ultimoPush || !(g.files || {})[c.me + ".fm"])) {
+        const corpo = lett => JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.voti, mio.decisi, mio.azzera]), h = corpo(mio.lett), lettOra = JSON.stringify(mio.lett) || "null";
+        if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); lettPush = lettOra; } // stessi dati dell'altro dispositivo: niente da rimandare
+        /* è cambiato solo il segno «letto» della chat e il suo turno non è arrivato: aspetta, questo controllo non scrive (fino al 26/12/2026 il primo controllo a
+           tempo se lo portava via). Qualunque altra cosa da mandare parte come sempre e lo porta con sé; senza un conto alla rovescia acceso non aspetta niente */
+        const via = lettiVia; lettiVia = false;
+        const aspetta = lettiT && !via && lettPush && impr(h) !== ultimoPush && impr(corpo(JSON.parse(lettPush))) === ultimoPush;
+        if (!STATO.sostituito && (unito || indietro || (impr(h) !== ultimoPush && !aspetta) || !(g.files || {})[c.me + ".fm"])) {
           mio.at = Date.now(); mio.w = DEV; if (c.z) mio.z = c.z; salvaMio();
           const testo = await cifra(mio, c.key), fz = await firma(testo);
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);
-          ultimoPush = impr(h); jset(K("hash"), ultimoPush); jset(K("visto"), mio.at);
+          ultimoPush = impr(h); jset(K("hash"), ultimoPush); jset(K("visto"), mio.at); lettPush = lettOra;
         }
         arrivati(partono);
         STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
@@ -559,10 +565,11 @@
     const visti = new Set(vistiQui().concat(passati)), v = jget(K("vistiM"), {}); v[CHAT] = altri.filter(m => m.t > fin && visti.has(m.id)).map(m => m.id); jset(K("vistiM"), v);
     if (fin > prima) { mio.lett = Object.assign({}, OGG(mio.lett), { [CHAT]: fin }); salvaMio(); mandaLetti(); }
     setTimeout(avvisa, 0); return restano; }; /* anche il numero nella barra segue */
-  /* il segno parte subito, così chi legge e chiude lo lascia a chi ha scritto; poi al massimo ogni 30 secondi (cento messaggi letti di fila non sono cento
-     scritture; fino al 26/12/2026 ogni 8: ma ogni scrittura cambia lo spazio per tutti, a ognuno il controllo dopo torna pieno, e pesa sul tetto di scritture
-     dell'unico account di famiglia). Quello che manca parte uscendo dalla chat (chiudiChat) o mettendo via l'app; aprendo la chat viaggia col controllo dell'apertura */
-  const OGNI_LETTI = 30000; let lettiT = 0, lettiA = 0; const partonoLetti = () => { clearTimeout(lettiT); lettiT = 0; lettiA = Date.now(); sync(); };
+  /* il segno parte subito, così chi legge e chiude lo lascia a chi ha scritto; poi, da solo, al massimo ogni 30 secondi (cento messaggi letti di fila non sono
+     cento scritture; fino al 26/12/2026 ogni 8: ma ogni scrittura cambia lo spazio per tutti, a ognuno il controllo dopo torna pieno, e pesa sul tetto di scritture
+     dell'unico account di famiglia). Mentre aspetta il suo turno i controlli a tempo non lo mandano (lo decide sync); viaggia con qualunque altra cosa parta, per
+     esempio un messaggio mio. Quello che manca parte uscendo dalla chat (chiudiChat) o mettendo via l'app; aprendo la chat viaggia col controllo dell'apertura */
+  const OGNI_LETTI = 30000; let lettiA = 0; const partonoLetti = () => { clearTimeout(lettiT); lettiT = 0; lettiA = Date.now(); lettiVia = true; sync(); };
   const mandaLetti = () => { if (!lettiT) lettiT = setTimeout(partonoLetti, Math.min(OGNI_LETTI, Math.max(600, lettiA + OGNI_LETTI - Date.now()))); };
   document.addEventListener("visibilitychange", () => { if (document.hidden && lettiT) partonoLetti(); });
   /* testo di un messaggio con gli indirizzi toccabili: solo http e https, ogni pezzo (anche l'indirizzo) passa per esc(), nient'altro diventa HTML */
@@ -1030,7 +1037,7 @@
        venti secondi dopo). Con lo stesso controllo parte il segno di quello che si è appena letto: una scrittura sola. Non quando la pagina si rifà
        perché una sincronizzazione è appena finita (sarebbe un controllo dietro l'altro) */
     const guarda = apre && !inAvviso;
-    if (apre) requestAnimationFrame(() => { if (chatBox() !== box) return; vaiGiu(box, nl[0]); guardaLetti(); if (guarda) { clearTimeout(lettiT); lettiT = 0; sync(); } }); /* dopo che l'app ha riportato la pagina in cima */
+    if (apre) requestAnimationFrame(() => { if (chatBox() !== box) return; vaiGiu(box, nl[0]); guardaLetti(); if (guarda) { clearTimeout(lettiT); lettiT = 0; lettiVia = true; sync(); } }); /* dopo che l'app ha riportato la pagina in cima */
     else { if (giu && cambiato && !azioniDi && !chatGuida) vaiGiu(box, appena[0]); guardaLetti(); }
     /* poi ogni 20 secondi, finché la pagina la mostra */
     if (!pollChat) pollChat = setInterval(() => { if (!chatBox()) { clearInterval(pollChat); pollChat = 0; return; } if (!document.hidden) sync(); }, 20000);

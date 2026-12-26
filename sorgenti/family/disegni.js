@@ -311,7 +311,7 @@
       tocca: s => { s.p++; } },
     limiti: { n: "Limiti",
       via: () => ({ v: [], u: -1 }),
-      tel: s => gdFila("gd-li", LIMITI.map(([e, t], i) => gdT("f" + i, `<em aria-hidden="true">${e}</em>${t}`, s.v.includes(i) ? "on" : ""))),
+      tel: s => gdFila("gd-li", LIMITI.map(([e, t], i) => gdT("f" + i, `<em aria-hidden="true">${e}</em>${t}`, s.v.includes(i) ? "on" : "", /^\d+$/.test(e) ? ` aria-label="${e} ${t}"` : ""))), /* il segno è un disegno e non si legge ad alta voce; il 300 invece fa parte del nome */
       su: s => { const i = LIMITI.findIndex((_, x) => !s.v.includes(x)); return [i < 0 ? "" : "f" + i, s.u < 0 ? "Quattro cose da sapere su questa chat. <b>Tocca la prima.</b>" : LIMITI[s.u][2]]; },
       tocca: (s, a) => { s.u = +a[1]; if (!s.v.includes(s.u)) s.v.push(s.u); } }
   };
