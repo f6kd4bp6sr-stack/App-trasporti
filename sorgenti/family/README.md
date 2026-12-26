@@ -1346,10 +1346,13 @@ pagina `festa/` dei QR restano com'erano.
   chi festeggia la sente al tocco che spegne le candeline (attacca mezzo secondo dopo, coi coriandoli); quando la festa comincia da
   sola (gli altri, o chi non tocca) suona solo se l'audio è già sveglio, cioè se la festa è stata aperta con un tocco («Rivedi la
   festa» in Oggi, «Prova la festa» in Regia) o se si è toccato lo schermo prima. Alla festa che si apre da sola, senza tocchi, resta
-  il silenzio di prima.
+  il silenzio di prima. La canzoncina si chiede solo ad audio sveglio: se il tocco sulle candeline è il primo in assoluto e il
+  telefono ci mette un attimo a svegliare l'audio, parte appena è sveglio (dal finale in poi) invece di andare persa; a festa chiusa
+  non parte più (chi chiude con un tocco un attimo prima dei coriandoli non se la ritrova sopra l'app).
 - **Quanto dura la festa**: finché la canzoncina suona resta aperta (prima si chiudeva sei secondi e mezzo dopo l'inizio dei
   coriandoli); finita la musica si chiude da sola. Un tocco («Tocca per entrare») chiude subito, come prima, e la musica sfuma.
-  Il limite di sicurezza passa da 20 a 32 secondi, solo quando la canzoncina è partita. Senza canzoncina i tempi sono quelli di prima.
+  Il limite di sicurezza passa da 20 a 32 secondi, contati da quando la canzoncina parte, e solo se parte. Senza canzoncina i tempi
+  sono quelli di prima; con la canzoncina la festa dura al più 19 secondi (15 negli altri telefoni).
 - **Che cosa la ferma**: Impostazioni → Suoni spenti (la scheda ora la nomina) e il tasto laterale del silenzioso, come ogni suono
   dell'app; uscire dall'app (l'audio si chiude: al ritorno la festa c'è ancora, la musica no); «Riduci movimento» (scena ferma, niente
   musica). Girando lo schermo la scena si rifà ma la canzoncina non riparte: parte una volta sola per festa.
@@ -1359,13 +1362,19 @@ pagina `festa/` dei QR restano com'erano.
 - **Prova** `festa_canzone_t.py` (il tempo della scena lo muove la prova, quello della musica è quello vero): niente suono senza un
   tocco; parte al tocco sulle candeline, una volta; la festa resta aperta finché suona, oltre i sei secondi e mezzo e oltre il limite
   di sicurezza, e poi si chiude da sola; non riparte girando lo schermo; un tocco chiude e la musica tace; per gli altri parte al
-  finale se l'audio è sveglio; tace uscendo dall'app; niente con i suoni spenti, con «Riduci movimento» e nei fuochi di Natale.
+  finale se l'audio è sveglio, ma non a festa già chiusa da un tocco; tace uscendo dall'app e al ritorno non riparte nemmeno con
+  l'audio di nuovo sveglio; niente con i suoni spenti, con «Riduci movimento» e nei fuochi di Natale; con un audio lento a svegliarsi
+  (finto: 0,7 secondi) parte appena può. Il silenzio è ascoltato davvero: chiesto a metà canzoncina, 0,7 secondi dopo non si sente niente.
   Infine l'ascolto «coi numeri»: la ricetta resa su un audio fuori linea, con le note riconosciute una per una (sono quelle di
   «Tanti auguri a te»), il volume (non gracchia) e la durata. `festa_scena_t` ora gira coi suoni spenti: nel browser di prova anche un
   tocco finto sveglia l'audio, e con la musica la festa dura di più.
 - **Noto e lasciato**: col tasto del silenzioso la musica non si sente ma per l'app sta suonando (da una pagina web non si può
-  sapere): la festa resta aperta gli stessi undici secondi, e un tocco la chiude.
-- **Come provarla sul telefono** (silenzioso tolto, volume su): Regia → Compleanni → «Prova la festa», variante «il tuo compleanno»:
+  sapere): la festa resta aperta gli stessi undici secondi, e un tocco la chiude. Le note dell'accompagnamento ribattute sul
+  secondo e terzo tempo si indeboliscono un poco a vicenda (come nella canzone della pagina di Natale, da cui viene il timbro).
+  Quanto ci mette un iPhone vero a svegliare l'audio al primo tocco (anche con le cuffie senza fili) si vede solo sul telefono.
+- **Come provarla sul telefono** (silenzioso tolto, volume su): la prova più vera è la prima: accendere la simulazione in
+  Regia → Compleanni → «Prova la festa» (variante «il tuo compleanno»), poi chiudere del tutto l'app di Marco e riaprirla: la festa
+  parte da sola e il primo tocco è quello sulle candeline; la canzoncina deve attaccare coi coriandoli. Poi, con la simulazione accesa:
   toccare per spegnere le candeline e ascoltare fino in fondo (la festa si chiude da sola a fine canzone); rifarla e toccare a metà
   canzone (si chiude, la musica sfuma); variante «compleanno di un altro»: la canzoncina parte da sola coi coriandoli. Poi: uscire
   dall'app a metà canzone e rientrare; Impostazioni → Suoni spenti; tasto del silenzioso; «Riduci movimento».

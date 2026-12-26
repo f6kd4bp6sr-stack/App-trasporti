@@ -359,15 +359,17 @@
       /* la canzoncina («Tanti auguri a te», dal motore dei suoni dell'app: rispetta «Suoni» spenti e il tasto del silenzioso) parte con la festa vera e propria, una volta sola
          (non riparte se la scena si rifà). L'iPhone lascia suonare solo dopo un tocco: per chi festeggia è il tocco che spegne le candeline (la musica attacca mezzo secondo dopo,
          coi coriandoli); quando la festa comincia da sola (gli altri, o chi non tocca) suona solo se l'audio è già sveglio, se no si resta in silenzio come prima.
+         La si chiede solo ad audio sveglio: se al tocco dorme ancora (è il primo tocco, e il telefono ci mette un attimo) parte appena è sveglio, dal finale in poi,
+         invece di andare persa; a festa chiusa non parte più (la scena gira ancora mentre sfuma, e nessuno la fermerebbe).
          Finché suona la festa resta aperta (un tocco la chiude comunque, e la musica tace), e il limite di sicurezza la aspetta: i 20 secondi di prima più i 12 della canzoncina */
-      const canta = (tra, sveglio) => { if (canto) return; canto = true;
-        try { if (suoni && (!sveglio || suoni.stato() === "running") && suoni.suona("auguri", { sempre: true, tra })) { clearTimeout(timer.pop()); timer.push(setTimeout(chiudi, 32000)); } } catch (e) {} };
+      const canta = tra => { if (canto || chiuso) return;
+        try { if (!suoni || suoni.stato() !== "running") return; canto = true; if (suoni.suona("auguri", { sempre: true, tra })) { clearTimeout(timer.pop()); timer.push(setTimeout(chiudi, 32000)); } } catch (e) {} };
       const suona = () => { try { return suoni.resta() > 0; } catch (e) { return false; } };
       const giro = ora => { if (rotta) return;
-        try { resto += Math.min(100, ora - (ultimo || ora)); ultimo = ora; while (resto >= PASSO) { resto -= PASSO; sc.passo(PASSO); } const st = dipingi(); if (st.festa) canta(0, true); if (st.fine && !suona()) chiudi(); } catch (e) { senza(); return; }
+        try { resto += Math.min(100, ora - (ultimo || ora)); ultimo = ora; while (resto >= PASSO) { resto -= PASSO; sc.passo(PASSO); } const st = dipingi(); if (st.festa) canta(0); if (st.fine && !suona()) chiudi(); } catch (e) { senza(); return; }
         raf = requestAnimationFrame(giro); }; // il browser sospende da solo questo giro quando la pagina non si vede: la scena riprende da dov'era
       f.addEventListener("click", () => { if (rotta || ferma) { chiudi(); return; } const e = sc.tocco(); if (e === "preso") { soffiato = sc.tempo(); canta(.52); } else if (e === "chiudi") chiudi(); });
-      /* in ogni caso non resta aperta (da sola la scena finisce prima: al più tardi dopo 15 secondi). Il conto si fa solo con l'app davanti agli occhi: chi esce
+      /* in ogni caso non resta aperta (da sola la scena finisce prima: al più tardi dopo 15 secondi, 19 con la canzoncina). Il conto si fa solo con l'app davanti agli occhi: chi esce
          un momento a festa aperta la ritrova dov'era, ridipinta da capo (iOS può svuotare le tele di un'app in secondo piano, e il fondale si dipinge una volta sola) */
       limite = () => { clearTimeout(timer.pop()); if (!document.hidden) { timer.push(setTimeout(chiudi, ferma ? 11000 : 20000)); if (sc) misura(); } }; limite(); document.addEventListener("visibilitychange", limite);
       misura(); addEventListener("resize", misura); if (!rotta && !ferma) raf = requestAnimationFrame(giro);
