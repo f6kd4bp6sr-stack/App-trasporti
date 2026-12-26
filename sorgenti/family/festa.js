@@ -264,7 +264,7 @@
      in basso: su, giu, mezzo = metà larghezza), tu (è il mio compleanno: le candeline le spengo io), cifre (gli anni, una cifra per candelina; null = cinque candeline),
      colore (la glassa), dietro (il contesto della tela del fondale: qui viene dipinto il fondale, e poi i coriandoli che si posano) }.
      passo(ms) la fa avanzare, disegna(contesto) la disegna, tocco() dice cosa fa un tocco adesso («preso» = candeline spente, «chiudi», «aspetta»),
-     stato() dice cosa mostrare (testo, scritta in basso) e quando è finita.
+     stato() dice cosa mostrare (testo, scritta in basso), quando comincia la festa vera e propria (coriandoli e palloncini) e quando è finita.
      Le misure seguono lo schermo: la torta (k) sta tra il testo e la scritta in basso, i festoni (kg) sopra il testo; il tavolo segue la torta. */
   function Torta(o) {
     const W = o.W, H = o.H, rnd = mul(7), R = (a, b) => a + rnd() * (b - a), bx = W / 2, sta = base => clamp(Math.min(W / 393, (base - o.giu - 14) / 330), .2, 1.6);
@@ -328,7 +328,7 @@
         pal.disegna(c, t, 2); cor.disegna(c, 1); },
       tocco() { if (o.tu && soffio < 0 && finale < 0) { if (t >= ultima) { soffio = t; return "preso"; } return "aspetta"; } return (o.tu ? finale >= 0 && t >= finale + 900 : t >= 3300) ? "chiudi" : "aspetta"; },
       stato() { const prima = o.tu && soffio < 0 && finale < 0, da = soffio >= 0 ? soffio : finale; // «da»: quando è finito il momento delle candeline; la scritta cambia poco dopo, mentre non si vede
-        return { testo: t >= 2700, tocca: o.tu ? (prima ? t >= ultima + 400 : finale >= 0 && t >= finale + 900) : t >= 3300, scritta: o.tu && (prima || t < da + 700) ? "Tocca per spegnere le candeline" : "Tocca per entrare", fine: finale >= 0 && t >= finale + 6500 }; },
+        return { testo: t >= 2700, tocca: o.tu ? (prima ? t >= ultima + 400 : finale >= 0 && t >= finale + 900) : t >= 3300, scritta: o.tu && (prima || t < da + 700) ? "Tocca per spegnere le candeline" : "Tocca per entrare", festa: finale >= 0, fine: finale >= 0 && t >= finale + 6500 }; },
       tempo: () => t };
   }
 
@@ -339,8 +339,8 @@
     const f = document.createElement("div"); f.className = "fm-festa" + (torta ? " torta" : ""); f.setAttribute("role", "dialog"); f.setAttribute("aria-label", String(o.titolo || "Festa"));
     f.innerHTML = `<canvas aria-hidden="true"></canvas>${torta ? `<canvas class="fondale" aria-hidden="true"></canvas>` : ""}<div class="tx"><h1>${X(o.titolo)}</h1>${anni ? `<p class="vh">${anni} anni</p>` : ""}${o.sotto ? `<p>${X(o.sotto)}</p>` : ""}</div><small>Tocca per entrare</small>`;
     (o.dentro || document.body).appendChild(f); if (o.dentro) f.classList.add("dentro"); // «dentro»: solo per l'anteprima in un riquadro
-    let chiuso = false, raf = 0, misura = null, limite = null; const timer = [];
-    const chiudi = () => { if (chiuso) return; chiuso = true; timer.forEach(clearTimeout); f.classList.add("via"); setTimeout(() => { cancelAnimationFrame(raf); try { removeEventListener("resize", misura); document.removeEventListener("visibilitychange", limite); } catch (e) {} f.remove(); if (poi) poi(); }, 600); };
+    let chiuso = false, raf = 0, misura = null, limite = null, canto = false; const timer = [], suoni = window.FM && window.FM.suoni;
+    const chiudi = () => { if (chiuso) return; chiuso = true; timer.forEach(clearTimeout); if (canto) try { suoni.zitto(); } catch (e) {} f.classList.add("via"); setTimeout(() => { cancelAnimationFrame(raf); try { removeEventListener("resize", misura); document.removeEventListener("visibilitychange", limite); } catch (e) {} f.remove(); if (poi) poi(); }, 600); };
     if (torta) {
       const scritta = f.querySelector("small"), tx = f.querySelector(".tx"), cv = f.querySelector("canvas"), fo = f.querySelector(".fondale"), dpr = Math.min(2, window.devicePixelRatio || 1), ferma = fermo();
       const colore = /^#[0-9a-f]{6}$/i.test(o.colore) ? o.colore : "#ff5fa2", cifre = anni ? String(anni).split("") : null;
@@ -356,10 +356,17 @@
           const st = getComputedStyle(scritta); cx.font = st.fontWeight + " " + st.fontSize + " " + st.fontFamily; // quanto è larga la scritta in basso (la più lunga): lì sotto i coriandoli non si posano
           sc = Torta({ W, H, su: tx.offsetTop, giu: tx.offsetTop + tx.offsetHeight, fondo: scritta.offsetTop, scritta: { su: scritta.offsetTop, giu: scritta.offsetTop + scritta.offsetHeight, mezzo: cx.measureText("Tocca per spegnere le candeline").width / 2 + 10 }, tu: !!o.tu, cifre, colore, dietro: cf }); while (sc.tempo() < fin) { if (soffiato >= 0 && sc.tempo() >= soffiato) sc.tocco(); sc.passo(PASSO); }
           if (ferma) dipingi(); } catch (e) { senza(); } };
+      /* la canzoncina («Tanti auguri a te», dal motore dei suoni dell'app: rispetta «Suoni» spenti e il tasto del silenzioso) parte con la festa vera e propria, una volta sola
+         (non riparte se la scena si rifà). L'iPhone lascia suonare solo dopo un tocco: per chi festeggia è il tocco che spegne le candeline (la musica attacca mezzo secondo dopo,
+         coi coriandoli); quando la festa comincia da sola (gli altri, o chi non tocca) suona solo se l'audio è già sveglio, se no si resta in silenzio come prima.
+         Finché suona la festa resta aperta (un tocco la chiude comunque, e la musica tace), e il limite di sicurezza la aspetta: i 20 secondi di prima più i 12 della canzoncina */
+      const canta = (tra, sveglio) => { if (canto) return; canto = true;
+        try { if (suoni && (!sveglio || suoni.stato() === "running") && suoni.suona("auguri", { sempre: true, tra })) { clearTimeout(timer.pop()); timer.push(setTimeout(chiudi, 32000)); } } catch (e) {} };
+      const suona = () => { try { return suoni.resta() > 0; } catch (e) { return false; } };
       const giro = ora => { if (rotta) return;
-        try { resto += Math.min(100, ora - (ultimo || ora)); ultimo = ora; while (resto >= PASSO) { resto -= PASSO; sc.passo(PASSO); } if (dipingi().fine) chiudi(); } catch (e) { senza(); return; }
+        try { resto += Math.min(100, ora - (ultimo || ora)); ultimo = ora; while (resto >= PASSO) { resto -= PASSO; sc.passo(PASSO); } const st = dipingi(); if (st.festa) canta(0, true); if (st.fine && !suona()) chiudi(); } catch (e) { senza(); return; }
         raf = requestAnimationFrame(giro); }; // il browser sospende da solo questo giro quando la pagina non si vede: la scena riprende da dov'era
-      f.addEventListener("click", () => { if (rotta || ferma) { chiudi(); return; } const e = sc.tocco(); if (e === "preso") soffiato = sc.tempo(); else if (e === "chiudi") chiudi(); });
+      f.addEventListener("click", () => { if (rotta || ferma) { chiudi(); return; } const e = sc.tocco(); if (e === "preso") { soffiato = sc.tempo(); canta(.52); } else if (e === "chiudi") chiudi(); });
       /* in ogni caso non resta aperta (da sola la scena finisce prima: al più tardi dopo 15 secondi). Il conto si fa solo con l'app davanti agli occhi: chi esce
          un momento a festa aperta la ritrova dov'era, ridipinta da capo (iOS può svuotare le tele di un'app in secondo piano, e il fondale si dipinge una volta sola) */
       limite = () => { clearTimeout(timer.pop()); if (!document.hidden) { timer.push(setTimeout(chiudi, ferma ? 11000 : 20000)); if (sc) misura(); } }; limite(); document.addEventListener("visibilitychange", limite);

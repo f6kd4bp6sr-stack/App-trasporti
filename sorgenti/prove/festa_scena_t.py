@@ -28,6 +28,9 @@ async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); R, eR = await ctx3(b); await R.context.route(re.compile('espn'), lambda r: r.abort()); await R.set_viewport_size({'width': 393, 'height': 852})
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x => x.hidden = true)"); await R.evaluate(MANO)
+        # la canzoncina ha la sua prova (festa_canzone_t). Qui i suoni sono spenti: nel browser di prova anche un tocco finto sveglia l'audio (sull'iPhone no),
+        # e con la musica la festa resta aperta finché suona: le durate misurate qui sotto sono quelle della scena da sola
+        await R.evaluate("FM.suoni.imposta(false)")
         js = R.evaluate
         async def tela(col=VERDE): return await js(TELA, col)
         async def avanti(ms): await js("ms => _m.avanti(ms)", ms)
