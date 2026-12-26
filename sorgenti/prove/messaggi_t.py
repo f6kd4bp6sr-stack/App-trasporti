@@ -39,7 +39,8 @@ async def main():
         await R.locator('.thread .msg', has_text='Scritto ieri').click(); await R.click('.azz [data-a=modifica]'); await R.wait_for_timeout(200)
         await R.fill('#fmTxt','Scritto ieri e corretto oggi'); await R.click('[data-a=invia]'); await R.wait_for_timeout(300)
         t=await tx(R); atteso('Scritto ieri e corretto oggi' in t and 'modificato' in t, 'un proprio messaggio di ieri si modifica: '+t[:120])
-        await R.locator('.thread .msg.me').last.click(); await R.click('.azz [data-a=modifica]'); await R.fill('#fmTxt','Sì, pizza alle 20!'); await R.click('[data-a=invia]'); await R.wait_for_timeout(300)
+        # si tocca il testo: a metà di una risposta corta c'è la citazione, che porta al messaggio citato
+        await R.locator('.thread .msg.me').last.click(position={'x': 16, 'y': 52}); await R.click('.azz [data-a=modifica]'); await R.fill('#fmTxt','Sì, pizza alle 20!'); await R.click('[data-a=invia]'); await R.wait_for_timeout(300)
         await R.evaluate("FM.invia('Da cancellare')"); await R.click('#fmTab [data-t=calendario]'); await R.wait_for_timeout(300); await R.click('#fmTab [data-t=messaggi]'); await R.wait_for_timeout(600)
         await R.locator('.thread .msg', has_text='Da cancellare').click(); await R.click('.azz [data-a=elimina]'); await R.wait_for_timeout(400)
         # bozza

@@ -140,9 +140,32 @@ Deciso da Marco: per ora niente Messaggi in nessuna app, con la possibilità di 
 - Da spenta non compare da nessuna parte: barra, menu, Oggi, guida, benvenuto, scelte dell'aspetto, sfondi, statistiche, «Raccontala alla
   famiglia» nelle Barzellette. Cene e feste si propongono e si rispondono dal Calendario, come prima.
 - Dati salvati: nessuno cambia forma e niente si cancella; i messaggi già scritti tornano se il modulo si riaccende.
-- Da sapere, prima di riaccenderla: un messaggio scritto senza rete e arrivato dopo che si è già letta la chat non conta come «da leggere»
-  (`nonLetti` in `motore.js` guarda la data prima dell'elenco dei visti).
 - Prova: `messaggi_modulo_t`; le prove della chat mettono `CON_MESSAGGI = True` (`base.py`).
+
+## Messaggi: errori corretti, più leggibili, «Come si usa» da provare (26/12/2026)
+Il modulo resta spento per tutti: cambia che cosa trova chi lo riceverà da Regia → 🧩 Moduli.
+- **Letto vuol dire visto.** Prima bastava aprire la chat e risultava letto tutto. Ora si apre dal primo messaggio nuovo (riga «Nuovi messaggi»), anche se sono
+  più di 150, ed è letto quello che è passato sullo schermo, uno per uno, con l'app davanti agli occhi: chi risponde subito o salta più avanti (dal messaggio
+  fissato, da una citazione) non segna letti quelli in mezzo. Il tasto «↑ 3 nuovi» (in alto) o «↓ 3 nuovi» (in basso) porta al primo che manca. Chi legge in alto resta dov'è.
+  Agli altri si dice fin dove non ne manca nessuno (`lett`, da lì le ✓✓); quelli visti più avanti restano su questo telefono (`vistiM`). Leggendo si scrive nello
+  spazio di famiglia al massimo ogni 8 secondi, e subito mettendo via l'app.
+- **Con la rete che va e viene si vede il vero.** 🕓 finché il messaggio (o la sua correzione) non è arrivato, poi ✓. L'ora è quella della partenza: un messaggio
+  scritto senza rete arriva come nuovo anche a chi aveva già letto il resto. Chi legge e chiude subito l'app lo fa sapere comunque a chi ha scritto. Quello che
+  aspetta parte con l'app aperta, non da chiusa: lo dicono la chat e il disegno. Se il collegamento non vale più, la chat dice di chiedere a Marco un link nuovo.
+  Limite noto: se due persone scrivono negli stessi secondi, uno dei due messaggi può risultare già letto a chi aveva appena letto l'altro (si vede comunque).
+- **La casella non perde mai il testo**: resta scritto cambiando pagina, chiudendo l'app, aprendo «Proponi», rispondendo o correggendo un altro messaggio; così anche
+  una risposta a metà (con la sua citazione) e una correzione a metà (si vede quale messaggio si corregge; prima di abbandonarla per un altro lo chiede). Fino a
+  2000 caratteri: oltre lo dice e non taglia. Le risposte pronte («👍 Ok») si aggiungono a quello che si sta scrivendo. Scrivendo la pagina sta ferma, e scorre
+  solo quando la casella cambia altezza.
+- **Si legge meglio**: nome una volta per gruppo col colore e il tondo di chi scrive, testo da 17 a 18, proposte e sondaggi larghi, casella sempre in fondo (anche
+  su iPad e di traverso), una riga sola in alto: il messaggio fissato, oppure chi legge la chat.
+- **«? Come si usa»** (`guidaChat` in `disegni.js`): un telefono disegnato che risponde ai tocchi, cinque argomenti (Scrivi, Spunte, Tocca, Decidi, Nuovi). Non manda
+  e non salva niente. Si apre in alto a destra nella chat, compare da solo se la chat è vuota, e in Regia → 🧩 Moduli anche col modulo spento.
+- Dati salvati: niente si cancella. Un campo nuovo e facoltativo nei messaggi partiti più di due minuti dopo: `s`, quando erano stati scritti («scritto alle …»);
+  le versioni di prima lo ignorano. Sul telefono, due appunti nuovi: `attesa` (che cosa non è ancora partito) e `msgToccato`; in `bozze`, accanto alla bozza, `ris`
+  (a quale messaggio si risponde) e `mod` (la correzione a metà). Regia: «tutti» non cambia più la data di chi aveva già il modulo (da lì contano i messaggi nuovi).
+- Prove: `messaggi_rete_t`, `messaggi_lettura_t`, `messaggi_nonletti_t`, `messaggi_scrittura_t`, `messaggi_correzione_t`, `messaggi_aspetto_t`, `messaggi_guida_t`,
+  `messaggi_guida_aspetto_t` (pezzi comuni in `chat.py`).
 
 ## Stress test finale (23/12/2026)
 `sh sorgenti/prove/tutte.sh stress_finale` (circa 5 minuti; non fa parte delle prove di ogni pubblicazione). Sette telefoni insieme, Regia e i

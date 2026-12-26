@@ -64,6 +64,8 @@ async def main():
         TRONCA[0] = None
 
         # ---- la chat con tanti messaggi ----
+        # prima Anna legge quello che è arrivato, come succede davvero: con messaggi da leggere la chat si apre dal primo di quelli (messaggi_lettura_t), non dall'ultimo
+        await A.evaluate("apri('messaggi')"); await A.wait_for_timeout(600); atteso(await A.evaluate("FM.nonLetti()") == 0, 'aperta la chat, quello di Regia è letto'); await A.evaluate("apri('casa')")
         await A.evaluate("for (let i = 0; i < 170; i++) FM.invia('riga ' + i)"); await A.wait_for_timeout(300)
         await A.evaluate("apri('messaggi')"); await A.wait_for_timeout(1200)
         n = await A.evaluate("document.querySelectorAll('.thread .msg').length"); tot = len(await A.evaluate("FM.messaggi()"))
