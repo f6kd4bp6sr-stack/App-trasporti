@@ -22,14 +22,14 @@
         const tv = tutte(), occ = [...new Set(tv.map(x => x.o).concat([filtro]))].sort(), vis = tv.filter(x => x.o === filtro);
         const per = {}; vis.forEach(x => (per[x.per] = per[x.per] || []).push(x));
         const html = `<div class="card"><h3>🎁 Regali</h3><p>In Family lo vede solo chi lo condivide con te.</p>
-          <select id="rgO" style="margin-top:8px">${occ.map(o => `<option ${o === filtro ? "selected" : ""}>${FM.esc(o)}</option>`).join("")}<option value="__nuova">＋ Nuova occasione…</option></select></div>` +
+          <select id="rgO" style="margin-top:6px">${occ.map(o => `<option ${o === filtro ? "selected" : ""}>${FM.esc(o)}</option>`).join("")}<option value="__nuova">＋ Nuova occasione…</option></select></div>` +
           (Object.keys(per).length ? Object.keys(per).sort().map(p => `<h2>${FM.esc(p)}</h2><div class="card">${per[p].map(x => `<div class="row"><div class="t"><b>${FM.esc(x.x)}</b><small>lo compra ${FM.esc(FM.nome(x.da || x.chi))}${x.n ? " · " + FM.esc(x.n) : ""}</small></div>
             <button class="mini ${x.s === "idea" ? "alt" : ""}" data-s="${FM.esc(x.id)}">${STATI[x.s]}</button>${x.chi === FM.io() ? `<button class="mini alt" data-del="${FM.esc(x.id)}">✕</button>` : ""}</div>`).join("")}</div>`).join("")
             : `<div class="card"><p>Nessun regalo per «${FM.esc(filtro)}».</p></div>`) +
           `<h2>Aggiungi un regalo</h2><div class="card"><select id="rgP">${destinatari().map(d => `<option>${FM.esc(d)}</option>`).join("")}</select>
-            <input id="rgX" maxlength="100" placeholder="Cosa (es. pattini nuovi)" style="margin-top:8px">
-            <select id="rgD" style="margin-top:8px">${FM.partecipanti(ID).map(c => `<option value="${c}" ${c === FM.io() ? "selected" : ""}>Lo compra ${FM.esc(FM.nome(c))}</option>`).join("")}</select>
-            <input id="rgN" maxlength="100" placeholder="Nota (negozio, taglia, link…)" style="margin-top:8px"><button class="w" data-a="add">Aggiungi</button></div>`; (FM.tieniCampi || ((e, f) => f()))(el, () => { el.innerHTML = html; });
+            <input id="rgX" maxlength="100" placeholder="Cosa (es. pattini nuovi)" style="margin-top:6px">
+            <select id="rgD" style="margin-top:6px">${FM.partecipanti(ID).map(c => `<option value="${c}" ${c === FM.io() ? "selected" : ""}>Lo compra ${FM.esc(FM.nome(c))}</option>`).join("")}</select>
+            <input id="rgN" maxlength="100" placeholder="Nota (negozio, taglia, link…)" style="margin-top:6px"><button class="w" data-a="add">Aggiungi</button></div>`; (FM.tieniCampi || ((e, f) => f()))(el, () => { el.innerHTML = html; });
       };
       el.onchange = e => { if (e.target.id === "rgO") { if (e.target.value === "__nuova") { const n = prompt("Nome dell'occasione (es. Compleanno 2027):"); if (n && n.trim()) filtro = n.trim().slice(0, 40); } else filtro = e.target.value; disegna(); } };
       el.onclick = e => {

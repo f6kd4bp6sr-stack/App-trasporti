@@ -206,8 +206,8 @@ decifrare i file di tutti; chi vede cosa lo decide l'interfaccia. Le frasi dell'
 
 ## Oggi: in alto le fermate vicine
 Come in Oggi di Regia: al posto del riquadro della linea c'è «📍 Fermate vicine» (`VICINO.pagina("oggi", …)`), con le due fermate
-di bus e tram più vicine e la metro più vicina (entro 2 km); orari solo con «🔄 Aggiorna orario». Se la posizione è già permessa si
-rileva da sola aprendo Oggi. Un tocco apre Muoviti su Fermate vicine (fermata evidenziata) o su Metro (con quella stazione).
+di bus e tram più vicine e la metro più vicina (entro 2 km); gli orari si chiedono da soli, il tasto in testa («● 09:05 ↻») rifà posizione
+e orari. Se la posizione è già permessa si rileva da sola aprendo Oggi. Un tocco apre Muoviti su Fermate vicine (fermata evidenziata) o su Metro (con quella stazione).
 Compare se tra le cose in evidenza c'è «mezzi» o se non ne è scelta nessuna.
 Agenzie (in tutte le app): per ogni collegamento «Serve» (a che cosa) e «Trovi» (che cosa c'è sulla pagina GTT), più il collegamento
 a biglietti e tariffe preso da agency.txt del GTFS; Servizio Ferroviario spiegato con il tratto Germagnano–Ceres di GTT e i treni Trenitalia (SFMA).
@@ -835,7 +835,7 @@ di Marco `vicino.js` e la metro restano com'erano (quattro pagine, tasti «Aggio
   Al posto di «🔄 Aggiorna orario» c'è una **riga di stato** (`button.stato[data-gtt]`, `statoLinea`/`aggiornaStato`, stile
   in `motore.js`): «● aggiornato alle 13:07» (verde), «aggiorno…», rossa «GTT non risponde / Manca la rete · tocca per
   riprovare». Lo stesso per ogni fermata di Cerca (`rigaStato`, `[data-agg]`), per il percorso di una linea, per le fermate
-  vicine di Oggi (`[data-aggtutte]`) e per la metro (`FM.ui.metro(el, { stato: true })`, `[data-a="aggiorna"]`, con
+  vicine di Oggi (`tastoOggi`, `[data-aggtutte]`: corto, in testa al riquadro) e per la metro (`FM.ui.metro(el, { stato: true })`, `[data-a="aggiorna"]`, con
   `data-auto` quando la pagina deve chiederli da sola: linea aperta e lettura più vecchia di un minuto). L'unico gesto
   manuale è trascinare in basso. Regola di `vicino.js` (`orariDaSoli`, solo con `opz.daSoli`): si chiede se la lettura
   mostrata ha più di 90 s, per le prime 6 fermate dell'elenco (le prime 3 mentre si cerca, a scrittura ferma da 0,7 s),

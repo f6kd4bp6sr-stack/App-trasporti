@@ -19,26 +19,26 @@
   const VC_CSS = `
 .fm .vc-seg button,.fm .vc-ico button,.fm .vc-adesso button{border:1px solid transparent;background:var(--fm-card);color:var(--fm-mut);border-radius:var(--r-l,20px);padding:8px 12px;font:600 14px/1.1 system-ui,-apple-system,sans-serif;white-space:nowrap;cursor:pointer;min-height:40px}
 .fm .vc-seg button.on,.fm .vc-ico button.on{background:var(--a);border-color:var(--a);color:#fff}
-.fm .vc-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.fm .vc-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .fm .vc-seg{display:flex;gap:3px;flex-wrap:wrap;background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-l,20px);padding:3px}.fm .vc-seg button{border:0;min-height:36px}
 .fm .vc-ico{display:flex;gap:4px}
 .fm .vc-ico button{font-size:18px;padding:6px 12px;min-height:44px}
-.fm .vc-adesso{display:flex;gap:6px;align-items:center;margin:0 0 10px}
+.fm .vc-adesso{display:flex;gap:6px;align-items:center;margin:0 0 6px}
 .fm .vc-adesso>button:first-child{flex:1}.fm .vc-adesso .vc-pos{flex:none;font-weight:500;font-size:13px}
 .fm .vc-adesso input{flex:1;width:auto;min-width:0;margin:0}
-.fm .vc-card{background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-m,14px);margin:0 0 12px;overflow:hidden}
+.fm .vc-card{background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-m,14px);margin:0 0 8px;overflow:hidden}
 .fm .vc-card.sel{border-color:var(--a)}
-.fm .vc-h{display:flex;align-items:center;gap:10px;padding:12px}
+.fm .vc-h{display:flex;align-items:center;gap:10px;padding:8px 12px}
 .fm .vc-cod{background:var(--a);color:#fff;font-weight:800;border-radius:var(--r-s,10px);padding:6px 9px;font-size:17px;flex:none}
 .fm .vc-t{flex:1;min-width:0}
 .fm .vc-t b{display:block;font-size:17px;line-height:1.2}
 .fm .vc-t small{color:var(--fm-mut);font-size:13px}
 .fm .vc-star{background:none;border:0;color:var(--a);font-size:26px;padding:4px 6px;cursor:pointer;line-height:1}
 .fm .vc-avv{display:flex;justify-content:space-between;width:100%;text-align:left;background:rgba(255,159,10,.14);color:var(--fm-ink);border:0;border-top:1px solid var(--fm-line);padding:11px 12px;font:15px system-ui,-apple-system,sans-serif;cursor:pointer}
-.fm .vc-avvl{padding:4px 12px 8px;background:rgba(255,159,10,.08);font-size:14px}
-.fm .vc-avvl p{margin:6px 0}
+.fm .vc-avvl{padding:2px 12px 6px;background:rgba(255,159,10,.08);font-size:14px}
+.fm .vc-avvl p{margin:4px 0}
 .fm .vc-avvl a{color:var(--a)}
-.fm .vc-r{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--fm-line);cursor:pointer}
+.fm .vc-r{display:flex;align-items:center;gap:10px;padding:6px 12px;border-top:1px solid var(--fm-line);cursor:pointer}
 .fm .vc-l{flex:none;width:46px;text-align:center;color:var(--a);font:800 22px/1 system-ui,-apple-system,sans-serif}
 .fm .vc-l i{display:block;font-style:normal;font-size:16px;margin-top:3px}
 .fm .vc-d{flex:1;min-width:0}
@@ -50,28 +50,28 @@
 .fm .vc-g{color:var(--fm-mut);font-size:20px}
 .fm .vc-linee{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 4px}
 .fm .vc-linee span{border:1px solid transparent;background:var(--fm-line);border-radius:var(--r-s,10px);padding:3px 8px;font-size:14px;font-weight:700}
-.fm .vc-f{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px 12px}
+.fm .vc-f{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 12px 6px}
 .fm .vc-f .mut{font-size:13px}
-.fm .vc-n{font-size:14px;margin:6px 4px 12px}
+.fm .vc-n{font-size:14px;margin:4px 4px 8px}
 .fm .vc-mappa{display:block;width:100%;max-width:340px;margin:0 auto;background:var(--fm-card);border-radius:50%}
 .fm .vc-lgr{display:flex;flex-wrap:wrap;gap:6px}
 .fm .vc-lgr button{min-width:52px;min-height:44px;border-radius:var(--r-s,10px);border:1px solid transparent;background:var(--fm-card);color:var(--fm-ink);font:700 16px system-ui,-apple-system,sans-serif;cursor:pointer}
-.fm .vc-ag{padding:9px 12px 10px;background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-m,14px);margin:0 0 8px;color:var(--fm-ink)}
+.fm .vc-ag{padding:5px 12px 8px;background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-m,14px);margin:0 0 6px;color:var(--fm-ink)}
 .fm .vc-ag>a{display:flex;align-items:center;gap:8px;color:var(--fm-ink);text-decoration:none;min-height:36px}.fm .vc-ag>a span{font-size:21px}.fm .vc-ag>a b{flex:1;font-size:16px}.fm .vc-ag>a i{font-style:normal;color:var(--a);font-size:21px;font-weight:800}
-.fm .vc-ag p{margin:2px 0 0;font-size:14px;line-height:1.35;color:var(--fm-mut)}.fm .vc-ag em{font-style:normal;font-weight:800;color:var(--fm-ink)}
+.fm .vc-ag p{margin:1px 0 0;font-size:14px;color:var(--fm-mut)}.fm .vc-ag em{font-style:normal;font-weight:800;color:var(--fm-ink)}
 .fm .vc-ag2{display:inline-block;margin-top:6px;padding:5px 11px;border-radius:var(--r-m,14px);border:1px solid transparent;background:color-mix(in srgb,var(--a) 17%,transparent);color:var(--a);font-size:13px;font-weight:700;text-decoration:none}
-.fm .vc-via{margin:0 0 8px;padding:8px 11px;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 10%,transparent);font-size:15px;line-height:1.35}.fm .vc-via span{display:block;font-size:13px;color:var(--fm-mut)}
-.fm .vc-oggi{background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-l,20px);padding:12px 14px;margin:0 0 12px}
-.fm .vc-oh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.fm .vc-oh b{font-size:17px}
-.fm .vc-oh .vc-pos{border:1px solid transparent;background:var(--fm-bg);color:var(--fm-mut);border-radius:var(--r-l,20px);padding:6px 10px;min-height:36px;font-size:13px;font-weight:500}
-.fm .vc-or{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--fm-line);border-radius:0;padding:10px 0;text-align:left;color:var(--fm-ink);font:inherit;cursor:pointer}
-.fm .vc-or .vc-cod{min-width:46px;text-align:center;font-size:15px}.fm .vc-ot{flex:1;min-width:0}.fm .vc-ot b{display:block;font-size:16px;line-height:1.2}
-.fm .vc-ot small{display:block;color:var(--fm-mut);font-size:13px}.fm .vc-otm{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:3px;font-size:15px}.fm .vc-otm b{display:inline;color:var(--at,var(--a));font-size:15px}
-.fm .vc-or i{font-style:normal;color:var(--fm-mut);font-size:20px}.fm .vc-oggi .mini{margin-top:6px}
-.fm .vc-f .stato{flex:1}.fm .vc-oggi .stato{margin-top:2px}
-.fm .vc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px}.fm #vcQ{margin:0 0 8px}
-.fm .vc-ltro{align-items:center;margin:0 0 10px}.fm .vc-ltro>span{font-size:13px;color:var(--fm-mut);margin-right:2px}.fm .vc-ltro button{padding:0 10px}
-.fm .vc-dove{display:block;width:100%;min-height:40px;margin:0 0 10px;padding:4px 2px;border:0;background:none;color:var(--fm-mut);font:500 13px/1.3 system-ui,-apple-system,sans-serif;text-align:left;cursor:pointer}`;
+.fm .vc-via{margin:0 0 6px;padding:6px 10px;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 10%,transparent);font-size:15px}.fm .vc-via span{display:block;font-size:13px;color:var(--fm-mut)}
+.fm .vc-oggi{background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-l,20px);padding:4px 12px;margin:0 0 8px}.fm .vc-oggi .vc-n{margin:4px 0 6px}
+.fm .vc-oh{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}.fm .vc-oh b{font-size:17px}.fm .vc-oh .stato{width:auto;min-height:44px;margin-right:-8px;padding:4px 8px}
+.fm .vc-or{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;background:none;border:0;border-top:1px solid var(--fm-line);border-radius:0;padding:7px 0;text-align:left;color:var(--fm-ink);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.fm .vc-or .vc-cod{width:54px;padding:6px 0;text-align:center;font-size:15px}.fm .vc-ot{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;align-items:baseline}.fm .vc-ot b{font-size:16px;line-height:1.2}
+.fm .vc-ot small{color:var(--fm-mut);font-size:13px}.fm .vc-otm{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 12px;min-height:1.3em;overflow:hidden;font-size:15px;line-height:1.3;white-space:nowrap}.fm .vc-otm b{color:var(--at,var(--a));font-size:15px}
+/* i passaggi si vedono sempre tutti: se non ci stanno (testo ingrandito, capolinea dal nome lungo) vanno a capo. «anche 4 · 10» non prende mai una riga sua: senza posto accanto, resta fuori */
+.fm .vc-otm small{flex:1 1 60px;min-width:0;height:1.6em;margin-bottom:-1.6em;line-height:1.6;overflow:hidden;text-overflow:ellipsis}.fm .vc-or i{font-style:normal;color:var(--fm-mut);font-size:20px}
+.fm .vc-f .stato{flex:1}
+.fm .vc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}.fm #vcQ{margin:0 0 6px}
+.fm .vc-ltro{align-items:center;margin:0 0 6px}.fm .vc-ltro>span{font-size:13px;color:var(--fm-mut);margin-right:2px}.fm .vc-ltro button{padding:0 10px}
+.fm .vc-dove{display:block;width:100%;min-height:40px;margin:0 0 4px;padding:4px 2px;border:0;background:none;color:var(--fm-mut);font:500 13px/1.3 system-ui,-apple-system,sans-serif;text-align:left;cursor:pointer}`;
   function stile() { FM.ui.stile(); if (document.getElementById("vc-css")) return; const s = document.createElement("style"); s.id = "vc-css"; s.textContent = VC_CSS; document.head.appendChild(s); }
 
   /* ---------- 📍 Vicine: fermate vicine, preferite, ricerca, mappa, linee, agenzie, gestione ----------
@@ -81,10 +81,15 @@
   /* app personali: una pagina sola («cerca») e orari chiesti da soli; inCerca = si sta cercando (in Muoviti: la lente è aperta) */
   const uni = () => !!VIC.opz.unica, daSoli = () => !!VIC.opz.daSoli, inCerca = () => uni() ? !!VIC.cerca.trim() : VIC.cercaApri;
   const sF = () => uni() ? "cerca" : "fermate", sL = () => uni() ? "cerca" : "linee";
+  /* gli orari di queste fermate, a che punto sono: c = classe della riga di stato, ora = la lettura più vecchia, src = da dove arriva */
+  const statoOrari = codici => { const A = codici.map(c => VIC.arr[c]), ko = A.find(a => a && a.err); if (codici.some(c => VIC.chiedo[c])) return { c: "att" }; if (ko) return { c: "ko", t: ko.errB || "GTT non risponde" };
+    return A.length && A.every(Boolean) ? { c: "ok", ora: ora2(Math.min(...A.map(a => a.ts))), src: A[0].src || "" } : { c: "" }; };
   /* riga di stato degli orari (al posto del tasto): verde con l'ora, «aggiorno…», rossa se GTT non risponde o manca la rete; un tocco riprova */
-  const rigaStato = (attr, codici, extra) => { const A = codici.map(c => VIC.arr[c]), ko = A.find(a => a && a.err), tutte = A.length && A.every(a => a && !a.err);
-    const [cls, t] = codici.some(c => VIC.chiedo[c]) ? ["att", "aggiorno…"] : ko ? ["ko", (ko.errB || "GTT non risponde") + " · tocca per riprovare"] : tutte ? ["ok", "● aggiornato alle " + ora2(Math.min(...A.map(a => a.ts))) + (A[0].src ? " · " + A[0].src : "")] : ["", "○ tocca per vedere gli orari"];
-    return `<button type="button" class="stato ${cls}" ${attr}="${esc(codici.join(","))}">${esc(t)}${extra || ""}</button>`; };
+  const rigaStato = (attr, codici, extra) => { const s = statoOrari(codici), t = s.c === "att" ? "aggiorno…" : s.c === "ko" ? s.t + " · tocca per riprovare" : s.c ? "● aggiornato alle " + s.ora + (s.src ? " · " + s.src : "") : "○ tocca per vedere gli orari";
+    return `<button type="button" class="stato ${s.c}" ${attr}="${esc(codici.join(","))}">${esc(t)}${extra || ""}</button>`; };
+  /* la stessa cosa, corta, in testa al riquadro di Oggi: «● 09:05 ↻»; un tocco rifà posizione e orari (il resto lo legge VoiceOver) */
+  const tastoOggi = codici => { const s = statoOrari(codici), [t, dice] = s.c === "att" ? ["aggiorno…"] : s.c === "ko" ? [s.t + " ↻", s.t + ". Tocca per riprovare"] : s.c ? ["● " + s.ora + " ↻", "Orari aggiornati alle " + s.ora + (s.src ? ", fonte " + s.src : "") + ". Tocca per rifare posizione e orari"] : ["orari ↻", "Tocca per vedere gli orari"];
+    return `<button type="button" class="stato ${s.c}" data-aggtutte="${esc(codici.join(","))}">${dice ? `<span role="img" aria-label="${esc(dice)}">${esc(t)}</span>` : t}</button>`; };
   /* (22/12/2026) Trasporti si apre sulla mappa: opz.mappaPrima. Finché non c'è la posizione si vede l'ultima zona (arrotondata a circa 1 km, scritta solo su questo telefono) o il centro di Torino; la posizione si chiede da sola
      all'apertura e tornando nell'app (non più di una volta ogni due minuti). Se è stata negata non si richiede più da sola, nemmeno dopo aver chiuso
      e riaperto l'app (lo ricorda «vicino-no»): resta il tasto, e la prima volta che il tasto riesce si torna a chiederla da soli.
@@ -232,7 +237,7 @@
     const lista = listaFermate();
     return `<div class="vc-bar"><div class="vc-seg"><button data-modo="vicine" class="${VIC.modo === "vicine" ? "on" : ""}">Vicine</button><button data-modo="preferiti" class="${VIC.modo === "preferiti" ? "on" : ""}">Preferiti</button></div>
         <div class="vc-ico"><button data-a="mappa" class="${VIC.mappa ? "on" : ""}" aria-label="Mappa">🗺️</button><button data-a="cerca" class="${VIC.cercaApri ? "on" : ""}" aria-label="Cerca">🔍</button></div></div>
-      ${VIC.cercaApri ? `<input id="vcQ" placeholder="Numero, nome della fermata, via o corso" value="${esc(VIC.cerca)}" autocomplete="off" style="margin-bottom:8px">` : ""}
+      ${VIC.cercaApri ? `<input id="vcQ" placeholder="Numero, nome della fermata, via o corso" value="${esc(VIC.cerca)}" autocomplete="off" style="margin-bottom:6px">` : ""}
       <div class="vc-adesso">${VIC.dalle ? `<input type="time" id="vcDalle" value="${esc(VIC.dalle)}" aria-label="Dalle"><button data-a="oraadesso">🕐 Adesso</button>` : `<button data-a="adesso" aria-label="Scegli un orario più avanti">🕐 Più tardi</button>`}${VIC.modo === "vicine" && !VIC.cercaApri && VIC.pos ? `<button class="vc-pos" data-a="trova" aria-label="Rileva di nuovo la posizione">📍 ${ora2(VIC.posTs)} · ${metri(vImp().raggio)} ↻</button>` : ""}</div>
       ${VIC.modo === "vicine" && !VIC.cercaApri && !VIC.pos ? `<button class="w" data-a="trova">📍 Trova le fermate vicine</button><p class="mut vc-n">${VIC.posErr ? esc(VIC.posErr) : "La posizione resta solo su questo telefono: serve per calcolare le distanze."}</p>` : ""}
       ${VIC.mappa ? mappaHtml(VIC.pos ? lista.filter(x => x.d != null) : lista, VIC.pos) || `<p class="mut vc-n">La mappa ha bisogno della posizione.</p>` : ""}
@@ -275,10 +280,10 @@
     const ora = adessoM(), riga = a && !a.err ? a.righe.find(r => nl(r.lin) === nl(l[0]) && (!r.dir || !dir[0] || r.dir.toUpperCase().includes(dir[0].toUpperCase().split(",")[0]))) || a.righe.find(r => nl(r.lin) === nl(l[0])) : null;
     const dep = riga && riga.t.find(x => x.m >= ora - 1) ? riga.t.find(x => x.m >= ora - 1).m : null;
     return `<button class="back" data-a="linee">‹ ${uni() ? "Cerca" : "Linee"}</button><h3 style="margin:4px 0">${ICO[l[1]] || ""} Linea ${esc(l[0])} <span class="mut" style="font-weight:400;font-size:14px">${esc(l[2])}</span></h3>
-      <div class="vc-seg" style="margin:8px 0">${dirs.map((x, k) => `<button data-dir="${k}" class="${k === VIC.dir ? "on" : ""}">verso ${esc(x[0] || nome(x[1][x[1].length - 1][0]))}</button>`).join("")}</div>
+      <div class="vc-seg" style="margin:5px 0">${dirs.map((x, k) => `<button data-dir="${k}" class="${k === VIC.dir ? "on" : ""}">verso ${esc(x[0] || nome(x[1][x[1].length - 1][0]))}</button>`).join("")}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><label class="mut" style="font-size:13px">Salgo a<select id="vcSal">${seq.map((s, k) => k < seq.length - 1 ? `<option value="${esc(s[0])}" ${k === iS ? "selected" : ""}>${esc(nome(s[0]))}</option>` : "").join("")}</select></label>
         <label class="mut" style="font-size:13px">Scendo a<select id="vcDis">${seq.map((s, k) => k > iS ? `<option value="${esc(s[0])}" ${k === fine ? "selected" : ""}>${esc(nome(s[0]))} · ${Math.round(s[1] - seq[iS][1])}′</option>` : "").join("")}</select></label></div>
-      <div class="vc-f" style="margin:8px 0;padding:0">${daSoli() ? rigaStato("data-agg", [seq[iS][0]], " · " + esc(nome(seq[iS][0]))) : `<button class="mini ${a ? "alt" : ""}" data-agg="${esc(seq[iS][0])}">🔄 Aggiorna orario a ${esc(nome(seq[iS][0]))}</button><span class="mut">${a && !a.err ? "aggiornato " + ora2(a.ts) : a && a.err ? esc(a.err) : ""}</span>`}</div>
+      <div class="vc-f" style="margin:5px 0;padding:0">${daSoli() ? rigaStato("data-agg", [seq[iS][0]], " · " + esc(nome(seq[iS][0]))) : `<button class="mini ${a ? "alt" : ""}" data-agg="${esc(seq[iS][0])}">🔄 Aggiorna orario a ${esc(nome(seq[iS][0]))}</button><span class="mut">${a && !a.err ? "aggiornato " + ora2(a.ts) : a && a.err ? esc(a.err) : ""}</span>`}</div>
       <div class="card">${viaggioHtml({ ico: ICO[l[1]] || "🚌", nomi: tratto.map(s => nome(s[0])), off: tratto.map(s => Math.max(0, s[1] - seq[iS][1])), dep, verso: "verso " + (dir[0] || nome(seq[seq.length - 1][0])) })}${dep == null ? `<p class="mut" style="font-size:13px;margin:0">${a && a.err && daSoli() ? "Senza gli orari di GTT qui sopra ci sono solo le fermate e i minuti tra una e l'altra." : a ? "Nessun passaggio di questa linea nelle prossime ore." : daSoli() ? "Appena arrivano gli orari compaiono partenza, arrivo e il mezzo che si muove." : "Con «Aggiorna orario» compaiono partenza, arrivo e il mezzo che si muove."}</p>` : ""}</div>
       <p class="mut" style="font-size:13px">Minuti tra le fermate dall'orario GTT (corsa più completa della linea).</p>`;
   }
@@ -299,14 +304,15 @@
   }
   function sezGestione() {
     const d = VIC.dati, imp = vImp();
-    return `<div class="card"><h3>Fermate vicine</h3><p class="q" style="margin:8px 0 6px">Raggio</p><div class="vc-seg">${[300, 500, 800, 1200].map(r => `<button data-raggio="${r}" class="${imp.raggio === r ? "on" : ""}">${metri(r)}</button>`).join("")}</div>
-      <p class="q" style="margin:10px 0 6px">Quante fermate</p><div class="vc-seg">${[5, 8, 12].map(n => `<button data-nf="${n}" class="${imp.n === n ? "on" : ""}">${n}</button>`).join("")}</div></div>
+    return `<div class="card"><h3>Fermate vicine</h3><p class="q" style="margin:4px 0 3px">Raggio</p><div class="vc-seg">${[300, 500, 800, 1200].map(r => `<button data-raggio="${r}" class="${imp.raggio === r ? "on" : ""}">${metri(r)}</button>`).join("")}</div>
+      <p class="q" style="margin:6px 0 3px">Quante fermate</p><div class="vc-seg">${[5, 8, 12].map(n => `<button data-nf="${n}" class="${imp.n === n ? "on" : ""}">${n}</button>`).join("")}</div></div>
       <div class="card"><h3>Preferiti</h3><p>${vPref().length === 1 ? "1 fermata salvata" : vPref().length + " fermate salvate"}.</p>${vPref().length ? `<button class="w alt" data-a="svuota">Svuota i preferiti</button>` : ""}
-        ${Object.keys(vArrivi()).length ? `<p style="margin-top:10px">${Object.keys(vArrivi()).length} fermate dove scendi, scelte in Linee.</p><button class="w alt" data-a="arrivi">Dimentica dove scendo</button>` : ""}</div>
+        ${Object.keys(vArrivi()).length ? `<p style="margin-top:7px">${Object.keys(vArrivi()).length} fermate dove scendi, scelte in Linee.</p><button class="w alt" data-a="arrivi">Dimentica dove scendo</button>` : ""}</div>
       <div class="card"><h3>Posizione</h3><p>${VIC.pos ? "Ultima rilevata alle " + ora2(VIC.posTs) + ": resta solo in memoria su questo telefono, non viene salvata né inviata." : "Nessuna posizione in memoria." + (mappaPrima() && negata() ? " L'app non la cerca da sola: quando vuoi, tocca «Trova le fermate vicine» in Cerca." : "")}${mappaPrima() && zona() ? " Per riaprire la mappa vicino a te resta scritta solo su questo telefono la zona, arrotondata a circa 1 km." : ""}${VIC.opz.mezzi && window.FM_MEZZI ? " Per i mezzi sulla mappa l'app, solo finché la mappa è sullo schermo, ascolta da Muoversi a Torino le posizioni di tutte le linee della città: a quel server non arrivano né la tua posizione né le linee o la zona che guardi (vede solo, come ogni sito, l'indirizzo internet del telefono). Consuma da 0,3 a 1 MB circa al minuto." : ""}</p>${VIC.pos || zona() ? `<button class="w alt" data-a="dimentica">Dimentica la posizione</button>` : ""}</div>
       <div class="card"><h3>Dati</h3><p>${d ? `${d.fermate.length} fermate e ${d.linee.length} linee · aggiornati il ${esc(d.v || "")}` : "Elenco non caricato."}</p><p class="mut" style="font-size:13px">Dati: <a href="https://www.gtt.to.it" style="color:var(--a)">GTT S.p.A. – Gruppo Torinese Trasporti</a> (GTFS), aggiornati ogni settimana. Orari in tempo reale dal sito GTT, ripiego GPA.${VIC.opz.mezzi && window.FM_MEZZI ? ` Posizioni dei mezzi sulla mappa: <a href="https://www.muoversiatorino.it" style="color:var(--a)">Muoversi a Torino</a> (5T), ascoltate solo mentre la mappa è sullo schermo.` : ""}</p>${window.FM_MAPPA && FM_MAPPA.fonte && FM_MAPPA.fonte() ? `<p class="mut" style="font-size:13px">Mappa: ${esc(FM_MAPPA.fonte())}. Il centro di Torino e i quartieri attorno si scaricano da soli la prima volta (poco più di 1 MB) e restano sul telefono; il resto della città e i comuni vicini si scaricano quando li guardi, fino ai numeri civici.</p>` : ""}</div>`;
   }
-  /* ---------- riquadro di Oggi: le due fermate di bus e tram più vicine e la metro più vicina (entro 2 km); orari a richiesta ---------- */
+  /* ---------- riquadro di Oggi: le due fermate di bus e tram più vicine e la metro più vicina (entro 2 km), due righe l'una: nome e distanza; poi i minuti dei prossimi passaggi e le altre
+     linee della fermata. Finché gli orari non ci sono al loro posto stanno le linee: così il riquadro non cambia altezza quando arrivano ---------- */
   const isMetro = f => lineeDi(f).some(l => l[1] === "metro");
   const dirBreve = s => "→ " + String(s).replace(/^METRO\s*/i, "").toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
   function vicineOggi() {
@@ -314,13 +320,13 @@
     const mt = tutte.find(x => isMetro(x.f) && x.d <= 2000); return tutte.filter(x => !isMetro(x.f)).slice(0, 2).concat(mt ? [mt] : []);
   }
   function sezOggi() {
-    if (!VIC.pos) return `<div class="vc-oggi"><div class="vc-oh"><b>📍 Fermate vicine</b></div><button class="w" data-a="trova">📍 Trova bus, tram e metro qui vicino</button><p class="mut vc-n" style="margin-bottom:0">${VIC.posErr ? esc(VIC.posErr) : "La posizione resta solo su questo telefono."}</p></div>`;
-    const righe = vicineOggi(), ora = adessoM();
-    const riga = x => { const a = VIC.arr[x.f[0]], m = isMetro(x.f);
-      const t = a && !a.err ? a.righe.filter(r => r.t[0]).slice(0, 3).map(r => `<span><b>${esc(nl(r.lin) === "M1" ? (r.dir ? dirBreve(r.dir) : "M1") : r.lin)}</b> ${Math.max(0, Math.round(r.t[0].m - ora)) || "ora"}${Math.round(r.t[0].m - ora) > 0 ? "′" : ""}</span>`).join("") || `<span class="mut">nessun passaggio nelle prossime ore</span>` : a && a.err && !daSoli() ? `<span class="mut">${esc(a.err)}</span>` : "";
-      return `<button type="button" class="vc-or" data-apri="${esc(x.f[0])}" data-metro="${m ? "1" : ""}"><span class="vc-cod">${m ? "Ⓜ️" : esc(x.f[0])}</span><span class="vc-ot"><b>${esc(x.f[1])}</b><small>${metri(x.d)} · ${lineeDi(x.f).map(l => esc(l[0])).slice(0, 7).join(" · ")}</small>${t ? `<span class="vc-otm">${t}</span>` : ""}</span><i>›</i></button>`; };
-    return `<div class="vc-oggi"><div class="vc-oh"><b>📍 Fermate vicine</b><button class="vc-pos" data-a="trova" aria-label="Rileva di nuovo la posizione">📍 ${ora2(VIC.posTs)} ↻</button></div>${righe.map(riga).join("") || `<p class="mut vc-n">Nessuna fermata qui vicino.</p>`}
-      ${!righe.length ? "" : daSoli() ? rigaStato("data-aggtutte", righe.map(x => x.f[0])) : `<button class="mini ${righe.some(x => VIC.arr[x.f[0]]) ? "alt" : ""}" data-aggtutte="${righe.map(x => esc(x.f[0])).join(",")}">🔄 Aggiorna orario</button>`}</div>`;
+    if (!VIC.pos) return `<div class="vc-oggi"><div class="vc-oh"><b>📍 Fermate vicine</b></div><button class="w" data-a="trova">📍 Trova bus, tram e metro qui vicino</button><p class="mut vc-n">${VIC.posErr ? esc(VIC.posErr) : "La posizione resta solo su questo telefono."}</p></div>`;
+    const righe = vicineOggi(), ora = adessoM(), min = r => { const d = Math.round(r.t[0].m - ora); return d > 0 ? d + "′" : "ora"; };
+    const riga = x => { const a = VIC.arr[x.f[0]], m = isMetro(x.f), linee = lineeDi(x.f).map(l => l[0]), pass = a && !a.err ? a.righe.filter(r => r.t[0]).slice(0, 3) : [], altre = linee.filter(l => !pass.some(r => nl(r.lin) === nl(l)));
+      const sotto = pass.map(r => `<span><b>${esc(nl(r.lin) === "M1" ? (r.dir ? dirBreve(r.dir) : "M1") : r.lin)}</b> ${min(r)}</span>`).join("") + (altre.length ? `<small>${pass.length ? "anche " : a && !a.err ? "nessun passaggio in arrivo · " : ""}${altre.map(esc).join(" · ")}</small>` : "");
+      return `<button type="button" class="vc-or" data-apri="${esc(x.f[0])}" data-metro="${m ? "1" : ""}"><span class="vc-cod">${m ? "Ⓜ️" : esc(x.f[0])}</span><span class="vc-ot"><b>${esc(x.f[1])}</b><small>${metri(x.d)}</small><span class="vc-otm">${sotto}</span></span><i>›</i></button>`; };
+    /* app rimasta aperta: se la posizione è di un bel po' fa lo dice, perché le fermate potrebbero non essere più quelle vicine */
+    return `<div class="vc-oggi"><div class="vc-oh"><b>📍 Fermate vicine</b>${tastoOggi(righe.map(x => x.f[0]))}</div>${righe.map(riga).join("") || `<p class="mut vc-n">Nessuna fermata qui vicino.</p>`}${Date.now() - VIC.posTs > 10 * 60000 ? `<p class="mut vc-n">📍 Posizione delle ${ora2(VIC.posTs)}: tocca ↻ per rifarla.</p>` : ""}</div>`;
   }
   /* se la posizione è già permessa, Oggi la rileva da solo (senza chiedere); altrimenti c'è il tasto */
   function posizioneSePermessa() {
@@ -453,7 +459,8 @@
     if ((n = b("[data-star]"))) { const p = vPref(), c = n.dataset.star; jset(K("preferite"), p.includes(c) ? p.filter(x => x !== c) : p.concat([c])); rendiTutto(); return; }
     if ((n = b("[data-avv]"))) { VIC.avvAperti[n.dataset.avv] = !VIC.avvAperti[n.dataset.avv]; rendi(sez); return; }
     if ((n = b("[data-agg]"))) { n.textContent = daSoli() ? "aggiorno…" : "Chiedo a GTT…"; if (daSoli()) n.className = "stato att"; n.disabled = true; await vAggiorna([n.dataset.agg], true); return; }
-    if ((n = b("[data-aggtutte]"))) { n.textContent = daSoli() ? "aggiorno…" : "Chiedo a GTT…"; if (daSoli()) n.className = "stato att"; n.disabled = true; await vAggiorna(n.dataset.aggtutte.split(","), true); return; }
+    /* Oggi: la posizione e, insieme, gli orari delle fermate mostrate; se il posto è cambiato quelli delle fermate nuove si chiedono da soli, se la posizione non arriva restano le fermate di prima */
+    if ((n = b("[data-aggtutte]"))) { n.textContent = "aggiorno…"; n.className = "stato att"; n.disabled = true; const p = posizione().then(() => { VIC.modo = "vicine"; VIC.centra = true; }, () => {}); await vAggiorna(n.dataset.aggtutte.split(","), true); await p; rendiTutto(); return; }
     if ((n = b("[data-apri]"))) { const cod = n.dataset.apri;
       if (n.dataset.metro) { const st = OGG(jget(K("metro"), {})); st.da = cod; if (!st.a || st.a === cod) st.a = cod === "8224" ? "8221" : "8224"; st.sel = null; jset(K("metro"), st); }
       else { VIC.sel = cod; VIC.modo = "vicine"; VIC.cercaApri = false; VIC.cerca = ""; VIC.linea = uni() ? null : VIC.linea; rendi(sF()); }

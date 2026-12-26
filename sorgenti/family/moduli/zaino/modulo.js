@@ -30,12 +30,12 @@
       const card = (l, data, titolo) => { const { sp } = stato(), k = v => data + "|" + l.id + "|" + v, fatti = l.voci.filter(v => sp[k(v)] && sp[k(v)].s).length, pronto = l.voci.length && fatti === l.voci.length;
         return `<div class="card"${pronto ? ' style="border-color:#34c759"' : ""}><div class="row" style="border:0"><div class="fm-av" style="background:var(--a);font-size:20px">${FM.esc(l.icona)}</div><div class="t"><b style="font-size:19px">${FM.esc(l.nome)}</b><small>${titolo} · ${fatti} di ${l.voci.length}</small></div><button class="mini alt" data-mod="${FM.esc(l.id)}">✏️</button></div>
           ${l.voci.map(v => { const s = sp[k(v)] && sp[k(v)].s; return `<label class="row" style="cursor:pointer;font-size:19px"><input type="checkbox" data-k="${FM.esc(k(v))}" ${s ? "checked" : ""} style="width:28px;height:28px"><span class="t" style="${s ? "text-decoration:line-through;opacity:.55" : ""}">${FM.esc(v)}</span></label>`; }).join("")}
-          ${pronto ? `<p style="color:#2fb350;font-size:20px;font-weight:700;text-align:center;margin:10px 0 2px">Zaino pronto! ⭐</p>` : ""}</div>`; };
+          ${pronto ? `<p style="color:#2fb350;font-size:20px;font-weight:700;text-align:center;margin:6px 0 2px">Zaino pronto! ⭐</p>` : ""}</div>`; };
       const disegna = () => {
         const { liste } = stato(), oggi = new Date(), dom = new Date(); dom.setDate(dom.getDate() + 1);
         if (modifica) { const l = liste.find(x => x.id === modifica) || { id: "l" + (FM.id ? FM.id() : Math.random().toString(36).slice(2, 8)), nome: "", icona: "🎒", g: [], voci: [] };
           el.innerHTML = `<button class="back" data-a="fine">‹ Zaino pronto</button><div class="card"><h3>${l.nome ? "Cambia la lista" : "Nuova lista"}</h3>
-            <input id="zN" maxlength="30" placeholder="Attività (es. Nuoto)" value="${FM.esc(l.nome)}"><input id="zI" maxlength="4" placeholder="Icona (emoji)" value="${FM.esc(l.icona)}" style="margin-top:8px">
+            <input id="zN" maxlength="30" placeholder="Attività (es. Nuoto)" value="${FM.esc(l.nome)}"><input id="zI" maxlength="4" placeholder="Icona (emoji)" value="${FM.esc(l.icona)}" style="margin-top:6px">
             <p class="q">In quali giorni</p><div class="opz">${[1, 2, 3, 4, 5, 6, 0].map(g => `<button type="button" data-g="${g}" aria-pressed="${l.g.includes(g)}">${GG[g]}</button>`).join("")}</div>
             <p class="q">Cosa portare (una per riga)</p><textarea id="zV" style="min-height:140px">${FM.esc(l.voci.join("\n"))}</textarea>
             <button class="w" data-a="salva" data-id="${FM.esc(l.id)}">Salva</button>${liste.some(x => x.id === l.id) ? `<button class="w alt" data-a="togli" data-id="${FM.esc(l.id)}">Togli la lista</button>` : ""}</div>`;

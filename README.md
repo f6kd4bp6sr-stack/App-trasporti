@@ -146,7 +146,9 @@ Deciso da Marco: per ora niente Messaggi in nessuna app, con la possibilità di 
 Il modulo resta spento per tutti: cambia che cosa trova chi lo riceverà da Regia → 🧩 Moduli.
 - **Letto vuol dire visto.** Prima bastava aprire la chat e risultava letto tutto. Ora si apre dal primo messaggio nuovo (riga «Nuovi messaggi»), anche se sono
   più di 150, ed è letto quello che è passato sullo schermo, uno per uno, con l'app davanti agli occhi: chi risponde subito o salta più avanti (dal messaggio
-  fissato, da una citazione) non segna letti quelli in mezzo. Il tasto «↑ 3 nuovi» (in alto) o «↓ 3 nuovi» (in basso) porta al primo che manca. Chi legge in alto resta dov'è.
+  fissato, da una citazione) non segna letti quelli in mezzo. Il tasto «↑ 3 nuovi» (in alto) o «↓ 3 nuovi» (in basso) porta al primo che manca. Chi legge in alto resta dov'è,
+  chi è appena saltato al messaggio fissato ci resta e chi scrive un messaggio lungo resta in fondo, anche se in quel momento finisce una sincronizzazione (prima si poteva
+  tornare da soli al primo mai letto).
   Agli altri si dice fin dove non ne manca nessuno (`lett`, da lì le ✓✓); quelli visti più avanti restano su questo telefono (`vistiM`). Leggendo si scrive nello
   spazio di famiglia al massimo ogni 8 secondi, e subito mettendo via l'app.
 - **Con la rete che va e viene si vede il vero.** 🕓 finché il messaggio (o la sua correzione) non è arrivato, poi ✓. L'ora è quella della partenza: un messaggio
@@ -158,14 +160,38 @@ Il modulo resta spento per tutti: cambia che cosa trova chi lo riceverà da Regi
   2000 caratteri: oltre lo dice e non taglia. Le risposte pronte («👍 Ok») si aggiungono a quello che si sta scrivendo. Scrivendo la pagina sta ferma, e scorre
   solo quando la casella cambia altezza.
 - **Si legge meglio**: nome una volta per gruppo col colore e il tondo di chi scrive, testo da 17 a 18, proposte e sondaggi larghi, casella sempre in fondo (anche
-  su iPad e di traverso), una riga sola in alto: il messaggio fissato, oppure chi legge la chat.
-- **«? Come si usa»** (`guidaChat` in `disegni.js`): un telefono disegnato che risponde ai tocchi, cinque argomenti (Scrivi, Spunte, Tocca, Decidi, Nuovi). Non manda
-  e non salva niente. Si apre in alto a destra nella chat, compare da solo se la chat è vuota, e in Regia → 🧩 Moduli anche col modulo spento.
+  su iPad e di traverso), una riga sola in alto: i tondi di chi legge la chat (al loro posto, se c'è, il messaggio fissato) e il tasto «?».
+- **La spiegazione sta dietro «?»** (`guidaChat` in `disegni.js`): un telefono disegnato che risponde ai tocchi, cinque argomenti (Scrivi, Spunte, Tocca, Decidi,
+  Nuovi). Non manda e non salva niente. Nella chat non si apre mai da sola (con la chat vuota c'è solo «Ancora nessun messaggio») e sta tutta in una schermata, sopra
+  la barra; si prova anche in Regia → 🧩 Moduli, col modulo spento.
 - Dati salvati: niente si cancella. Un campo nuovo e facoltativo nei messaggi partiti più di due minuti dopo: `s`, quando erano stati scritti («scritto alle …»);
   le versioni di prima lo ignorano. Sul telefono, due appunti nuovi: `attesa` (che cosa non è ancora partito) e `msgToccato`; in `bozze`, accanto alla bozza, `ris`
   (a quale messaggio si risponde) e `mod` (la correzione a metà). Regia: «tutti» non cambia più la data di chi aveva già il modulo (da lì contano i messaggi nuovi).
 - Prove: `messaggi_rete_t`, `messaggi_lettura_t`, `messaggi_nonletti_t`, `messaggi_scrittura_t`, `messaggi_correzione_t`, `messaggi_aspetto_t`, `messaggi_guida_t`,
-  `messaggi_guida_aspetto_t` (pezzi comuni in `chat.py`).
+  `messaggi_guida_aspetto_t`, `messaggi_pagina_t` (pezzi comuni in `chat.py`). Le misure contano i bordi veri degli iPhone (l'orologio in alto, la barretta in basso:
+  `schermo` e `TELEFONI`): senza, una pagina che nella prova stava in una schermata sul telefono finiva sotto la barra.
+
+## Oggi più compatta (26/12/2026)
+Vale per l'app di Marco e per le sei di famiglia; nessun dato salvato cambia. Prova: `oggi_compatta_t`.
+- **«Fermate vicine» su due righe per fermata** (`sezOggi` in `vicino.js`): nome e distanza; sotto i minuti dei prossimi passaggi e, in grigio, le altre linee
+  («anche 52»). I numeri sono larghi uguali e i nomi in colonna. Mentre gli orari arrivano al loro posto ci sono le linee, così il riquadro non salta. I passaggi si vedono
+  sempre tutti: con le scritte ingrandite o un capolinea dal nome lungo vanno a capo; se manca il posto resta fuori solo «anche…» (toccando la fermata c'è tutto).
+- **Un tasto solo, in testa** («● 09:05 ↻»): dice di quando sono gli orari e con un tocco rifà posizione e orari insieme. Se la posizione non arriva restano le fermate di
+  prima con gli orari nuovi; se è di più di dieci minuti fa il riquadro lo dice. «aggiorno…» mentre chiede, rosso se GTT non risponde.
+- **Riquadri alti quanto quello che dicono**: date corte («sab 9 gen, 18:30», `FM.quandoBreve`), «lista vuota» senza ripetere «Spesa» (il nome si dice se la lista è
+  un'altra), il numero grande solo quando c'è qualcosa di nuovo, l'ultimo riquadro da solo prende tutta la riga. Sull'iPhone di Marco Oggi sta in una schermata.
+
+## Tutte le sezioni più fitte (26/12/2026)
+Vale per l'app di Marco (Muoviti, Marco, Regia), per le sei di famiglia e per Carte, che usa lo stesso motore; nessun dato salvato cambia. Prova: `spazi_t`.
+- **Una misura sola**, da usare anche per le pagine nuove: testo su più righe con interlinea al massimo 1,34 volte il corpo (quella delle app dell'iPhone, 17 punti su 22);
+  dentro ai riquadri 9 punti sopra e sotto e 12 ai lati; 8 punti tra un riquadro e l'altro; 10 sopra i titoli di sezione; 12 ai lati della pagina.
+- **Le scritte restano grandi uguali**: cambia solo il numero grande dei riquadri di Oggi (da 38–40 a 30). Righe e tasti molto alti si abbassano, mai sotto i 44 punti;
+  collegamenti da soli, righe da spuntare, avvisi GTT e titoli di sezione hanno anzi una zona da toccare più alta di prima.
+- **Disegni animati in cima** (`disegni.js`): Calendario e Turni finiscono dove finisce il disegno, senza la fascia vuota sotto.
+- `spazi_t` apre tutte le pagine delle due app con dati inventati (anche gli argomenti di Semestre e Ingegneria, e le sezioni tutte chiuse e tutte aperte) e controlla
+  interlinea, bordi interni, vuoti oltre 34 punti, scritte a meno di 8 punti dal bordo della loro scheda. Le eccezioni, con il perché, stanno in `SALVO`.
+- **Stringendo non si perde un tocco**: la stessa prova controlla, anche col testo «molto grande», che nessun tasto finisca sotto un altro o a ridosso del bordo, che due tasti
+  larghi non si tocchino e che collegamenti e righe rispondano davvero dove li si tocca.
 
 ## Stress test finale (23/12/2026)
 `sh sorgenti/prove/tutte.sh stress_finale` (circa 5 minuti; non fa parte delle prove di ogni pubblicazione). Sette telefoni insieme, Regia e i

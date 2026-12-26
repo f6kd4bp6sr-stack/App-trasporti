@@ -1,7 +1,7 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
 """Messaggi, «? Come si usa»: un telefono disegnato che risponde ai tocchi spiega la chat in cinque argomenti. Seguendo la manina si arriva sempre in fondo, le parole
-sono quelle della chat vera, e non parte e non si salva niente. Si apre dalla chat, compare da solo se la chat è vuota, e c'è in Regia → Moduli anche col modulo spento."""
+sono quelle della chat vera, e non parte e non si salva niente. Si apre solo toccando «?» nella chat (mai da solo), e c'è in Regia → Moduli anche col modulo spento."""
 ARG = ['scrivi', 'spunte', 'tocca', 'decidi', 'nuovi']
 ORA = """() => { const g = document.querySelector('.gd'); if (!g || !g.offsetHeight) return null; const p = x => x.replace(/\\s+/g, ' ').trim(), q = g.querySelectorAll('.gd-qui'), t = g.querySelector('.gd-tel');
   return { arg: g.querySelector('[data-gt][aria-selected=true]').dataset.gt, dice: p(g.querySelector('.gd-di').innerText), qui: q.length ? p(q[0].innerText || q[0].getAttribute('aria-label')) : '', quanti: q.length, alto: Math.round(t.getBoundingClientRect().height * 10) / 10,
@@ -31,16 +31,17 @@ async def main():
         atteso(s2 and s2['arg'] == 'spunte' and s2['dice'] == v[-1]['dice'], f'dato il modulo, la pagina si riscrive e il disegno resta dov\'era: {s2 and s2["dice"]}')
         await R.click('#fmCorpo [data-usa]'); await R.wait_for_timeout(150); atteso(await R.evaluate(ORA) is None, 'un altro tocco lo richiude')
 
-        # 2. la chat ancora vuota: il disegno c'è da solo e la casella si usa; scritto il primo messaggio lascia il posto alla chat
-        await allinea(R, B); await chat(B); s = await B.evaluate(ORA); atteso(s and s['arg'] == 'scrivi', f'chat vuota: il disegno compare da solo: {s and s["arg"]}')
-        atteso(await B.locator('#fmTxt').is_visible() and 'Ancora nessun messaggio' in await B.inner_text('.thread') and not await B.locator('[data-a=usa]').is_visible(), 'chat vuota: la casella è pronta, e il tasto «Come si usa» non serve')
+        # 2. la chat ancora vuota: il disegno non compare da solo, la casella è pronta; si apre col «?»
+        await allinea(R, B); await chat(B); atteso(await B.evaluate(ORA) is None, 'chat vuota: il disegno non compare da solo')
+        atteso(await B.locator('#fmTxt').is_visible() and 'Ancora nessun messaggio' in await B.inner_text('.thread') and await B.get_by_role('button', name='Come si usa').count() == 1, 'chat vuota: la casella è pronta, e c\'è il tasto «?»')
+        await B.click('[data-a=usa]'); await B.wait_for_timeout(200); s = await B.evaluate(ORA); atteso(s and s['arg'] == 'scrivi', f'toccato «?», il disegno parte dal primo argomento: {s and s["arg"]}')
         await allinea(B); PARTITI = []; B.on('request', lambda r: PARTITI.append(r.method) if 'api.github.com' in r.url and r.method != 'GET' else None); prima = await B.evaluate("() => JSON.stringify(FM.mio())")
         storia = {k: await segui(B, k) for k in ARG}
 
         # 3. ogni argomento: seguendo la manina si arriva in fondo; a ogni tocco la frase cambia, e il telefono non cambia mai altezza (la pagina non salta)
         for k, v in storia.items():
             print(f'{k}: ' + ' → '.join(x['dice'] for x in v)); fr = [x['dice'] for x in v]
-            atteso(3 <= len(v) <= 12 and not v[-1]['qui'] and all(x['arg'] == k for x in v), f'{k}: si arriva in fondo in {len(v) - 1} passi'); atteso(all(p != q for p, q in zip(fr, fr[1:])) and all(20 < len(x) < 150 for x in fr), f'{k}: a ogni passo una frase nuova e corta')
+            atteso(3 <= len(v) <= 12 and not v[-1]['qui'] and all(x['arg'] == k for x in v), f'{k}: si arriva in fondo in {len(v) - 1} passi'); atteso(all(p != q for p, q in zip(fr, fr[1:])) and all(20 < len(x) < 88 for x in fr), f'{k}: a ogni passo una frase nuova e corta')
             atteso(all(x['quanti'] <= 1 for x in v), f'{k}: la manina è una sola'); atteso(all(x['qui'] in x['tasti'] for x in v if x['qui']), f'{k}: la manina sta su un tasto del telefono')
         alti = {x['alto'] for v in storia.values() for x in v}; atteso(len(alti) == 1, f'il telefono disegnato è sempre alto uguale: {sorted(alti)}')
         tel = {k: [x['tel'] for x in v] for k, v in storia.items()}
@@ -66,22 +67,22 @@ async def main():
             atteso(n == 26, f'{k}: 26 tocchi a caso, sempre tutto in ordine: {n}')
 
         # 5. è un esempio: niente mandato, niente salvato, la casella vera resta com'era
-        await B.wait_for_timeout(1200); atteso(await B.evaluate("() => JSON.stringify(FM.mio())") == prima and not PARTITI and await B.evaluate("FM.messaggi().length") == 0 and await B.input_value('#fmTxt') == '', f'il disegno non manda e non salva niente: {PARTITI}')
+        await B.wait_for_timeout(1200); atteso(await B.evaluate("() => JSON.stringify(FM.mio())") == prima and not PARTITI and await B.evaluate("FM.messaggi().length") == 0 and await B.evaluate("document.querySelector('#fmTxt').value") == '', f'il disegno non manda e non salva niente: {PARTITI}')
         # con la tastiera (o VoiceOver) si resta sul disegno, sul prossimo tasto da toccare
         await B.click('.gd [data-gt=scrivi]'); await B.click('.gd [data-ga=capo]'); await B.focus('.gd .gd-qui'); await B.keyboard.press('Enter'); await B.wait_for_timeout(60); atteso(await B.evaluate("document.activeElement.classList.contains('gd-qui')") and (await B.evaluate(ORA))['qui'] == '➤', 'dopo un tocco dalla tastiera si è già sul tasto seguente')
-        await B.fill('#fmTxt', 'Primo messaggio!'); await B.click('[data-a=invia]'); await B.wait_for_timeout(500); atteso(await B.evaluate(ORA) is None and 'Primo messaggio!' in await B.inner_text('.thread') and await B.locator('[data-a=usa]').is_visible(), 'mandato il primo messaggio c\'è la chat, col tasto «Come si usa»')
+        await B.click('[data-a=usa]'); await B.fill('#fmTxt', 'Primo messaggio!'); await B.click('[data-a=invia]'); await B.wait_for_timeout(500); atteso(await B.evaluate(ORA) is None and 'Primo messaggio!' in await B.inner_text('.thread') and await B.locator('[data-a=usa]').is_visible(), 'mandato il primo messaggio c\'è la chat, col tasto «Come si usa»')
 
         # 6. dalla chat: «? Come si usa» apre il disegno al posto dei messaggi e della casella; tornando la bozza c'è ancora
         await R.evaluate("() => { FM.assegnaModuli('c', ['messaggi']); FM.invia('Ciao Bice'); return FM.sync(); }"); await allinea(B); await B.fill('#fmTxt', 'sto scriv'); await B.click('[data-a=usa]'); await B.wait_for_timeout(250)
         atteso((await B.evaluate(ORA) or {}).get('arg') and not await B.locator('.thread').is_visible() and not await B.locator('#fmTxt').is_visible() and 'Torna ai messaggi' in await B.inner_text('[data-a=usa]'), 'il disegno prende il posto della chat, col tasto per tornare')
-        atteso('Marco' in await B.inner_text('.chat-h') and await B.locator('.chat-h').is_visible(), 'in alto resta scritto chi legge la chat')
+        atteso('Marco' in (await B.get_attribute('.ch-chi', 'aria-label') or '') and await B.locator('.ch-chi').is_visible(), 'in alto resta chi legge la chat')
         await B.click('[data-a=usa]'); await B.wait_for_timeout(300); s = [await B.evaluate(ORA), await B.input_value('#fmTxt'), await B.evaluate(DOVE, 'Ciao Bice')]; atteso(s[0] is None and s[1] == 'sto scriv' and bene(s[2], 2), f'tornando ci sono i messaggi e quello che si stava scrivendo: {s}')
         await B.click('[data-a=usa]'); await B.wait_for_timeout(150); await R.evaluate("() => { FM.invia('Arrivato mentre leggi le istruzioni'); return FM.sync(); }"); await allinea(B); atteso(await B.evaluate("FM.nonLetti()") == 1, 'con le istruzioni aperte un messaggio nuovo resta da leggere')
         await chat(B); atteso(await B.evaluate(ORA) is None and await B.evaluate("FM.nonLetti()") == 0, 'riaprendo «Messaggi» si torna alla chat')
 
-        # con un messaggio fissato in alto il tasto è solo «?» (ma VoiceOver lo legge); aperto il disegno, il fissato lascia il posto ai nomi e al tasto per tornare
+        # con un messaggio fissato in alto il tasto è solo «?» (ma VoiceOver lo legge); aperto il disegno, il fissato lascia il posto a chi legge e al tasto per tornare
         await B.evaluate("() => { FM.fissa(FM.messaggi().find(m => m.x === 'Ciao Bice').id); return FM.sync(); }"); await chat(B); atteso(await B.locator('.ch-fis').is_visible() and await B.get_by_role('button', name='Come si usa').count() == 1, 'col messaggio fissato il tasto «?» ha ancora un nome')
-        await B.click('[data-a=usa]'); await B.wait_for_timeout(250); atteso(await B.evaluate("() => { const t = document.querySelector('.ch-usa span'); return t.innerText + ' ' + (t.offsetWidth > 60); }") == 'Torna ai messaggi true' and await B.locator('.chat-h').is_visible() and not await B.locator('.ch-fis').is_visible(), 'e nel disegno si legge «Torna ai messaggi», coi nomi di chi legge')
+        await B.click('[data-a=usa]'); await B.wait_for_timeout(250); atteso(await B.evaluate("() => { const t = document.querySelector('.ch-usa span'); return t.innerText + ' ' + (t.offsetWidth > 60); }") == 'Torna ai messaggi true' and await B.locator('.chat-h').is_visible() and not await B.locator('.ch-fis').is_visible(), 'e nel disegno si legge «Torna ai messaggi», coi tondi di chi legge')
         await B.click('[data-a=usa]'); await B.wait_for_timeout(250); atteso(await B.locator('.ch-fis').is_visible(), 'tornando c\'è di nuovo il fissato')
 
         # 7. le parole dei tasti sono quelle della chat vera: se di là cambiano, il disegno va cambiato
@@ -91,7 +92,7 @@ async def main():
         atteso(uguali <= veri, f'tasti della chat vera cambiati: {uguali - veri}'); atteso(uguali <= finti, f'nel disegno mancano: {uguali - finti}')
 
         # 8. le promesse del disegno e della chat sono vere: un messaggio in attesa parte da solo, ma con l'app aperta; un messaggio in alto lascia il posto a quello seguente
-        await B.click('[data-a=usa]'); await B.click('.gd [data-gt=spunte]'); n = await B.inner_text('.gd .gd-no'); await B.click('[data-a=usa]'); atteso('app aperta' in n, f'il disegno dice che l\'app deve essere aperta: {n!r}')
+        await B.click('[data-a=usa]'); await B.click('.gd [data-gt=spunte]'); n = (await B.evaluate(ORA))['dice']; await B.click('[data-a=usa]'); atteso('app aperta' in n, f'il disegno dice che l\'app deve essere aperta: {n!r}')
         await stacca(B); await manda(B, 'un altro senza rete'); t = [await B.evaluate("() => [...document.querySelectorAll('.sp.att')].pop().title"), await B.inner_text('.ch-rete')]; await riattacca(B); await allinea(B); atteso('app aperta' in t[0] and "apri l'app" in t[1], f'lo dice anche la chat: {t}')
         await B.click('[data-a=usa]'); await B.click('.gd [data-gt=tocca]'); await B.click('.gd [data-ga=capo]'); await B.click('.gd .gd-tel [data-ga=anna]'); await B.click('.gd .gd-tel [data-ga=fissa]'); n = (await B.evaluate(ORA))['dice']; await B.click('[data-a=usa]'); atteso('un altro' in n and '✕' in n, f'in alto ce n\'è uno solo: {n!r}')
 

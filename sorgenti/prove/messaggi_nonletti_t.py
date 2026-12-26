@@ -5,7 +5,7 @@ più di 150 nuovi si trovano tutti; Regia che dà il modulo agli altri non azzer
 leggere in fretta non riempie lo spazio di famiglia di scritture, ma chi legge e chiude lo lascia detto subito."""
 VISTI = """() => { const R = document.querySelector('.thread').closest('#fmRegia'), giu = document.querySelector('.compose2').getBoundingClientRect().top,
   su = Math.max((R ? R.querySelector('.fh') : document.querySelector('header')).getBoundingClientRect().bottom, document.querySelector('.chat-t').getBoundingClientRect().bottom);
-  return [...document.querySelectorAll('.thread .msg')].filter(m => { const r = m.getBoundingClientRect(); return r.bottom > su && r.top < giu; }).map(m => m.innerText.replace(/^.*↩.*$/m, '')); }"""
+  return [...document.querySelectorAll('.thread .msg')].filter(m => { const r = m.getBoundingClientRect(); return r.bottom >= su + 12 && r.top <= giu - 12; /* come l'app: chi si affaccia appena non si legge */ }).map(m => m.innerText.replace(/^.*↩.*$/m, '')); }"""
 NUM = "() => FM.nonLetti()"
 PARTITO = "x => { const m = [...document.querySelectorAll('.thread .msg')].find(e => e.innerText.includes(x)); return !!m && ((m.querySelector('.sp') || {}).innerText || '').includes('✓'); }"
 LETTO = "([k, x]) => { const m = FM.messaggi().find(y => y.x.includes(x)); return (((FM.tutti()[k] || {}).lett || {}).tutti || 0) >= m.t; }"
@@ -13,6 +13,9 @@ LETTO = "([k, x]) => { const m = FM.messaggi().find(y => y.x.includes(x)); retur
 TASTO = """() => { const g = document.querySelector('[data-a=giu]'), R = document.querySelector('.thread').closest('#fmRegia'); if (!g) return null; const r = g.getBoundingClientRect(), t = document.querySelector('.chat-t'), u = [...document.querySelectorAll('.thread .msg')].pop().getBoundingClientRect(),
   su = Math.max((R ? R.querySelector('.fh') : document.querySelector('header')).getBoundingClientRect().bottom, t.getBoundingClientRect().bottom); return [Math.round(r.top - su), Math.round(document.querySelector('.compose2').getBoundingClientRect().top - r.bottom),
   document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === g, r.left < u.right && u.left < r.right && r.top < u.bottom && u.top < r.bottom]; }"""
+# tiene aperto per due secondi e mezzo il momento tra uno spostamento della pagina e lo sguardo dell'app a che cosa c'è sullo schermo (di solito 120 millesimi): lì può finire una sincronizzazione
+TIENI = "() => { const st = window.__st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms === 120 ? 2500 : ms, ...a); }"
+LASCIA = "() => { window.setTimeout = window.__st; }"
 TORNA = "() => { const g = document.querySelector('[data-a=giu]'); if (g) g.click(); }"
 async def gruppo(W, nome, n=25): await manda(W, *[f'{nome} numero {i:02d}: una riga per riempire' for i in range(n)])
 async def visti(P, nome): return {int(m) for t in await P.evaluate(VISTI) for m in re.findall(nome + r' numero (\d\d)', t)}
@@ -25,6 +28,11 @@ async def scorri_tutto(P):
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); R, eR = await regia(b); B, eB = await persona(b, R, 'b'); C, eC = await persona(b, R, 'c')
+        # 0. una chat corta, che sta tutta sullo schermo: si gira il telefono e non scorre niente; se poi arrivano trenta messaggi insieme si parte dal primo di loro
+        await manda(R, 'Corto uno', 'Corto due'); await allinea(C); await chat(C); await C.wait_for_timeout(800); await C.evaluate("() => dispatchEvent(new Event('resize'))"); await C.wait_for_timeout(300); await gruppo(R, 'Corta', 30); await allinea(C); await C.wait_for_timeout(200); d = await C.evaluate(DOVE, 'Corta numero 00')
+        atteso(bene(d) and d[0] < 130 and await C.evaluate("() => { const n = document.querySelector('.nuovi'); return !!n && n.nextElementSibling.innerText.includes('Corta numero 00'); }"), f'chat corta, trenta messaggi insieme: si parte dal primo: {d}')
+        await altrove(C); await R.evaluate("() => { FM.mio().msgs.length = 0; FM.profilo({}); return FM.sync(); }")
+
         await scrive(R, [[f'v{i}', 3000 - i * 20, f'Di prima {i}: una riga qualsiasi'] for i in range(40)]); await allinea(R, B, C)
 
         # 1. chi risponde a uno dei primi messaggi nuovi vede il suo, e quelli che non ha ancora visto restano nuovi (per lui e per chi li ha scritti)
@@ -54,6 +62,29 @@ async def main():
         await B.click('.fisso span'); await B.wait_for_timeout(1100); d = await B.evaluate(DOVE, 'Fisso numero 20'); v |= await visti(B, 'Fisso'); r = await B.evaluate(NUM)
         atteso(bene(d) and r > 2 and abs(r - (25 - len(v))) <= 1, f'dal fissato al suo messaggio, senza segnare letti quelli in mezzo: {d}, {r} da leggere, mai visti {25 - len(v)}')
         await R.evaluate("() => { FM.fissa(''); return FM.sync(); }"); await allinea(B); await B.evaluate(TORNA); await B.wait_for_timeout(400); await scorri_tutto(B); atteso(await B.evaluate(NUM) == 0, f'poi si leggono tutti: {await B.evaluate(NUM)}')
+
+        # 2 bis. il salto resta dov'è anche se proprio in quel momento finisce una sincronizzazione con altri messaggi (prima si finiva sul primo mai letto)
+        await altrove(B); await gruppo(R, 'Salto'); await R.evaluate("() => { FM.fissa(FM.messaggi().find(m => m.x.includes('Salto numero 20')).id); return FM.sync(); }"); await allinea(B); await chat(B); await gruppo(R, 'Durante', 14)
+        await B.evaluate(TIENI); await B.evaluate("() => { document.querySelector('.fisso span').click(); return FM.sync(); }"); await B.evaluate(LASCIA); await B.wait_for_timeout(200); d = await B.evaluate(DOVE, 'Salto numero 20')
+        atteso(bene(d) and await B.evaluate(DOVE, 'Durante numero 13'), f'il salto al fissato resta dov\'è mentre arrivano altri messaggi: {d}')
+        await R.evaluate("() => { FM.fissa(''); return FM.sync(); }"); await B.wait_for_timeout(2500); await allinea(B); await B.evaluate(TORNA); await B.wait_for_timeout(400); await scorri_tutto(B); atteso(await B.evaluate(NUM) == 0, f'e poi si leggono tutti: {await B.evaluate(NUM)}')
+
+        # 2 ter. chi ha risposto saltandone alcuni e scrive ancora: la casella cresce, e se in quel momento ne arriva uno si resta in fondo a vederlo (prima si tornava su, al primo saltato)
+        await altrove(B); await gruppo(R, 'Casella'); await allinea(B); await chat(B); await B.fill('#fmTxt', 'La mia risposta'); await B.click('[data-a=invia]'); await finche(B, PARTITO, 'La mia risposta'); await B.wait_for_timeout(400); r = await B.evaluate(NUM); await manda(R, 'Arriva mentre scrive')
+        await B.evaluate(TIENI); await B.fill('#fmTxt', 'Un altro messaggio, lungo quanto basta per andare a capo due volte e far crescere la casella di un bel pezzo'); await allinea(B); await B.evaluate(LASCIA); await B.wait_for_timeout(200); d = await B.evaluate(DOVE, 'Arriva mentre scrive')
+        atteso(r > 4 and bene(d) and await B.evaluate(NUM) == r, f'scrivendo un messaggio lungo si resta in fondo anche se ne arriva uno: {d}, saltati {r} → {await B.evaluate(NUM)}')
+        await B.fill('#fmTxt', ''); await B.wait_for_timeout(2500); await B.evaluate(TORNA); await B.wait_for_timeout(400); await scorri_tutto(B); atteso(await B.evaluate(NUM) == 0, f'e poi si leggono i saltati: {await B.evaluate(NUM)}')
+
+        # 2 quater. l'ultimo messaggio della pagina viene eliminato, il proprio o quello di un altro: si resta in fondo (prima si tornava su, al primo saltato)
+        for g, W in (('Tolto', B), ('Ritirato', R)):
+            via, resta = f'{g}: questo si elimina', f'{g}: questo resta'; await altrove(B); await gruppo(R, g); await allinea(B); await chat(B)
+            for x in (resta, via)[:2 if W is B else 1]: await B.fill('#fmTxt', x); await B.click('[data-a=invia]'); await finche(B, PARTITO, x)
+            if W is R: await manda(R, via); await allinea(B)
+            await B.wait_for_timeout(400); r = await B.evaluate(NUM); d = await B.evaluate(DOVE, via); atteso(r > 4 and bene(d), f'{g}: in fondo, con altri saltati più su: {d}, saltati {r}')
+            if W is B: await B.evaluate(TOCCA, via); await B.click('.azz [data-a=elimina]')
+            else: await R.evaluate("x => { FM.eliminaMsg(FM.messaggi().find(m => m.x === x).id); return FM.sync(); }", via); await allinea(B)
+            await finche(B, "x => !document.querySelector('.thread').innerText.includes(x)", via); await B.wait_for_timeout(300); d = await B.evaluate(DOVE, resta); atteso(bene(d) and await B.evaluate(NUM) == r, f"{g}: eliminato l'ultimo si resta in fondo: {d}, saltati {r} → {await B.evaluate(NUM)}")
+            await B.evaluate(TORNA); await B.wait_for_timeout(400); await scorri_tutto(B); atteso(await B.evaluate(NUM) == 0, f'{g}: e poi si leggono i saltati: {await B.evaluate(NUM)}')
 
         # 3. più di 150 nuovi (dopo le vacanze): si parte dal primo, nessuno sparisce; quelli già vecchi stanno dietro «Mostra i … precedenti»
         await R.evaluate("() => { const m = FM.mio(), t = Date.now(); for (let i = 0; i < 200; i++) m.msgs.push({ id: 'n' + i, t: t + i, a: 'tutti', x: 'Vacanza ' + i + '.' }); FM.profilo({}); return FM.sync(); }"); await allinea(C)

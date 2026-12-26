@@ -35,7 +35,7 @@
     pagina(el) {
       let modifica = null;
       const delGiorno = d => attivita().filter(a => a.g.includes(d.getDay())).map(a => { const ag = dallAgenda(iso(d), a.cosa); return Object.assign({}, a, { chi: ag && ag.c ? ag.c : a.c, h: a.h || (ag && ag.h) || "" }); });
-      const riga = (a, grande) => `<div class="row"${grande ? ' style="padding:12px 0"' : ""}><div class="fm-av" style="background:var(--a);font-size:${grande ? 26 : 18}px;width:${grande ? 52 : 36}px;height:${grande ? 52 : 36}px">${FM.esc(a.icona)}</div><div class="t"><b style="font-size:${grande ? 21 : 17}px">${a.h ? FM.esc(a.h) + " · " : ""}${FM.esc(a.cosa)}</b><small style="font-size:${grande ? 15 : 13}px">${FM.esc(chiTxt(a.chi))}</small></div></div>`;
+      const riga = (a, grande) => `<div class="row"${grande ? ' style="padding:8px 0"' : ""}><div class="fm-av" style="background:var(--a);font-size:${grande ? 26 : 18}px;width:${grande ? 52 : 36}px;height:${grande ? 52 : 36}px">${FM.esc(a.icona)}</div><div class="t"><b style="font-size:${grande ? 21 : 17}px">${a.h ? FM.esc(a.h) + " · " : ""}${FM.esc(a.cosa)}</b><small style="font-size:${grande ? 15 : 13}px">${FM.esc(chiTxt(a.chi))}</small></div></div>`;
       const disegna = () => {
         if (modifica) { const a = attivita().find(x => x.id === modifica) || { id: "a" + (FM.id ? FM.id() : Math.random().toString(36).slice(2, 8)), cosa: "", icona: "🎨", g: [], h: "", c: "" };
           const chi = [["", "nessuno / non serve"]].concat(FM.partecipanti(ID).filter(c => c !== FM.proprietario("angolo")).map(c => [c, FM.nome(c)])).concat([["*", "insieme"]]);

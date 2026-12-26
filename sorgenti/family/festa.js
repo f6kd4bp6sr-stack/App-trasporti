@@ -49,10 +49,10 @@
     const p = prossima(FM, io, d); if (!p) return ""; const lieve = p.gg > 10;
     return `<div class="fm-conto${lieve ? " lieve" : ""}" role="note"><span class="e" aria-hidden="true">${p.e}</span><span class="t"><b>${X(p.t)}</b>${p.anni && !lieve ? `<small>${p.tu ? "compirai" : "compie"} ${+p.anni} anni</small>` : ""}</span><span class="n">${p.gg === 1 ? "<b>domani</b>" : `<small>tra</small><b>${+p.gg}</b><small>giorni</small>`}</span></div>`;
   }
-  const CSS_CONTO = `.fm-conto{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:16px;background:linear-gradient(100deg,#1c2766,#3a2c7a);color:#fff;font-family:-apple-system,system-ui,sans-serif}
+  const CSS_CONTO = `.fm-conto{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:7px 12px;border-radius:16px;background:linear-gradient(100deg,#1c2766,#3a2c7a);color:#fff;font-family:-apple-system,system-ui,sans-serif}
 .fm-conto .e{font-size:24px}.fm-conto .t{flex:1;min-width:0}.fm-conto .t b{display:block;font-size:15px;line-height:1.2}.fm-conto .t small,.fm .fm-conto .t small{display:block;font-size:13px;color:#e4e6ff}
 .fm-conto .n{display:flex;align-items:baseline;gap:4px;flex:none}.fm-conto .n b{font-size:26px;font-weight:800;color:#ffd166;line-height:1}.fm-conto .n small,.fm .fm-conto .n small{font-size:13px;color:#e4e6ff}
-.fm-conto.lieve{padding:7px 12px;border-radius:12px;background:var(--fm-card);color:var(--fm-ink);box-shadow:inset 0 0 0 1px var(--fm-line)}
+.fm-conto.lieve{padding:5px 12px;border-radius:12px;background:var(--fm-card);color:var(--fm-ink);box-shadow:inset 0 0 0 1px var(--fm-line)}
 .fm-conto.lieve .e{font-size:18px}.fm-conto.lieve .t b{font-size:15px;font-weight:600}
 .fm-conto.lieve .n b{font-size:17px;color:var(--fm-ink)}.fm-conto.lieve .n small,.fm .fm-conto.lieve .n small{color:var(--fm-mut)}`;
   if (!document.getElementById("fmContoCss")) { const st = document.createElement("style"); st.id = "fmContoCss"; st.textContent = CSS_CONTO; (document.head || document.documentElement).appendChild(st); }

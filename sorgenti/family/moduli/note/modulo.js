@@ -25,8 +25,8 @@
           return `<div class="row"><label style="display:flex;gap:10px;align-items:center;flex:1"><input type="checkbox" data-v="${FM.esc(x.id)}" ${x.fatta ? "checked" : ""} style="width:22px;height:22px"><span class="t" style="${x.fatta ? "text-decoration:line-through;opacity:.6" : ""}">${FM.esc(x.x)}<small>${x.q ? (scad ? "⚠️ " : oggi ? "⏰ oggi · " : "🗓️ ") + quando(x.q) + " · " : ""}${FM.esc(FM.nome(x.chi))}</small></span></label>${x.chi === FM.io() ? `<button class="mini alt" data-del="${FM.esc(x.id)}">✕</button>` : ""}</div>`; };
         const urgenti = aperte.filter(x => x.q && x.q <= fineOggi).length;
         const html = `<div class="card"><h3>📝 Note e promemoria</h3><p>${urgenti ? `<b>${urgenti}</b> da fare entro oggi` : "Niente in scadenza oggi"}.</p>
-          <textarea id="ntX" maxlength="400" placeholder="Scrivi una nota (es. ricordati di chiamare il medico)" style="min-height:60px;margin-top:8px"></textarea>
-          <label class="mut" style="display:block;margin-top:8px">Ricordamelo il (facoltativo)</label><input id="ntQ" type="datetime-local"><button class="w" data-a="add">Aggiungi</button></div>
+          <textarea id="ntX" maxlength="400" placeholder="Scrivi una nota (es. ricordati di chiamare il medico)" style="min-height:60px;margin-top:6px"></textarea>
+          <label class="mut" style="display:block;margin-top:6px">Ricordamelo il (facoltativo)</label><input id="ntQ" type="datetime-local"><button class="w" data-a="add">Aggiungi</button></div>
           <h2>Da fare</h2><div class="card">${aperte.map(riga).join("") || `<p class="mut">Tutto fatto ✓</p>`}</div>` +
           (fatte.length ? `<h2>Fatte di recente</h2><div class="card">${fatte.map(riga).join("")}</div>` : ""); (FM.tieniCampi || ((e, f) => f()))(el, () => { el.innerHTML = html; });
       };

@@ -167,7 +167,7 @@
 .fm .tu .tu-t span,.fm .tu .tu-t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fm-mut,#6e6e73)}
 .fm .tu .tu-t span{font-size:11px;font-weight:600}.fm .tu .tu-t small{font-size:10px}.fm .tu .tu-t b{display:block;font-size:15px;line-height:1.25;white-space:nowrap}
 .fm .tu .tu-t.forte{background:color-mix(in srgb,var(--a) 20%,transparent)}.fm .tu .tu-t.forte b{color:var(--at,var(--a));font-size:16px}
-.fm .tu details summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 2px 2px;font-size:14px;font-weight:700;color:inherit;border:0;background:none}
+.fm .tu details summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 2px 2px;font-size:14px;font-weight:700;color:inherit;border:0;background:none}.fm .tu details:not([open]) summary{padding-bottom:13px;margin-bottom:-11px}
 .fm .tu details summary::-webkit-details-marker{display:none}.fm .tu details summary::after,.fm .tu details[open] summary::after{content:none;display:none}
 .fm .tu details summary i{margin-left:auto;font-style:normal;transition:transform .2s;color:var(--fm-mut,#6e6e73)}.fm .tu details[open] summary i{transform:rotate(180deg)}
 .fm .tu .tu-riga{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
@@ -176,16 +176,16 @@
 .fm .tu input.err{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.25)}.fm .tu .tu-err{margin:4px 2px 0;font-size:12px;font-weight:700;color:color-mix(in srgb,#dc2626 76%,var(--fm-ink))}
 .fm .tu .tu-nota{margin:6px 2px 0;font-size:12px;color:var(--fm-mut,#6e6e73)}.fm .tu .tu-nota-in{margin-top:6px;min-height:36px;padding:6px 10px}
 .fm .tu .tu-chi{display:flex;gap:6px;flex-wrap:wrap}.fm .tu .opz{gap:4px}.fm .tu .opz button{min-width:36px;min-height:36px;min-height:32px;padding:4px 9px;font-size:14px;border-radius:10px}
-.fm .tu .tu-gh{margin:0 0 6px;font-weight:800;font-size:15px;color:inherit}.fm .tu .tu-sez{margin:10px 0 2px;font-weight:800;font-size:14px;color:inherit}
+.fm .tu .tu-gh{margin:0 0 4px;font-weight:800;font-size:15px;color:inherit}.fm .tu .tu-sez{margin:8px 0 1px;font-weight:800;font-size:14px;color:inherit}
 .fm .tu .tu-str{color:color-mix(in srgb,#c2410c 72%,var(--fm-ink));font-weight:700;font-size:13px}.fm .tu .fm .tu .tu-paga{margin-left:auto;font-weight:800;color:var(--at,var(--a));font-size:14px}
 .fm .tu .tu-paga small{font-weight:600;font-size:11px}.fm .tu .w{min-height:40px;padding:8px 12px;font-size:15px}.fm .tu .row{padding:5px 0}
 .fm .tu .tu-mese{display:flex;align-items:center;gap:6px;margin-bottom:4px}.fm .tu .tu-mese b{flex:1;text-align:center;font-size:16px}.fm .tu .tu-mese button{min-width:34px;min-height:30px;padding:0}
-.fm .tu .tu-tabs{grid-template-columns:repeat(3,1fr);margin:0 0 8px}.fm .tu .tu-tabs button{min-height:40px;font-size:14px;padding:6px 2px}
+.fm .tu .tu-tabs{grid-template-columns:repeat(3,1fr);margin:2px 0 6px}.fm .tu .tu-tabs button{min-height:40px;font-size:14px;padding:6px 2px}
 .fm .tu .tu-leg{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 2px 0;font-size:12px;color:var(--fm-mut,#6e6e73)}.fm .tu .tu-leg b{color:color-mix(in srgb,#c2410c 72%,var(--fm-ink))}
 .fm .tu .tu-voci{margin:4px 0 0}.fm .tu .tu-voci div{display:flex;gap:8px;padding:4px 0;font-size:14px;border-bottom:1px solid var(--fm-line,#e3e3e8)}.fm .tu .tu-voci div:last-child{border:0}
 .fm .tu .tu-voci span{flex:1;min-width:0}.fm .tu .tu-voci b{white-space:nowrap}.fm .tu .tu-legv span{flex:none}.fm .tu .tu-legv b{flex:1;min-width:0;white-space:normal;text-align:right;font-weight:600}.fm .tu .tu-voci .tot{font-weight:800;color:var(--at,var(--a))}
 .fm .tu .tu-av{margin:4px 0 0;padding:6px 8px;border-radius:9px;background:color-mix(in srgb,#f59e0b 16%,transparent);font-size:13px;font-weight:600}
-.fm .tu .tu-norma{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.4}.fm .tu .tu-norma li{margin:2px 0}
+.fm .tu .tu-norma{margin:4px 0 0;padding-left:18px;font-size:14px}.fm .tu .tu-norma li{margin:2px 0}
 .fm .tu .tu-perc{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:14px}
 .fm .tu .tu-perc input{width:62px;min-height:34px;margin:0;padding:3px 6px;font-size:16px;text-align:center;border-radius:9px}.fm .tu .tu-perc .doppio{display:flex;gap:4px;align-items:center}
 .fm .tu .tu-cc{display:flex;align-items:center;gap:8px}.fm .tu .tu-cc>div{min-width:0}.fm .tu .tu-cc .ic{font-size:26px}.fm .tu .tu-cc b{display:block;font-size:16px}.fm .tu .tu-cc small{color:var(--fm-mut,#6e6e73)}`; document.head.appendChild(st); };
@@ -232,7 +232,7 @@
         const dettaglio = rs ? [hh(rs.lav), rs.supp ? "supplem. " + hh(rs.supp) : "", rs.str1 + rs.str2 ? "straord. " + hh(rs.str1 + rs.str2) : "", rs.notte ? "🌙 " + hh(rs.notte) : "", rs.fest ? "🎉 " + hh(rs.fest) : rs.dom ? "☀️ dom. " + hh(rs.dom) : ""].filter(Boolean).join(" · ") : "";
         const pag1 = (domanda ? `<div class="card" style="border-color:var(--a)"><h3>💬 Come ti trovi?</h3><p>Usi il calendario da qualche giorno: vorresti cambiare qualcosa o aggiungere qualcosa? Cosa?</p><textarea id="tuQ" maxlength="1500" placeholder="Es. vorrei il turno spezzato, il totale delle ore della settimana…"></textarea><button class="w" data-a="manda">Invia</button><button class="w alt" data-a="vabene">Va bene così</button></div>` : "") +
           `<div class="card"><div class="tu-box" data-vivo>${box("⏱ Ore " + MESI[m].slice(0, 3), hh(M.lav), "fatte " + hh(eff))}${box("➕ Straord.", hh(str), M.supp ? "supplem. " + hh(M.supp) : M.notte ? "🌙 notte " + hh(M.notte) : "nel mese")}${vedePaga ? box("💶 Mese", pagaM ? euro(lordo) : "—", pagaM ? "lordo" : "manca la paga", true) : box("📅 Giorni", lav, `😴 ${rip} · 🏖️ ${fer}`)}</div>${assenze}` +
-            (!Cnow && !LEGGO() ? `<p class="tu-nota" style="margin-top:8px">👉 Scegli il contratto nella pagina <b data-pag="2" style="color:var(--at,var(--a));cursor:pointer">📋 Contratto</b>: straordinario, notte e festivi si calcolano da lì.</p>` : "") + `</div>` +
+            (!Cnow && !LEGGO() ? `<p class="tu-nota" style="margin-top:6px">👉 Scegli il contratto nella pagina <b data-pag="2" style="color:var(--at,var(--a));cursor:pointer">📋 Contratto</b>: straordinario, notte e festivi si calcolano da lì.</p>` : "") + `</div>` +
           `<div class="card"><div class="tu-mese"><button class="mini alt" data-a="prima" aria-label="Mese prima">‹</button><b>${MESI[m]} ${y}</b><button class="mini alt" data-a="dopo" aria-label="Mese dopo">›</button></div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:11px;color:var(--fm-mut,#6e6e73)">${GG.map(x => `<div>${x}</div>`).join("")}</div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px 3px;margin-top:3px" data-vivo>${celle}</div>
@@ -289,7 +289,7 @@
                 ${perc("cNotte", "Notte (orario normale)", C.notte)}<span>Fascia di notte</span><span class="doppio"><input id="cNotteDa" data-k="ora" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(C.notteDa)}">–<input id="cNotteA" data-k="ora" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(C.notteA)}"></span>
                 ${perc("cFest", "Festivo", C.fest)}${perc("cDom", "Domenica", C.dom)}${perc("cSupp", "Supplementari (part-time)", C.supp)}
                 <span>Patrono (giorno/mese)</span><span class="doppio"><input id="cPatr" data-k="giorno" inputmode="decimal" maxlength="5" autocomplete="off" value="${C.patrono ? C.patrono.slice(3) + "/" + C.patrono.slice(0, 2) : ""}" style="width:70px"></span></div>
-                <button class="w alt" data-a="valori" style="margin-top:8px">↺ Valori del contratto ${esc(Tm.n.split(" · ")[0])}</button></details>
+                <button class="w alt" data-a="valori" style="margin-top:6px">↺ Valori del contratto ${esc(Tm.n.split(" · ")[0])}</button></details>
               <details class="tu-cambia"${cambiaApri ? " open" : ""}><summary>🔁 Cambia contratto da una data<i>▾</i></summary>
                 <p class="tu-nota">Dal giorno scelto valgono le regole nuove; i mesi prima restano calcolati con il contratto di allora.</p>
                 <div class="opz" style="margin-top:6px">${Object.keys(CONTRATTI).map(k => `<button type="button" data-ntipo="${k}" aria-pressed="false">${CONTRATTI[k].i} ${CONTRATTI[k].n.split(" · ")[0]}</button>`).join("")}</div>
@@ -302,7 +302,7 @@
             <p class="tu-nota">Scorri di lato per passare tra 🗓 Turni, 💶 Mese e 📋 Contratto.</p></div>`;
 
         const scelta = REGIA() && chiPuo().length ? `<div class="tu-chi">${chiPuo().map(c => `<button class="mini ${c === chi ? "" : "alt"}" data-chi="${c}">${esc(FM.nome(c))}</button>`).join("")}<button class="mini ${chi === "r" ? "" : "alt"}" data-chi="r">✏️ I miei turni</button></div>` +
-          `<p class="tu-nota" style="margin:4px 2px 8px">${chi === "r" ? "Solo tuoi: compaiono anche nel tuo Calendario." : !chiPuo().length ? "Nessuno usa ancora il calendario dei turni." : "Sola lettura."}</p>` : "";
+          `<p class="tu-nota" style="margin:3px 2px 5px">${chi === "r" ? "Solo tuoi: compaiono anche nel tuo Calendario." : !chiPuo().length ? "Nessuno usa ancora il calendario dei turni." : "Sola lettura."}</p>` : "";
         const tutto = scelta + `<div class="cal-tab tu-tabs" role="tablist">${["🗓 Turni", "💶 Mese", "📋 Contratto"].map((x, i) => `<button type="button" data-pag="${i}" class="${pag === i ? "on" : ""}" role="tab" aria-selected="${pag === i}">${x}</button>`).join("")}</div>` +
           `<div class="calp tu-pag"><div class="calpg">${pag1}</div><div class="calpg">${pag2}</div><div class="calpg">${pag3}</div></div>`;
         /* mentre si scrive in un campo la pagina non si rifà (la tastiera resta aperta): si aggiornano solo i conti */

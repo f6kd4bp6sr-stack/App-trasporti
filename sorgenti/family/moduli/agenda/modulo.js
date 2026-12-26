@@ -38,11 +38,11 @@
             : `<div class="card"><p>Niente in agenda nei prossimi 30 giorni.</p></div>`) +
           (avanti.length ? `<h2>Più avanti</h2><div class="card">${avanti.map(x => `<div class="row"><div class="t"><b>${FM.esc(x.x)}</b><small style="white-space:normal;overflow:visible">${[giorno(x.d) + " " + x.d.slice(0, 4), x.h ? FM.esc(x.h) : "", x.w ? "📍 " + FM.esc(x.w) : "", x.n ? FM.esc(x.n) : ""].filter(Boolean).join(" · ")}</small></div><button class="mini ${scelto(TT.chi[x.id], x) ? "" : "alt"}" data-chi="${FM.esc(x.id)}">${FM.esc((opz.find(z => z[0] === (scelto(TT.chi[x.id], x) || "")) || opz[0])[1])}</button>${x.aut === FM.io() ? `<button class="mini alt" data-del="${FM.esc(x.id)}">✕</button>` : ""}</div>`).join("")}</div>` : "") +
           `<h2>Nuovo impegno</h2><div class="card"><input id="agX" maxlength="80" placeholder="Cosa (es. allenamento, visita, riunione)">
-            <div style="display:flex;gap:8px;margin-top:8px"><input id="agD" type="date" value="${iso(new Date())}" style="flex:1 1 0;min-width:0"><input id="agH" type="time" value="18:00" style="flex:0 1 110px;min-width:0"></div>
-            <input id="agW" maxlength="60" placeholder="Dove (facoltativo)" style="margin-top:8px">
-            <div style="display:flex;gap:8px;margin-top:8px"><select id="agC">${opz.map(z => `<option value="${z[0]}">${z[0] ? (z[0] === "*" ? "Ci andiamo insieme" : "Se ne occupa " + FM.esc(z[1])) : "Chi? Da decidere"}</option>`).join("")}</select></div>
-            <label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="agS" style="width:auto"> ogni settimana, stesso giorno e ora</label>
-            <input id="agN" maxlength="100" placeholder="Nota (facoltativa)" style="margin-top:8px"><button class="w" data-a="add">Aggiungi</button></div>`; (FM.tieniCampi || ((e, f) => f()))(el, () => { el.innerHTML = html; });
+            <div style="display:flex;gap:8px;margin-top:6px"><input id="agD" type="date" value="${iso(new Date())}" style="flex:1 1 0;min-width:0"><input id="agH" type="time" value="18:00" style="flex:0 1 110px;min-width:0"></div>
+            <input id="agW" maxlength="60" placeholder="Dove (facoltativo)" style="margin-top:6px">
+            <div style="display:flex;gap:8px;margin-top:6px"><select id="agC">${opz.map(z => `<option value="${z[0]}">${z[0] ? (z[0] === "*" ? "Ci andiamo insieme" : "Se ne occupa " + FM.esc(z[1])) : "Chi? Da decidere"}</option>`).join("")}</select></div>
+            <label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="agS" style="width:auto"> ogni settimana, stesso giorno e ora</label>
+            <input id="agN" maxlength="100" placeholder="Nota (facoltativa)" style="margin-top:6px"><button class="w" data-a="add">Aggiungi</button></div>`; (FM.tieniCampi || ((e, f) => f()))(el, () => { el.innerHTML = html; });
       };
       el.onclick = e => {
         const m = mie(), c = e.target.closest("[data-chi]");

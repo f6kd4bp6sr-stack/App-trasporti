@@ -61,7 +61,7 @@
     riassunto() {
       const at = stato().liste.filter(x => !x.arch), n = at.reduce((s, x) => s + x.voci.filter(v => !v.fatto).length, 0); const tot = at.reduce((s, x) => s + x.voci.length, 0), fatto = tot ? "tutto preso" : "lista vuota";
       if (!at.length) return "nessuna lista aperta";
-      return at.length === 1 ? `${at[0].e} ${at[0].n}: ${n ? cose(n) + " da prendere" : fatto}` : `${at.length} liste · ${n ? cose(n) + " da prendere" : fatto}`;
+      return at.length === 1 ? `${at[0].id === BASE ? "" : at[0].e + " " + at[0].n + ": "}${n ? cose(n) + " da prendere" : fatto}` : `${at.length} liste · ${n ? cose(n) + " da prendere" : fatto}`;
     },
     pagina(el) {
       const MEM = memoria;
@@ -71,18 +71,18 @@
         const { liste } = stato(), at = liste.filter(x => !x.arch), ar = liste.filter(x => x.arch), m = mie(), nasc = !!m.nascondi;
         if (!sel || !at.some(x => x.id === sel)) sel = at.length ? at[0].id : null; MEM.sel = sel;
         const cur = !nuova && at.find(x => x.id === sel), auto = emo || emoDi(nome);
-        let h = `<style>.ls-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ls-ch button{border:1px solid transparent;background:var(--fm-card);color:var(--fm-ink);border-radius:18px;padding:7px 12px;font:600 14px -apple-system,system-ui,sans-serif;min-height:38px}.ls-ch button.on{background:var(--a);border-color:var(--a);color:#fff}.ls-ch b{font-weight:800;margin-left:2px}
-          .ls-emo{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0 12px}.ls-emo button{font-size:22px;min-height:44px;border-radius:12px;border:1px solid var(--fm-line);background:none;padding:0}.ls-emo button.on{border:2px solid var(--fm-acc,var(--a));background:color-mix(in srgb,var(--fm-acc,#ff7a33) 14%,transparent)}
+        let h = `<style>.ls-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ls-ch button{border:1px solid transparent;background:var(--fm-card);color:var(--fm-ink);border-radius:18px;padding:7px 12px;font:600 14px -apple-system,system-ui,sans-serif;min-height:38px}.ls-ch button.on{background:var(--a);border-color:var(--a);color:#fff}.ls-ch b{font-weight:800;margin-left:2px}
+          .ls-emo{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:5px;margin:4px 0 8px}.ls-emo button{font-size:22px;min-height:44px;border-radius:12px;border:1px solid var(--fm-line);background:none;padding:0}.ls-emo button.on{border:2px solid var(--fm-acc,var(--a));background:color-mix(in srgb,var(--fm-acc,#ff7a33) 14%,transparent)}
           .ls-fine{border:2px solid #16a34a}.ls-ar .row{align-items:center;gap:6px}</style>`;
         h += `<div class="card"><h3>🛒 Le liste</h3><p>Spesa, regali, cose da fare: in Family le vede solo chi ha la lista. Ogni lista ha il suo nome e la sua emoji.</p>
           <div class="ls-ch">${at.map(x => { const n = x.voci.filter(v => !v.fatto).length; return `<button data-lista="${esc(x.id)}" class="${cur && x.id === cur.id ? "on" : ""}">${x.e} ${esc(x.n)}${n ? `<b>· ${n}</b>` : ""}</button>`; }).join("")}<button data-a="nuova" class="${nuova || !at.length ? "on" : ""}">＋ Nuova lista</button></div></div>`;
         if (!cur) {
           h += `<div class="card"><h3>${auto} Nuova lista</h3><input id="lsN" maxlength="40" placeholder="Nome, es. Spesa di Natale" value="${esc(nome)}" autocomplete="off">
-            <p class="q" style="margin:10px 0 0">Emoji${emo ? "" : " (scelta dal nome: toccane un'altra se vuoi)"}</p><div class="ls-emo">${EMO.map(e => `<button data-emo="${e}" class="${e === auto ? "on" : ""}" aria-label="Emoji ${e}">${e}</button>`).join("")}</div>
+            <p class="q" style="margin:6px 0 0">Emoji${emo ? "" : " (scelta dal nome: toccane un'altra se vuoi)"}</p><div class="ls-emo">${EMO.map(e => `<button data-emo="${e}" class="${e === auto ? "on" : ""}" aria-label="Emoji ${e}">${e}</button>`).join("")}</div>
             <button class="w" data-a="crea">Crea «${auto} ${esc(nome.trim() || "Spesa")}»</button>${at.length ? `<button class="w alt" data-a="annulla">Annulla</button>` : ""}</div>`;
         } else {
           const vis = nasc ? cur.voci.filter(v => !v.fatto) : cur.voci, tutto = cur.voci.length > 0 && cur.voci.every(v => v.fatto);
-          h += `<div class="card"><h3>${cur.e} ${esc(cur.n)}</h3><div class="compose" style="position:static;background:none"><input id="lsX" maxlength="120" placeholder="Aggiungi (es. latte, panettone)" autocomplete="off"><button data-a="add" aria-label="Aggiungi">＋</button></div>${dice ? `<p class="mut ls-dice" role="status" style="margin:8px 2px 0;font-size:14px">${esc(dice)}</p>` : ""}</div>`;
+          h += `<div class="card"><h3>${cur.e} ${esc(cur.n)}</h3><div class="compose" style="position:static;background:none;padding:2px 0 0"><input id="lsX" maxlength="120" placeholder="Aggiungi (es. latte, panettone)" autocomplete="off"><button data-a="add" aria-label="Aggiungi">＋</button></div>${dice ? `<p class="mut ls-dice" role="status" style="margin:5px 2px 0;font-size:14px">${esc(dice)}</p>` : ""}</div>`;
           if (tutto) h += `<div class="card ls-fine"><h3>✅ Tutto preso!</h3><p>Vuoi tenere «${cur.e} ${esc(cur.n)}» per un'altra volta? La metti da parte e, quando serve, la riprendi con le stesse cose tutte da prendere.</p>
             <button class="w" data-a="parte">📦 Tienila per la prossima spesa</button><button class="w alt" data-a="svuota">🧹 Svuotala e ricomincia</button>${cur.id !== BASE ? `<button class="w alt" data-a="togli">🗑️ Non serve più</button>` : ""}</div>`;
           h += `<div class="card">${vis.length ? vis.map(v => `<div class="row"><label style="display:flex;gap:10px;align-items:center;flex:1"><input type="checkbox" data-v="${esc(v.id)}" ${v.fatto ? "checked" : ""} style="width:22px;height:22px"><span class="t" style="${v.fatto ? "text-decoration:line-through;opacity:.6" : ""}">${esc(String(v.x || ""))}<small>${esc(FM.nome(v.chi))} · ${FM.ora(v.t)}${v.fatto ? " · spuntato da " + esc(FM.nome(v.da)) : ""}</small></span></label>${v.chi === FM.io() ? `<button class="mini alt" data-del="${esc(v.id)}" aria-label="Togli">✕</button>` : ""}</div>`).join("") : `<p class="mut">${cur.voci.length ? "Tutto spuntato." : "La lista è vuota: scrivi sopra che cosa serve."}</p>`}</div>

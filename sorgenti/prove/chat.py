@@ -30,6 +30,12 @@ async def riattacca(P): await P.unroute('https://api.github.com/**'); await P.co
 async def chat(P):
     """la chat aperta da capo, come toccando «Messaggi» nella barra"""
     await P.evaluate("() => { if (typeof apri === 'function') { apri('casa'); apri('messaggi'); } else { document.querySelector('#fmTab [data-t=calendario]').click(); document.querySelector('#fmTab [data-t=messaggi]').click(); } }"); await P.wait_for_timeout(450)
+# i telefoni di famiglia come sono davvero: larghezza, altezza e i bordi che l'app non può usare (in alto l'isola o la tacca, in basso la riga per tornare alla Home)
+TELEFONI = {'telefono a': (402, 874, 62, 34), 'telefono b': (390, 844, 47, 34), 'telefono e': (393, 852, 59, 34)}
+_CDP = {}
+async def schermo(P, w, h, su=0, giu=0):
+    await P.set_viewport_size({'width': w, 'height': h}); s = _CDP.get(id(P)) or _CDP.setdefault(id(P), await P.context.new_cdp_session(P))
+    await s.send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': su, 'topMax': su, 'bottom': giu, 'bottomMax': giu, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}})
 async def altrove(P):
     await P.evaluate("() => { if (typeof apri === 'function') apri('casa'); else document.querySelector('#fmTab [data-t=calendario]').click(); }"); await P.wait_for_timeout(200)
 # un messaggio rispetto allo spazio libero: [quanto sta sotto la testata (e il fissato), quanto sta sopra la casella]; negativo = coperto

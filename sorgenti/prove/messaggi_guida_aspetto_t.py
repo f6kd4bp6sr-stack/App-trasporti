@@ -2,16 +2,16 @@ import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'leggibile.py'), encoding='utf-8').read())
 """Messaggi, «Come si usa»: il telefono disegnato si vede bene ovunque. Seguendo la manina in tutti gli argomenti: tasti comodi, scritte leggibili e mai tagliate, niente
-una sopra l'altra, telefono sempre alto uguale; sui telefoni di famiglia sta tutto in una schermata. Con «Riduci movimento» non si muove niente."""
+una sopra l'altra, telefono sempre alto uguale; sugli iPhone di famiglia, coi loro bordi veri, sta tutto in una schermata e la frase è di due righe al massimo. Con «Riduci movimento» non si muove niente."""
 ARG = ['scrivi', 'spunte', 'tocca', 'decidi', 'nuovi']
 ASPETTO = """() => { const g = document.querySelector('.gd'), T = g.querySelector('.gd-tel'), r = e => e.getBoundingClientRect(), t = r(T), n = Math.round, vis = e => e.offsetWidth && e.offsetHeight, qual = e => (e.className || e.tagName) + ' «' + (e.innerText || e.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim().slice(0, 24) + '»', v = [...g.querySelectorAll('*')].filter(vis), f = [...T.children];
   const nav = document.querySelector('nav:not([hidden]), #fmTab'), male = [
     ...v.filter(e => e.tagName === 'BUTTON' && (n(r(e).width) < 44 || n(r(e).height) < 44)).map(e => 'tasto piccolo ' + qual(e) + ' ' + n(r(e).width) + '×' + n(r(e).height)),
     ...v.filter(e => [...e.childNodes].some(x => x.nodeType === 3 && x.nodeValue.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13).map(e => 'scritta piccola ' + qual(e)),
-    ...v.filter(e => e.matches('button,.gd-b,.gd-cr,.gd-le span,.gd-na span,.gd-di,.gd-no') && !e.matches('.gd-tx') && !e.querySelector('.gd-qui') && !e.matches('.gd-qui,.rz') && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)).map(e => 'non ci sta ' + qual(e) + ' ' + e.scrollWidth + '/' + e.clientWidth + ' ' + e.scrollHeight + '/' + e.clientHeight),
+    ...v.filter(e => e.matches('button,.gd-b,.gd-cr,.gd-le span,.gd-na span,.gd-di') && !e.matches('.gd-tx') && !e.querySelector('.gd-qui') && !e.matches('.gd-qui,.rz') && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)).map(e => 'non ci sta ' + qual(e) + ' ' + e.scrollWidth + '/' + e.clientWidth + ' ' + e.scrollHeight + '/' + e.clientHeight),
     ...[...T.querySelectorAll('*')].filter(e => vis(e) && (r(e).left < t.left - 1 || r(e).right > t.right + 1 || r(e).top < t.top - 1 || r(e).bottom > t.bottom + 1)).map(e => 'fuori dal telefono ' + qual(e)),
     ...f.slice(1).filter((e, i) => r(e).top < r(f[i]).bottom - 1 - (e.matches('.gd-na') ? 1 : 0)).map(e => 'sopra a quello prima ' + qual(e)) ];
-  return { male, qui: !!g.querySelector('.gd-qui'), dice: g.querySelector('.gd-di').innerText, alto: n(t.height * 10) / 10, largo: n(t.width), fine: n(r(g).bottom), barra: nav ? n(r(nav).top) : 0 }; }"""
+  return { male, qui: !!g.querySelector('.gd-qui'), dice: g.querySelector('.gd-di').innerText, righe: n(r(g.querySelector('.gd-di span')).height / parseFloat(getComputedStyle(g.querySelector('.gd-di')).lineHeight)), alto: n(t.height * 10) / 10, largo: n(t.width), fine: n(r(g.closest('.card') || g).bottom), barra: nav ? n(r(nav).top) : 0 }; }"""
 CAMBIA = "d => !!document.querySelector('.gd-qui') || document.querySelector('.gd-di').innerText !== d"
 VISTA = "() => { const q = document.querySelector('.gd-qui'); if (!q) return true; const a = q.getBoundingClientRect(), n = document.querySelector('nav:not([hidden]), #fmTab'); return a.top >= 60 && a.bottom <= n.getBoundingClientRect().top; }"
 async def giro(P, k, aspetta=True):
@@ -29,20 +29,20 @@ async def main():
 
         # 1. ogni schermo, ogni argomento, ogni passo
         async def schermi(P, quali):
-            for nome, w, h, testo in quali:
-                await P.set_viewport_size({'width': w, 'height': h})
+            for nome, w, h, su, giu, testo in quali:
+                await schermo(P, w, h, su, giu)
                 if testo is not None: await P.evaluate("t => { FM.profilo({ pref: Object.assign({}, (FM.mio().prof || {}).pref, { testo: t }) }); return FM.sync(); }", testo); await finche(P, "z => document.body.style.zoom === z", '1.25' if testo else '1')
                 await chat(P); await P.evaluate(apri); await P.wait_for_timeout(150); v = []
                 for k in ARG: v += await giro(P, k)
                 male = sorted({m for x in v for m in x['male']}); alti = {x['alto'] for x in v}; lato = await P.evaluate(CHK); print(f'{nome:26} {len(v)} passi, telefono {v[0]["largo"]}×{sorted(alti)}, fine {max(x["fine"] for x in v)} barra {v[0]["barra"]}')
                 atteso(not male, f'{nome}: {male[:6]}'); atteso(not lato, f'{nome}: niente esce di lato: {lato}'); atteso(len(alti) == 1, f'{nome}: il telefono non cambia altezza: {sorted(alti)}')
-                if nome[:8] == 'telefono' or nome[:5] == 'Marco': atteso(max(x['fine'] for x in v) <= v[0]['barra'], f'{nome}: sta tutto in una schermata: {max(x["fine"] for x in v)} su {v[0]["barra"]}')
-        await asyncio.gather(schermi(B, (('telefono b', 390, 844, ''), ('telefono e', 393, 852, ''), ('telefono a', 402, 874, ''), ('piccolo', 320, 568, ''), ('testo molto grande', 390, 844, 'molto grande'), ('piccolo e molto grande', 320, 568, 'molto grande'))),
-                             schermi(R, (('Marco iPhone', 402, 874, None), ('Marco iPad', 834, 1210, None), ('Marco iPad di traverso', 1210, 834, None), ('di traverso', 844, 390, None))))
+                if su: atteso(max(x['fine'] for x in v) <= v[0]['barra'], f'{nome}: sta tutto in una schermata: {max(x["fine"] for x in v)} su {v[0]["barra"]}'); atteso(max(x['righe'] for x in v) <= 2, f'{nome}: frasi di due righe al massimo: {[x["dice"] for x in v if x["righe"] > 2]}')
+        await asyncio.gather(schermi(B, (*((k, *v, '') for k, v in TELEFONI.items()), ('piccolo', 320, 568, 0, 0, ''), ('testo molto grande', 390, 844, 0, 0, 'molto grande'), ('piccolo e molto grande', 320, 568, 0, 0, 'molto grande'))),
+                             schermi(R, (('Marco iPhone', *TELEFONI['telefono a'], None), ('Marco iPad', 834, 1210, 24, 20, None), ('Marco iPad di traverso', 1210, 834, 24, 20, None), ('di traverso', 844, 390, 0, 21, None))))
 
         # 2. ogni scritta si legge, al chiaro e al buio, anche col colore personale più difficile
         async def contrasto(P, radici, colori):
-            await P.set_viewport_size({'width': 402, 'height': 874})
+            await schermo(P, *TELEFONI['telefono a'])
             if P is B: await P.evaluate("() => { FM.profilo({ pref: Object.assign({}, (FM.mio().prof || {}).pref, { testo: '' }) }); return FM.sync(); }"); await finche(P, "() => document.body.style.zoom === '1'")
             for tema in ('light', 'dark'):
                 for c in colori:
