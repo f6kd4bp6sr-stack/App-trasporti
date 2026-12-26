@@ -1,8 +1,8 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
-"""Messaggi, «? Come si usa»: un telefono disegnato che risponde ai tocchi spiega la chat in cinque argomenti. Seguendo la manina si arriva sempre in fondo, le parole
+"""Messaggi, «? Come si usa»: un telefono disegnato che risponde ai tocchi spiega la chat in sei argomenti; l'ultimo, «Limiti», dice che cosa la chat non fa (26/12/2026: solo testo, 300 messaggi a testa, nessun avviso, pallino sull'icona). Seguendo la manina si arriva sempre in fondo, le parole
 sono quelle della chat vera, e non parte e non si salva niente. Si apre solo toccando «?» nella chat (mai da solo), e c'è in Regia → Moduli anche col modulo spento."""
-ARG = ['scrivi', 'spunte', 'tocca', 'decidi', 'nuovi']
+ARG = ['scrivi', 'spunte', 'tocca', 'decidi', 'nuovi', 'limiti']
 ORA = """() => { const g = document.querySelector('.gd'); if (!g || !g.offsetHeight) return null; const p = x => x.replace(/\\s+/g, ' ').trim(), q = g.querySelectorAll('.gd-qui'), t = g.querySelector('.gd-tel');
   return { arg: g.querySelector('[data-gt][aria-selected=true]').dataset.gt, dice: p(g.querySelector('.gd-di').innerText), qui: q.length ? p(q[0].innerText || q[0].getAttribute('aria-label')) : '', quanti: q.length, alto: Math.round(t.getBoundingClientRect().height * 10) / 10,
     tel: p(t.innerText), mio: [...t.querySelectorAll('.gd-b.mio')].map(b => p(b.innerText)).join(' | '), tasti: [...t.querySelectorAll('button')].map(b => p(b.innerText)) }; }"""
@@ -50,6 +50,8 @@ async def main():
         az = [x for x in tel['tocca'] if 'Rispondi' in x]; atteso(any('Modifica' not in x and 'Elimina' not in x for x in az) and any('Modifica' in x and 'Elimina' in x for x in az) and 'modificato' in tel['tocca'][-1], 'tocca: su quello di un altro si risponde, il proprio si corregge anche')
         atteso('Manca' in tel['decidi'][0] and any('Hanno risposto tutti' in x for x in tel['decidi']) and tel['decidi'][-1].startswith('📌 Deciso:'), f'decidi: chi manca, poi deciso e in alto: {tel["decidi"][-1]}')
         atteso('Nuovi messaggi' not in tel['nuovi'][0] and any('Nuovi messaggi' in x and '↓ 2 nuovi' in x for x in tel['nuovi']) and storia['nuovi'][0]['qui'].endswith('3') and '↓' not in tel['nuovi'][-1], f'nuovi: dal numero al primo non letto, poi in fondo: {tel["nuovi"][-1]}')
+        fl = ' | '.join(x['dice'] for x in storia['limiti'][1:]); atteso(all(p in fl for p in ('niente foto, video o vocali', 'restano gli ultimi 300', 'spariscono per tutti', 'app chiusa non arriva niente', 'Impostazioni', 'non cambia da solo')), f'limiti: le quattro cose sono dette chiare: {fl}')
+        atteso(all(p in tel['limiti'][0] for p in ('Solo testo', '300 messaggi a testa', 'Nessun avviso', "Pallino sull'icona")) and len(storia['limiti']) == 5, f'limiti: quattro riquadri da toccare uno dopo l\'altro: {tel["limiti"][0]}')
         await B.click('.gd [data-gt=scrivi]'); await B.click('.gd .gd-qui'); await B.click('.gd [data-ga=capo]'); s = await B.evaluate(ORA); atteso(s['dice'] == storia['scrivi'][0]['dice'], '«Da capo» ricomincia l\'argomento')
 
         # «Avanti ›» accompagna da un argomento al seguente, nell'ordine dei tasti in alto; dopo l'ultimo non c'è più
@@ -95,6 +97,12 @@ async def main():
         await B.click('[data-a=usa]'); await B.click('.gd [data-gt=spunte]'); n = (await B.evaluate(ORA))['dice']; await B.click('[data-a=usa]'); atteso('app aperta' in n, f'il disegno dice che l\'app deve essere aperta: {n!r}')
         await stacca(B); await manda(B, 'un altro senza rete'); t = [await B.evaluate("() => [...document.querySelectorAll('.sp.att')].pop().title"), await B.inner_text('.ch-rete')]; await riattacca(B); await allinea(B); atteso('app aperta' in t[0] and "apri l'app" in t[1], f'lo dice anche la chat: {t}')
         await B.click('[data-a=usa]'); await B.click('.gd [data-gt=tocca]'); await B.click('.gd [data-ga=capo]'); await B.click('.gd .gd-tel [data-ga=anna]'); await B.click('.gd .gd-tel [data-ga=fissa]'); n = (await B.evaluate(ORA))['dice']; await B.click('[data-a=usa]'); atteso('un altro' in n and '✕' in n, f'in alto ce n\'è uno solo: {n!r}')
+
+        # i limiti detti nel disegno sono veri: di ognuno restano gli ultimi 300 messaggi (i più vecchi non li ha più nessuno), e nella chat non si allega niente
+        await B.evaluate("() => { for (let i = 0; i < 303; i++) FM.invia('riga ' + i); return FM.sync(); }"); await B.wait_for_timeout(300); await allinea(R)
+        n = [await B.evaluate("() => FM.mio().msgs.length"), await R.evaluate("() => { const m = FM.messaggi().filter(x => x.da === 'b'); return [m.length, m.some(x => x.x === 'riga 2'), m.some(x => x.x === 'riga 302')]; }")]
+        atteso(n == [300, [300, False, True]], f'300 a testa: scritti 303 di fila ne restano 300, e i più vecchi non li ha più nessuno: {n}')
+        atteso(await B.evaluate("() => !document.querySelector('.chat input[type=file], .chat [accept]')"), 'solo testo: nella chat non c\'è modo di allegare')
 
         # 9. con un disegni.js vecchio o mancante la chat e la pagina «Moduli» funzionano lo stesso, senza il tasto
         await B.evaluate("() => { delete FM_DISEGNI.guidaChat; }"); await chat(B); atteso(await B.locator('.thread .msg').count() > 3 and not await B.locator('[data-a=usa]').is_visible(), 'senza il disegno la chat c\'è, e il tasto «?» no')

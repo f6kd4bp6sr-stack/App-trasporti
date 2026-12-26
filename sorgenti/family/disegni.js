@@ -247,7 +247,7 @@
       let l = ""; if (t) { if (t.tipo === "lavoro") { const h = parseInt(String(t.da || "").slice(0, 2), 10); l = isNaN(h) ? "M" : h >= 19 || h < 4 ? "N" : h >= 12 ? "P" : "M"; } else l = { riposo: "R", ferie: "F", permesso: "X", malattia: "S" }[t.tipo] || ""; }
       return { l, h: t && t.tipo === "lavoro" ? t.da || "" : "", e: ev.length ? emo(ev[0]) : "", oggi: k === oggi }; }) };
   }
-  /* 💬 Messaggi, «? Come si usa» (25/12/2026): un telefono disegnato che risponde ai tocchi. Cinque argomenti; la manina dice che cosa toccare, la frase sopra che cosa
+  /* 💬 Messaggi, «? Come si usa» (25/12/2026): un telefono disegnato che risponde ai tocchi. Sei argomenti (l'ultimo, «Limiti», dal 26/12/2026: che cosa la chat non fa); la manina dice che cosa toccare, la frase sopra che cosa
      è successo. È un esempio: non manda e non salva niente. Le parole dei tasti sono quelle della chat vera (le confronta messaggi_guida_t). A che punto si è arrivati
      resta in GD: la pagina intorno si può riscrivere senza ricominciare. Ogni argomento: via = da dove si parte, tel = il telefono, su = [che cosa toccare, la frase],
      tocca = che cosa succede, poi = il passo che va avanti da solo. */
@@ -258,6 +258,9 @@
   const gdAlto = (t, x) => `<div class="gd-fi">📌<span>${t}</span>${x || ""}</div>`, gdFila = (cls, b) => `<div class="${cls}">${b.join("")}</div>`;
   const gdCasella = (t, ok) => `<div class="gd-ca">${gdT("casella", t || "Scrivi a tutti…", "gd-tx" + (t ? "" : " vuota"))}${gdT("invia", ok || "➤", "gd-vi", ` aria-label="${ok ? "Salva la modifica" : "Invia"}"`)}</div>`;
   const gdAzioni = mio => `<div class="gd-az">${gdFila("gd-rz", ["❤️", "👍", "😂", "😮", "🙏", "✅"].map((e, i) => gdT("z" + i, e)))}${gdFila("gd-tt", [gdT("rispondi", "↩︎ Rispondi"), gdT("fissa", "📌 In alto")].concat(mio ? [gdT("modifica", "✏️ Modifica"), gdT("elimina", "🗑 Elimina")] : []))}</div>`;
+  /* «Limiti»: il riquadro (segno, nome) e la frase; i 300 sono MAXMSG del motore (lo confronta messaggi_guida_t), il pallino è quello delle Impostazioni */
+  const LIMITI = [["✍️", "Solo testo", "Qui si scrive soltanto: niente foto, video o vocali."], ["300", "messaggi a testa", "Di ognuno restano gli ultimi 300: i più vecchi spariscono per tutti."],
+    ["🔕", "Nessun avviso", "Con l'app chiusa non arriva niente: i messaggi nuovi si vedono aprendola."], ['<span class="gd-ic"><s>2</s></span>', "Pallino sull'icona", "Si attiva da Impostazioni. Ad app chiusa il numero non cambia da solo."]];
   const PROPOSTE = { anna: ["Anna propone", "🍝 Cena", "sabato, ore 20", [0, 1]], mia: ["Proponi tu", "🎉 Festa", "domenica, ore 16", [0, 2]], sond: ["Chiedi tu", "📊 Mare o montagna?", "", [1, 0]] };
   const SCENE = {
     scrivi: { n: "Scrivi",
@@ -305,11 +308,16 @@
           (s.p > 1 ? gdB({ da: "Anna", x: "Sì! Porto io il dolce", o: "12:34" }) + gdB({ da: "Carlo", x: "Ci sono anch'io", o: "12:41" }) : "") + (s.p === 1 ? gdT("giu", "↓ 2 nuovi", "gd-gi") : "") +
           gdFila("gd-na", [`<span${s.p ? "" : ' class="on"'}><em>🏠</em>Oggi</span><span><em>🚋</em>Muoviti</span>`, s.p ? `<span class="on"><em>💬</em>Messaggi${num}</span>` : gdT("msg", `<em>💬</em>Messaggi${num}`), `<span><em>🗓️</em>Calendario</span>`]); },
       su: s => [["msg", "Il numero dice quanti messaggi non hai ancora letto. <b>Tocca 💬 Messaggi.</b>"], ["giu", "Si apre dal primo che non hai letto, sotto «Nuovi messaggi». <b>Tocca ↓</b> per gli altri."], ["", "Letti tutti: il numero sparisce. Con l'app chiusa non arrivano avvisi."]][s.p],
-      tocca: s => { s.p++; } }
+      tocca: s => { s.p++; } },
+    limiti: { n: "Limiti",
+      via: () => ({ v: [], u: -1 }),
+      tel: s => gdFila("gd-li", LIMITI.map(([e, t], i) => gdT("f" + i, `<em aria-hidden="true">${e}</em>${t}`, s.v.includes(i) ? "on" : ""))),
+      su: s => { const i = LIMITI.findIndex((_, x) => !s.v.includes(x)); return [i < 0 ? "" : "f" + i, s.u < 0 ? "Quattro cose da sapere su questa chat. <b>Tocca la prima.</b>" : LIMITI[s.u][2]]; },
+      tocca: (s, a) => { s.u = +a[1]; if (!s.v.includes(s.u)) s.v.push(s.u); } }
   };
   function stileGuida() { if (document.getElementById("fmGuida")) return; const st = document.createElement("style"), scuro = "--gs:#1c1c1e;--gb:#2f2f32;--gl:#3d3d41"; st.id = "fmGuida"; st.textContent = `
 .gd{container-type:inline-size;color:var(--fm-ink,#1c1c1e)}.gd-in{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.gd-te{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.fm .gd button{margin:0;box-shadow:none;text-shadow:none}
+.gd-te{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.fm .gd button{margin:0;box-shadow:none;text-shadow:none}
 .fm .gd-te button{min-width:0;min-height:44px;padding:4px 0;border-radius:12px;background:color-mix(in srgb,var(--fm-ink,#1c1c1e) 7%,transparent);color:var(--fm-ink,#1c1c1e);font-size:14px;line-height:1.15}.fm .gd-te button[aria-selected=true]{background:color-mix(in srgb,var(--a) 24%,transparent);box-shadow:inset 0 0 0 2px var(--a)}
 .fm .gd p.gd-di{display:grid;align-items:center;min-height:2.7em;margin:0;font-size:17px;line-height:1.35;color:var(--fm-ink,#1c1c1e)}
 .gd-pi{display:flex;align-items:center;gap:12px;font-size:14px;line-height:1.3;color:var(--fm-mut,#5a5a60)}.gd-pi span{flex:1}.fm .gd-pi button{flex:none;min-height:44px;padding:8px 14px;border-radius:12px;background:color-mix(in srgb,var(--fm-ink,#1c1c1e) 9%,transparent);color:var(--fm-ink,#1c1c1e);font-size:15px}.fm .gd-pi button.ok{background:var(--a);color:#fff}
@@ -332,10 +340,12 @@
 .gd-nu{display:flex;align-items:center;gap:8px;color:var(--at,var(--a));font-size:14px;font-weight:700}.gd-nu::before,.gd-nu::after{content:"";flex:1;height:2px;background:currentColor;opacity:.5}.fm .gd-gi{align-self:flex-end;min-height:44px;padding:8px 14px;border-radius:20px;font-size:15px}
 .gd-na{display:grid;grid-template-columns:repeat(4,1fr);margin:3px -10px -10px;padding:4px;border-top:1px solid var(--gl)}.fm .gd-na>*{position:relative;min-width:0;min-height:52px;padding:5px 0;background:none;color:var(--fm-mut,#5a5a60);font-size:13px;font-weight:500;line-height:1.35;text-align:center}.gd-na em{display:block;font-size:20px;line-height:1.1;font-style:normal}.fm .gd-na>:is(button,.on){color:var(--fm-ink,#1c1c1e);font-weight:700}
 .gd-na s{position:absolute;left:calc(50% + 4px);top:1px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#c4281c;color:#fff;font-size:13px;font-weight:800;line-height:18px;text-decoration:none}
+.gd-li{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:8px}.fm .gd-li button{display:grid;place-content:center;justify-items:center;gap:5px;min-width:0;min-height:44px;padding:6px 4px;border-radius:14px;background:var(--gb);color:var(--fm-ink,#1c1c1e);font-size:15px;line-height:1.25}.fm .gd-li button.on{background:color-mix(in srgb,var(--a) 20%,transparent)}
+.gd-li em{display:block;font-size:30px;font-weight:800;line-height:1.15;font-style:normal}.gd-ic{position:relative;display:block;width:42px;height:42px;margin:4px 0 2px;border-radius:11px;background:var(--a);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}.gd-ic s{position:absolute;right:-8px;top:-8px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#c4281c;color:#fff;font-size:13px;font-weight:800;line-height:20px;text-decoration:none}
 /* la manina: un bordo intorno al tasto da toccare, e tre piccoli saltelli */
 .gd .gd-qui{outline:3px solid var(--at,var(--a));outline-offset:2px;overflow:visible;scroll-margin:90px 0 96px}.fm .gd :is(.gd-na .gd-qui,.gd-de){outline-offset:-3px}.fm .gd .gd-qui{position:relative}.gd .gd-qui::after{content:"👆";position:absolute;right:4px;bottom:-15px;z-index:2;font-size:24px;line-height:1;pointer-events:none}.gd .gd-b:not(.mio).gd-qui::after{right:-20px;bottom:-6px}.gd .gd-rz .gd-qui::after{right:-8px;bottom:-8px}
 @media (prefers-reduced-motion:no-preference){.gd .gd-qui::after{animation:gdQui .45s ease-in-out 6 alternate}}@keyframes gdQui{from{transform:translateY(7px)}to{transform:none}}
-@container (max-width:319px){.gd-tel{min-height:324px}.gd-te{grid-template-columns:repeat(6,1fr)}.gd-te button{grid-column:span 2}.gd-te button:nth-child(n+4){grid-column:span 3}.fm .gd p.gd-di{min-height:5.4em}:is(.gd-rz,.gd-ra) button:nth-child(6),.gd-ra button:nth-child(3),.gd-na>:nth-child(4){display:none}.gd-na{grid-template-columns:repeat(3,1fr)}.gd-pi{flex-wrap:wrap;justify-content:space-between}.gd-pi span{flex:1 0 100%;order:-1}}
+@container (max-width:319px){.gd-tel{min-height:324px}.gd-te{grid-template-columns:repeat(3,1fr)}.fm .gd p.gd-di{min-height:5.4em}:is(.gd-rz,.gd-ra) button:nth-child(6),.gd-ra button:nth-child(3),.gd-na>:nth-child(4){display:none}.gd-na{grid-template-columns:repeat(3,1fr)}.gd-pi{flex-wrap:wrap;justify-content:space-between}.gd-pi span{flex:1 0 100%;order:-1}}
 @container (max-width:229px){.gd-tel{min-height:430px}.gd-ra{flex-wrap:wrap}.gd-rz button:nth-child(5){display:none}}
 @container (min-width:620px){.gd-in{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto 1fr;column-gap:22px}.gd-tel{grid-column:2;grid-row:1/-1}.gd-pi{align-self:start}}`; document.head.appendChild(st); }
   function guidaChat(box, daCapo) { stileGuida(); if (daCapo || !GD.s) { GD.k = "scrivi"; GD.s = SCENE.scrivi.via(); } let t = 0;
