@@ -6,7 +6,8 @@ CON_MESSAGGI = True
 """Pagine fitte in tutte le sezioni (26/12/2026): una misura sola per bordi, distanze e interlinea, nelle app di famiglia e in quella di Marco (Muoviti, Marco, Regia).
 La prova apre tutte le pagine, coi moduli accesi, le parti che si aprono aperte e dati inventati, e controlla che:
   · il testo su due o più righe abbia l'interlinea delle app dell'iPhone (17 punti su 22, cioè circa 1,3 volte il corpo) e non di più;
-  · i riquadri abbiano dentro al massimo 10 punti di bordo sopra e sotto e 12 ai lati; la pagina 12 ai lati;
+  · i riquadri abbiano dentro al massimo 10 punti di bordo sopra e sotto e 12 ai lati; la pagina 12 ai lati (di un riquadro tenuto in fondo allo schermo conta il bordo
+    che si vede: quello finito dietro la barra in basso no);
   · tra una cosa e la seguente non restino più di VUOTO punti;
   · nessuna scritta arrivi a meno di 8 punti dal bordo della sua scheda, e nessun tasto a meno di 5 da sopra e da sotto;
   · stringendo le distanze un comando non sia finito sotto un altro: i tasti rispondono fino al bordo, i collegamenti nel testo per almeno 40 punti in altezza, anche col
@@ -18,6 +19,7 @@ MISURE = r"""([sel, INTER, SOPRA, LATO]) => { const R = document.querySelector(s
   const nome = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
   const vede = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.opacity !== '0' && s.position !== 'fixed'; };
   const larghe = new Set(), bordi = new Set(), addosso = new Set(), pieni = [], w = document.createTreeWalker(R, NodeFilter.SHOW_ELEMENT); let sin = 1e9, des = 1e9;
+  const barra = document.querySelector('nav:not([hidden]), #fmTab'), bt = barra ? barra.getBoundingClientRect().top : 1e9; // la barra in basso: quello che le finisce dietro non si vede
   for (let e = w.nextNode(); e; e = w.nextNode()) { if (!vede(e) || e.parentElement.closest('svg')) continue; const s = getComputedStyle(e), r = e.getBoundingClientRect(), f = parseFloat(s.fontSize);
     const fondo = s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none' || s.boxShadow !== 'none'; // si vede: ha un fondo o un'ombra
     if (/^(IMG|svg|CANVAS|INPUT|SELECT|TEXTAREA|BUTTON|VIDEO)$/i.test(e.tagName) || fondo && r.height <= 60) pieni.push([r.top, r.bottom, nome(e)]); // anche i tondi, le pastiglie e le strisce col loro fondo sono cose, non vuoti
@@ -27,6 +29,7 @@ MISURE = r"""([sel, INTER, SOPRA, LATO]) => { const R = document.querySelector(s
     if (/^(BUTTON|A|LABEL|SUMMARY|INPUT|SELECT|TEXTAREA)$/.test(e.tagName) || r.width < cont.width * .6 || !e.innerText || !e.innerText.trim()) continue;
     if (!fondo) continue;
     const p = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat);
+    if (s.position === 'sticky' && r.top < bt && r.bottom > bt) p[2] = Math.max(0, p[2] - (r.bottom - bt)); // tenuto in fondo allo schermo, a cavallo della barra: il bordo di sotto conta per quanto se ne vede (la fascia della casella dei Messaggi scende dietro la barra)
     if (r.left > cont.left - 1 && r.right < Math.min(innerWidth, cont.right) + 1) { sin = Math.min(sin, r.left - Math.max(0, cont.left)); des = Math.min(des, Math.min(innerWidth, cont.right) - r.right); } // i fogli che scorrono di lato (calendario, turni) stanno in parte fuori dallo schermo
     if (p[0] > SOPRA || p[2] > SOPRA || p[1] > LATO || p[3] > LATO) bordi.add(nome(e) + ' ' + p.map(n1).join('/')); }
   pieni.sort((a, b) => a[0] - b[0]); let y = cont.top, chi = '(inizio)'; const vuoti = [];
