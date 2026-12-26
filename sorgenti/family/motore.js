@@ -136,16 +136,27 @@
   /* ---------- GitHub ---------- */
   /* GitHub dice «troppe richieste» (403/429 con x-ratelimit-remaining 0 o retry-after): niente richieste fino all'ora indicata */
   let ghPausa = 0;
-  async function gh(path, opt, token) {
+  /* «È cambiato qualcosa?» (26/12/2026). GitHub dà a ogni risposta un'impronta (ETag): chi la rimanda (If-None-Match) e non è cambiato niente riceve un 304
+     senza contenuto, e vale l'ultima lettura. copia = { etag, dati, n } di chi chiama: la riempie la lettura piena e resta solo in memoria (riaperta l'app, la
+     prima lettura è piena). Dopo trenta «niente di nuovo» di fila si rilegge tutto comunque; se la domanda non passa (rete, o una risposta che il browser
+     non lascia leggere) si richiede subito senza: al peggio si scarica tutto, come prima */
+  const FILA_304 = 30;
+  async function gh(path, opt, token, copia) {
     if (Date.now() < ghPausa) { const e = new Error("GitHub chiede una pausa: riprovo alle " + new Date(ghPausa).toTimeString().slice(0, 5)); e.status = 429; throw e; }
-    const r = await fetch(API + path, Object.assign({ cache: "no-store" }, opt || {}, { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" } }));
+    const hd = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, chiedi = () => fetch(API + path, Object.assign({ cache: "no-store" }, opt || {}, { headers: hd }));
+    let r;
+    if (copia && copia.etag && copia.n < FILA_304) { hd["If-None-Match"] = copia.etag;
+      try { r = await chiedi(); } catch (e) { delete hd["If-None-Match"]; copia.etag = ""; r = await chiedi(); }
+      if (r.status === 304) { copia.n++; return copia.dati; } }
+    else r = await chiedi();
     if (!r.ok && (r.status === 403 || r.status === 429)) { const h = n => { try { return r.headers.get(n); } catch (x) { return null; } }, ra = +h("retry-after"), rs = +h("x-ratelimit-reset");
       let limite = ra > 0 || h("x-ratelimit-remaining") === "0"; if (!limite) { try { limite = /rate limit/i.test(await r.clone().text()); } catch (x) {} } /* intestazioni non leggibili: vale il messaggio di GitHub */
       if (limite) { ghPausa = Math.min(Date.now() + 3600e3, Math.max(Date.now() + 60e3, ra > 0 ? Date.now() + ra * 1000 : rs > 0 ? rs * 1000 : 0));
         const e = new Error("GitHub chiede una pausa: riprovo alle " + new Date(ghPausa).toTimeString().slice(0, 5)); e.status = r.status; throw e; } }
     if (!r.ok) { const e = new Error(r.status === 401 ? "chiave GitHub non valida" : r.status === 404 ? "spazio di famiglia non trovato" : r.status === 403 ? "permesso negato o troppe richieste" : "errore " + r.status); e.status = r.status; throw e; }
     if (r.status === 204) return null;
-    try { return await r.json(); } catch (x) { const e = new Error("GitHub non risponde bene: riprovo"); e.status = r.status; throw e; } /* pagina HTML al posto dei dati */
+    try { const j = await r.json(); if (copia) { let et = ""; try { et = r.headers.get("etag") || ""; } catch (x) {} copia.etag = et; copia.dati = j; copia.n = 0; } return j; }
+    catch (x) { const e = new Error("GitHub non risponde bene: riprovo"); e.status = r.status; throw e; } /* pagina HTML al posto dei dati */
   }
 
   /* ---------- sincronizzazione ---------- */
@@ -154,7 +165,10 @@
   const impr = x => { let a = 5381, b = 2166136261; for (let i = 0; i < x.length; i++) { const c = x.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = Math.imul(b ^ c, 16777619) >>> 0; } return a.toString(36) + "." + b.toString(36) + "." + x.length; };
   let inCorso = null, ultimoPush = jget(K("hash"), ""), timer = null;
   const DEV = jget(K("dev"), "") || (() => { const d = b64u(rnd(6)); jset(K("dev"), d); return d; })();
-  const avvisa = () => { try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} };
+  let inAvviso = false; /* vero mentre le pagine si ridisegnano perché una sincronizzazione è finita */
+  const avvisa = () => { inAvviso = true; try { window.dispatchEvent(new CustomEvent("fm-sync")); } catch (e) {} inAvviso = false; };
+  /* l'ultima lettura dello spazio di famiglia, per chiedere solo «è cambiato?» (vedi gh): vale per quello spazio e quella chiave */
+  let copiaSpazio = null; const copiaDi = c => { const di = c.gist + " " + c.token; if (!copiaSpazio || copiaSpazio.di !== di) copiaSpazio = { di, etag: "", dati: null, n: 0 }; return copiaSpazio; };
   let ancora = false;
   /* messaggi scritti o corretti su questo telefono e non ancora arrivati nello spazio di famiglia: { id: ora del tocco }. Sta nella memoria del
      telefono: chi chiude l'app senza rete li ritrova in attesa */
@@ -196,7 +210,7 @@
       const c = cfg(); if (!c || !c.token || !c.gist || !c.key) { STATO.fase = "scollegato"; avvisa(); return; }
       if (!mio.c) mio.c = c.me;
       try {
-        const g = await gh("/gists/" + c.gist, null, c.token), F = g.files || {}, nuovi = {}, testi = {}; let proprioIllegibile = false;
+        const g = await gh("/gists/" + c.gist, null, c.token, copiaDi(c)), F = g.files || {}, nuovi = {}, testi = {}; let proprioIllegibile = false;
         for (const [fn, f] of Object.entries(F)) {
           const m = /^([a-z])\.fm$/.exec(fn); if (!m || !CODICI.includes(m[1])) continue;
           let txt = f.content;
@@ -545,10 +559,11 @@
     const visti = new Set(vistiQui().concat(passati)), v = jget(K("vistiM"), {}); v[CHAT] = altri.filter(m => m.t > fin && visti.has(m.id)).map(m => m.id); jset(K("vistiM"), v);
     if (fin > prima) { mio.lett = Object.assign({}, OGG(mio.lett), { [CHAT]: fin }); salvaMio(); mandaLetti(); }
     setTimeout(avvisa, 0); return restano; }; /* anche il numero nella barra segue */
-  /* il segno parte subito, così chi legge e chiude lo lascia a chi ha scritto; poi al massimo ogni 8 secondi (cento messaggi letti di fila non sono cento scritture);
-     mettendo via l'app, quello che manca parte in quel momento */
-  let lettiT = 0, lettiA = 0; const partonoLetti = () => { clearTimeout(lettiT); lettiT = 0; lettiA = Date.now(); sync(); };
-  const mandaLetti = () => { if (!lettiT) lettiT = setTimeout(partonoLetti, Math.min(8000, Math.max(600, lettiA + 8000 - Date.now()))); };
+  /* il segno parte subito, così chi legge e chiude lo lascia a chi ha scritto; poi al massimo ogni 30 secondi (cento messaggi letti di fila non sono cento
+     scritture; fino al 26/12/2026 ogni 8: ma ogni scrittura cambia lo spazio per tutti, a ognuno il controllo dopo torna pieno, e pesa sul tetto di scritture
+     dell'unico account di famiglia). Quello che manca parte uscendo dalla chat (chiudiChat) o mettendo via l'app; aprendo la chat viaggia col controllo dell'apertura */
+  const OGNI_LETTI = 30000; let lettiT = 0, lettiA = 0; const partonoLetti = () => { clearTimeout(lettiT); lettiT = 0; lettiA = Date.now(); sync(); };
+  const mandaLetti = () => { if (!lettiT) lettiT = setTimeout(partonoLetti, Math.min(OGNI_LETTI, Math.max(600, lettiA + OGNI_LETTI - Date.now()))); };
   document.addEventListener("visibilitychange", () => { if (document.hidden && lettiT) partonoLetti(); });
   /* testo di un messaggio con gli indirizzi toccabili: solo http e https, ogni pezzo (anche l'indirizzo) passa per esc(), nient'altro diventa HTML */
   const conLink = t => { let out = "", da = 0; const re = /https?:\/\/[^\s<>"'`]+/gi; let m; t = String(t == null ? "" : t);
@@ -853,7 +868,7 @@
   /* ---------- messaggi: la chat di famiglia ----------
      Una sola conversazione, tutti dentro: serve a mettersi d'accordo (la cena, una festa). Tocca un messaggio: reazioni, «Rispondi», «In alto» (la decisione
      presa), «Modifica» ed «Elimina» (i propri, quando si vuole; spariscono o cambiano per tutti), chi l'ha letto e chi ha reagito. 🕓 non ancora partito,
-     ✓ arrivato, ✓✓ letto da tutti. La bozza resta su questo telefono. Con la chat aperta i messaggi nuovi si controllano ogni 20 secondi.
+     ✓ arrivato, ✓✓ letto da tutti. La bozza resta su questo telefono. I messaggi nuovi si controllano aprendo la chat e poi ogni 20 secondi.
      L'ossatura (.chat) si scrive una volta sola e ogni parte si riscrive solo se cambia (25/12/2026): la casella è sempre la stessa, con testo, cursore e
      tastiera, anche quando arriva un messaggio o la rete va e viene. */
   let chatAperta = false, rispostaA = null, inModifica = null, azioniDi = null, pollChat = 0, chatEl = null, msgTutti = false, chatGiu = false, inviatoA = 0, chatGuida = false;
@@ -1007,9 +1022,13 @@
     if (chatGuida && !gd.firstChild) FM_DISEGNI.guidaChat(gd, true); else if (!chatGuida && gd.firstChild) gd.innerHTML = ""; gd.classList.toggle("card", chatGuida);
     const bt = box.querySelector('[data-a="invia"]'), sg = inModifica ? "✓" : "➤"; if (bt.textContent !== sg) { bt.textContent = sg; bt.setAttribute("aria-label", inModifica ? "Salva la modifica" : "Invia"); }
     crescoCasella(box); misureChat(box);
-    if (apre) requestAnimationFrame(() => { if (chatBox() !== box) return; vaiGiu(box, nl[0]); guardaLetti(); }); /* dopo che l'app ha riportato la pagina in cima */
+    /* chat appena aperta: si guarda subito se è arrivato qualcosa (26/12/2026: nelle app personali l'ultimo messaggio compariva al controllo a tempo, anche
+       venti secondi dopo). Con lo stesso controllo parte il segno di quello che si è appena letto: una scrittura sola. Non quando la pagina si rifà
+       perché una sincronizzazione è appena finita (sarebbe un controllo dietro l'altro) */
+    const guarda = apre && !inAvviso;
+    if (apre) requestAnimationFrame(() => { if (chatBox() !== box) return; vaiGiu(box, nl[0]); guardaLetti(); if (guarda) { clearTimeout(lettiT); lettiT = 0; sync(); } }); /* dopo che l'app ha riportato la pagina in cima */
     else { if (giu && cambiato && !azioniDi && !chatGuida) vaiGiu(box, appena[0]); guardaLetti(); }
-    /* chat aperta: messaggi nuovi ogni 20 secondi (finché la pagina la mostra) */
+    /* poi ogni 20 secondi, finché la pagina la mostra */
     if (!pollChat) pollChat = setInterval(() => { if (!chatBox()) { clearInterval(pollChat); pollChat = 0; return; } if (!document.hidden) sync(); }, 20000);
   }
   function scrivoChat(e) { if (!chatAperta) return; /* cambiando pagina la casella che sparisce manda ancora un «change»: la bozza è già a posto */ const box = e.currentTarget; if (e.target.id === "fmTxt") { const c = box.querySelector(".compose2"), alta = c.offsetHeight, giu = inFondo(box); if (inModifica) correzione(e.target.value); else bozza(e.target.value);
@@ -2025,7 +2044,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, quandoBreve, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
     aggiornaOra, riapriTendine, azzeraIngresso, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
-    chiudiChat: () => { chatAperta = msgTutti = chatGuida = false; daMid = nuoviDa = ""; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
+    chiudiChat: () => { if (lettiT) partonoLetti(); /* uscendo dalla chat il segno di quello che si è letto non aspetta */ chatAperta = msgTutti = chatGuida = false; daMid = nuoviDa = ""; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();
 
 /* iPhone, app sulla schermata Home: dopo la tastiera (o tornando nell'app) iOS a volte lascia la pagina più bassa di 50–60 punti
