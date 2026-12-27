@@ -64,6 +64,9 @@ async def vecchio(b):
     P, e = await telefono(b); await P.goto(SITO); await P.evaluate("o=>{for(const k in o)localStorage.setItem('mv-'+k,o[k])}", PRIMA); await P.reload(); await P.wait_for_timeout(1200)
     dopo = await P.evaluate("o=>Object.fromEntries(Object.keys(o).map(k=>[k,localStorage.getItem('mv-'+k)]))", PRIMA); cambiate = {k: dopo[k] for k in PRIMA if dopo[k] != PRIMA[k]}
     atteso(cambiate == {'pagina': '3', 'pagina-ordine': '3'}, '4. chi aveva la versione di prima: resta tutto quello che era salvato e «⋯ Altro» è ancora la pagina ricordata: ' + str(cambiate))
+    lette = []
+    for v in range(7): await P.evaluate("v=>{localStorage.setItem('mv-pagina',v);localStorage.setItem('mv-pagina-ordine','2')}", str(v)); await P.reload(); lette.append(await P.evaluate("localStorage.getItem('mv-pagina')"))
+    atteso(lette == ['0', '0', '0', '0', '1', '2', '3'], '4. ogni pagina ricordata si ritrova (le tre tolte e Cerca → Cerca, poi Percorso, Metro, Altro): ' + str(lette))
     await P.reload(); await P.wait_for_timeout(1000); atteso(await P.evaluate("localStorage.getItem('mv-pagina')") == '3', '4. la pagina ricordata si traduce una volta sola'); await muoviti(P); await pagina(P, 3)
     carte = "[...document.querySelectorAll('#pals .card')].map(c=>c.innerText.replace(/\\s+/g,' ').trim())"; c = await P.evaluate(carte)
     atteso(len(c) == 2 and c[0].startswith('470 Prova') and c[1].startswith('94 Bus 94') and 'Nessuna palina' not in await P.inner_text('#pals'), '4. le paline e le linee aggiunte a mano restano: ' + str(c))
@@ -75,7 +78,19 @@ async def avvisi(b):
     P, e = await telefono(b, geo=True); await P.goto(SITO); await P.wait_for_timeout(1300); await muoviti(P); await P.wait_for_function("()=>document.querySelectorAll('#vic-fermate .vc-card').length>0", timeout=15000); await P.wait_for_timeout(900)
     n0 = await P.locator('#vic-fermate [data-avv]').count(); FILE['linee'] = [{'linee': ['*'], 'titolo': 'Sciopero di prova', 'quando': 'sciopero', 'url': 'https://www.gtt.to.it/cms/avvisi-e-informazioni-di-servizio/torino-e-cintura/1-prova', 'da': None, 'a': None}]
     await P.evaluate("(()=>{const v=JSON.parse(localStorage.getItem('fm-avvisi-gtt'));v.ts-=11*60000;localStorage.setItem('fm-avvisi-gtt',JSON.stringify(v))})()"); await P.evaluate("VICINO.aggiorna('cerca')"); await P.wait_for_timeout(900)
-    atteso(n0 == 0 and await P.locator('#vic-fermate [data-avv]').count() > 0, f'5. un avviso GTT arrivato con gli orari compare subito sulle fermate di Cerca (prima {n0}, dopo {await P.locator("#vic-fermate [data-avv]").count()})'); atteso(not e, f'avvisi: nessun errore {e[:2]}'); await P._c.close()
+    atteso(n0 == 0 and await P.locator('#vic-fermate [data-avv]').count() > 0, f'5. un avviso GTT arrivato con gli orari compare subito sulle fermate di Cerca (prima {n0}, dopo {await P.locator("#vic-fermate [data-avv]").count()})')
+    # trascinando in basso gli orari si rileggono davvero: in Cerca parte una richiesta, in Metro la lettura (qui invecchiata di 5 minuti) torna di adesso
+    await P.evaluate("scrollTo(0,0)"); RICH.clear(); await dito(P, 150, 50, 0, 150)
+    for _ in range(60):
+        if fermate_chieste(): break
+        await P.wait_for_timeout(100)
+    atteso(fermate_chieste(), '5. Cerca: trascinando in basso gli orari si chiedono di nuovo a GTT'); await P.wait_for_timeout(1500)
+    lettura = "Object.keys(localStorage).filter(k=>/metroRT$/.test(k)).map(k=>Date.now()-JSON.parse(localStorage[k]).ts)[0]"
+    await pagina(P, 2); await P.wait_for_function("()=>{const s=document.querySelector('#metroBox .stato');return s&&/aggiornato alle/.test(s.textContent)}", timeout=8000)
+    await P.evaluate("Object.keys(localStorage).filter(k=>/metroRT$/.test(k)).forEach(k=>{const o=JSON.parse(localStorage[k]);o.ts-=300000;localStorage[k]=JSON.stringify(o)})"); prima = await P.evaluate(lettura)
+    await P.evaluate("scrollTo(0,0)"); await dito(P, 150, 50, 0, 150); await P.wait_for_timeout(2500); dopo = await P.evaluate(lettura)
+    atteso(prima >= 300000 and dopo < 10000, f'5. Metro: trascinando in basso la lettura torna di adesso: {prima} ms fa, poi {dopo} ms fa')
+    atteso(not e, f'avvisi: nessun errore {e[:2]}'); await P._c.close()
 async def misure(b, largo, alto):
     P, e = await telefono(b, geo=True, largo=largo, alto=alto); await P.goto(SITO); await P.wait_for_timeout(1200); await muoviti(P)
     for tema in ('light', 'dark'):
