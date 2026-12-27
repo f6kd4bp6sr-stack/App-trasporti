@@ -56,6 +56,7 @@ async def main():
     async with async_playwright() as pw:
         b=await pw.chromium.launch(); R,eR=await ctx(b); RICH=[]
         R.on('request', lambda r: RICH.append(re.sub(r'^.*/mappa/','',r.url)) if '/muoviti/mappa/' in r.url else None)
+        await R.add_init_script("if(!localStorage.getItem('mv-pagina')){localStorage.setItem('mv-pagina','2');localStorage.setItem('mv-pagina-ordine','3')}") # si parte con la Metro come ultima pagina: con «Cerca» (la prima, dal 27/12/2026) la mappa si prepara già all'avvio
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(900); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"); await R.evaluate(VIA)
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         await R.evaluate("(async()=>{await caches.delete('fm-mappa')})()")

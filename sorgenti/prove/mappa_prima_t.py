@@ -75,22 +75,22 @@ async def main():
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         atteso(await R.evaluate("navigator.permissions.query({name:'geolocation'}).then(r=>r.state)")!='granted', 'il permesso del browser non è già dato: Oggi non rileva la posizione per conto suo')
         # ---- 1. avvio: si parte da Oggi; anche se l'ultima pagina di Muoviti era «Cerca» la posizione non si chiede ----
-        await R.evaluate("localStorage.setItem('mv-pagina','3')"); await R.reload(); await R.wait_for_timeout(2500); await R.evaluate(VIA)
+        await R.evaluate("localStorage.setItem('mv-pagina','0')"); await R.reload(); await R.wait_for_timeout(2500); await R.evaluate(VIA)
         atteso(T['n']==0, f"avvio con «Cerca» ricordata: da Oggi la posizione non si chiede (richieste: {T['n']})")
         # ---- 2. «Muoviti» dalla barra: la mappa, la posizione chiesta da sola (una volta), le fermate vicine ----
         await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE,timeout=15000); await R.evaluate(VIA); s=await R.evaluate(MAPPA)
         atteso('Cerca' in await R.evaluate("document.querySelector('.pgt [aria-selected=true]').textContent") and T['n']==1 and 'Tu sei il punto blu' in await R.inner_text('#vic-fermate'), f"app di Marco: «Muoviti» si apre sulla mappa, la posizione si chiede da sola una volta sola e compaiono le fermate vicine (richieste {T['n']}, fermate {len(s['segni'])})")
         atteso(await R.evaluate("Object.keys(localStorage).filter(k=>/45\\.071|7\\.685/.test(localStorage[k])).length")==0 and await R.evaluate("localStorage.getItem('fm-r-vicino-zona')")=='[45.07,7.69]', 'non si salva la posizione esatta, solo la zona arrotondata')
         await R.screenshot(path=TMP+'/mp-marco.png')
-        # ---- 3. la linea resta a un tocco; chi è già dentro resta dov'è; tornando da Oggi si riapre sulla mappa senza richiedere (posizione fresca) ----
-        await R.evaluate("document.querySelector('.pgt [data-p=\"0\"]').click()"); await R.wait_for_timeout(700); await R.evaluate(TAB%'muoviti'); await R.wait_for_timeout(300)
-        atteso(await R.evaluate(PAG)=='0', 'chi è già in Muoviti resta sulla linea scelta')
+        # ---- 3. chi è già dentro resta dov'è (qui: la metro); tornando da Oggi si riapre sulla mappa senza richiedere (posizione fresca) ----
+        await R.evaluate("document.querySelector('.pgt [data-g=m]').click()"); await R.wait_for_timeout(700); await R.evaluate(TAB%'muoviti'); await R.wait_for_timeout(300)
+        atteso(await R.evaluate(PAG)=='2', 'chi è già in Muoviti resta sulla pagina scelta')
         await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(400); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE)
-        atteso(await R.evaluate(PAG)=='3' and T['n']==1, f"tornando da Oggi si riapre sulla mappa; la posizione di un attimo fa non si richiede ({T['n']})")
-        # ---- 4. dal menu ☰ la mappa (partendo da una linea ricordata); da Oggi una fermata vicina apre ancora la sua carta (si guarda al punto 9) ----
-        await R.evaluate("document.querySelector('.pgt [data-p=\"0\"]').click()"); await R.wait_for_timeout(500)
+        atteso(await R.evaluate(PAG)=='0' and T['n']==1, f"tornando da Oggi si riapre sulla mappa; la posizione di un attimo fa non si richiede ({T['n']})")
+        # ---- 4. dal menu ☰ la mappa (partendo dalla metro ricordata); da Oggi una fermata vicina apre ancora la sua carta (si guarda al punto 9) ----
+        await R.evaluate("document.querySelector('.pgt [data-g=m]').click()"); await R.wait_for_timeout(500)
         await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(400); await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-t=muoviti]'); await R.wait_for_function(VICINE)
-        atteso(await R.evaluate(PAG)=='3', 'dal menu ☰ «Muoviti» si apre sulla mappa')
+        atteso(await R.evaluate(PAG)=='0', 'dal menu ☰ «Muoviti» si apre sulla mappa')
         # ---- 5. scrivere nella casella e cancellare: la mappa torna (la casella resta la stessa) ----
         Q='#vic-fermate #vcQ'
         await R.click(Q); await R.keyboard.type('castello'); await R.wait_for_timeout(500)
@@ -154,7 +154,7 @@ async def main():
         await R.reload(); await R.wait_for_timeout(1500); await R.evaluate(VIA); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(VICINE)
         atteso(T['n']==n+3, f"col tasto la posizione si chiede; riuscita una volta, alla riapertura si torna a chiederla da soli ({T['n']-n})")
         # ---- 9. «Dimentica la posizione»: via anche la zona; la posizione non si cerca più da sola finché non si tocca il tasto ----
-        await R.evaluate("document.querySelector('.pgt [data-p=\"6\"]').click()"); await R.wait_for_timeout(600); prima=await R.evaluate("localStorage.getItem('fm-r-vicino-zona')")
+        await R.evaluate("document.querySelector('.pgt [data-g=p]').click()"); await R.wait_for_timeout(600); prima=await R.evaluate("localStorage.getItem('fm-r-vicino-zona')")
         await R.evaluate("document.querySelector('#vic-gestione [data-a=dimentica]').click()"); await R.wait_for_timeout(300); tx=await R.inner_text('#vic-gestione')
         atteso(prima is not None and await R.evaluate("localStorage.getItem('fm-r-vicino-zona')") is None and 'Nessuna posizione in memoria' in tx and 'non la cerca da sola' in tx, '«Dimentica la posizione» toglie anche la zona scritta sul telefono e lo dice')
         n=T['n']; await R.evaluate(TAB%'oggi'); await R.wait_for_timeout(300); await R.evaluate(PIU3); await R.evaluate(TAB%'muoviti'); await R.wait_for_function(PRONTA); await R.wait_for_timeout(800); tx=await R.inner_text('#vic-fermate')

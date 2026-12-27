@@ -46,11 +46,11 @@ async def main():
         R,eR=await ctx(b); await R.goto(U+'/muoviti/'); await R.wait_for_timeout(900); await R.evaluate(VIA)
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         await R.evaluate("document.querySelector('#fmTab [data-t=muoviti]').click()"); await R.wait_for_timeout(600)
-        await R.evaluate("document.querySelector('.pgt [data-p=\"3\"]').click()"); await R.wait_for_timeout(1200)
+        await R.evaluate("document.querySelector('.pgt [data-g=v]').click()"); await R.wait_for_timeout(1200)
         await R.evaluate("[...document.querySelectorAll('#vic-fermate [data-a=trova]')].find(x=>x.offsetHeight).click()"); await R.wait_for_function(VICINE,timeout=15000)
         await R.evaluate("document.querySelector('#vic-fermate [data-star]').click()"); await R.wait_for_timeout(300)
-        await R.evaluate("document.querySelector('.pgt [data-p=\"1\"]').click()"); await R.wait_for_timeout(600)
-        atteso(await R.evaluate("FM_VER")==vM and await R.evaluate("localStorage.getItem('mv-pagina')")=='1' and len(json.loads(await R.evaluate("localStorage.getItem('fm-r-preferite')") or '[]'))==1, 'app di Marco, versione pubblicata: spazio creato, pagina dei mezzi ricordata, una fermata preferita')
+        await R.evaluate("document.querySelector('.pgt [data-g=m]').click()"); await R.wait_for_timeout(600)
+        atteso(await R.evaluate("FM_VER")==vM and await R.evaluate("localStorage.getItem('mv-pagina')") in ('5','2') and len(json.loads(await R.evaluate("localStorage.getItem('fm-r-preferite')") or '[]'))==1, 'app di Marco, versione pubblicata: spazio creato, la metro come pagina ricordata (la sesta fino al 27/12/2026, poi la terza), una fermata preferita')
         # l'app personale: installata dal link di Regia, con una linea, una preferita e un messaggio
         P,eP=await entra(b,R,'a',linee=[{'lin':'4','pal':paline_di('4')}])
         await P.evaluate("apri('trasporti')"); await P.wait_for_timeout(700); await P.evaluate("document.querySelector('.pgt [data-g=v]').click()"); await P.wait_for_timeout(1200)
@@ -89,9 +89,9 @@ async def main():
         await P._c.set_offline(False)
         # ---- 4. l'app di Marco si riapre nella versione nuova: spazio, preferita e pagina ricordata ci sono; «Muoviti» ora si apre sulla mappa; in Regia c'è la prova dei mezzi ----
         await R.reload(); await R.wait_for_timeout(2000); await R.evaluate(VIA); dopoR=await R.evaluate(SNAP); persi=[k for k in primaR if k not in dopoR]
-        atteso(await R.evaluate("FM_VER")==nM and not persi and await R.evaluate("!!FM.cfg()") and dopoR.get('fm-r-preferite')==primaR.get('fm-r-preferite') and dopoR.get('mv-pagina')=='1', f"app di Marco: riaperta nella versione nuova ({nM}) con lo spazio, la preferita e la pagina ricordata; niente di salvato è sparito ({persi})")
+        atteso(await R.evaluate("FM_VER")==nM and not persi and await R.evaluate("!!FM.cfg()") and dopoR.get('fm-r-preferite')==primaR.get('fm-r-preferite') and dopoR.get('mv-pagina')=='2', f"app di Marco: riaperta nella versione nuova ({nM}) con lo spazio, la preferita e la metro ancora come pagina ricordata; niente di salvato è sparito ({persi})")
         await R.evaluate("document.querySelector('#fmTab [data-t=muoviti]').click()"); await R.wait_for_function("()=>{const m=[...document.querySelectorAll('.fm-mappa')].find(x=>x.offsetHeight);return !!(m&&m._mappa&&m._mappa.stato().pronta&&m._mappa.stato().segni.length>=2)}",timeout=15000)
-        atteso(await R.evaluate("localStorage.getItem('mv-pagina')")=='3', 'app di Marco, versione nuova: «Muoviti» si apre sulla mappa con le fermate vicine; la linea di prima resta a un tocco')
+        atteso(await R.evaluate("localStorage.getItem('mv-pagina')")=='0', 'app di Marco, versione nuova: «Muoviti» si apre sulla mappa con le fermate vicine')
         await R.click('#mvMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.wait_for_selector('[data-mezzi=prova]')
         atteso(await R.locator('[data-qr]').count()>=1 and not eR, f"app di Marco, versione nuova: Regia → Collegamenti con i collegamenti di prima e la prova dei mezzi, senza errori ({eR[:2]})")
         await b.close()

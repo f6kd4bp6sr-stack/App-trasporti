@@ -212,16 +212,13 @@ async def main():
             await torna(); riaperto=await aspetta(R,lambda:F.n('APRE')==n+1 and F.aperti()==1,ms) and await finche(R,mezzi(MV,"id.includes('/15/2801')")); sk=await R.evaluate(SOCK); uno=sum(1 for x in sk if x<2)==1
             atteso(chiuso and vuoto and davvero and fermo and riaperto and uno, f'{cosa}: il collegamento si chiude ({chiuso}, elenco vuoto {vuoto}, chiuso davvero nella pagina {davvero}, nessun tentativo da fuori {fermo}) e tornando si riapre coi mezzi ({riaperto}, uno solo aperto {uno})')
         ev=lambda js: (lambda: R.evaluate(js))
-        await va_e_torna('un\'altra pagina di Muoviti',ev("document.querySelector('.pgt [data-p=\"0\"]').click()"),ev("document.querySelector('.pgt [data-p=\"3\"]').click()"))
+        await va_e_torna('un\'altra pagina di Muoviti',ev("document.querySelector('.pgt [data-g=m]').click()"),ev("document.querySelector('.pgt [data-g=v]').click()"))
         await va_e_torna('Oggi',ev(TAB%'oggi'),ev(TAB%'muoviti'))
         await va_e_torna('app in secondo piano (subito, senza aspettare il secondo)',ev(NASCOSTA),ev(TORNATA),400)
         await va_e_torna('schermata di sblocco davanti',ev("document.documentElement.classList.add('locked')"),ev("document.documentElement.classList.remove('locked')"))
         await va_e_torna('mappa chiusa col suo tasto',ev("document.querySelector('%s [data-a=mappa]').click()"%MV),ev("document.querySelector('%s [data-a=mappa]').click()"%MV))
         await va_e_torna('ricerca scritta nella casella (la mappa lascia il posto ai risultati)',lambda:R.fill(MV+' #vcQ','castello'),lambda:R.fill(MV+' #vcQ',''))
         await va_e_torna('menu aperto sopra la mappa',lambda:R.click('#mvMenuBtn'),lambda:R.click('#fmMenu .mchiudi'))
-        # il riquadro «Si parte» (intorno all'ora di uscita si apre anche da solo) copre la mappa: finché è aperto non si ascolta
-        await va_e_torna('riquadro «Si parte» davanti alla mappa',ev("document.getElementById('stato').click()"),ev("document.getElementById('popX').click()"))
-        atteso(await R.evaluate("document.getElementById('pop').hidden"), 'il riquadro «Si parte» è di nuovo chiuso')
         await R.evaluate("document.activeElement&&document.activeElement.blur()")
         # la pagina scorsa fin sotto la mappa (si leggono gli orari delle fermate): la mappa non è più sullo schermo e non si ascolta; tornando su, sì
         await R.set_viewport_size({'width':390,'height':520}); await R.wait_for_timeout(400)
@@ -265,7 +262,7 @@ async def main():
         atteso(ok and 402<=d['mezzi']<=406 and len(eR)==e0 and F.n('LASCIA')==0, f'2000 posizioni di fila ({t1-t0:.0f} ms): la pagina regge, ricorda {d["mezzi"]} mezzi e ne disegna 42, tutti pieni: quelli delle linee di qui')
         await R.evaluate("document.querySelector('%s .fm-mappa').scrollIntoView({block:'center',behavior:'instant'})"%MV); await R.wait_for_timeout(300); await R.screenshot(path=TMP+'/mezzi-tanti.png')
         # ---- 12. la fonte e il consumo sono scritti in Gestione; in Regia la prova dei mezzi dice com'è andata sulla mappa ----
-        await R.evaluate("document.querySelector('.pgt [data-p=\"6\"]').click()"); await R.wait_for_timeout(700); t=await R.inner_text('#vic-gestione')
+        await R.evaluate("document.querySelector('.pgt [data-g=p]').click()"); await R.wait_for_timeout(700); t=await R.inner_text('#vic-gestione')
         atteso('ascolta da Muoversi a Torino le posizioni di tutte le linee della città: a quel server non arrivano né la tua posizione né le linee o la zona che guardi (vede solo, come ogni sito, l\'indirizzo internet del telefono). Consuma da 0,3 a 1 MB circa al minuto' in t and 'Posizioni dei mezzi sulla mappa: Muoversi a Torino' in t and await R.evaluate("!!document.querySelector('#vic-gestione a[href=\"https://www.muoversiatorino.it\"]')"), 'Gestione: che cosa arriva al server dei mezzi (niente posizione, niente linee), quanto consuma, e la fonte col collegamento')
         await R.click('#mvMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.wait_for_selector('[data-mezzi=prova]'); await R.wait_for_timeout(1300)
         atteso(F.aperti()==0, f'in Regia la mappa non è in vista: nessun collegamento aperto ({F.aperti()})')

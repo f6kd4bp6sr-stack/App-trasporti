@@ -20,7 +20,8 @@ if not getattr(_Browser, '_senza_mezzi', False):
     # «Si parte»: il riquadro che l'app di Marco apre da sola da un quarto d'ora prima a un quarto d'ora dopo l'ora di uscita,
     # nei giorni di lavoro scelti). Una prova cominciata poco prima di quell'ora se lo trovava davanti a metà strada, la prima volta
     # che l'app «tornava in primo piano»: pagina coperta, tocchi a vuoto (successo a mezzi_mappa_t il 23/12/2026). Nelle prove il
-    # riquadro risulta quindi già visto per oggi: non si apre più da solo, e chi lo vuole provare lo apre col suo tasto. Lo stesso per la nota «Controlla i tuoi orari» (si prova in orari_miei_t).
+    # riquadro risulta quindi già visto per oggi: non si apre più da solo, e chi lo vuole provare lo apre col suo tasto. Lo stesso per la nota «Controlla i tuoi orari». Dal 27/12/2026 Muoviti non ha più né l'uno né
+    # l'altra: resta per le versioni di prima, che passaggio_versione_t apre ancora.
     NIENTE_SI_PARTE = "try{if(/\\/muoviti\\//.test(location.pathname)){const k=new Date().toDateString();localStorage.setItem('mv-pop-A',k);localStorage.setItem('mv-pop-R',k);if(!localStorage.getItem('mv-orariOk'))localStorage.setItem('mv-orariOk','1')}}catch(e){}"
     # La scorta della mappa (23/12/2026): il centro e i quartieri attorno, che l'app scarica da sola una volta per ogni versione dei dati (144 file).
     # Nelle prove risulta già fatta per la versione vera dei dati: così le prove che contano le richieste della mappa misurano solo quello che si

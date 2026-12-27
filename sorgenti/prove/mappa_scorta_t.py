@@ -33,6 +33,7 @@ async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); R, eR = await ctx3(b)
         await R.route('**/muoviti/mappa/**', finta)
+        await R.add_init_script("if(!localStorage.getItem('mv-pagina')){localStorage.setItem('mv-pagina','2');localStorage.setItem('mv-pagina-ordine','3')}") # si parte con la Metro come ultima pagina: con «Cerca» (la prima, dal 27/12/2026) la mappa si prepara già all'avvio
         async def apri():
             await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(900); await R.evaluate(VIA)
             await R.evaluate("[...document.querySelectorAll('nav button')].find(x=>/Muoviti/.test(x.textContent)).click()"); await R.wait_for_timeout(600)
