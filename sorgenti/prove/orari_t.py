@@ -36,7 +36,7 @@ async def main():
         #         e chiede davvero a GTT solo se quella mostrata è già l'ultima ----
         await B.evaluate("apri('trasporti')"); await B.wait_for_timeout(900)
         iV = await B.evaluate("[...document.querySelectorAll('.pgt button')].findIndex(x=>/Cerca/i.test(x.innerText))")
-        await B.locator(f'.pgt button[data-p="{iV}"]').click(); await B.wait_for_timeout(2500)
+        await B.locator(f'.pgt button[data-p="{iV}"]').click(); await B.wait_for_timeout(2500); await B.evaluate(APRI_FOGLIO); await B.wait_for_timeout(400)
         X = await B.evaluate("(document.querySelector('[data-vic=fermate] [data-agg]')||{dataset:{}}).dataset.agg||''")
         t = await B.evaluate(f"(document.querySelector('[data-vic=fermate] [data-cod=\"{X}\"]')||{{innerText:''}}).innerText"); q0 = quante(X)
         atteso(bool(X) and q0 <= 1 and '67' in t and 'aggiornato alle' in t and 'GTT' in t and 'Aggiorna orario' not in await B.evaluate("document.querySelector('[data-vic=fermate]').innerText"), 'in «Cerca» ci sono le fermate intorno con gli orari chiesti da soli (una lettura al massimo per fermata), e una riga di stato al posto del tasto: ' + str(X) + ' ' + str(RETE) + ' ' + t.replace('\n', ' | ')[:200])

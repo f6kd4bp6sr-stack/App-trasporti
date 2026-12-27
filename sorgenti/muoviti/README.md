@@ -6,7 +6,8 @@ Web app per iPhone (GitHub Pages): https://f6kd4bp6sr-stack.github.io/App-traspo
 Dal 27/12/2026 quattro pagine, con le linguette su una riga sola e nello stesso ordine nello scorrimento col dito. Nessuna fermata,
 linea, orario o giorno è già scritto: vedi in fondo «Muoviti senza preimpostazioni», che supera quello che le sezioni più vecchie di
 questo file dicono di altre pagine, di linguette in griglia e del popup di partenza.
-1. **🔍 Cerca** — fermate vicine, preferite, vie e linee in una casella sola, con la mappa (`vicino.js`).
+1. **🔍 Cerca** — la mappa a tutta pagina con le fermate vicine e i mezzi in diretta; la casella per fermate, vie e linee è nella testata (`vicino.js`;
+   `README.md` in cima, «La mappa riempie «Cerca»»).
 2. **Percorso** — da dove a dove, con i cambi (`percorso.js`).
 3. **Metro** — linea 1.
 4. **⋯ Altro** — Gestione, le mie paline (quelle aggiunte a mano), tema e sfondo, Agenzie, fonti, versione e misure dello schermo.
@@ -67,7 +68,7 @@ ogni pagina si disegna con `VICINO.pagina(sezione, elemento, opzioni)`.
   «⚠️ Avvisi sulle linee della fermata» da `avvisi.js`. Toccando una riga si passa a Linee con quella linea e quella fermata.
 - **Linee**: elenco per metro, tram, bus; il percorso con salita, discesa, orari indicativi e il mezzo che si muove.
 - **Agenzie**: Servizio Urbano ed Extraurbano di GTT con i loro link, avvisi, numero verde (Ferroviario e Turistici tolti l'8/12/2026). **Gestione**: raggio, quante fermate, preferiti, posizione, data dei dati.
-- **Trascina in basso** dalla cima (gesto solo verticale) per aggiornare gli orari della pagina che stai guardando; nella parte Family
+- **Trascina in basso** dalla cima (gesto solo verticale; in «Cerca» dalla testata, sulla mappa si sposta la mappa) per aggiornare gli orari della pagina che stai guardando; nella parte Family
   controlla insieme versione, dati e ampliamento aperto (`FM.aggiornaOra`) e ridisegna la pagina: «Aggiornato ✓» o il motivo dell'errore.
 
 Dati: `muoviti/fermate.json` e `muoviti/strade.json` (vie di bus e tram dai tracciati, unite e semplificate), preparati da `sorgenti/vicino/fermate.py` dal GTFS ufficiale GTT

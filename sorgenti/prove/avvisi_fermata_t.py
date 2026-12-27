@@ -21,7 +21,7 @@ async def main():
         atteso(len(prima)>=1 and all(t.startswith('⚠️ Avvisi sulle linee della fermata') for t in prima), f'premessa: le carte delle fermate dove passa il 15 hanno il tasto degli avvisi: {prima[:2]}')
         await P.evaluate("aggiornaLive(document.getElementById('main'))"); await P.wait_for_timeout(200); dopo=await P.evaluate(TASTI) # quello che l'app fa da sola ogni mezzo minuto
         atteso(dopo==prima, f'dopo l\'aggiornamento di ogni mezzo minuto il tasto dice ancora la stessa cosa: {dopo[:2]}')
-        await P.evaluate("document.querySelector('[data-vic=fermate] .vc-avv').click()"); await P.wait_for_timeout(300)
+        await P.evaluate(APRI_FOGLIO); await P.evaluate("document.querySelector('[data-vic=fermate] .vc-avv').click()"); await P.wait_for_timeout(300)
         atteso('Deviazione di prova' in await P.inner_text('[data-vic=fermate] .vc-avvl'), 'toccandolo si apre l\'avviso della linea')
         # il riquadro in cima alla pagina della linea continua ad aggiornarsi
         await P.evaluate("document.querySelector('.pgt [data-p=\"0\"]').click()"); await P.wait_for_timeout(600); await P.evaluate("document.querySelector('.pg>[data-avv]').innerHTML='vecchio'"); await P.evaluate("aggiornaLive(document.getElementById('main'))"); await P.wait_for_timeout(200)

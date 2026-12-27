@@ -69,7 +69,9 @@ nav[hidden]{display:none}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,calc(-100% - env(safe-area-inset-top) - 40px));opacity:0;white-space:nowrap;z-index:9;background:var(--fm-ink);color:var(--fm-bg);font:600 14px -apple-system,system-ui,sans-serif;padding:8px 16px;border-radius:var(--r-l,20px);transition:transform .15s,opacity .15s;pointer-events:none;box-shadow:var(--om-2,0 4px 16px rgba(0,0,0,.28))}#ptr.on{transform:translate(-50%,0);opacity:1}
 .fm .pgt button[aria-selected=true]{background:var(--tb,var(--c));border-color:var(--td,var(--c));color:var(--tf,#fff);font-weight:800;box-shadow:var(--om-1,0 1px 4px rgba(0,0,0,.15))}
 .pager{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:flex-start}.pager::-webkit-scrollbar{display:none}
-.pager>.pg{flex:0 0 100%;scroll-snap-align:start;min-width:0;padding:0 1px}
+.pager>.pg{flex:0 0 100%;scroll-snap-align:start;min-width:0;padding:0 max(13px,calc(50vw - 307px))}
+/* «Cerca» con la mappa va da un bordo all'altro, fino alla barra: per questo le pagine dei Trasporti sono larghe quanto lo schermo (il contenuto delle altre resta dov'era) */
+.pager{width:100vw;margin:0 calc(50% - 50vw)}.pager>.pg:has(.vc-campo){padding:0}html.vc-piena main{padding-bottom:0}html.vc-piena .pager{height:var(--vc-h);overflow-y:hidden}
 .linea{display:inline-grid;place-items:center;min-width:44px;height:36px;padding:0 8px;border-radius:var(--r-s,10px);background:var(--fm-acc-p,var(--c));color:#fff;font:700 20px "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif}
 .prossimo{font:700 44px/1 "Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;color:var(--c)}
 .sw8{display:flex;flex-wrap:wrap;gap:10px}.fm .sw8 button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0}.fm .sw8 button[aria-pressed=true]{border-color:var(--fm-ink)}
@@ -147,7 +149,7 @@ a.tag.acc[href*="gtt.to.it"]{display:inline-block;padding:10px 14px;margin-top:4
 <div id="sfondo" aria-hidden="true"></div>
 <div id="lockScr"><div class="lk"><h1>Family</h1><p id="lkMsg">Sblocca con Face ID.</p><button id="lkGo">Sblocca con Face ID</button>
 <div id="lkPinBox" hidden><input id="lkPin" type="password" inputmode="numeric" maxlength="8" placeholder="codice"><p id="lkErr"></p><button id="lkPinGo">Entra</button></div><button class="alt" id="lkAlt">Usa il codice</button></div></div>
-<header><div class="dot" id="dot">F</div><h1 id="titolo">Family</h1><button id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button></header>
+<header><div class="dot" id="dot">F</div><h1 id="titolo">Family</h1><div id="vcTesta" hidden></div><button id="menuBtn" aria-label="Menu" aria-expanded="false">☰</button></header>
 <div class="disbox fm"><div class="dis" id="fmDis"></div></div>
 <main id="main" class="fm"></main>
 <div id="ptr" aria-hidden="true">↓ Trascina per aggiornare</div>
@@ -380,7 +382,7 @@ const nomePalina = (lin, pal) => { const ro = rotta(lin, pal); return ro ? ro.v.
 function riempiFermate(el) { el.querySelectorAll("[data-palbox]").forEach(b => { if (b.firstChild) return; const [i, j] = b.dataset.palbox.split("-").map(Number), l = linee()[i]; if (!l) return; const h = sceltaFermata(l.lin, i, j, (l.pal || [])[j] || ""); if (!h) return;
     b.innerHTML = h; const d = b.parentNode.querySelector(".palnum"), a = document.activeElement; if (d && !(a && d.contains(a))) d.open = false; });
   el.querySelectorAll("[data-nomepal]").forEach(x => { if (x.textContent) return; const [lin, pal] = x.dataset.nomepal.split("|"), n = nomePalina(lin, pal); if (n) x.textContent = " · " + n; }); }
-const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", mappa: "../../muoviti/mappa/", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, mappaPrima: MAPPA_PRIMA, mezzi: MEZZI_VIVI, attiva: () => pagina === "trasporti" && pgT === linee().length });
+const OPZ_VIC = () => ({ dati: "../../muoviti/fermate.json", strade: "../../muoviti/strade.json", mappa: "../../muoviti/mappa/", avvisi: () => window.FM_AVVISI ? FM_AVVISI.attivi() : [], unica: true, daSoli: true, mappaPrima: MAPPA_PRIMA, mezzi: MEZZI_VIVI, testa: () => $("vcTesta") /* la casella di ricerca, al posto del titolo */, barra: () => $("nav"), attiva: () => pagina === "trasporti" && pgT === linee().length });
 function uiTrasporti(el) {
   const L0 = linee(), iC = L0.length, iR = iC + 1, iM = iC + NP + 1, iA = iM + 1, pagine = iA + 1; // le mie linee, 🔍 Cerca (fermate vicine e linee insieme), (Percorso), Metro, ⋯ (aggiungi una linea, gestione, agenzie)
   pgT = Math.max(0, Math.min(pgT, pagine - 1));
@@ -398,7 +400,7 @@ function uiTrasporti(el) {
         : `<b>${ETI[j]}</b><p>Dove prendi il ${ESC(l.lin)}? Scegli la fermata: gli orari arrivano da soli.</p><div data-palbox="${i}-${j}"></div>
           <details class="palnum" open><summary>Oppure scrivi il numero della palina</summary><input data-pal="${i}-${j}" inputmode="numeric" maxlength="6" placeholder="es. 951 (è scritto sulla fermata)" value="${ESC(vecchia)}"><button class="w" data-salva="${i}-${j}">Salva la fermata</button><p class="mut" data-palerr hidden style="color:#b3261e;margin:6px 0 0">Scrivi il numero della palina (solo cifre).</p></details>${vecchia ? `<button class="w alt" data-nocambia="1" style="margin-top:6px">Annulla: tieni la ${ESC(vecchia)}</button>` : ""}`}</div>`; }).join("") +
     `<button class="w alt" data-toglilinea="${i}">Togli la linea ${ESC(l.lin)}</button></div>`; }).join("") +
-  `<div class="pg"><div data-vic="fermate"></div><p class="mut" style="font-size:13px">Trascina in basso per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></div>` +
+  `<div class="pg"><div data-vic="fermate"></div></div>` +
   (NP ? `<div class="pg"><div id="pcBox"></div></div>` : "") +
   `<div class="pg"><div id="metroBox"></div></div>
   <div class="pg"><div class="card"><h3>＋ Aggiungi una linea</h3><p>Il numero della linea GTT che prendi: avrà la sua linguetta, con andata e ritorno.</p><input id="nuovaL" maxlength="4" placeholder="Numero linea GTT (es. 15)"><button class="w" data-a="linea">Aggiungi</button></div><h2>⚙️ Gestione</h2><div data-vic="gestione"></div><h2>🏢 Agenzie GTT</h2><div data-vic="agenzie"></div></div></div>`;
@@ -407,7 +409,7 @@ function uiTrasporti(el) {
      Il riquadro di Cerca si chiama ancora data-vic="fermate": dentro ci sono le fermate, come prima */
   const vic = i => { if (!window.VICINO) return; const O = Object.assign(OPZ_VIC(), { vai: () => { const b = el.querySelector(`.pgt button[data-p="${iC}"]`); if (b && pgT !== iC) b.click(); } });
     if (i === iC) VICINO.pagina("cerca", el.querySelector('[data-vic="fermate"]'), O);
-    if (i === iA) { VICINO.pagina("gestione", el.querySelector('[data-vic="gestione"]'), O); VICINO.pagina("agenzie", el.querySelector('[data-vic="agenzie"]'), O); } };
+    if (i === iA) { VICINO.pagina("gestione", el.querySelector('[data-vic="gestione"]'), O); VICINO.pagina("agenzie", el.querySelector('[data-vic="agenzie"]'), O); } VICINO.testa(); };
   /* la metro: all'apertura della sua pagina gli orari si chiedono da soli (linea aperta, lettura più vecchia di un minuto) */
   const metroDaSola = i => { if (i !== iM || document.hidden) return; const b = el.querySelector('#metroBox [data-a="aggiorna"][data-auto]'); if (b) b.click(); };
   const inVista = i => { const t = tabs[i]; if (t && barra.scrollWidth > barra.clientWidth + 1) barra.scrollLeft = Math.max(0, t.offsetLeft - barra.offsetLeft - (barra.clientWidth - t.offsetWidth) / 2); };
@@ -755,7 +757,7 @@ function render() {
   const VOCI = Object.assign({}, pagine(), vociSezioni());
   if ((FM.SEZIONI[pagina] || pagina === "messaggi") && !VOCI[pagina]) pagina = "casa";
   const pg = VOCI[pagina] || NASCOSTE[pagina] || PAGINE.casa;
-  $("titolo").textContent = pg.n;
+  $("titolo").textContent = pg.n; if (window.VICINO) VICINO.testa();
   FM.sfondi.metti(pagina === "trasporti" || pagina === "messaggi" ? FM.sfondi.di(pagina) : null); /* sfondi di pagina: la città per i trasporti, la carta da lettere per i messaggi */
   disNav();
   disPagina(true);
@@ -802,7 +804,7 @@ setTimeout(aperturaModuli, 1500); document.addEventListener("visibilitychange", 
 (function () { const P = $("ptr"); let y0 = null, x0 = 0, d = 0, verso = "", busy = false;
   const via = () => { y0 = null; verso = ""; if (!busy) P.classList.remove("on"); };
   addEventListener("touchstart", e => { const pg = document.getElementById("pager");
-    const libero = !busy && e.touches.length === 1 && (window.scrollY || document.documentElement.scrollTop) <= 0 && !$("menu").classList.contains("aperto") && !e.target.closest("input,select,textarea,.vc-mappa");
+    const libero = !busy && e.touches.length === 1 && (window.scrollY || document.documentElement.scrollTop) <= 0 && !$("menu").classList.contains("aperto") && !e.target.closest("input:not(#vcQ),#vcQ:focus,select,textarea,.vc-mappa,.vc-campo"); /* dalla casella di «Cerca», che riempie la testata, sì: finché non ci si scrive */
     /* in ogni pagina (11/12/2026): nei Trasporti solo a pagina ferma; mai con il tavolo delle Carte, la festa o la configurazione aperti */
     const ok = libero && L.get("passo", 0) >= PASSI.length && !document.querySelector(".cg,.fm-festa,.vista,.foglio") && !document.documentElement.classList.contains("locked") && (pagina !== "trasporti" || (pg && pg.scrollLeft % Math.max(1, pg.clientWidth) < 2));
     y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; d = 0; verso = ""; }, { passive: true });

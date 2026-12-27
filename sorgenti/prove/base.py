@@ -122,6 +122,8 @@ async def ctx3(b, geo=True):
     p=await c.new_page(); errs=[]; p.on('pageerror',lambda e:errs.append(str(e))); p.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     p._c=c
     return p,errs
+# «Cerca» a tutta mappa (27/12/2026): le fermate stanno in un foglio sotto la mappa; un tocco sulla sua striscia lo apre (se è già aperto resta com'è)
+APRI_FOGLIO="(()=>{const b=[...document.querySelectorAll('.vc-striscia [data-a=foglio]')].find(x=>x.offsetHeight);if(b&&b.getAttribute('aria-expanded')!=='true')b.click()})()"
 async def tira(p):
     cdp=await p._c.new_cdp_session(p); await p.evaluate("window.scrollTo(0,0)")
     await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':200,'y':300}]})

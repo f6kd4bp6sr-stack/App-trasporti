@@ -18,7 +18,9 @@
    Ad app chiusa niente. Riscritta il 27/12/2026: prima diceva «solo a richiesta», ma gli orari arrivano da soli dal 12/12/2026.
    Eccezione decisa da Marco il 23/12/2026: i mezzi in movimento sulla mappa di «Cerca» arrivano da soli (Muoversi a Torino), ma solo finché la
    mappa è sullo schermo: chiudendola, cambiando pagina o uscendo dall'app il collegamento si chiude. Si ascoltano tutte le linee insieme:
-   al server non si dicono né la posizione né le linee che interessano.
+   al server non si dicono né la posizione né le linee che interessano. Il 27/12/2026 Marco ha chiesto più scambio di dati a mappa aperta: le
+   posizioni passano alla mappa appena arrivano e gli orari delle fermate nel foglio aperto si richiedono ogni 30 secondi. Vale la stessa
+   condizione, solo finché la mappa è sullo schermo; se il server rifiuta «tutte le linee» si chiede per nome l'elenco intero, uguale per tutti.
 10. **Contenuti veri.** Da fonte verificabile; se la fonte manca, lo si dice.
 11. **Come viene chiamato.** Nei testi per i figli Marco è «papà»; per A ed E è «Marco»; per F chiedere.
 

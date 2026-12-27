@@ -62,11 +62,39 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
 - Per tornare indietro: nelle sole app personali `MAPPA_PRIMA = false` e una pubblicazione; per tutto, `git revert` dei commit di questa modifica
   su main (la pubblicazione rimette la versione di prima; i telefoni si aggiornano da soli alla riapertura).
 
+## La mappa riempie «Cerca» (27/12/2026)
+
+Chiesto da Marco: la mappa il più grande possibile, la ricerca in alto, le fermate vicine sulla mappa, più dati in diretta, un motore che non si
+ferma. Una sola implementazione (`vicino.js`, `mappa.js`, `mezzi.js`) per l'app di Marco e per quelle personali; le altre sezioni non cambiano.
+
+- **La pagina** (`sezCerca`): la mappa va dalle linguette alla barra, da un bordo all'altro (misurata da `misuraCampo`, `--vc-h`): su iPhone 16 Pro
+  dal 52% al 72% dello schermo. Sopra stanno i tasti (Vicine, Preferiti, 🕐, 🗺️), sotto il foglio delle fermate.
+- **La casella** `#vcQ` sta nella testata al posto del titolo, che VoiceOver legge ancora (`testa()`; il posto lo danno le app: `opz.testa`, `#mvTesta`
+  e `#vcTesta`). Nasce una volta sola e c'è solo quando «Cerca» è davanti. Scrivendo, i risultati riempiono la pagina; «cerca» sulla tastiera li porta
+  sulla mappa (il primo e quelli entro 2,5 km), e così abbassare il foglio; ✕ torna alle fermate vicine. Toccando sulla mappa un'altra fermata la sua
+  carta va in cima ai risultati.
+- **Il foglio** (`.vc-foglio`) ha tre misure: una striscia da 48 punti, metà, intero. Si apre con un tocco, col dito o toccando una fermata, e segue il
+  dito che ha cominciato (`gesti`; un secondo dito o il palmo non lo fermano); il puntino blu resta al centro della parte che si vede. Finché c'è un dito
+  sul foglio l'elenco non si riscrive. Su iPad, e col telefono girato, è un riquadro di lato e la mappa accanto resta viva.
+- **Fluida anche se grande** (`chiedi` in `mappa.js`): col dito giù, se ridisegnandola tutta si va sotto i 25 fotogrammi al secondo si sposta il
+  disegno già fatto e lo si rifà ogni tanto e appena il dito si alza. Dove il telefono ce la fa si ridisegna sempre.
+- **Trascinare in basso** sulla mappa la sposta; per aggiornare si parte dalla testata (anche dalla casella) o dalle linguette.
+- **In diretta**: la striscia dice quanti mezzi arrivano, o che cosa non va («senza rete», «mi ricollego…», «nessun mezzo ora»); un tocco riprova subito.
+  Le posizioni passano alla mappa entro un quarto di secondo (prima una volta al secondo), i mezzi scorrono da una posizione all'altra su una tela loro e
+  gli orari delle fermate nel foglio si richiedono ogni 30 secondi (prima 60). Il consumo resta quello di prima, da 0,3 a 1 MB al minuto: il server
+  manda già tutte le posizioni appena le ha, e una lettura degli orari pesa 1–2 KB.
+- **Il motore** (`segui` in `mezzi.js`) si giudica contando i giri, uno al secondo, e non l'orologio del telefono: vedi il commento nel file.
+- La mappa non si scarica più al primo avvio, ma quando si apre Muoviti.
+- Prove: `mappa_grande_t` (la pagina, su tutti gli schermi di famiglia, e le dita), `mezzi_blindati_t` (i guasti, uno per uno e a caso), `mappa_viva_t`
+  (la tela dei mezzi, i pezzi che mancano, il dito su una mappa lenta); `mezzi_finti.py` è il server finto comune.
+- Dati salvati: nessuno cambia. Per tornare indietro: `git revert` dell'unione di questa modifica su main.
+
 ## Mezzi in movimento sulla mappa (23/12/2026)
 
 - **Tutte le linee** (23/12/2026 sera, chiesto da Marco: guardando la mappa mancava il 10, che passava lì accanto ma non dalle fermate in
   elenco). Sulla mappa si vedono i mezzi di tutte le linee che l'app conosce e che stanno nella parte di mappa che si guarda, da 0,2 punti per
-  metro in su (`S_MEZZI` in `mappa.js`); più da lontano sarebbero troppi e restano solo quelli delle linee delle fermate in elenco (`mia`).
+  metro in su (`S_MEZZI` in `mappa.js`); più da lontano sarebbero troppi: la targhetta resta a quelli delle linee delle fermate in elenco (`mia`),
+  gli altri sono puntini (dal 27/12/2026; prima non si vedevano).
   Al server non cambia niente (si ascolta comunque tutta la città) e non c'è un byte in più. `stato().mezzi` sono quelli delle linee in
   elenco, `stato().altri` gli altri.
 - **Linee senza posizione** (chiesto da Marco): scelta una fermata, se il collegamento dà posizioni ma per una sua linea non ne arriva nessuna,
@@ -76,22 +104,24 @@ Servono python3, node, rsvg-convert (`librsvg2-bin`) e playwright con chromium.
   punta dalla parte verso cui vanno (`mezzi()` in `mappa.js`). Sbiaditi finché la posizione è solo l'ultima che il server ricorda (spariscono
   dopo 15 secondi se non si fanno sentire), pieni quando arriva una posizione nuova; via dopo 90 secondi di silenzio o quando il mezzo esce.
 - `segui()` in `mezzi.js` tiene un solo collegamento con «Muoversi a Torino» e solo finché la mappa è davvero davanti agli occhi: pagina
-  «Cerca» aperta con almeno una fermata di bus o tram in elenco, app in primo piano, niente schermata di sblocco, mappa non chiusa e con un
+  «Cerca» aperta (dal 27/12/2026 anche senza fermate in elenco), app in primo piano, niente schermata di sblocco, mappa non chiusa e con un
   pezzo che si vede davvero (scorsa via, o coperta dalla testata, dal menu o dalla festa, non conta), rete presente. Fuori da lì il
   collegamento è chiuso.
 - **Si ascoltano sempre tutte le linee della città** (`#`) e si sceglie sul telefono che cosa disegnare (scelta di Marco, 23/12/2026). Chiedere
   solo le linee delle fermate vicine era più leggero, ma da quelle chi gestisce il server può capire all'incirca la zona del telefono (qualche
   centinaio di metri, misurato sull'elenco GTT): così al server non arrivano né coordinate né linee (vede, come ogni sito, l'indirizzo
   internet del telefono e da quale sito arriva la richiesta). Costa 0,3 MB al minuto di soli messaggi, fino a 1 MB contando l'involucro di
-  rete (in Gestione è scritto «da 0,3 a 1 MB circa»; il dato vero va misurato sul telefono, dal contatore dei dati cellulare). È anche la strada provata sul server vero dall'iPhone di Marco. Se un giorno il server rifiutasse
-  «tutte le linee» i mezzi non si vedrebbero: non si ripiega sulle singole linee.
+  rete (in Gestione è scritto «da 0,3 a 1 MB circa»; il dato vero va misurato sul telefono, dal contatore dei dati cellulare). È anche la strada provata sul server vero dall'iPhone di Marco. Se il server
+  rifiuta «tutte le linee», le accetta e non manda niente, o chiude a chi le chiede, dal 27/12/2026 si chiede per nome l'elenco INTERO delle linee che
+  l'app conosce, uguale per chiunque e dovunque: mai solo quelle vicine, che direbbero la zona (`perNome` in `mezzi.js`).
 - I nomi: il server chiama le linee a modo suo (`63/` → `63B`, `13+` → `13B`, `16 CD` → `16CD`, `STAR 2` → `ST2`: `temaDi`); sulla mappa si
   scrivono come nel resto dell'app.
-- Se il collegamento cade i mezzi sbiadiscono subito e si riprova dopo 3, 6, 12… secondi (al massimo 60; l'attesa riparte da capo quando il
-  collegamento ha retto mezzo minuto, o quando la mappa esce dallo schermo e ci torna); un silenzio di 75 secondi lo fa richiudere e
-  riaprire. Un pacchetto più grande di 64 KB non è una posizione: si chiude e si riprova.
+- Se il collegamento cade i mezzi sbiadiscono subito e si riprova dopo 1, 2, 4… secondi (al massimo 30; dal 27/12/2026, prima 3, 6, 12… fino a 60);
+  si riparte da capo quando il collegamento dà posizioni da 20 secondi, quando torna la rete, quando l'app torna davanti o toccando lo stato. Dopo 8
+  secondi di silenzio si chiede al server «ci sei?», e senza risposta in altri 8 si riapre (prima 75). Un pacchetto più grande di 64 KB non è una
+  posizione: si chiude e si riprova.
 - È un'eccezione, decisa da Marco, alla regola «dati esterni solo a richiesta» (regola 9 di `REGOLE.md`). Uso privato in famiglia, senza scopo
-  di lucro; la fonte è scritta sotto la mappa e in Gestione. Il servizio non è documentato e può cambiare o chiudere senza avviso: in quel caso
+  di lucro; la fonte è scritta nell'angolo della mappa, nel foglio e in Gestione. Il servizio non è documentato e può cambiare o chiudere senza avviso: in quel caso
   la mappa resta com'era, senza mezzi (restano gli arrivi GTT alle fermate; il diario in Regia dice che il collegamento non riesce).
 - **La spia** (chiesta da Marco, 23/12/2026): giorno per giorno, le posizioni arrivano o no? Un pallino sulla mappa dell'app di Marco, in basso a destra
   (`spia:true` in `OPZ_VIC`; sta sulla mappa perché la riga sotto, sul telefono, finisce sotto la barra) e, in Regia → Collegamenti, gli ultimi sette giorni nella scheda «Prova posizioni mezzi»: 🟢 l'ultima volta di
