@@ -62,8 +62,9 @@
   /* nomi, compleanni, foto iniziali e chiavi sono valori semplici: l'ora dell'ultima modifica (o cancellazione) sta in tk, così due
      dispositivi della stessa persona (iPhone e iPad di Regia) arrivano allo stesso risultato invece di sovrascriversi a turno */
   const tocca = (campo, chiave) => { mio.tk = mio.tk || {}; const m = mio.tk[campo] = mio.tk[campo] || {}; m[chiave] = oraDopo(m[chiave]); };
-  /* l'ora di una modifica. In Regia viene sempre dopo quella di prima, che può averla scritta l'altro suo dispositivo con l'orologio un po' avanti: vale quello che si fa per ultimo */
-  const oraDopo = t => Math.max(Date.now(), NS === "r" ? (+t || 0) + 1 : 0);
+  /* l'ora di una modifica. In Regia viene sempre dopo quella di prima, che può averla scritta l'altro suo dispositivo con l'orologio un po' avanti: vale quello che si fa per ultimo.
+     La frazione a caso: se la stessa cosa si cambia su tutti e due partendo dalla stessa ora, le due ore non devono risultare uguali, o ognuno terrebbe la sua per sempre */
+  const oraDopo = t => Math.max(Date.now(), NS === "r" ? (+t || 0) + 1 + Math.random() : 0);
   /* la famiglia finta della dimostrazione: nomi inventati, qualche messaggio, una cena proposta, un sondaggio */
   function famigliaDemo() { const ora = Date.now(), g = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
     const nomi = { a: "Anna", b: "Bice", c: "Carlo", d: "Dario", e: "Elena", f: "Franco" }, T = {}; CODICI.forEach(c => { if (c !== NS) T[c] = Object.assign(vuoto(c), { at: ora }); });
@@ -364,18 +365,19 @@
      Le voci di un elenco si riconoscono dal loro id, dal giorno di partenza (contratti), dall'ora (partite) o, se sono testi, dal testo. Hanno invece una sola ora, e valgono per
      intero, un valore semplice, un elenco dove una voce non si riconosce e le schede: l'inizio di un orario con la fine dell'altro sarebbe un orario inventato */
   const ANNO = 365 * 864e5, SCHEDE = ["imp", "pers"], chiaveVoce = x => typeof x === "string" ? x : String(OGG(x).id || OGG(x).dal || OGG(x).t || "");
-  const tipoSez = (s, v) => { if (!v || typeof v !== "object" || SCHEDE.includes(s)) return ""; if (!Array.isArray(v)) return "mappa"; const k = v.map(chiaveVoce); return k.includes("") || new Set(k).size < k.length ? "" : "elenco"; };
-  /* le voci di un modulo, nel loro ordine: "sezione/voce", oppure "sezione" se vale per intero (qui o nell'altra versione) */
+  const tipoSez = (s, v) => !v || typeof v !== "object" || SCHEDE.includes(s) ? "" : !Array.isArray(v) ? "mappa" : v.every(x => chiaveVoce(x)) ? "elenco" : "";
+  /* le voci di un modulo, nel loro ordine: "sezione/voce", oppure "sezione" se vale per intero (qui o nell'altra versione). La stessa voce scritta due volte: la seconda ha un nome suo */
   function voci(d, altro) { const m = new Map(); Object.keys(d).forEach(s => { const v = d[s], tipo = tipoSez(s, v); if (v === undefined) return;
-    if (!tipo || (altro[s] !== undefined && tipoSez(s, altro[s]) !== tipo)) m.set(s, v); else (tipo === "elenco" ? v.map(x => [chiaveVoce(x), x]) : Object.entries(v)).forEach(([j, x]) => m.set(s + "/" + j, x)); }); return m; }
+    if (!tipo || (altro[s] !== undefined && tipoSez(s, altro[s]) !== tipo)) m.set(s, v); else (tipo === "elenco" ? v.map(x => [chiaveVoce(x), x]) : Object.entries(v)).forEach(([j, x]) => { while (m.has(s + "/" + j)) j += "\n"; m.set(s + "/" + j, x); }); }); return m; }
   /* le ore dopo un salvataggio: cambiano solo quelle delle voci cambiate, aggiunte o tolte. Una sezione intera che nasce adesso non ne ha ancora una: di solito è un valore di
-     partenza che la pagina scrive da sola al primo uso (i modelli dei turni), e non deve coprire quello scelto sull'altro dispositivo */
+     partenza che la pagina scrive da sola al primo uso (i modelli dei turni), e non deve coprire quello scelto sull'altro dispositivo. Finché non ci si è mai collegati (at 0)
+     una voce tolta non si ricorda: era solo una prova fatta qui, e non deve togliere quella vera */
   function segnaVoci(k, prima, dopo) { const P = voci(prima, dopo), D = voci(dopo, prima), o = {}; new Set([...Object.keys(k), ...P.keys(), ...D.keys()]).forEach(p => { const a = P.get(p),
-    nata = a === undefined && !p.includes("/"), t = nata || JSON.stringify(a) === JSON.stringify(D.get(p)) ? +k[p] || 0 : oraDopo(k[p]); if (t > Date.now() - ANNO) o[p] = t; }); return o; }
+    nata = a === undefined && !p.includes("/"), t = nata || JSON.stringify(a) === JSON.stringify(D.get(p)) ? +k[p] || 0 : oraDopo(k[p]); if (t > Date.now() - ANNO && (mio.at || D.has(p))) o[p] = t; }); return o; }
   /* due versioni dello stesso modulo (r = nello spazio, l = qui) con le ore delle loro voci. Alla pari, o senza ore (dati di prima), una voce che c'è da una parte sola resta, e di una
-     che c'è da tutte e due vale quella dell'ultimo salvataggio (usaR). Se un'ora non c'è proprio, vale tutto l'ultimo salvataggio: sono le app di famiglia, che hanno un telefono solo.
+     che c'è da tutte e due vale quella dell'ultimo salvataggio (usaR). Nelle app di famiglia, che hanno un telefono solo, vale tutto l'ultimo salvataggio.
      nuovo: questo dispositivo non ha ancora mai letto lo spazio. Può solo aggiungere: una pagina aperta prima che arrivassero i dati ha i valori di partenza, non quelli veri */
-  function fondi(r, l, kr, kl, usaR, nuovo) { if (!nuovo && !Object.keys(kr).length && !Object.keys(kl).length) return { m: usaR ? r : l, k: {} };
+  function fondi(r, l, kr, kl, usaR, nuovo) { if (NS !== "r" && !nuovo) return { m: usaR ? r : l, k: {} };
     const R = voci(r, l), L = voci(l, r), m = {}, k = {}; Object.keys(Object.assign({}, usaR ? r : l, r, l)).forEach(s => { m[s] = R.has(s) || L.has(s) ? undefined : Array.isArray(r[s] || l[s]) ? [] : {}; });
     new Set([...(usaR ? R : L).keys(), ...R.keys(), ...L.keys(), ...Object.keys(kr), ...Object.keys(kl)]).forEach(p => { const a = +kr[p] || 0, b = +kl[p] || 0, inR = R.has(p), inL = L.has(p),
       daR = inR && inL ? nuovo || (a === b ? usaR : a > b) : a === b ? inR : a > b, V = daR ? R : L, t = daR ? a : b, i = p.indexOf("/"), s = p.slice(0, i); if (t > Date.now() - ANNO) k[p] = t;
@@ -384,7 +386,7 @@
     return { m, k }; }
   function unisci(remoto, locale) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale, ma per le liste quello già nello spazio: un appuntamento nato uguale su tutti e due (la cena di Natale) si rimbalzerebbe per sempre
     const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
-    out.via = [...via].slice(-500);
+    out.via = [...via]; /* tutte: tenendone solo un numero fisso due dispositivi ne terrebbero di diverse, e se le riscriverebbero per sempre */
     delete out.ck; delete out.lettere; ["msgs", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || x.m || 0) > (v.get(x.id).ed || v.get(x.id).m || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
     /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
@@ -482,14 +484,15 @@
   /* modifica ed eliminazione: ognuno i propri messaggi, quando vuole (ogni telefono scrive solo il proprio file) */
   const modificabile = m => !!m && m.da === io();
   function modificaMsg(mid, testo) { testo = String(testo || "").trim().slice(0, LUNGO); const m = mio.msgs.find(x => x.id === mid && x.a === CHAT);
-    if (!testo || !m) return false; if (m.x !== testo) { m.x = testo; m.ed = Date.now(); segnaAttesa(mid); salvaMio(); avvisa(); presto(); } return true; }
+    if (!testo || !m) return false; if (m.x !== testo) { m.x = testo; m.ed = oraDopo(m.ed); segnaAttesa(mid); salvaMio(); avvisa(); presto(); } return true; }
   /* reazione (una per persona e messaggio; la stessa di nuovo la toglie) */
-  function reagisci(mid, e) { mio.reaz = mio.reaz || {}; const ora = (mio.reaz[mid] || {}).e; mio.reaz[mid] = { e: ora === e ? "" : String(e).slice(0, 8), t: Date.now() };
+  function reagisci(mid, e) { mio.reaz = mio.reaz || {}; const ora = (mio.reaz[mid] || {}).e; mio.reaz[mid] = { e: ora === e ? "" : String(e).slice(0, 8), t: oraDopo((mio.reaz[mid] || {}).t) };
     const ids = new Set(messaggi().map(m => m.id)); Object.keys(mio.reaz).forEach(k => { if (!ids.has(k)) delete mio.reaz[k]; });
     const tieni = Object.entries(mio.reaz).sort((a, b) => b[1].t - a[1].t).slice(0, 300); mio.reaz = Object.fromEntries(tieni); salvaMio(); avvisa(); presto(); }
   const reazioniDi = mid => { const out = []; for (const [da, d] of Object.entries(tutto())) { const r = (d.reaz || {})[mid]; if (r && REAZ.includes(r.e)) out.push({ da, e: r.e }); } return out; }; // solo le reazioni previste: il valore finisce nella pagina
   /* messaggio fissato in alto (es. la decisione presa): vale l'ultima scelta di chiunque (id vuoto = tolto) */
-  function fissa(mid) { mio.fiss = mio.fiss || {}; mio.fiss[CHAT] = { id: mid || "", t: Date.now() }; salvaMio(); avvisa(); presto(); }
+  const inAlto = mid => { mio.fiss = Object.assign(OGG(mio.fiss), { [CHAT]: { id: mid || "", t: oraDopo(OGG(OGG(mio.fiss)[CHAT]).t) } }); };
+  function fissa(mid) { inAlto(mid); salvaMio(); avvisa(); presto(); }
   const fissatoDi = () => { let best = null; for (const [, d] of Object.entries(tutto())) { const f = (d.fiss || {})[CHAT]; if (f && (!best || f.t > best.t)) best = f; }
     return best && best.id ? messaggi().find(m => m.id === best.id) || null : null; };
   /* 🍝 Proponi una cena o una festa: nasce l'appuntamento nel calendario (per tutti) e nella chat un riquadro con «Ci sono / Forse / Non riesco».
@@ -504,10 +507,10 @@
   const votiDi = mid => { const o = {}; for (const [da, d] of Object.entries(tutto())) { const v = (d.voti || {})[mid]; if (v && Number.isInteger(v.i) && v.i >= 0) o[da] = v.i; } return o; };
   /* deciso: l'ultima scelta di chiunque (i = scelta vincente; -1 = riaperto) */
   const decisoDi = mid => { let best = null; for (const [, d] of Object.entries(tutto())) { const f = (d.decisi || {})[mid]; if (f && (!best || (f.t || 0) > (best.t || 0))) best = f; } return best && Number.isInteger(best.i) && best.i >= 0 ? best : null; };
-  function vota(mid, i) { if (decisoDi(mid)) return; potaMappa("voti"); const ora = (mio.voti[mid] || {}).i; mio.voti[mid] = { i: ora === i ? -1 : i, t: Date.now() }; salvaMio(); avvisa(); presto(); }
+  function vota(mid, i) { if (decisoDi(mid)) return; potaMappa("voti"); const ora = (mio.voti[mid] || {}).i; mio.voti[mid] = { i: ora === i ? -1 : i, t: oraDopo((mio.voti[mid] || {}).t) }; salvaMio(); avvisa(); presto(); }
   /* «Deciso»: chiude il sondaggio sulla scelta i e lo mette in alto; con -1 si riapre (e si toglie dall'alto se era lui) */
-  function decidi(mid, i) { potaMappa("decisi"); mio.decisi[mid] = { i, t: Date.now() }; const f = fissatoDi();
-    if (i >= 0) mio.fiss = Object.assign(OGG(mio.fiss), { [CHAT]: { id: mid, t: Date.now() } }); else if (f && f.id === mid) mio.fiss = Object.assign(OGG(mio.fiss), { [CHAT]: { id: "", t: Date.now() } });
+  function decidi(mid, i) { potaMappa("decisi"); mio.decisi[mid] = { i, t: oraDopo(OGG(mio.decisi[mid]).t) }; const f = fissatoDi();
+    if (i >= 0) inAlto(mid); else if (f && f.id === mid) inAlto("");
     salvaMio(); avvisa(); presto(); }
   /* promemoria: cene e feste di oggi o di domani a cui non ho ancora risposto */
   const daRispondere = () => { const ora = Date.now(), fine = new Date(); fine.setHours(0, 0, 0, 0); fine.setDate(fine.getDate() + 2); const me = io();
@@ -529,7 +532,7 @@
     return `<div class="card fm-prom"><span class="pr-t">⏰ ${oggi ? "Oggi" : "Domani"}: ${TIPI_CAL[tipoDi(x)].split(" ")[0]} ${esc(titoloEv(x))} alle ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}${x.d ? " · " + esc(x.d) : ""}</span><span class="pr-r manca">Non hai ancora risposto</span>` +
       `<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${esc(x.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>`; }).join(""); } catch (e) { return ""; } };
   document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-prs]"); if (b && io()) { e.stopPropagation(); rispondiCena(b.dataset.c, b.dataset.prs, ""); } }, true);
-  function eliminaMsg(mid) { if (!mio.msgs.some(m => m.id === mid)) return; mio.msgs = mio.msgs.filter(m => m.id !== mid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([mid]).slice(-500); salvaMio(); avvisa(); presto(); }
+  function eliminaMsg(mid) { if (!mio.msgs.some(m => m.id === mid)) return; mio.msgs = mio.msgs.filter(m => m.id !== mid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([mid]); salvaMio(); avvisa(); presto(); }
   function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
   function profilo(p) { mio.prof = Object.assign({}, mio.prof, p, { t: oraDopo(OGG(mio.prof).t) }); salvaMio(); avvisa(); presto(); }
   function rispondi(rid, stato, testo) { mio.ris[rid] = { s: stato, r: String(testo || "").slice(0, 1000), t: oraDopo(OGG(mio.ris[rid]).t) }; salvaMio(); avvisa(); presto(); }
@@ -549,7 +552,7 @@
     const per = Array.isArray(o.per) ? o.per.filter(c => CODICI.includes(c) && c !== io()) : "tutti";
     const ev = Object.assign({}, v, { q: String(o.q).slice(0, 16), k: TIPI_CAL[o.k] ? o.k : v.k, n: String(o.n || "").trim().slice(0, 80), d: String(o.d || "").slice(0, 80), x: String(o.x || "").slice(0, 300), per, m: oraDopo(v.m) });
     mio.cene = mio.cene.slice(); mio.cene[i] = ev; salvaMio(); avvisa(); presto(); return ev; }
-  function annullaCena(cid) { mio.cene = mio.cene.filter(x => x.id !== cid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([cid]).slice(-500); salvaMio(); avvisa(); presto(); }
+  function annullaCena(cid) { mio.cene = mio.cene.filter(x => x.id !== cid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([cid]); salvaMio(); avvisa(); presto(); }
   function rispondiCena(cid, stato, porto) { mio.rsvp[cid] = { s: stato, p: stato === "no" ? "" : String(porto || "").slice(0, 80), t: oraDopo(OGG(mio.rsvp[cid]).t) }; /* chi non viene non porta niente */ salvaMio(); avvisa(); presto(); }
   const vedeEvento = x => { if (tuttoVisibile() || x.da === io()) return true; const p = perDi(x); return p === "tutti" || p.includes(io()); };
   function eventi() { const per = new Map(); for (const [da, d] of Object.entries(tutto())) (Array.isArray(d.cene) ? d.cene : []).forEach(x => { if (x && typeof x.id === "string" && typeof x.q === "string") { const e = Object.assign({}, x, { da }); if (!vedeEvento(e)) return;

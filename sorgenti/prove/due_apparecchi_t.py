@@ -69,14 +69,16 @@ async def appena_collegato(b):
         atteso(not eR and not eI, f'nessun errore nelle pagine: {eR} {eI}'); await R.context.close(); await I.context.close()
 
 async def prima_di_collegarlo(b):
-    """l'iPad ha l'icona ma non è ancora collegato: quello che si è già segnato lì si aggiunge ai dati dell'iPhone, non si perde"""
-    R, eR, _ = await iphone(b); await pagina(R)
+    """l'iPad ha l'icona ma non è ancora collegato: quello che si è già segnato lì si aggiunge ai dati dell'iPhone, non si perde; quello che si è provato e tolto non toglie niente"""
+    R, eR, rR = await iphone(b); await pagina(R)
     for g in (8, 9, 15, 17): await segna(R, g)
     await segna(R, 17, ''); await pari(R, giri=1); I, eI, _ = await ipad(b, R, attendi=False); await I.goto(MV); await I.wait_for_timeout(700); await pagina(I); await segna(I, 15, 'riposo'); await segna(I, 16); await segna(I, 17)  # il 17 sull'iPhone era stato tolto prima
-    gemello = "FM.nuovoEvento({id:'gemello',k:'cena',q:'2027-01-06T19:00',n:'Cena',per:'tutti'}).t"; nati = [await R.evaluate(gemello), await I.evaluate(gemello)]; await pari(R, giri=1)  # nato uguale su tutti e due, come la cena di Natale che l'app mette da sola
-    ev = await I.evaluate("FM.nuovoEvento({k:'impegno',q:'2027-01-10T20:00',n:'Prova',per:'tutti'}).id"); await I.click('#fmMenuBtn'); await I.click('#fmMenuV [data-k=collega]'); await I.fill('#fmRip', await R.evaluate("FM.linkInstallazione('r')")); await I.click('[data-a=ripristina]')
-    atteso(await finche(I, "()=>!!FM.cfg()&&FM.stato.fase==='ok'"), 'iPad collegato incollando il collegamento'); await pari(I, R); t = [await P.evaluate(TURNI) for P in (R, I)]; tutti = '8:lavoro 9:lavoro 15:lavoro 16:lavoro 17:lavoro'
-    atteso(t == [tutti, tutti], f'i turni dell\'iPhone restano come sono, e quelli segnati solo sull\'iPad si aggiungono: {t}'); atteso(await R.evaluate("id=>!!FM.eventi().find(e=>e.id===id)", ev), 'lo stesso per un appuntamento scritto sull\'iPad prima di collegarlo')
+    link = await R.evaluate("FM.linkInstallazione('r')"); rR['giu'] = True; await segna(R, 18)  # il 18 è solo sull'iPhone, senza rete: arriva nello spazio dopo l'iPad
+    for g in (9, 18): await segna(I, g, 'riposo'); await segna(I, g, '')
+    gemello = "FM.nuovoEvento({id:'gemello',k:'cena',q:'2027-01-06T19:00',n:'Cena',per:'tutti'}).t"; nati = [await R.evaluate(gemello), await I.evaluate(gemello)]  # nato uguale su tutti e due, come la cena di Natale che l'app mette da sola
+    ev = await I.evaluate("FM.nuovoEvento({k:'impegno',q:'2027-01-10T20:00',n:'Prova',per:'tutti'}).id"); await I.click('#fmMenuBtn'); await I.click('#fmMenuV [data-k=collega]'); await I.fill('#fmRip', link); await I.click('[data-a=ripristina]')
+    atteso(await finche(I, "()=>!!FM.cfg()&&FM.stato.fase==='ok'"), 'iPad collegato incollando il collegamento'); rR['giu'] = False; await pari(I, R); t = [await P.evaluate(TURNI) for P in (R, I)]; tutti = '8:lavoro 9:lavoro 15:lavoro 16:lavoro 17:lavoro 18:lavoro'
+    atteso(t == [tutti, tutti], f'i turni dell\'iPhone restano come sono, anche dove sull\'iPad se n\'è provato uno e lo si è tolto, e quelli segnati solo sull\'iPad si aggiungono: {t}'); atteso(await R.evaluate("id=>!!FM.eventi().find(e=>e.id===id)", ev), 'lo stesso per un appuntamento scritto sull\'iPad prima di collegarlo')
     t = [await P.evaluate("FM.mio().cene.filter(x=>x.id==='gemello').map(x=>x.t)") for P in (R, I)]; atteso(nati[0] != nati[1] and t[0] == t[1] and len(t[0]) == 1, f'l\'appuntamento nato su tutti e due è uno solo, lo stesso: {t}')
     SCRITTE.clear(); await pari(R, I); atteso(not SCRITTE, f'e nessuno dei due continua a rimandare il suo all\'altro: {SCRITTE}')
     atteso(not eR and not eI, f'nessun errore nelle pagine: {eR} {eI}'); await R.context.close(); await I.context.close()
@@ -167,6 +169,8 @@ async def elenchi(b):
     await I.evaluate(metti, ['carte', {'regole': ['regola 2']}]); await R.evaluate(metti, ['barzellette', {'pref': ['k3']}]); await pari(I, R); t = [await P.evaluate(LEGGI) for P in (R, I)]; atteso([x['regole'] + ' ' + x['pref'] for x in t] == ['2 3'] * 2, f'e quello che si toglie si toglie su tutti e due: {t}')
     # per un po' c'è stato un doppione (l'elenco allora vale per intero): tolto quello, l'elenco è di nuovo com'era
     for v in (['k2', 'k3', 'k3'], ['k3', 'k3', 'k4'], ['k3', 'k4'], ['k3', 'k4', 'k5']): await R.evaluate(metti, ['barzellette', {'pref': v}])
+    # una regola scritta due volte su uno, e una nuova sull'altro: ci sono tutte
+    await R.evaluate(metti, ['carte', {'regole': ['regola 2', 'regola 4', 'regola 4']}]); await I.evaluate(metti, ['carte', {'regole': ['regola 2', 'regola 5']}]); await pari(R, I, R); t = [(await P.evaluate(LEGGI))['regole'] for P in (R, I)]; atteso(t == ['2,4,4,5'] * 2, f'una regola scritta due volte non fa perdere quella nuova dell\'altro: {t}')
     # l'ordine è quello dell'ultimo salvataggio, e gli elenchi con un codice restano dalla voce più vecchia, come li tengono i moduli
     nota = lambda *n: {'voci': [{'id': f'n{i}', 't': i, 'x': str(i)} for i in n]}; await R.evaluate(metti, ['calcio', {'squadre': ['1', '2', '3'], 'tifo': '1'}]); await R.evaluate(metti, ['note', nota(1, 2)]); await pari(R, I)
     await I.evaluate(metti, ['calcio', {'tifo': '2'}]); await I.evaluate(metti, ['note', nota(1, 2, 3)]); await R.evaluate(metti, ['calcio', {'squadre': ['3', '1', '2']}]); await R.evaluate(metti, ['note', nota(1, 2, 4)]); await pari(I, R)
@@ -174,30 +178,39 @@ async def elenchi(b):
     SCRITTE.clear(); await pari(R, I); atteso(not SCRITTE, f'a cose ferme nessuno riscrive: {SCRITTE}'); atteso(not eR and not eI, f'nessun errore nelle pagine: {eR} {eI}'); await R.context.close(); await I.context.close()
 
 async def di_prima(b):
-    """dati scritti con la versione di prima, senza l'ora delle singole voci: unendoli non se ne perde nessuna, e di un giorno segnato su tutti e due vale l'ultimo salvataggio"""
-    R, eR, rR = await iphone(b, fermo=True); await pagina(R); await segna(R, 3); await pari(R, giri=1); I, eI, _ = await ipad(b, R, fermo=True); await pagina(I); rR['giu'] = True
-    prima = "([g,t])=>{const m=FM.mio();m.mod.turni.turni[FM.iso(new Date()).slice(0,8)+g]={tipo:t};delete m.modK;m.modT.turni=Math.max(Date.now(),m.modT.turni+1)}"
+    """dati scritti con la versione di prima, senza l'ora delle singole voci (da nessuna parte, oppure con un turno già segnato con la versione nuova): unendoli non se ne perde
+    nessuna, e di un giorno segnato su tutti e due vale l'ultimo salvataggio"""
+    R, eR, rR = await iphone(b, fermo=True); await pagina(R); prima = "([g,t])=>{const m=FM.mio();m.mod.turni.turni[FM.iso(new Date()).slice(0,8)+g]={tipo:t};delete m.modK;m.modT.turni=Math.max(Date.now(),m.modT.turni+1)}"
+    await R.evaluate(prima, ['03', 'lavoro']); await pari(R, giri=1); I, eI, _ = await ipad(b, R, fermo=True); await pagina(I); rR['giu'] = True
     for P, v in ((R, ['09', 'lavoro']), (R, ['20', 'lavoro']), (I, ['20', 'riposo']), (I, ['21', 'lavoro'])): await P.evaluate(prima, v); await P.wait_for_timeout(5)
-    await segna(I, 15); await pari(I, giri=1); rR['giu'] = False; await pari(R, I); t = [await P.evaluate(TURNI) for P in (R, I)]; atteso(t == ['3:lavoro 9:lavoro 15:lavoro 20:riposo 21:lavoro'] * 2, f'ci sono tutti: {t}')
+    await pari(I, giri=1); rR['giu'] = False; await pari(R, I); t = [await P.evaluate(TURNI) for P in (R, I)]; atteso(t == ['3:lavoro 9:lavoro 20:riposo 21:lavoro'] * 2, f'segnati tutti con la versione di prima: ci sono tutti: {t}')
+    rR['giu'] = True; await R.evaluate(prima, ['10', 'lavoro']); await R.wait_for_timeout(5); await segna(I, 15); await pari(I, giri=1); rR['giu'] = False; await pari(R, I)
+    t = [await P.evaluate(TURNI) for P in (R, I)]; atteso(t == ['3:lavoro 9:lavoro 10:lavoro 15:lavoro 20:riposo 21:lavoro'] * 2, f'uno di prima e uno di adesso: ci sono tutti e due: {t}')
     SCRITTE.clear(); await pari(R, I); atteso(not SCRITTE, f'a cose ferme nessuno riscrive: {SCRITTE}'); atteso(not eR and not eI, f'nessun errore nelle pagine: {eR} {eI}'); await R.context.close(); await I.context.close()
 
 async def orologi(b):
     """l'orologio dell'iPad non è giusto: avanti di dieci minuti, oppure indietro di un minuto e mezzo. Di un appuntamento, un nome, una risposta, un turno, il profilo, una richiesta e
-    un modulo acceso o spento vale lo stesso quello che si fa dopo, su qualunque dei due si faccia, e nessuno dei due continua a riscrivere"""
+    un modulo acceso o spento, un messaggio corretto, con la sua reazione e fissato in alto, un voto e la scelta di un sondaggio, vale lo stesso quello che si fa dopo, su qualunque dei due
+    si faccia, e nessuno dei due continua a riscrivere: neanche quando l'orologio si è appena corretto e la stessa cosa si cambia su tutti e due"""
     FAI = """([n,q])=>{const e=FM.eventi().find(x=>x.id==='prova'),o={k:'cena',q:'2027-01-10T'+q,n:n,per:'tutti'};if(e)FM.modificaEvento('prova',o);else FM.nuovoEvento(Object.assign({id:'prova'},o));
-      FM.impostaNome('b',n);FM.rispondiCena('prova','si',n);FM.profilo({nome:n});FM.rispondi('q1','fatta',n);const d=JSON.parse(JSON.stringify(FM.datiModulo('turni')));d.turni={'2027-01-10':{tipo:n}};FM.salvaModulo('turni',d);document.querySelector('[data-mod=lista][data-per=a]').click()}"""
-    VEDI = "()=>{const e=FM.eventi().find(x=>x.id==='prova'),m=FM.mio();return {evento:e.n+' '+e.q.slice(11),nome:FM.nome('b'),risposta:m.rsvp.prova.p,profilo:m.prof.nome,richiesta:m.ris.q1.r,turno:FM.datiModulo('turni').turni['2027-01-10'].tipo,modulo:FM.moduliAttivi('a').includes('lista')}}"
+      FM.impostaNome('b',n);FM.rispondiCena('prova','si',n);FM.profilo({nome:n});FM.rispondi('q1','fatta',n);const d=JSON.parse(JSON.stringify(FM.datiModulo('turni')));d.turni={'2027-01-10':{tipo:n}};FM.salvaModulo('turni',d);document.querySelector('[data-mod=lista][data-per=a]').click();
+      const g=FM.mio(),di=q=>g.msgs.find(x=>(x.sd||{}).q===q),m=di(),su=Object.values(g.fiss||{}).some(x=>x.id);if(!m){FM.invia(n);FM.sondaggio('voto',['a','b']);return FM.sondaggio('scelta',['a','b'])}
+      const s=di('scelta').id;FM.modificaMsg(m.id,n);FM.reagisci(m.id,'👍');FM.vota(di('voto').id,0);FM.decidi(s,(g.decisi[s]||{}).i===0?1:0);FM.fissa(su?'':m.id)}"""
+    VEDI = "()=>{const e=FM.eventi().find(x=>x.id==='prova'),m=FM.mio(),di=q=>m.msgs.find(x=>(x.sd||{}).q===q)||{};return {evento:e.n+' '+e.q.slice(11),nome:FM.nome('b'),risposta:m.rsvp.prova.p,profilo:m.prof.nome,richiesta:m.ris.q1.r,turno:FM.datiModulo('turni').turni['2027-01-10'].tipo,modulo:FM.moduliAttivi('a').includes('lista'),messaggio:di().x,reazione:!!(m.reaz[di().id]||{}).e,fissato:Object.values(m.fiss||{}).some(x=>x.id),voto:(m.voti[di('voto').id]||{}).i===0,scelta:(m.decisi[di('scelta').id]||{i:-1}).i}}"
     for quanto, dice in ((600000, 'avanti di dieci minuti'), (-90000, 'indietro di un minuto e mezzo')):
-        R, eR, _ = await iphone(b, fermo=True); I, eI, _ = await ipad(b, R, fermo=True, orologio=quanto)
+        R, eR, _ = await iphone(b, fermo=True); await R.evaluate("FM.assegnaModuli('b',['messaggi'])"); I, eI, _ = await ipad(b, R, fermo=True, orologio=quanto)
         for P in (R, I): await P.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"); await P.click('#fmMenuBtn'); await P.click('#fmMenuV [data-k=ampliamenti]'); await P.wait_for_selector('[data-mod=lista][data-per=a]')
         for i, (P, n, q) in enumerate(((R, 'uno', '19:00'), (I, 'due', '20:00'), (R, 'tre', '21:00'), (I, 'quattro', '22:00'))):
-            await P.evaluate(FAI, [n, q]); await pari(P, R, I); voluto = {'evento': n + ' ' + q, 'nome': n, 'risposta': n, 'profilo': n, 'richiesta': n, 'turno': n, 'modulo': i % 2 == 0}
+            await P.evaluate(FAI, [n, q]); await pari(P, R, I); voluto = {'evento': n + ' ' + q, 'nome': n, 'risposta': n, 'profilo': n, 'richiesta': n, 'turno': n, 'modulo': i % 2 == 0, 'messaggio': n, 'reazione': i % 2 == 1, 'fissato': i % 2 == 1, 'voto': i % 2 == 1, 'scelta': (-1, 0, 1, 0)[i]}
             for X, chi in ((R, 'iPhone'), (I, 'iPad')): t = await X.evaluate(VEDI); atteso(t == voluto, f'orologio dell\'iPad {dice}: sull\'{chi} vale l\'ultima modifica, la n. {i + 1}; restano indietro: { {k: v for k, v in t.items() if v != voluto[k]} }')
         # la stessa cosa segnata su tutti e due senza essersi sentiti, prima sull'iPad e poi sull'iPhone; poi la si cambia sull'iPad: vale il cambio
         giorno = "t=>{const d=JSON.parse(JSON.stringify(FM.datiModulo('turni')));d.turni['2027-01-11']={tipo:t};FM.salvaModulo('turni',d)}"; await I.evaluate(giorno, 'lavoro'); await R.evaluate(giorno, 'lavoro'); await pari(I, R, I, giri=1); await I.evaluate(giorno, 'ferie'); await pari(I, R)
         t = [await P.evaluate("FM.datiModulo('turni').turni['2027-01-11'].tipo") for P in (R, I)]; atteso(t == ['ferie'] * 2, f'orologio dell\'iPad {dice}: segnato uguale su tutti e due e poi cambiato sull\'iPad, vale il cambio: {t}')
         squadre = "v=>FM.salvaModulo('calcio',{squadre:v})"; await R.evaluate(squadre, ['1', '2', '3']); await pari(R, I); await I.evaluate(squadre, ['3', '1', '2']); await pari(I, R)
         t = [await P.evaluate("FM.datiModulo('calcio').squadre.join()") for P in (R, I)]; atteso(t == ['3,1,2'] * 2, f'orologio dell\'iPad {dice}: cambiato solo l\'ordine di un elenco, vale quello dell\'iPad: {t}')
+        # l'orologio dell'iPad si corregge, e la stessa cosa si cambia su tutti e due prima che si siano sentiti
+        await I.evaluate("q=>{const d=Date.now;Date.now=()=>d()-q}", quanto); await R.evaluate(FAI, ['cinque', '17:00']); await I.evaluate(FAI, ['sei', '18:00']); await pari(R, I); t = [await P.evaluate(VEDI) for P in (R, I)]
+        atteso(t[0] == t[1], f'orologio dell\'iPad {dice}, poi corretto: cambiato su tutti e due, i due dicono la stessa cosa: { {k: [t[0][k], t[1][k]] for k in t[0] if t[0][k] != t[1][k]} }')
         SCRITTE.clear(); await pari(R, I, giri=3); atteso(not SCRITTE, f'orologio dell\'iPad {dice}: a cose ferme nessuno riscrive: {SCRITTE}'); atteso(not eR and not eI, f'nessun errore nelle pagine: {eR} {eI}'); await R.context.close(); await I.context.close()
 
 async def appuntamento(b):
@@ -211,7 +224,8 @@ async def appuntamento(b):
     t = [await P.evaluate(leggi, ev) for P in (R, I)]; atteso(t == ['19:00 Spostata'] * 2, f'spostato sull\'iPhone vale anche sull\'iPad: {t}')
     await I.evaluate(sposta, [ev, '21:30', 'Ancora']); await pari(I, R, M); t = [await P.evaluate(leggi, ev) for P in (R, I, M)]; atteso(t == ['21:30 Ancora'] * 3, f'rispostato sull\'iPad vale dappertutto: {t}')
     await I.evaluate("FM.impostaNome('c','Carlo')"); await pari(I, giri=1); await R.evaluate(sposta, [ev, '18:00', 'Per ultima']); await pari(R, I, M); t = [await P.evaluate(leggi, ev) for P in (R, I, M)]; atteso(t == ['18:00 Per ultima'] * 3, f'spostato mentre sull\'iPad si era fatto altro: vale dappertutto: {t}')
-    SCRITTE.clear(); await pari(R, I, giri=3); atteso(not SCRITTE, f'a cose ferme nessuno riscrive lo spazio di famiglia: {SCRITTE}'); atteso(not eR and not eI and not eM, f'nessun errore nelle pagine: {eR} {eI} {eM}')
+    molte = "p=>{for(let i=0;i<500;i++)FM.mio().via.push(p+i);FM.impostaNome('c',p)}"; await R.evaluate(molte, 'a'); await I.evaluate(molte, 'b'); await pari(R, I)
+    SCRITTE.clear(); await pari(R, I, giri=3); atteso(not SCRITTE, f'a cose ferme nessuno riscrive lo spazio di famiglia, neanche dopo centinaia di cancellazioni: {SCRITTE}'); atteso(not eR and not eI and not eM, f'nessun errore nelle pagine: {eR} {eI} {eM}')
 
 async def in_famiglia(b):
     """i telefoni di famiglia restano com'erano: le ore voce per voce stanno solo nel file di Regia, e lì un modulo vale come l'ha salvato l'ultima volta"""

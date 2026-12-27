@@ -46,12 +46,15 @@ CHIAVI = "()=>Object.keys(FM.mio().chiavi).sort().join()"; NUOVE = "()=>Object.k
 
 async def appena_creato(b):
     """lo spazio si crea (o si rinnova) ma la prima lettura non riesce, e si fa subito il collegamento per l'iPad: i due si riconoscono lo stesso, ognuno riceve i dati
-    dell'altro, e le chiavi dei familiari che valevano nello spazio di prima non passano in quello nuovo"""
-    G.clear(); NOTE_G.clear(); MORTE.clear(); R, eR, rete = await apparecchio(b); await R.goto(MV); await R.wait_for_timeout(700); await collegamenti(R); rete['muto'] = 'g%d' % (N[0] + 1)
+    dell'altro, un turno provato e tolto sull'iPad prima di collegarlo non toglie quello vero, e le chiavi dei familiari che valevano nello spazio di prima non passano in quello nuovo"""
+    segna = "t=>{const d=JSON.parse(JSON.stringify(FM.datiModulo('turni')));d.turni=t?{'2027-01-08':{tipo:t}}:{};FM.salvaModulo('turni',d)}"
+    G.clear(); NOTE_G.clear(); MORTE.clear(); R, eR, rete = await apparecchio(b); await R.goto(MV); await R.wait_for_timeout(700); await R.evaluate(segna, 'lavoro'); await collegamenti(R); rete['muto'] = 'g%d' % (N[0] + 1)
     await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); atteso(await finche(R, "()=>!!FM.cfg()&&FM.stato.fase==='errore'"), 'spazio creato, prima lettura non riuscita'); rete['muto'] = ''; link = await R.evaluate("FM.linkInstallazione('r')")
-    I, eI, _ = await apparecchio(b, icona=True, misure={'width': 834, 'height': 1210}); await I.goto(link); atteso(await finche(I, "()=>!!FM.cfg()&&FM.stato.fase==='ok'"), 'iPad collegato'); await I.wait_for_timeout(500)
+    I, eI, _ = await apparecchio(b, icona=True, misure={'width': 834, 'height': 1210}); await I.goto(MV); await I.wait_for_timeout(700); await I.evaluate(segna, 'riposo'); await I.evaluate(segna, ''); await I.goto('about:blank')
+    await I.goto(link); atteso(await finche(I, "()=>!!FM.cfg()&&FM.stato.fase==='ok'"), 'iPad collegato'); await I.wait_for_timeout(500)
     await R.evaluate("FM.impostaNome('b','Bice')"); await pari(R, I); await I.evaluate("FM.impostaNome('c','Carlo')"); await pari(I, R); t = [await P.evaluate("FM.nome('b')+' '+FM.nome('c')+' '+Object.keys(FM.stato.scartati).join()") for P in (R, I)]
     atteso(t == ['Bice Carlo '] * 2, f'nessuno dei due scarta i dati dell\'altro: {t}')
+    t = [await P.evaluate("((FM.datiModulo('turni').turni||{})['2027-01-08']||{}).tipo") for P in (R, I)]; atteso(t == ['lavoro'] * 2, f'il turno dell\'iPhone c\'è su tutti e due: {t}')
     M, eM = await entra(b, R, 'b'); await pari(R, I); atteso(await I.evaluate(CHIAVI) == 'b', 'un familiare è collegato'); await collegamenti(R); rete['muto'] = 'g%d' % (N[0] + 1); await R.evaluate("()=>{window.prompt=()=>'ghp_test';document.querySelector('[data-a=rinnova]').click()}")
     atteso(await finche(R, f"()=>FM.cfg().gist==='{rete['muto']}'&&FM.stato.fase==='errore'"), 'spazio rinnovato, prima lettura non riuscita'); rete['muto'] = ''; link = await R.evaluate("FM.linkInstallazione('r')"); await I.evaluate("c=>FM.collega(c,'r')", link)
     await pari(I, giri=1); t = [await P.evaluate(CHIAVI) + '|' + await P.evaluate("mvDaRicollegare().join()") for P in (I, R)]; atteso(t == ['|b'] * 2, f'nello spazio nuovo non c\'è la chiave di prima: quel familiare è da ricollegare, su tutti e due: {t}')
