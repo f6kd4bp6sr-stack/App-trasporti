@@ -737,7 +737,7 @@
 .fm .t{flex:1;min-width:0}.fm .t small{display:block;color:var(--fm-mut,#6e6e73);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm 
 .fm .tag{font:600 12px -apple-system,system-ui,sans-serif;padding:3px 8px;border-radius:99px;background:var(--fm-line,#e3e0da);color:var(--fm-mut,#6e6e73);white-space:nowrap}
-.fm .tag.ok{background:rgba(52,199,89,.2);color:color-mix(in srgb,#1b7f37 55%,var(--fm-ink))}.fm .tag.ko{background:rgba(255,59,48,.18);color:#ff453a}.fm .tag.acc{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--at,var(--a))}.fm a.tag{display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;text-decoration:none}
+.fm .tag.ok{background:rgba(52,199,89,.2);color:color-mix(in srgb,#1b7f37 55%,var(--fm-ink))}.fm .tag.ko{background:rgba(255,59,48,.18);color:color-mix(in srgb,#c4221a 55%,var(--fm-ink))}.fm .tag.acc{background:color-mix(in srgb,var(--a) 22%,transparent);color:var(--at,var(--a))}.fm a.tag{display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;text-decoration:none}
 .fm button,.fm .btn{font:600 16px -apple-system,system-ui,sans-serif;border:0;border-radius:var(--r-m,14px);padding:12px 14px;cursor:pointer;background:var(--a);color:#fff;text-decoration:none;display:inline-block;text-align:center}
 .fm button.alt{background:color-mix(in srgb,var(--a) 10%,var(--fm-card,#fff));color:var(--at,var(--a))}.fm button.w{width:100%;margin-top:6px}.fm .btn.w{margin-top:6px}.fm button.mini{min-width:36px;min-height:36px;padding:7px 10px;font-size:14px;border-radius:var(--r-s,10px)}
 /* ---- sotto il vetro (19/12/2026): ogni scheda è una lastra. Filo di luce sul bordo alto, ombra sul bordo basso, riflesso che scende dall'alto

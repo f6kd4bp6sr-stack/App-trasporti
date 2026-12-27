@@ -1,5 +1,6 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'leggibile.py'), encoding='utf-8').read())
 import base64
 """iPhone e iPad di Marco, tutti e due con Regia (27/12/2026): il collegamento che non riesce fino in fondo, il telefono nuovo di un familiare da
 accettare, lo spazio rinnovato (con la chiave GitHub di prima o con una nuova). L'iPad non decide mai da solo al posto di Marco."""
@@ -96,6 +97,8 @@ async def rinnovo(b):
     # secondo rinnovo, con la chiave GitHub rigenerata (telefono perso): i familiari rientrano prima dell'iPad
     MORTE.add('ghp_test'); await rinnova(R, 'ghp_nuova'); await pari(I); t = await testo(I); atteso('chiave GitHub non valida' in await I.evaluate("FM.stato.err"), 'la chiave di prima non vale più')
     atteso('iPad di Marco' in t.split('Usa il nuovo codice')[0] and '«Rinnova lo spazio» qui' in t and 'è collegata' not in t, 'l\'iPad dice che cosa è successo e che cosa incollare: ' + t[:420])
+    for tema in ('light', 'dark'):
+        await I.emulate_media(color_scheme=tema); await I.wait_for_timeout(300); n, male = await leggibile(I, radici=('#fmCorpo',)); atteso(n > 10 and not male, f'e si legge bene, anche il motivo in rosso ({tema}, {n} scritte): {male}')
     for P, k in ((M, 'b'), (C, 'c')): await P.evaluate("([c,k])=>FM.collega(c,k)", [await riscrivi(k), k]); await P.wait_for_timeout(400)
     await pari(R); await ricollega_ipad(); await pari(I, R); dice = [await P.evaluate("mvDaRicollegare().join()+'|'+Object.keys(FM.stato.nuoveChiavi).join()") for P in (R, I)]
     atteso(dice == ['|', '|'], f'ricollegato per ultimo, l\'iPad non dice di ricollegare o accettare chi è già rientrato: {dice}')
