@@ -37,17 +37,18 @@ Le sezioni con una data raccontano com'era quel giorno: se dicono altro, vale qu
 ## Installazione con il link personale
 In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `…/family/<lettera>/#FM2:…`. Si inquadra con la Fotocamera (o si apre il link in Safari), poi Condividi → «Aggiungi alla schermata Home». Con l'invito nell'indirizzo la pagina toglie il manifest, così l'icona sulla Home conserva l'indirizzo completo e l'app si collega da sola alla prima apertura. Se l'invito non arrivasse, l'app chiede di inquadrare il QR o incollare il codice (o il link intero).
 
-**Invito monouso (10/12/2026).** Il link non contiene più la chiave GitHub né la chiave di famiglia: porta solo l'indirizzo dello spazio, la lettera e una chiave usa e getta. Il codice di collegamento vero sta in un gist segreto tutto suo (dal 27/12/2026: prima era un file dello spazio, e la cronologia di GitHub lo conservava anche dopo la cancellazione), cifrato con quella chiave, nel file `inv-<lettera>.fmi` (scadenza in chiaro davanti: `FMI.<ms>.…`). L'app che si collega legge lo spazio senza chiave GitHub (gist segreto), decifra l'invito, si collega e lo cancella. Quindi il link rimasto nella cronologia di Safari (copiata da iCloud sugli altri dispositivi) o nell'indirizzo dell'icona sulla Home non apre più niente:
+**Invito monouso (10/12/2026).** Il link non contiene più la chiave GitHub né la chiave di famiglia: porta solo l'indirizzo dello spazio, la lettera e una chiave usa e getta. Il codice di collegamento vero sta in un gist segreto tutto suo (dal 27/12/2026: prima era un file dello spazio, e la cronologia di GitHub lo conservava anche dopo la cancellazione), cifrato con quella chiave, nel file `inv-<lettera>.fmi` (scadenza in chiaro davanti: `FMI.<ms>.…`). L'app che si collega legge lo spazio senza chiave GitHub (gist segreto), decifra l'invito, si collega e lo cancella alla prima sincronizzazione riuscita: se la rete cade a metà, l'indirizzo dell'invito resta segnato sull'apparecchio (`invito`) e si cancella quando torna. Quindi il link rimasto nella cronologia di Safari (copiata da iCloud sugli altri dispositivi) o nell'indirizzo dell'icona sulla Home non apre più niente:
 - usato una volta → «questo link è già stato usato…: chiedi a Marco un link nuovo»;
 - un nuovo «Mostra il link» per la stessa lettera sostituisce il precedente (QR, «Copia il link», «Invia…» e codice a mano sono lo stesso invito);
-- dopo 14 giorni scade e la prima app che si sincronizza lo toglie dallo spazio.
+- dopo 14 giorni scade e la prima app che si sincronizza lo toglie dallo spazio. La scadenza la controlla chi lo apre: uno scaduto e mai usato resta su GitHub, cifrato, finché Regia non si riapre.
 Finché non viene usato, il link apre la famiglia: va dato solo alla persona. Il codice di riserva di Regia resta il codice completo `FM1:` (va tenuto nelle Note protette, non è un link da mandare). I codici `FM1:` delle versioni precedenti funzionano ancora. Prova: `sorgenti/prove/inviti_t.py`.
 
 **L'iPad di Marco (27/12/2026).** Regia → Collegamenti → «📱 iPad di Marco»: lo stesso invito monouso, ma della lettera `r`. Il link apre `…/muoviti/#FM2:…` e nell'invito c'è il codice di riserva di Regia, che apre e governa tutto. Per questo è più stretto degli altri: vale un'ora (`MINUTI_IPAD`), non ha il tasto «Invia…», lo apre solo l'app di Marco (le app di famiglia lo rifiutano senza consumarlo) e, passata l'ora, Regia lo cancella al primo controllo invece che al giro del giorno dopo.
 - In Safari Muoviti toglie il manifest, mostra i passi per la schermata Home e non si collega. L'invito resta nell'indirizzo anche cambiando pagina, così l'icona lo conserva; aperta dall'icona l'app si collega da sola e pulisce l'indirizzo.
-- Chi ha già l'icona copia il collegamento da quella pagina e lo incolla nella casella del codice di riserva. Vale anche dopo «Rinnova lo spazio», nel riquadro «Lo spazio di famiglia non si trova più», che ora compare da solo anche con Collegamenti già aperta.
-- Uguali sui due apparecchi: nomi, foto, compleanni, moduli, messaggi, calendario. Restano su ognuno: fermate preferite, «Le mie paline», tema e sfondi, Face ID. iPad perso: «Rinnova lo spazio», come per un telefono.
-- Dati salvati: solo `fm-r-ipad`, la scadenza dell'ultimo collegamento fatto, sull'apparecchio che lo ha fatto. Prova: `ipad_marco_t`.
+- «✅ Muoviti è collegata» si legge solo quando sono arrivati i dati della famiglia. Se si ferma prima lo dice («Non riuscito»), il collegamento resta buono e quando torna la rete finisce da sola.
+- Chi ha già l'icona copia il collegamento da quella pagina e lo incolla nella casella del codice di riserva. Vale anche dopo «Rinnova lo spazio», nel riquadro «Lo spazio di famiglia non si trova più» (o «La chiave GitHub non vale più», se si è rigenerata anche quella), che ora compare da solo anche con Collegamenti già aperta.
+- Uguali sui due apparecchi: nomi, foto, compleanni, moduli e quello che ci si scrive (turni, note…), messaggi, calendario. Come si uniscono: «Più dispositivi con la stessa lettera». Restano su ognuno: fermate preferite, «Le mie paline», tema e sfondi, Face ID. iPad perso: «Rinnova lo spazio», come per un telefono.
+- Dati salvati, solo sull'apparecchio: `fm-r-ipad`, la scadenza dell'ultimo collegamento fatto; `fm-r-pari`, com'erano i moduli l'ultima volta che i due erano uguali; `invito` (in ogni app), l'invito usato ancora da cancellare. La forma dei dati condivisi non cambia. Prove: `ipad_marco_t`, `due_apparecchi_t`, `due_apparecchi_regia_t`.
 
 ## Statistiche (Regia → 📊)
 Dal 25/12/2026. Ogni app registra nel proprio file (`uso`):
@@ -154,6 +155,17 @@ Impostazioni (ingressi) e home di Marco (Muoviti) → «Attiva il pallino»: con
 
 ## Più dispositivi con la stessa lettera
 Ogni scrittura porta l'identificativo del dispositivo; se il file su GitHub è stato scritto da un altro dispositivo (es. Regia su iPhone e iPad) i dati si uniscono prima dell'invio (liste per id, cancellazioni ricordate in «via»).
+
+**Dati dei moduli (27/12/2026).** Fino a quel giorno di ogni modulo valeva l'ultimo salvataggio per intero: i turni segnati su iPhone e iPad tra un allineamento e l'altro si cancellavano a vicenda. Adesso Regia si ricorda com'erano i moduli l'ultima volta che i due apparecchi erano uguali (`fm-r-pari`, solo sull'apparecchio) e, se da allora lo stesso modulo è cambiato su tutti e due, li unisce voce per voce (`fondi`, in `motore.js`): un giorno dei turni, un impegno, una nota.
+- Una voce cambiata, aggiunta o tolta da una parte sola vale così. Cambiata di qua e di là, vale per intero quella del salvataggio più recente.
+- Se è cambiato su uno solo, o `fm-r-pari` non c'è ancora, vale l'ultimo salvataggio, come prima. Per questo rimettere una copia di ripristino vecchia non riporta indietro i dati.
+- Un apparecchio che non ha ancora mai sincronizzato (`at: 0`) può solo aggiungere: una pagina aperta prima che arrivassero i dati è vuota, e non deve cancellare quelli veri. Vale per tutte le lettere. Su Regia si aggiungono anche i turni e gli appuntamenti scritti prima di collegarla.
+- L'ora di un salvataggio è sempre dopo quella del salvataggio che sostituisce, anche se l'orologio è indietro.
+- Un appuntamento spostato (`m`) vale come un messaggio modificato (`ed`): vince la modifica più recente.
+- Chiavi dei familiari: vale l'ultima decisione, presa su uno qualunque dei due. Un apparecchio appena collegato non accetta da sé un telefono nuovo; accettato su uno, sull'altro l'avviso se ne va. Le chiavi note valgono per uno spazio solo: dopo «Rinnova lo spazio» si riparte senza, anche sull'altro apparecchio quando si ricollega.
+- Limite: se i due apparecchi salvano lo stesso modulo nello stesso momento (un secondo o due), di quel modulo resta un salvataggio solo.
+
+Prove: `due_apparecchi_t` (alla fine partite a caso con tre apparecchi e orologi sfasati: `due_apparecchi_t.py a_caso <quante> <dal seme> <mosse>`) e `due_apparecchi_regia_t`.
 
 ## Ampliamenti
 Cartelle in [`moduli/`](moduli/README.md): ogni ampliamento ha `modulo.js` e `LEGGIMI.md`, il catalogo è `moduli/catalogo.json`, il modello `_modello/`. Pubblicati in `family/moduli/`. Regia → Ampliamenti li accende per ciascuno; sul telefono compaiono nella sezione 🧩 Altro. Primo ampliamento: 🛒 Lista condivisa.

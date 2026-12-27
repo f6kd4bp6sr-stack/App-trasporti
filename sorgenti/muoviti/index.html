@@ -571,7 +571,7 @@ setInterval(checkVer,30*60000);
    if(av.dataset.t!==t){av.dataset.t=t;av.innerHTML="<p></p>";av.firstChild.textContent=t}}
   ossColl.takeRecords()}
  function collegamenti(el){if(inv)return paginaInvito(el);FM.ui.collegamenti(el,window.qrcode);ritocca(el);
-  if(invFatto){const d=document.createElement("div");d.className="card";d.setAttribute("role","status");d.innerHTML="<h3>✅ Muoviti è collegata</h3><p>Da adesso qui ci sono gli stessi dati dell'iPhone, e si aggiornano da soli. Le fermate preferite di Muoviti si scelgono su ogni apparecchio.</p>";el.insertBefore(d,el.children[1]||null)}}
+  if(invFatto&&FM.stato.fase==="ok"){const d=document.createElement("div");d.className="card";d.setAttribute("role","status");d.innerHTML="<h3>✅ Muoviti è collegata</h3><p>Da adesso qui ci sono gli stessi dati dell'iPhone, e si aggiornano da soli. Le fermate preferite di Muoviti si scelgono su ogni apparecchio.</p>";el.insertBefore(d,el.children[1]||null)}}
  /* 📱 iPad di Marco (27/12/2026): il collegamento di Regia → Collegamenti porta qui con un invito (#FM2:…, vedi motore.js). In Safari si toglie il manifest,
     così l'icona sulla schermata Home conserva l'indirizzo con l'invito (che resta lì anche cambiando pagina), e al posto di Collegamenti ci sono i passi per
     installarla; aperta dall'icona l'app si collega da sola. L'icona di un'app già collegata porta ancora l'invito usato: si toglie dall'indirizzo e basta */
@@ -580,11 +580,11 @@ setInterval(checkVer,30*60000);
  const invitoQui=()=>{let h=location.hash;try{h=decodeURIComponent(h)}catch(e){}return FM.invitoRegia(h)?h:""};
  function paginaInvito(el){FM.ui.stile();el.classList.add("fm");
   el.innerHTML=dallaHome?`<div class="card"><h3>📱 Collego Muoviti</h3><p role="status">${invNo?"Non riuscito: "+E(invNo):"Mi collego allo spazio di famiglia…"}</p>${invNo?`<button class="w" data-a="riprova">Riprova</button><button class="w alt" data-a="altro">Incolla un altro collegamento</button>`:""}</div>`
-   :`<div class="card"><h3>📱 Installa Muoviti</h3><p>1. Tocca <b>Condividi</b> in Safari. Se non lo vedi, tieni premuto sull'indirizzo della pagina oppure tocca il tasto alla sua sinistra.<br>2. Scorri e scegli <b>«Aggiungi alla schermata Home»</b>; se c'è l'interruttore dell'app web, lascialo acceso.<br>3. Apri Muoviti dalla nuova icona: si collega da sola.</p></div>
-    <div class="card"><h3>Hai già l'icona di Muoviti?</h3><p>Non serve metterne un'altra: copia il collegamento, apri Muoviti dalla sua icona, poi ☰ → Collegamenti e incollalo nella casella del codice di riserva.</p><button class="w alt" data-a="copiaInvito">Copia il collegamento</button></div>`;
+   :`<div class="card"><h3>📱 Installa Muoviti</h3><p>1. Tocca <b>Condividi</b> in Safari. Se non lo vedi, tieni premuto sull'indirizzo della pagina oppure tocca il tasto alla sua sinistra.<br>2. Scorri e scegli <b>«Aggiungi alla schermata Home»</b>; se c'è l'interruttore dell'app web, lascialo acceso.<br>3. Apri subito Muoviti dalla nuova icona: si collega da sola. Il collegamento vale un'ora.</p></div>
+    <div class="card"><h3>Hai già l'icona di Muoviti?</h3><p>Non serve metterne un'altra: copia il collegamento, apri Muoviti dalla sua icona, poi ☰ → Collegamenti e incollalo nella casella del codice di riserva. Se lì c'è scritto «Spazio di famiglia attivo» è già collegata, e non serve altro.</p><button class="w alt" data-a="copiaInvito">Copia il collegamento</button></div>`;
   el.onclick=async e=>{const b=e.target.closest("[data-a]"),a=b&&b.dataset.a;if(a==="riprova")collegaInvito();if(a==="altro"){inv="";senzaInvito();disegna()}
    if(a==="copiaInvito")try{await navigator.clipboard.writeText(inv);b.textContent="Copiato ✓"}catch(x){b.textContent="Copia non riuscita"}}}
- async function collegaInvito(){invNo="";disegna();try{await FM.collega(inv,"r");inv="";invFatto=true;senzaInvito()}catch(x){invNo=x.message}if(tab==="regia"&&sub==="collega")disegna()}
+ async function collegaInvito(){invNo="";disegna();try{await FM.collega(inv,"r");if(inv)throw new Error(FM.stato.err||"collegamento non riuscito")}catch(x){if(inv)invNo=x.message}/* riuscito solo quando sono arrivati i dati: lo dice «fm-sync» */if(tab==="regia"&&sub==="collega")disegna()}
  /* il motore a volte ridisegna da solo la pagina (foto, chiave accettata, rinnovo): lo stato «da ricollegare» si rimette */
  const ossColl=new MutationObserver(()=>{if(tab==="regia"&&sub==="collega")ritocca($f("fmCorpo"))});ossColl.observe($f("fmCorpo"),{childList:true});
  function aggiornaColl(el){const c=FM.cfg();if(!c||!c.gist||!el.querySelector("[data-qr]"))return false;/* «Crea lo spazio», o pagina non ancora disegnata: vale il ridisegno di sempre */
@@ -682,7 +682,7 @@ setInterval(checkVer,30*60000);
  (function(){const pgr=document.getElementById("pager");if(!pgr)return;let x0=0,y0=0,inFondo=false;
   pgr.addEventListener("touchstart",e=>{inFondo=pgr.scrollLeft>=pgr.scrollWidth-pgr.clientWidth-4;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pgr.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(inFondo&&dx<-70&&Math.abs(dy)<50)vaiTab("oggi")},{passive:true})})();
- addEventListener("fm-sync",()=>{spazio();if(tab==="regia"&&sub==="collega"&&aggiornaColl($f("fmCorpo"))){badge();return}/* Collegamenti: si aggiorna sul posto, anche mentre Marco scrive un nome o ha un link aperto */
+ addEventListener("fm-sync",()=>{spazio();if(inv&&dallaHome&&FM.cfg()&&FM.stato.fase==="ok"){inv="";invFatto=true;senzaInvito()}/* collegata: subito, o più tardi da sola quando torna la rete */if(tab==="regia"&&sub==="collega"&&aggiornaColl($f("fmCorpo"))){badge();return}/* Collegamenti: si aggiorna sul posto, anche mentre Marco scrive un nome o ha un link aperto */
   const modulo=FM.SEZIONI[sub]&&FM.sezioneAperta();/* modulo aperto: si ridisegna solo se sono cambiati i dati degli altri */
   if(tab!=="muoviti"&&!scrive()&&(!modulo||(FM.moduloDaRidisegnare&&FM.moduloDaRidisegnare())))disegna();badge()});
  try{const c=JSON.parse(localStorage.getItem("fm-catalogo")||"[]");FM.setCatalogo(Array.isArray(c)&&c.length?c:CAT0)}catch(e){FM.setCatalogo(CAT0)}

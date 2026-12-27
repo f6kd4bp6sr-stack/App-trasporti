@@ -67,7 +67,7 @@ async def main():
         # ---- 3. sull'iPad in Safari: come si installa. Non si collega qui, e il collegamento resta buono ----
         for misure in (IPAD, TRAVERSO):
             A, eA = await apparecchio(b, misure=misure); tuttiE.append(eA); await A.goto(link); await A.wait_for_timeout(1500); t = await testo(A); come = f'{misure["width"]}×{misure["height"]}'
-            atteso(await A.locator('#fmCorpo').is_visible() and all(x in t for x in ('Installa Muoviti', 'Condividi', 'Aggiungi alla schermata Home', 'icona')), f'{come}: in Safari ci sono i passi per installarla: {t[:300]}')
+            atteso(await A.locator('#fmCorpo').is_visible() and all(x in t for x in ('Installa Muoviti', 'Condividi', 'Aggiungi alla schermata Home', 'icona', 'vale un\'ora', '«Spazio di famiglia attivo» è già collegata')), f'{come}: in Safari ci sono i passi per installarla: {t[:300]}')
             atteso('Crea lo spazio' not in t, f'{come}: niente «Crea lo spazio di famiglia» a confondere')
             atteso(await A.locator('link[rel=manifest]').count() == 0 and A.url == link, f'{come}: l\'icona conserverà l\'indirizzo con l\'invito')
             atteso(not await A.evaluate("FM.cfg()") and g in G and await A.evaluate("window._pos") == 0, f'{come}: in Safari non si collega, non consuma il link e non chiede la posizione')
@@ -123,13 +123,20 @@ async def main():
         W, eW = await apparecchio(b, icona=True); tuttiE.append(eW); await W.goto(MV); await W.wait_for_timeout(700); await collegamenti(W); lb = await R.evaluate("FM.linkInstallazione('b')")
         await W.fill('#fmRip', lb); await W.click('[data-a=ripristina]'); atteso(await finche(W, "()=>/altro ingresso/.test((document.querySelector('#fmRipEr')||{}).textContent||'')") and not await W.evaluate("FM.cfg()") and dentro(lb)['g'] in G, 'il link di un membro incollato qui: rifiutato, e resta buono')
 
-        # ---- 8. scaduto: Regia lo toglie subito, non al giro del giorno dopo ----
-        l3 = await R.evaluate("FM.linkInstallazione('r')"); g3 = dentro(l3)['g']; await R.evaluate("FM.sync()"); await R.wait_for_timeout(700); atteso(g3 in G, 'finché vale resta')
-        await R.evaluate("(()=>{const d=Date.now.bind(Date);Date.now=()=>d()+61*6e4})()"); await R.evaluate("FM.sync()"); await R.wait_for_timeout(900)
+        # non riuscito a farne uno nuovo: non si segna una scadenza per un collegamento che non c'è
+        async def senza_nuovi(route): await (route.abort() if route.request.method == 'POST' else gh(route))
+        await R.context.route('https://api.github.com/gists', senza_nuovi); await R.evaluate("localStorage.setItem('fm-r-ipad','0')"); err = await R.evaluate("FM.linkInstallazione('r').then(()=>'fatto',e=>e.message)"); await R.context.unroute('https://api.github.com/gists', senza_nuovi)
+        atteso(err != 'fatto' and await R.evaluate("localStorage.getItem('fm-r-ipad')") == '0', f'collegamento non riuscito: nessuna scadenza segnata: {err}')
+
+        # ---- 8. scaduto: non apre più niente, e Regia lo toglie subito, non al giro del giorno dopo ----
+        avanti = lambda minuti: "(()=>{const d=Date.now.bind(Date);Date.now=()=>d()+" + str(minuti * 60000) + "})()"
+        for minuti, buono in ((59, True), (61, False)):
+            l3 = await R.evaluate("FM.linkInstallazione('r')"); g3 = dentro(l3)['g']; V, eV = await apparecchio(b, icona=True); tuttiE.append(eV); await V.context.add_init_script(avanti(minuti)); await V.goto(l3)
+            fine = await finche(V, "()=>/scaduto/.test(document.querySelector('#fmCorpo').innerText)||(!!FM.cfg()&&FM.stato.fase==='ok')"); t = await testo(V)
+            atteso(fine and bool(await V.evaluate("FM.cfg()")) == buono and ('scaduto' in t) != buono, f'collegamento vero aperto {minuti} minuti dopo: {"vale" if buono else "scaduto, lo dice e non collega niente"}: {t[:200]}')
+        await R.evaluate("FM.sync()"); await R.wait_for_timeout(700); atteso(g3 in G, 'finché vale resta')
+        await R.evaluate(avanti(61)); await R.evaluate("FM.sync()"); await R.wait_for_timeout(900)
         atteso(g3 not in G and dentro(lb)['g'] in G and k['g'] in G, 'passata l\'ora sparisce al primo controllo; quelli dei membri restano')
-        G['vecchio'] = {'inv-r.fmi': {'content': 'FMI.1000000000000.FM1.n.x.y'}}
-        V, eV = await apparecchio(b, icona=True); tuttiE.append(eV); await V.goto(MV + '#FM2:' + base64.urlsafe_b64encode(json.dumps({'g': 'vecchio', 'i': 'x' * 43, 'c': 'r'}).encode()).decode().rstrip('='))
-        atteso(await finche(V, "()=>/scaduto/.test(document.querySelector('#fmCorpo').innerText)"), 'scaduto: lo dice: ' + (await testo(V))[:200])
         # ---- 9. spazio rinnovato dall'iPhone: l'iPad si ricollega con un collegamento nuovo ----
         await collegamenti(I); await collegamenti(R); await R.evaluate("[...document.querySelectorAll('#fmCorpo h2')].find(h=>/sicurezza/i.test(h.innerText)&&h.classList.contains('chiuso'))?.click()"); await R.wait_for_timeout(300)
         await R.evaluate("window.prompt=()=>'ghp_nuova'"); await R.click('[data-a=rinnova]'); await finche(R, "()=>FM.cfg().gist!==" + repr(k['g']), 9000)

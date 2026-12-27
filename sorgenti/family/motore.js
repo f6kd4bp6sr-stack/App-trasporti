@@ -188,6 +188,11 @@
      link fatti da allora (z). I file con un numero più vecchio non valgono per nessuno, e il telefono che lo ha ancora si svuota e torna al benvenuto.
      È un numero e non un'ora da confrontare: gli orologi dei telefoni non c'entrano. */
   const giroDi = (d, L) => +OGG((d || {}).azzera)[L] || 0;
+  /* Regia: la chiave accettata per la lettera L. Vale l'ultima decisione, anche quando è stata presa sull'altro suo dispositivo (d = il file di Regia appena
+     letto): un iPad appena collegato non accetta da sé il telefono nuovo che Marco non ha ancora accettato */
+  const chiaveNota = (d, L) => { const di = x => [OGG((x || {}).chiavi)[L], +OGG(OGG((x || {}).tk).chiavi)[L] || 0], [r, a] = di(d), [l, b] = di(mio); return a > b || (!l && !b) ? r : l; };
+  /* le chiavi accettate valgono per uno spazio solo: in quello rinnovato si riparte senza, su tutti e due i dispositivi di Regia */
+  const senzaChiavi = x => Object.assign({}, x, { w: DEV, chiavi: {}, tk: Object.assign({}, x.tk, { chiavi: {} }) });
   function svuotaTelefono() { const cn = jget(K("codiceNuovo"), "");
     mio = vuoto(""); tutti = {}; setCfg(null);
     try { Object.keys(localStorage).filter(k => k.startsWith(K(""))).forEach(k => localStorage.removeItem(k)); } catch (e) {}
@@ -224,14 +229,14 @@
         { const ora = cfg(); if (!ora || ora.gist !== c.gist || ora.me !== c.me) return; } /* nel frattempo il telefono si è collegato a un altro ingresso: questo giro non vale */
         const scaduti = Object.keys(F).filter(fn => INVITO_FILE.test(fn) && scadenzaInvito((F[fn] || {}).content) < Date.now());
         if (scaduti.length) { try { await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: Object.fromEntries(scaduti.map(fn => [fn, null])) }) }, c.token); } catch (e) { nota(e, "inviti scaduti"); } } // inviti scaduti o rovinati: via
-        const pin = L => c.me === "r" ? (mio.chiavi || {})[L] : L === "r" ? c.rpub : (((nuovi.r || tutti.r || {}).chiavi || {})[L] || (c.pins || {})[L]);
+        const pin = L => c.me === "r" ? chiaveNota(nuovi.r, L) : L === "r" ? c.rpub : (((nuovi.r || tutti.r || {}).chiavi || {})[L] || (c.pins || {})[L]);
         const fidato = async L => { // accetta il file di L solo se firmato dalla chiave nota (o, la prima volta, la registra)
           const txt = testi[L], sig = (F[L + ".sig"] || {}).content, pub = (F[L + ".pub"] || {}).content, nota = pin(L);
           if (!sig || !pub) return !nota; // versioni precedenti senza firma: accettate finché non c'è una chiave nota
           if (!nota) { if (!(await verifica(txt, sig, pub))) return false;
             const cc = cfg(); if (c.me === "r") { mio.chiavi[L] = pub; tocca("chiavi", L); salvaMio(); } else if (L === "r") { cc.rpub = pub; setCfg(cc); c.rpub = pub; } else { cc.pins = Object.assign({}, cc.pins, { [L]: pub }); setCfg(cc); c.pins = cc.pins; } return true; }
           if (nota !== pub) { if (c.me === "r" && OGG(jget(K("vecchie"), {}))[L] !== pub) STATO.nuoveChiavi[L] = pub; return false; } /* la chiave del telefono appena sostituito non si ripropone */
-          return verifica(txt, sig, nota);
+          delete STATO.nuoveChiavi[L]; return verifica(txt, sig, nota); /* accettato anche dall'altro dispositivo di Regia: non è più da accettare */
         };
         const ordine = [c.me].concat(c.me === "r" ? [] : ["r"]).concat(Object.keys(testi).filter(L => L !== c.me && L !== "r"));
         /* per ogni lettera l'ora dell'ultimo file buono: un file firmato ma più vecchio (rimesso al suo posto da chi ha la chiave GitHub)
@@ -273,7 +278,7 @@
         const impronta = x => JSON.stringify([x.msgs, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.voti, x.decisi, x.azzera]);
         /* il file l'ha scritto un altro dispositivo con la stessa lettera e questa versione non è ancora stata unita: si unisce sempre
            (non solo se «più nuova»: due salvataggi quasi insieme, o un orologio un po' indietro, non devono far perdere niente) */
-        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)) || (rem.w === DEV && (rem.at || 0) > (mio.at || 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
+        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)) || (rem.w === DEV && (rem.at || 0) > (mio.at || 0)))) { mio = unisci(rem, mio, jget(K("pari"), null)); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi;
         /* riservatezza: i dati degli ampliamenti «Noi due» (regali, lista…) di cui questo telefono non fa parte non si tengono, né in memoria né salvati */
         if (c.me !== "r") try { for (const [L, d] of Object.entries(tutti)) if (d && d.mod && typeof d.mod === "object") { const tolti = Object.keys(d.mod).filter(mid => sezioneDi(mid) === "noi" && !partecipanti(mid).includes(L));
@@ -289,13 +294,18 @@
            tempo se lo portava via). Qualunque altra cosa da mandare parte come sempre e lo porta con sé; senza un conto alla rovescia acceso non aspetta niente */
         const via = lettiVia; lettiVia = false;
         const aspetta = lettiT && !via && lettPush && impr(h) !== ultimoPush && impr(corpo(JSON.parse(lettPush))) === ultimoPush;
-        if (!STATO.sostituito && (unito || indietro || (impr(h) !== ultimoPush && !aspetta) || !(g.files || {})[c.me + ".fm"])) {
+        const scrive = !STATO.sostituito && (unito || indietro || (impr(h) !== ultimoPush && !aspetta) || !(g.files || {})[c.me + ".fm"]);
+        const pari = c.me === "r" && (scrive || uguale) ? structuredClone({ mod: mio.mod, modT: mio.modT }) : null; /* i dati dei moduli come saranno nello spazio alla fine di questo giro: servono a unire quelli dell'altro dispositivo di Regia (vedi unisci) */
+        if (scrive) {
           mio.at = Date.now(); mio.w = DEV; if (c.z) mio.z = c.z; salvaMio();
           const testo = await cifra(mio, c.key), fz = await firma(testo);
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);
           ultimoPush = impr(h); jset(K("hash"), ultimoPush); jset(K("visto"), mio.at); lettPush = lettOra;
         }
+        if (pari) jset(K("pari"), pari);
         arrivati(partono);
+        { const inv = jget(K("invito"), ""); if (inv) try { await (inv !== c.gist ? gh("/gists/" + inv, { method: "DELETE" }, c.token) : gh("/gists/" + inv, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(c.me)]: null } }) }, c.token)); jset(K("invito"), ""); }
+          catch (e) { if (e.status === 404) jset(K("invito"), ""); else nota(e, "invito usato"); } } // l'invito con cui ci si è collegati non vale più, anche se la prima sincronizzazione non era riuscita
         STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
         const ipad = +jget(K("ipad"), 0) || 0, ipadVia = ipad && ipad < Date.now();
@@ -345,10 +355,17 @@
     o.scelte = frena(OGG(d.scelte), lim, 0); o.modT = frena(OGG(d.modT), lim, 0); o.rsvp = frena(o.rsvp, lim, 0); o.ris = frena(o.ris, lim, 0);
     return o;
   }
-  function unisci(remoto, locale) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale
+  /* due versioni dello stesso modulo, cambiate tutte e due rispetto a «b» (com'era quando erano uguali): si uniscono voce per voce (un giorno dei turni, un impegno,
+     una nota). Cambiata da una parte sola: vale quella, anche se è stata tolta. Cambiata di qua e di là: vale il salvataggio più recente */
+  function fondi(b, r, l, usaR, giu) { const J = JSON.stringify, O = v => !!v && typeof v === "object" && !Array.isArray(v), E = v => Array.isArray(v) && v.every(x => O(x) && x.id), M = v => E(v) ? Object.fromEntries(v.map(x => [x.id, x])) : OGG(v);
+    if (J(l) === J(b)) return r; if (J(r) === J(b)) return l;
+    const elenco = E(r) && E(l); if (giu > 1 || !(elenco || (O(r) && O(l)))) return usaR ? r : l;
+    const B = M(b), R = M(r), L = M(l), o = {}; Object.keys(Object.assign({}, usaR ? R : L, R, L)).forEach(k => { const v = fondi(B[k], R[k], L[k], usaR, (giu || 0) + 1); if (v !== undefined) o[k] = v; });
+    return elenco ? Object.values(o) : o; }
+  function unisci(remoto, locale, pari) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale
     const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
     out.via = [...via].slice(-500);
-    delete out.ck; delete out.lettere; ["msgs", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || 0) >= (v.get(x.id).ed || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
+    delete out.ck; delete out.lettere; ["msgs", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || x.m || 0) >= (v.get(x.id).ed || v.get(x.id).m || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
     /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
     ["ris", "reaz", "fiss", "rsvp", "scelte", "voti", "decisi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
@@ -371,9 +388,13 @@
       out.uso = { g: piu(ru.g, lu.g), s: piu(ru.s, lu.s), sett }; }
     out.lett = {}; [remoto.lett || {}, locale.lett || {}].forEach(o => Object.keys(o).forEach(k => { const v = +o[k] || 0; if (v > (out.lett[k] || 0)) out.lett[k] = v; })); // letto fino a: vince il più avanti
     out.prof = ((remoto.prof || {}).t || 0) > ((locale.prof || {}).t || 0) ? Object.assign({}, locale.prof || {}, remoto.prof) : Object.assign({}, remoto.prof || {}, locale.prof || {});
-    /* dati dei moduli tra due dispositivi della stessa persona: per ogni modulo vince l'ultimo salvato (così i due telefoni arrivano allo stesso risultato) */
+    /* dati dei moduli tra due dispositivi della stessa persona: per ogni modulo vince l'ultimo salvato (così i due telefoni arrivano allo stesso risultato). Se però
+       l'hanno salvato tutti e due dopo l'ultima volta che erano uguali (pari), si uniscono le voci, e il risultato conta come il più recente. Un dispositivo che non ha
+       ancora mai sincronizzato (at: 0) può solo aggiungere: una pagina aperta prima che arrivassero i dati è vuota, e non deve cancellare quelli veri */
     const rT = remoto.modT || {}, lT = locale.modT || {}, rM = remoto.mod || {}, lM = locale.mod || {}; out.mod = {}; out.modT = Object.assign({}, rT, lT);
-    new Set(Object.keys(rM).concat(Object.keys(lM))).forEach(k => { const usaR = !(k in lM) || ((k in rM) && (rT[k] || 0) > (lT[k] || 0)); out.mod[k] = usaR ? rM[k] : lM[k]; out.modT[k] = Math.max(rT[k] || 0, lT[k] || 0); });
+    new Set(Object.keys(rM).concat(Object.keys(lM))).forEach(k => { const a = rT[k] || 0, b = lT[k] || 0, nuovo = !locale.at, usaR = !(k in lM) || ((k in rM) && (nuovo || a > b)), prima = pari ? +OGG(pari.modT)[k] || 0 : Infinity;
+      out.mod[k] = usaR ? rM[k] : lM[k]; out.modT[k] = Math.max(a, b);
+      if (k in lM && k in rM && (nuovo || (a > prima && b > prima))) { out.mod[k] = fondi(OGG((pari || {}).mod)[k], rM[k], lM[k], usaR); out.modT[k] = JSON.stringify(out.mod[k]) === JSON.stringify(rM[k]) ? a : Math.max(a, b) + 1; } });
     return out;
   }
   /* ---------- un solo orologio: un unico setInterval (10 s) per tutti i lavori ricorrenti (sincronizzazione, orari, conto dei minuti, metro) ----------
@@ -608,9 +629,10 @@
   const scadenzaInvito = s => { const m = /^FMI\.(\d{10,16})\./.exec(String(s || "")); return m ? +m[1] : 0; };
   async function creaInvito(c) { try { const ve = OGG(jget(K("vecchie"), {})); if (ve[c]) { delete ve[c]; jset(K("vecchie"), ve); } } catch (e) {} /* link nuovo: anche il telefono sostituito può ripresentarsi */
     const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia"); if (k.me !== "r") throw new Error("solo Regia crea i link");
-    const ik = b64u(rnd(32)), scade = Date.now() + (c === "r" ? MINUTI_IPAD * 6e4 : GIORNI_INVITO * 864e5); if (c === "r") jset(K("ipad"), scade);
+    const ik = b64u(rnd(32)), scade = Date.now() + (c === "r" ? MINUTI_IPAD * 6e4 : GIORNI_INVITO * 864e5);
     const testo = "FMI." + scade + "." + await cifra({ codice: codiceCollegamento(c), scade }, ik);
-    return "FM2:" + b64u(new TextEncoder().encode(JSON.stringify({ g: await nuovoInvito(k, c, scade, testo), i: ik, c })));
+    const g = await nuovoInvito(k, c, scade, testo); if (c === "r") jset(K("ipad"), scade);
+    return "FM2:" + b64u(new TextEncoder().encode(JSON.stringify({ g, i: ik, c })));
   }
   /* il gist di un invito. Prima via il vecchio: se non riesce non si fa il nuovo, così ne vale sempre uno solo */
   async function nuovoInvito(k, c, scade, testo) { await togliInviti(k, c);
@@ -685,17 +707,18 @@
     const stesso = prima && prima.me === o.c && prima.gist === o.g && !daZero; /* stesso ingresso nello stesso spazio: la firma e le chiavi note restano */
     setCfg(Object.assign({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() }, +o.z ? { z: +o.z } : {}, stesso && prima.firma ? { firma: prima.firma } : {}, stesso && prima.pins ? { pins: prima.pins } : {}, o.c !== "r" && o.p ? { rpub: o.p } : {}, o.c === "r" && o.s && o.s.priv ? { firma: o.s } : {}));
     if (daZero) { mio = vuoto(o.c); tutti = {}; jset(TUTTI, tutti); salvaMio(); }
-    if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }); salvaMio(); }
+    if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }, !prima && o.c === "r" ? { mod: mio.mod, modT: mio.modT, cene: mio.cene } : {}); salvaMio(); } /* Regia mai collegata (l'iPad con l'icona già messa): turni e appuntamenti già scritti lì si aggiungono agli altri */
+    if (prima && prima.me === "r" && o.c === "r" && prima.gist !== o.g) { mio = senzaChiavi(mio); STATO.nuoveChiavi = {}; salvaMio(); avvisa(); }
+    if (inv) jset(K("invito"), inv.g); /* da cancellare appena una sincronizzazione riesce */
     await sync();
-    if (inv && STATO.fase === "ok") { try { await (inv.g !== o.g ? gh("/gists/" + inv.g, { method: "DELETE" }, o.t) : gh("/gists/" + o.g, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(o.c)]: null } }) }, o.t)); } catch (e) { nota(e, "invito usato"); } } // invito usato: non vale più
   }
   async function creaSpazio(token) { // solo Regia
     token = String(token || "").trim(); if (!token) throw new Error("inserisci la chiave GitHub");
     const u = await gh("/user", null, token);
     const key = b64u(rnd(32)); mio.c = "r"; mio.at = Date.now(); salvaMio();
-    const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(mio, key) } } }) }, token);
+    const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(senzaChiavi(mio), key) } } }) }, token);
     const vecchio = cfg();
-    setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() }); mio.chiavi = {}; if (mio.tk) delete mio.tk.chiavi;
+    setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() }); mio = senzaChiavi(mio); STATO.nuoveChiavi = {};
     const via = async id => { for (const t of [token, vecchio && vecchio.token]) { if (!t) continue; try { await gh("/gists/" + id, { method: "DELETE" }, t); return; } catch (e) { if (e.status === 404) return; } } };
     if (vecchio && vecchio.gist && vecchio.gist !== g.id) { try { await togliInviti({ token, gist: g.id }, "*"); } catch (e) { nota(e, "inviti vecchi"); } await via(vecchio.gist); if (mio.album) await via(mio.album); }
     delete mio.album; salvaMio();
@@ -1399,7 +1422,7 @@
     return CATALOGO.filter(x => { if (Array.isArray(x.solo) && c !== "r" && !x.solo.includes(c)) return false; return baseAttivo(c, x.id, x).v; }).map(x => x.id); };
   const insieme = (x, y, mid) => { const cx = conDi(x, mid), cy = conDi(y, mid); return (!cx || cx.includes(y)) && (!cy || cy.includes(x)); };
   function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
-  function salvaModulo(mid, v) { mio.mod[mid] = v; mio.modT[mid] = Date.now(); salvaMio();
+  function salvaModulo(mid, v) { mio.mod[mid] = v; mio.modT[mid] = Math.max(Date.now(), (mio.modT[mid] || 0) + 1); /* sempre dopo il salvataggio di prima, anche se l'aveva fatto l'altro dispositivo e questo orologio è indietro */ salvaMio();
     if (mid === sezAperta && firmaModulo) firmaModulo = firmaDelModulo(mid); /* il modulo si è già ridisegnato da sé: rifarlo da capo gli farebbe perdere la lista o il filtro scelti */
     avvisa(); presto(); }
   function datiModuloTutti(mid) { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.mod && d.mod[mid]) o[k] = d.mod[mid]; return o; }
@@ -1636,8 +1659,9 @@
         try { await creaSpazio(el.querySelector("#fmTok").value); uiCollegamenti(el, qrcode); } catch (x) { er.textContent = "Non riuscito: " + x.message; } };
       return;
     }
-    const perso = STATO.err === "spazio di famiglia non trovato"; /* rinnovato da un altro telefono di Regia (iPad), o cancellato: qui si incolla il codice nuovo */
-    el.innerHTML = statoHtml() + (perso ? `<div class="card" role="alert" style="border:2px solid #dc2626"><h3>Lo spazio di famiglia non si trova più</h3><p>Se l'hai rinnovato da un altro tuo telefono, incolla qui il suo <b>nuovo codice di riserva</b> (Collegamenti → Sicurezza su quel telefono) o un collegamento nuovo di «iPad di Marco». <b>Non</b> toccare «Rinnova lo spazio» qui: la famiglia si dividerebbe in due. Se invece lo spazio è stato cancellato, usa la «🛟 Copia di ripristino» qui sotto.</p><textarea id="fmRip2" placeholder="FM1:…" style="min-height:60px"></textarea><button class="w" data-a="ripristina2">Usa il nuovo codice</button><p id="fmRip2E" class="mut" role="status"></p></div>` : "") + `<div class="card"><h3>Spazio di famiglia attivo</h3><p>${c.account ? "Account " + esc(c.account) + ". " : ""}I dati su GitHub sono cifrati: senza codice di collegamento sono illeggibili.</p></div>
+    /* rinnovato da un altro telefono di Regia (iPad), con la chiave GitHub di prima o con una nuova, oppure cancellato: qui si incolla il codice nuovo */
+    const chiaveVecchia = STATO.err === "chiave GitHub non valida", perso = chiaveVecchia || STATO.err === "spazio di famiglia non trovato";
+    el.innerHTML = statoHtml() + (perso ? `<div class="card" role="alert" style="border:2px solid #dc2626"><h3>${chiaveVecchia ? "La chiave GitHub non vale più" : "Lo spazio di famiglia non si trova più"}</h3><p>Se hai rinnovato lo spazio da un altro tuo telefono, incolla qui il suo <b>nuovo codice di riserva</b> (Collegamenti → Sicurezza su quel telefono) o un collegamento nuovo di «iPad di Marco». <b>Non</b> toccare «Rinnova lo spazio» qui: la famiglia si dividerebbe in due. ${chiaveVecchia ? "Se invece hai solo rigenerato la chiave, mettila da «Rinnova lo spazio», in Sicurezza." : "Se invece lo spazio è stato cancellato, usa la «🛟 Copia di ripristino» qui sotto."}</p><textarea id="fmRip2" placeholder="FM1:…" style="min-height:60px"></textarea><button class="w" data-a="ripristina2">Usa il nuovo codice</button><p id="fmRip2E" class="mut" role="status"></p></div>` : "") + `<div class="card"><h3>Spazio di famiglia attivo</h3><p>${c.account ? "Account " + esc(c.account) + ". " : ""}I dati su GitHub sono cifrati: senza codice di collegamento sono illeggibili.</p></div>
       <div class="card"><div class="row">${av("r")}<div class="t">La mia foto<small>accanto al nome di Marco</small></div><label class="btn mini file">Cambia<input type="file" accept="image/*" id="fmPf"></label></div></div>
       <div class="card"><h3>📱 iPad di Marco</h3><p>Muoviti, le tue pagine e Regia anche sull'iPad, con gli stessi dati di qui.</p><button class="w alt" data-qr="r">Mostra il collegamento per l'iPad</button><div data-out="r"></div></div><h2>Membri</h2>` +
       CODICI.filter(k => k !== "r").map(k => `<div class="card"><div class="row">${av(k)}<div class="t">Ingresso ${k.toUpperCase()}<small>${tutti[k] ? "collegato · versione " + esc((tutti[k].ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
