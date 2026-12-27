@@ -75,8 +75,8 @@ ferma. Una sola implementazione (`vicino.js`, `mappa.js`, `mezzi.js`) per l'app 
 - **Il foglio** (`.vc-foglio`) ha tre misure: una striscia da 48 punti, metà, intero. Si apre con un tocco, col dito o toccando una fermata, e segue il
   dito (`gesti`); il puntino blu resta al centro della parte che si vede. Finché c'è un dito sul foglio l'elenco non si riscrive. Su iPad è un riquadro
   di lato e la mappa accanto resta viva.
-- **Fluida anche se grande** (`chiedi` in `mappa.js`): col dito giù, se ridisegnarla tutta dura più di un fotogramma si sposta il disegno già fatto e lo si
-  rifà ogni tanto e appena il dito si alza. Dove il telefono ce la fa si ridisegna sempre.
+- **Fluida anche se grande** (`chiedi` in `mappa.js`): col dito giù, se ridisegnandola tutta si va sotto i 25 fotogrammi al secondo si sposta il
+  disegno già fatto e lo si rifà ogni tanto e appena il dito si alza. Dove il telefono ce la fa si ridisegna sempre.
 - **Trascinare in basso** sulla mappa la sposta; per aggiornare si parte dalla testata (anche dalla casella) o dalle linguette.
 - **In diretta**: la striscia dice quanti mezzi arrivano, o che cosa non va («senza rete», «mi ricollego…», «nessun mezzo ora»); un tocco riprova subito.
   Le posizioni passano alla mappa entro un quarto di secondo (prima una volta al secondo), i mezzi scorrono da una posizione all'altra su una tela loro e

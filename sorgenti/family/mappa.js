@@ -126,12 +126,13 @@
     function misura() { const r = el.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (!w || !h) return; dpr = Math.min(3, window.devicePixelRatio || 1);
       if (w !== W || h !== H || cv.width !== Math.round(w * dpr)) { W = w; H = h; cv.width = cm.width = Math.round(w * dpr); cv.height = cm.height = Math.round(h * dpr); } }
     function stretta() { V.s = Math.max(S_MIN, Math.min(S_MAX, V.s)); if (IND && IND.zona) { V.x = Math.max(IND.zona[0], Math.min(IND.zona[2], V.x)); V.y = Math.max(IND.zona[1], Math.min(IND.zona[3], V.y)); } }
-    /* col dito giù, se un disegno intero dura più di un fotogramma (schermi grandi, telefoni lenti) si sposta quello già fatto, che non costa niente, e lo
-       si rifà ogni tanto (al più ogni quattro decimi di secondo) e appena il dito si alza. Dove il telefono ce la fa si ridisegna sempre */
+    /* col dito giù, se ridisegnando si va sotto i 25 fotogrammi al secondo (schermi grandi, telefoni lenti) si sposta il disegno già fatto, che non costa
+       niente, e lo si rifà ogni tanto (al più ogni quattro decimi di secondo) e appena il dito si alza. Dove il telefono ce la fa si ridisegna sempre: anche
+       col risparmio energetico, che di fotogrammi ne fa trenta comunque */
     let fatto = null, sposta = 0; /* fatto: con quale vista è stato fatto il disegno; sposta: fino a quando si sposta e basta */
     function chiedi() { if (daFare) return; daFare = true; requestAnimationFrame(ora => { daFare = false; if (!vivo) return;
       if (dita.size && fatto && ora < sposta) { const k = V.s / fatto.s; cv.style.transform = `translate(${W / 2 * (1 - k) + (fatto.x - V.x) * V.s}px,${H / 2 * (1 - k) - (fatto.y - V.y) * V.s}px) scale(${k})`; disegnaM(performance.now()); chiedi(); return; }
-      disegna(); if (dita.size) requestAnimationFrame(poi => { sposta = poi - ora > 25 ? poi + Math.min(400, 3 * (poi - ora)) : 0; }); }); }
+      disegna(); if (dita.size) requestAnimationFrame(poi => { sposta = poi - ora > 40 ? poi + Math.min(400, 3 * (poi - ora)) : 0; }); }); }
     /* i riquadri che servono per quello che si vede adesso (da lontano: solo la città) */
     function servono() { if (!IND || V.s < LONTANO) return []; const L = IND.lato, out = [], a = Math.floor((V.x - W / 2 / V.s) / L), b = Math.floor((V.x + W / 2 / V.s) / L), c = Math.floor((V.y - H / 2 / V.s) / L), d = Math.floor((V.y + H / 2 / V.s) / L);
       for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const k = i + "_" + j; if (IND.set.has(k)) out.push(k); } return out.length > MAX_RIQUADRI ? [] : out; }
