@@ -362,10 +362,10 @@
     const elenco = E(r) && E(l); if (giu > 1 || !(elenco || (O(r) && O(l)))) return usaR ? r : l;
     const B = M(b), R = M(r), L = M(l), o = {}; Object.keys(Object.assign({}, usaR ? R : L, R, L)).forEach(k => { const v = fondi(B[k], R[k], L[k], usaR, (giu || 0) + 1); if (v !== undefined) o[k] = v; });
     return elenco ? Object.values(o) : o; }
-  function unisci(remoto, locale, pari) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale
+  function unisci(remoto, locale, pari) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale, ma per le liste quello già nello spazio: un appuntamento nato uguale su tutti e due (la cena di Natale) si rimbalzerebbe per sempre
     const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
     out.via = [...via].slice(-500);
-    delete out.ck; delete out.lettere; ["msgs", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || x.m || 0) >= (v.get(x.id).ed || v.get(x.id).m || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
+    delete out.ck; delete out.lettere; ["msgs", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || x.m || 0) > (v.get(x.id).ed || v.get(x.id).m || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
     /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
     ["ris", "reaz", "fiss", "rsvp", "scelte", "voti", "decisi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);

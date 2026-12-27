@@ -60,9 +60,12 @@ async def prima_di_collegarlo(b):
     R, eR, _ = await iphone(b); await pagina(R)
     for g in (8, 9, 15): await segna(R, g)
     await pari(R, giri=1); I, eI, _ = await ipad(b, R, attendi=False); await I.goto(MV); await I.wait_for_timeout(700); await pagina(I); await segna(I, 15, 'riposo'); await segna(I, 16)
+    gemello = "FM.nuovoEvento({id:'gemello',k:'cena',q:'2027-01-06T19:00',n:'Cena',per:'tutti'}).t"; nati = [await R.evaluate(gemello), await I.evaluate(gemello)]; await pari(R, giri=1)  # nato uguale su tutti e due, come la cena di Natale che l'app mette da sola
     ev = await I.evaluate("FM.nuovoEvento({k:'impegno',q:'2027-01-10T20:00',n:'Prova',per:'tutti'}).id"); await I.click('#fmMenuBtn'); await I.click('#fmMenuV [data-k=collega]'); await I.fill('#fmRip', await R.evaluate("FM.linkInstallazione('r')")); await I.click('[data-a=ripristina]')
     atteso(await finche(I, "()=>!!FM.cfg()&&FM.stato.fase==='ok'"), 'iPad collegato incollando il collegamento'); await pari(I, R); t = [await P.evaluate(TURNI) for P in (R, I)]; tutti = '8:lavoro 9:lavoro 15:lavoro 16:lavoro'
     atteso(t == [tutti, tutti], f'i turni dell\'iPhone restano come sono, e quello segnato solo sull\'iPad si aggiunge: {t}'); atteso(await R.evaluate("id=>!!FM.eventi().find(e=>e.id===id)", ev), 'lo stesso per un appuntamento scritto sull\'iPad prima di collegarlo')
+    t = [await P.evaluate("FM.mio().cene.filter(x=>x.id==='gemello').map(x=>x.t)") for P in (R, I)]; atteso(nati[0] != nati[1] and t[0] == t[1] and len(t[0]) == 1, f'l\'appuntamento nato su tutti e due è uno solo, lo stesso: {t}')
+    SCRITTE.clear(); await pari(R, I); atteso(not SCRITTE, f'e nessuno dei due continua a rimandare il suo all\'altro: {SCRITTE}')
     atteso(not eR and not eI, f'nessun errore nelle pagine: {eR} {eI}'); await R.context.close(); await I.context.close()
 
 async def senza_rete(b):

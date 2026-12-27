@@ -161,7 +161,7 @@ Ogni scrittura porta l'identificativo del dispositivo; se il file su GitHub è s
 - Se è cambiato su uno solo, o `fm-r-pari` non c'è ancora, vale l'ultimo salvataggio, come prima. Per questo rimettere una copia di ripristino vecchia non riporta indietro i dati.
 - Un apparecchio che non ha ancora mai sincronizzato (`at: 0`) può solo aggiungere: una pagina aperta prima che arrivassero i dati è vuota, e non deve cancellare quelli veri. Vale per tutte le lettere. Su Regia si aggiungono anche i turni e gli appuntamenti scritti prima di collegarla.
 - L'ora di un salvataggio è sempre dopo quella del salvataggio che sostituisce, anche se l'orologio è indietro.
-- Un appuntamento spostato (`m`) vale come un messaggio modificato (`ed`): vince la modifica più recente.
+- Un appuntamento spostato (`m`) vale come un messaggio modificato (`ed`): vince la modifica più recente. A parità (lo stesso appuntamento nato su tutti e due, come la cena di Natale che l'app mette da sola) vale quello già nello spazio: se ognuno tenesse il suo, i due se lo rimanderebbero per sempre.
 - Chiavi dei familiari: vale l'ultima decisione, presa su uno qualunque dei due. Un apparecchio appena collegato non accetta da sé un telefono nuovo; accettato su uno, sull'altro l'avviso se ne va. Le chiavi note valgono per uno spazio solo: dopo «Rinnova lo spazio» si riparte senza, anche sull'altro apparecchio quando si ricollega.
 - Limite: se i due apparecchi salvano lo stesso modulo nello stesso momento (un secondo o due), di quel modulo resta un salvataggio solo.
 
