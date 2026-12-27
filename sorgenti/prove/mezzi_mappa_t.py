@@ -9,110 +9,8 @@ il nome di una linea: direbbe la zona); si disegnano solo i mezzi delle linee de
 compaiono sbiaditi (ricordati), diventano pieni e si spostano con le posizioni nuove, spariscono se tacciono o se escono; cambiando zona si
 vedono subito quelli di lì, sullo stesso collegamento; uscendo dalla mappa (altra pagina, Oggi, app in secondo piano, sblocco, mappa chiusa,
 ricerca, pagina scorsa fin sotto la mappa) il collegamento si chiude davvero e tornando si riapre; se cade i mezzi sbiadiscono subito; se il
-server non risponde si riprova sempre più di rado; la fonte e il consumo sono scritti nell'app."""
-RAD=pathlib.Path(__file__).resolve().parents[2]
-DATI=json.load(open(RAD/'muoviti'/'fermate.json',encoding='utf-8'))
-VIA="document.querySelectorAll('.benv,.fm-festa,.fm-busta').forEach(x=>x.remove());document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"
-TAB="document.querySelector('#fmTab [data-t=%s]').click()"
-SALTO="(ms=>{window.__D0=window.__D0||Date.now.bind(Date);window.__salto=(window.__salto||0)+ms;Date.now=()=>window.__D0()+window.__salto})(%d)" # per l'app sono passati tot millisecondi
-NASCOSTA="Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))" # l'app va in secondo piano…
-TORNATA="delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))" # …e torna davanti
-MV='#vic-fermate'; FA='[data-vic=fermate]' # dove sta «Cerca»: nell'app di Marco e nelle app personali
-# una spia sui collegamenti che la pagina apre davvero: per controllare che «chiuso» voglia dire chiuso (0 in apertura, 1 aperto, 2-3 chiuso)
-SPIA_WS="(()=>{const V=window.WebSocket;window.__ws=[];window.WebSocket=class extends V{constructor(...a){super(...a);window.__ws.push(this)}}})()"
-SOCK="(window.__ws||[]).map(w=>w.readyState)"
-def stato(dove): return "(()=>{const m=document.querySelector('%s .fm-mappa');return m&&m._mappa?m._mappa.stato():null})()"%dove
-def vicine(dove): return "()=>{const m=document.querySelector('%s .fm-mappa');return !!(m&&m._mappa&&m._mappa.stato().pronta&&m._mappa.stato().segni.length>=2)}"%dove
-def mezzi(dove,cond): return "()=>{const e=document.querySelector('%s .fm-mappa'),m=e&&e._mappa?e._mappa.stato().mezzi:[],id=m.map(g=>g.id),di=k=>m.find(g=>g.id===k);return !!(%s)}"%(dove,cond)
-def ora(dove,cond): return "("+mezzi(dove,cond)+")()"
-def scritta(dove): return "(()=>{const e=document.querySelector('%s .vc-mezzi');return e?[!e.hidden&&e.offsetHeight>0,e.textContent]:[false,'']})()"%dove
-# la spia (23/12/2026): il pallino sulla mappa di Marco, [segno, colore, spiegazione]; e il diario dei giorni che tiene il telefono
-def spia(dove): return "(()=>{const e=document.querySelector('%s [data-mezzi-spia]');return e?[e.textContent,e.dataset.c,e.title]:null})()"%dove
-def spia_e(dove,segno): return "()=>{const e=document.querySelector('%s [data-mezzi-spia]');return !!e&&e.textContent==='%s'}"%(dove,segno)
-GIORNI="JSON.parse(localStorage.getItem('fm-mezzi-giorni')||'{}')"
-# l'avviso sulla mappa «Nessun dato di posizione ora per la linea…» (23/12/2026): [nascosto, testo] e i nomi delle linee che elenca
-def senza(dove): return "(()=>{const e=document.querySelector('%s .fm-mappa [data-mezzi-senza]');return e?[e.hidden,e.textContent]:null})()"%dove
-def linee_senza(av): return [x for x in re.split(r', | e altre \d+',re.sub(r'^Nessun dato di posizione ora per l[ae] line[ae] ','',av[1])) if x] if av and not av[0] else []
-def tema(n): return re.sub(r'[/+]$','B',re.sub(r'^STAR','ST',re.sub(r'\s+','',n),flags=re.I))
-def nomi(codici):
-    """le linee (non la metro) delle fermate in elenco, nell'ordine dell'elenco, come le scriviamo noi"""
-    per={str(f[0]):f for f in DATI['fermate']}; out=[]
-    for c in codici:
-        for i in per[str(c)][4]:
-            l=DATI['linee'][i]
-            if l[1]!='metro' and l[0] not in out: out.append(l[0])
-    return out
-def attese(codici): return [tema(n) for n in nomi(codici)] # col nome che usa il server
-def pac(t,c):
-    l=[];n=len(c)
-    while True:
-        x=n%128;n//=128
-        l.append(x|128 if n else x)
-        if not n: break
-    return bytes([t,*l])+c
-def spacchetta(d):
-    n=0;k=1;molt=1
-    while True:
-        x=d[k];k+=1;n+=(x&127)*molt;molt*=128
-        if x<128: break
-    return d[0],d[k:k+n]
-def msg(tema,j,flag=0):
-    a=tema.encode(); return pac(0x30|flag,len(a).to_bytes(2,'big')+a+(b'' if j is None else json.dumps(j).encode()))
-class Finto:
-    """il server finto. mem: l'ultima posizione di ogni mezzo; ev: che cosa ha visto, in ordine; modo: 'ok', 'muto' (non risponde ai «ci sei?»),
-    'chiude' (chiude appena aperto, come un server giù); rifiuta: le linee che non lascia ascoltare"""
-    def __init__(self): self.mem={}; self.coll=[]; self.ev=[]; self.modo='ok'; self.rifiuta=set(); self.grezzi=[] # modo 'dati-chiude': manda le posizioni ricordate e poi chiude; grezzi: tutto quello che arriva dai telefoni, byte per byte
-    def n(self,cosa): return sum(1 for e in self.ev if e[0]==cosa)
-    def di(self,cosa): return [e[1] for e in self.ev if e[0]==cosa]
-    def aperti(self): return sum(1 for c in self.coll if c['vivo'])
-    @staticmethod
-    def va(f,tema): return f=='#' or (f.endswith('/#') and tema.startswith(f[:-1]))
-    def su(self,ws):
-        c={'ws':ws,'filtri':set(),'vivo':True}; self.coll.append(c); self.ev.append(('APRE',))
-        if self.modo=='chiude': c['vivo']=False; asyncio.ensure_future(ws.close()); return
-        # l'app saluta sempre prima di chiudere: il collegamento si conta chiuso da lì (Playwright 1.63 inciampa su on_close quando la pagina chiude senza codice)
-        def m(d):
-            d=d if isinstance(d,bytes) else d.encode('latin1'); self.grezzi.append(bytes(d)); t,corpo=spacchetta(d)
-            if t==0x10: self.ev.append(('CONNECT',)); ws.send(pac(0x20,bytes([0,0])))
-            elif t==0x82:
-                k=2; temi=[]
-                while k<len(corpo): n=int.from_bytes(corpo[k:k+2],'big'); temi.append(corpo[k+2:k+2+n].decode()); k+=2+n+1
-                self.ev.append(('ISCRIVE',temi)); ws.send(pac(0x90,corpo[:2]+bytes(0x80 if x in self.rifiuta else 0 for x in temi)))
-                buoni=[x for x in temi if x not in self.rifiuta]; c['filtri'].update(buoni)
-                b=b''.join(msg(x,j,1) for x,j in self.mem.items() if any(self.va(f,x) for f in buoni))
-                if b: ws.send(b[:len(b)//2]); ws.send(b[len(b)//2:]) # in due pezzi, tagliati a caso: i messaggi possono arrivare spezzati
-                if self.modo=='dati-chiude': c['vivo']=False; asyncio.ensure_future(ws.close())
-            elif t==0xA2:
-                k=2; temi=[]
-                while k<len(corpo): n=int.from_bytes(corpo[k:k+2],'big'); temi.append(corpo[k+2:k+2+n].decode()); k+=2+n
-                self.ev.append(('LASCIA',temi)); c['filtri'].difference_update(temi); ws.send(pac(0xB0,corpo[:2]))
-            elif t==0xC0:
-                self.ev.append(('PING',))
-                if self.modo!='muto': ws.send(bytes([0xD0,0]))
-            elif t==0xE0: self.ev.append(('SALUTA',)); c['vivo']=False
-        ws.on_message(m)
-    def pubblica(self,tema,j):
-        """una posizione nuova (None: il mezzo è uscito): la ricevono solo i collegamenti iscritti a quella linea"""
-        if j is None: self.mem.pop(tema,None)
-        else: self.mem[tema]=j
-        for c in self.coll:
-            if c['vivo'] and any(self.va(f,tema) for f in c['filtri']): c['ws'].send(msg(tema,j))
-    def cade(self):
-        """il collegamento cade dalla parte del server, senza saluti (galleria, rete che va e viene)"""
-        for c in self.coll:
-            if c['vivo']: c['vivo']=False; asyncio.ensure_future(c['ws'].close())
-    def enorme(self):
-        """l'inizio di un pacchetto che si dichiara di 200 KB: non è una posizione, chi ascolta deve chiudere senza scaricarlo"""
-        for c in self.coll:
-            if c['vivo']: c['vivo']=False; c['ws'].send(bytes([0x30,0xC0,0x9A,0x0C])+b'x'*300)
-async def finche(p,js,ms=4000):
-    try: await p.wait_for_function(js,timeout=ms); return True
-    except Exception: return False
-async def aspetta(p,cond,ms=4000):
-    for _ in range(ms//100):
-        if cond(): return True
-        await p.wait_for_timeout(100)
-    return cond()
+server non risponde si riprova sempre più di rado (i guasti, uno per uno e a caso, stanno in mezzi_blindati_t); la fonte e il consumo sono scritti nell'app."""
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mezzi_finti.py'), encoding='utf-8').read())
 def statico():
     """le pagine costruite: l'app di Marco e le app personali possono collegarsi a Muoversi a Torino e hanno mezzi.js tra i file tenuti sul telefono;
     il feed ufficiale GTT (serve solo alla prova in Regia) resta permesso solo nell'app di Marco"""
@@ -184,13 +82,13 @@ async def main():
         # ---- 5. un mezzo che tace per un minuto e mezzo sparisce; intanto il collegamento resta quello e ogni tanto si chiede al server «ci sei?» ----
         for i in range(4): await R.evaluate(SALTO%25000); F.pubblica('/55/901',[45.0707+i*0.0001,7.6872,0,10,1,1,5]); await R.wait_for_timeout(1300)
         atteso(await R.evaluate(ora(MV,"!id.includes('/15/2801')&&id.includes('/55/901')")) and F.n('PING')>=2 and F.n('APRE')==1, f'un mezzo che tace da più di 90 secondi sparisce, l\'altro resta; «ci sei?» mandati: {F.n("PING")}, collegamenti: {F.n("APRE")}')
-        atteso(await R.evaluate("FM_MEZZI.stato().attesa")==0, 'il server ha risposto al «ci sei?»: il collegamento regge, se cadesse si riproverebbe subito')
+        atteso(await R.evaluate("FM_MEZZI.stato().attesa")<=1000, 'il server ha risposto al «ci sei?»: il collegamento regge, se cadesse si riproverebbe entro un secondo')
         # ---- 6. un messaggio vuoto: il mezzo è uscito ----
         F.pubblica('/55/901',None); ok=await finche(R,mezzi(MV,"m.length===0")); await R.wait_for_timeout(200)
         atteso(ok and (await R.evaluate(scritta(MV)))[0], 'messaggio vuoto: il mezzo esce dalla mappa (la riga con la fonte resta: la pagina non si sposta)')
-        # ---- 7. il server smette di rispondere: dopo 75 secondi di silenzio l'app richiude e riapre da sola ----
-        F.modo='muto'; await R.evaluate(SALTO%40000); await R.wait_for_timeout(1300); await R.evaluate(SALTO%40000)
-        ok=await aspetta(R,lambda:F.n('APRE')==2 and F.n('ISCRIVE')==2 and F.aperti()==1,6000); F.modo='ok'
+        # ---- 7. il server smette di rispondere: dopo otto secondi senza risposta al «ci sei?» l'app richiude e riapre da sola (27/12/2026; prima 75) ----
+        F.modo='muto'; await R.evaluate(SALTO%40000)
+        ok=await aspetta(R,lambda:F.n('APRE')==2 and F.n('ISCRIVE')==2 and F.aperti()==1,14000); F.modo='ok'
         atteso(ok and F.n('SALUTA')==1 and F.di('ISCRIVE')[-1]==['#'] and await finche(R,mezzi(MV,"id.includes('/15/2801')")), f'server muto: l\'app saluta, riapre e chiede di nuovo tutte le linee ({F.n("APRE")} collegamenti, {F.aperti()} aperti)')
         # ---- 7b. il collegamento cade da solo (rete che va e viene): i mezzi sbiadiscono subito, e senza collegamento spariscono in pochi secondi ----
         F.pubblica('/15/2801',[45.0717,7.6863,45,20,1,0,5]); vivo=await finche(R,mezzi(MV,"di('/15/2801')&&di('/15/2801').vivo"))
@@ -243,13 +141,14 @@ async def main():
             f'altra zona: i mezzi di lì si vedono subito (erano già noti), quelli di prima non si disegnano più; stesso collegamento e nessun messaggio al server ({detti})')
         # ---- 10. il server non lascia ascoltare; poi il server giù: si riprova sempre più di rado, e tornando sulla mappa subito ----
         F.rifiuta={'#'}; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); i0=F.n('ISCRIVE'); await R.evaluate(TORNATA)
-        ok=await aspetta(R,lambda:F.n('ISCRIVE')==i0+1,2500); await R.wait_for_timeout(2500); d=await R.evaluate("FM_MEZZI.stato()")
-        atteso(ok and d['diario']['rifiuti']==1 and d['mezzi']==0 and F.n('ISCRIVE')==i0+1 and all(t==['#'] for t in F.di('ISCRIVE')), f'il server rifiuta «tutte le linee»: niente mezzi, il rifiuto resta nel diario e non si ripiega sulle singole linee (direbbero la zona): {d["diario"]}')
+        # dal 27/12/2026 si ripiega: si chiede per nome l'elenco INTERO della città, uguale per chiunque e dovunque (mai solo le linee di qui: direbbero la zona)
+        ok=await aspetta(R,lambda:F.n('ISCRIVE')>=i0+1+len(ELENCO),2500); arrivati=await finche(R,mezzi(MV,"m.length>0"),2500); d=await R.evaluate("FM_MEZZI.stato()"); chiesti=F.di('ISCRIVE')[i0:]
+        atteso(ok and arrivati and d['diario']['rifiuti']==1 and d['mezzi']>0 and chiesti==[['#']]+ELENCO, f'il server rifiuta «tutte le linee»: si chiede per nome l\'elenco intero della città ({sum(map(len,ELENCO))} linee in {len(ELENCO)} pezzi, non solo quelle di qui) e i mezzi arrivano: {d["diario"]}, {[len(x) for x in chiesti]}')
         F.rifiuta=set(); F.modo='chiude'; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); n=F.n('APRE'); await R.evaluate(TORNATA); await R.wait_for_timeout(7000); k=F.n('APRE')-n
-        atteso(k==2 and await R.evaluate("FM_MEZZI.stato().attesa")>=6000, f'server giù: in 7 secondi due tentativi (subito e dopo 3 secondi), il prossimo ancora più in là: {k}')
-        # un server che accetta, manda le posizioni e poi chiude ogni volta: anche lì si riprova sempre più di rado (non ogni tre secondi)
+        atteso(3<=k<=4 and await R.evaluate("FM_MEZZI.stato().attesa")>=4000, f'server giù: in 7 secondi tre o quattro tentativi (subito, dopo 1, 2, 4 secondi), il prossimo ancora più in là: {k}')
+        # un server che accetta, manda le posizioni e poi chiude ogni volta: anche lì si riprova sempre più di rado (non ogni secondo)
         F.modo='dati-chiude'; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); n=F.n('APRE'); i0=F.n('ISCRIVE'); await R.evaluate(TORNATA); await R.wait_for_timeout(7000); k=F.n('APRE')-n
-        atteso(k==2 and F.n('ISCRIVE')==i0+2 and await R.evaluate("FM_MEZZI.stato().attesa")>=6000, f'server che manda i dati e chiude: in 7 secondi due tentativi, il prossimo più in là: {k}')
+        atteso(3<=k<=4 and F.n('ISCRIVE')>=i0+k-1 and await R.evaluate("FM_MEZZI.stato().attesa")>=4000, f'server che manda i dati e chiude: in 7 secondi tre o quattro tentativi, il prossimo più in là: {k}')
         F.modo='ok'; await R.evaluate(NASCOSTA); await R.wait_for_timeout(200); await R.evaluate(TORNATA)
         atteso(await finche(R,mezzi(MV,"id.includes('/20/9075')&&id.includes('/SE1/9118')"),2500), 'server di nuovo su: uscendo e tornando sulla mappa i mezzi ricompaiono subito')
         # ---- 11. tutta la città insieme: 400 mezzi su 80 linee che si muovono tutti, cinque giri di fila ----
@@ -266,9 +165,9 @@ async def main():
         atteso('ascolta da Muoversi a Torino le posizioni di tutte le linee della città: a quel server non arrivano né la tua posizione né le linee o la zona che guardi (vede solo, come ogni sito, l\'indirizzo internet del telefono). Consuma da 0,3 a 1 MB circa al minuto' in t and 'Posizioni dei mezzi sulla mappa: Muoversi a Torino' in t and await R.evaluate("!!document.querySelector('#vic-gestione a[href=\"https://www.muoversiatorino.it\"]')"), 'Gestione: che cosa arriva al server dei mezzi (niente posizione, niente linee), quanto consuma, e la fonte col collegamento')
         await R.click('#mvMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.wait_for_selector('[data-mezzi=prova]'); await R.wait_for_timeout(1300)
         atteso(F.aperti()==0, f'in Regia la mappa non è in vista: nessun collegamento aperto ({F.aperti()})')
-        SALUTO=re.compile(rb'\x10.\x00\x04MQTT\x04\x02\x00\x3c\x00.web[0-9a-f]{0,10}',re.S); LECITI={b'\x82\x06\x00\x01\x00\x01#\x00',b'\xc0\x00',b'\xe0\x00'}
+        SALUTO=re.compile(rb'\x10.\x00\x04MQTT\x04\x02\x00\x3c\x00.web[0-9a-f]{0,10}',re.S); LECITI={b'\x82\x06\x00\x01\x00\x01#\x00',b'\xc0\x00',b'\xe0\x00'}|{pac(0x82,(i+2).to_bytes(2,'big')+b''.join(len(t).to_bytes(2,'big')+t.encode()+b'\x00' for t in pezzo)) for i,pezzo in enumerate(ELENCO)}
         strani_b=[x.hex() for x in F.grezzi if x not in LECITI and not SALUTO.fullmatch(x)]
-        atteso(len(F.grezzi)>20 and not strani_b and all(t==['#'] for t in F.di('ISCRIVE')) and F.n('LASCIA')==0, f'dalla mappa al server sono arrivati solo quattro tipi di messaggio, sempre uguali (saluto con un nome a caso, «tutte le linee», «ci sei?», arrivederci): {len(F.grezzi)} in tutto, diversi {strani_b[:2]}')
+        atteso(len(F.grezzi)>20 and not strani_b and F.di('ISCRIVE').count(['#'])==F.n('ISCRIVE')-len(ELENCO) and F.n('LASCIA')==0, f'dalla mappa al server sono arrivati solo messaggi sempre uguali (saluto con un nome a caso, «tutte le linee», «ci sei?», arrivederci e, la volta che ha rifiutato, l\'elenco intero): {len(F.grezzi)} in tutto, diversi {strani_b[:2]}')
         await R.evaluate("FM_MEZZI.durata=3000"); n=F.n('APRE'); await R.evaluate("document.querySelector('[data-mezzi=prova]').scrollIntoView()"); await R.click('[data-mezzi=prova]')
         await R.wait_for_function("()=>!document.querySelector('[data-mezzi=prova]').disabled&&!!document.querySelector('[data-esito]')",timeout=30000); t=await R.inner_text('[data-mezzi-esito]')
         atteso(re.search(r"Mezzi sulla mappa, da quando l'app è aperta: collegato \d+ volte su \d+; l'ultima volta, alle \d\d:\d\d, \d+ mezzi ascoltati in città, 42 sulle linee delle fermate in elenco; \d+ posizioni ricevute; il server ha rifiutato l'ascolto\.",t) is not None and F.n('APRE')==n+1,
