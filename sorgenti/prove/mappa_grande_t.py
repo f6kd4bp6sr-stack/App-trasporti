@@ -5,17 +5,9 @@ for _f in ('base.py', 'mezzi_finti.py'): exec(open(os.path.join(_Q, _f), encodin
 barra, la casella di ricerca sta nella testata, le fermate stanno in un foglio che sale da sotto. Si prova sui telefoni e sugli iPad di famiglia con i
 loro bordi veri; poi foglio, tocco su una fermata, ricerca, preferite, mappa spenta, senza posizione, collegamento dei mezzi, orari, primo avvio."""
 SCHERMI = {'16 Pro': (402, 874, 62, 34), 'iPhone 14': (390, 844, 47, 34), 'telefono e': (393, 852, 59, 34), 'iPad 11': (834, 1210, 24, 20), 'iPad 13': (1032, 1376, 24, 20)}
-_CDP = {}
-async def cdp(P):
-    if id(P) not in _CDP: _CDP[id(P)] = await P.context.new_cdp_session(P)
-    return _CDP[id(P)]
 async def schermo(P, nome):
     w, h, su, giu = SCHERMI[nome]; await P.set_viewport_size({'width': w, 'height': h})
     await (await cdp(P)).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': su, 'topMax': su, 'bottom': giu, 'bottomMax': giu, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}}); await P.wait_for_timeout(450)
-async def dito(P, x, y, dx, dy, passi=8):
-    s = await cdp(P); await s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
-    for k in range(1, passi + 1): await s.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x + dx * k / passi, 'y': y + dy * k / passi}]}); await P.wait_for_timeout(16)
-    await s.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await P.wait_for_timeout(500)
 # tutto quello che serve sapere della pagina, in una lettura sola (rettangoli: x, y, larghezza, altezza, fondo, destra; si = si vede)
 VEDI = """dove => { const R = document.querySelector(dove) || document.body, V = e => { if (!e) return null; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return { x: r.left, y: r.top, w: r.width, h: r.height, b: r.bottom, d: r.right, si: r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .05 }; };
   const q = document.querySelector('header #vcQ'), t = document.querySelector('header h1'), c = R.querySelector('.vc-campo'), m = R.querySelector('.fm-mappa'), corpo = R.querySelector('.vc-corpo'), S = m && m._mappa ? m._mappa.stato() : null, qui = e => { const r = e.getBoundingClientRect(), p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!p && (p === e || e.contains(p) || p.contains(e)); };
@@ -113,7 +105,9 @@ async def giro(P, dove, chi, apre, altrove, linguetta, F, SOLO):
     await P.evaluate("() => [...document.querySelectorAll('.pgt button')].filter(x => x.offsetHeight).find(x => x.innerText.includes('Cerca')).click()"); await finche(P, vicine(dove), 6000); await P.wait_for_timeout(900); v = await vedi(P, dove); A(r(v, 'q')['si'] and v['giu'] <= 1, f"tornando su «Cerca» la casella e la mappa ci sono di nuovo ({v['giu']})")
     # 10. trascinare in basso: sulla mappa la muove, dalla testata aggiorna
     P.agg = 0; await P.evaluate("() => { window.__agg = 0; const f = FM.aggiornaOra; if (!window.__era) { window.__era = f; FM.aggiornaOra = (...a) => { window.__agg++; return f(...a); }; } }"); s0 = (await vedi(P, dove)); await dito(P, 200, 380, 0, 170); v = await vedi(P, dove); A(await P.evaluate('window.__agg') == 0 and v['my'] != s0['my'], 'trascinando la mappa si muove la mappa, non parte l\'aggiornamento')
-    l = r(v, 'linguette'); await dito(P, l['x'] + 60, l['y'] + 20, 0, 190); A(await P.evaluate('window.__agg') == 1, f"trascinando in giù dalla testata si aggiorna ({await P.evaluate('window.__agg')})"); await P.wait_for_timeout(900)
+    l = r(v, 'linguette'); await dito(P, l['x'] + 60, l['y'] + 20, 0, 190); A(await P.evaluate('window.__agg') == 1, f"trascinando in giù dalla testata si aggiorna ({await P.evaluate('window.__agg')})"); await P.wait_for_timeout(2200)
+    q = r(v, 'q'); await dito(P, q['x'] + 90, q['y'] + 20, 0, 190); a2 = await P.evaluate('window.__agg'); await P.wait_for_timeout(2200); await P.click('header #vcQ'); await dito(P, q['x'] + 90, q['y'] + 20, 0, 190); a3 = await P.evaluate('window.__agg'); await P.evaluate('document.activeElement.blur()')
+    A(a2 == 2 and a3 == 2, f"anche partendo dalla casella, che nella testata prende quasi tutto il posto; mentre ci si scrive no, lì il dito sposta il cursore ({a2}, {a3})"); await P.wait_for_timeout(400)
     # 11. ◎ rimette la mappa su di te, con la posizione di adesso
     await P.context.set_geolocation({'latitude': 45.0760, 'longitude': 7.6700}); await P.evaluate("d => document.querySelector(d + ' [data-mz=c]').click()", dove); await P.wait_for_timeout(900); v = await vedi(P, dove); A(v['io'] and abs(v['io']['x'] - v['W'] / 2) < 30 and abs(v['io']['y'] - (r(v, 'striscia')['y'] - r(v, 'mappa')['y']) / 2) < 60, f"◎ prende la posizione di adesso e ci porta la mappa ({v['io']})"); await P.context.set_geolocation({'latitude': 45.0711, 'longitude': 7.6857})
     # 12. in diretta: si legge quanti mezzi arrivano; cade il collegamento e lo si legge, un tocco riprova subito

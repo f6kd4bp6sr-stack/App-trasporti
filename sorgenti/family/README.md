@@ -208,6 +208,7 @@ Pagine dopo Metro, uguali a quelle di Muoviti di Regia, da `vicino.js` (copiato 
 mappa con le vie di bus e tram, ricerca, orari a richiesta, avvisi GTT, linee con il percorso, agenzie, gestione. Dati da
 `../../muoviti/fermate.json` e `../../muoviti/strade.json` (GTFS GTT, aggiornati ogni lunedì); avvisi GTT da `avvisi.js` (una volta al giorno e trascinando in basso).
 La posizione resta in memoria sul telefono. Trascina in basso dalla cima per aggiornare la pagina dei Trasporti che stai guardando.
+**«Cerca» dal 27/12/2026:** la mappa riempie la pagina, la casella sta nella testata, le fermate in un foglio che sale da sotto (`README.md` in cima, «La mappa riempie «Cerca»»).
 Preferiti in `fm-<lettera>-preferite`. **Com'è oggi (12/12/2026):** le schede stanno su una riga — le proprie linee, 🔍 Cerca (fermate vicine,
 vie e linee in un'unica casella), 🧭 Percorso (chi ce l'ha), Ⓜ️ Metro, ⋯ Altro (aggiungi una linea, gestione, agenzie). I tasti
 «Aggiorna orario» e 🔄 non ci sono più nelle app personali: gli orari arrivano e si aggiornano da soli (riga di stato in cima; un tocco
@@ -859,7 +860,7 @@ di Marco `vicino.js` e la metro restano com'erano (quattro pagine, tasti «Aggio
   Gestione, Agenzie). Ordine delle pagine: linee, Cerca, (Percorso), Metro, ⋯; `pgT` ricordato con l'ordine di prima si
   traduce una volta (`pgT-ordine`); chi non ha linee e ha «Percorso» apre i mezzi lì.
 - **Una sola casella** (`sezCerca`, sezione `"cerca"` di `VICINO.pagina`, con `opz.unica`; il riquadro resta
-  `data-vic="fermate"`): `#vcQ` sempre in vista, per palina, nome di fermata, via o corso con civico, numero/tipo/capolinea
+  `data-vic="fermate"`): `#vcQ` sempre in vista (dal 27/12/2026 nella testata), per palina, nome di fermata, via o corso con civico, numero/tipo/capolinea
   di linea. Con del testo: prima i gettoni delle linee trovate (`lineeTrovate`, un tocco apre il percorso; «‹ Cerca» torna
   ai risultati), poi le fermate; senza testo le vicine o le preferite. Con una fermata dal nome esatto (o un numero) niente
   riquadro delle vie; un refuso leggero trova lo stesso (senza doppie, o una lettera di differenza: `unaLettera`), in coda

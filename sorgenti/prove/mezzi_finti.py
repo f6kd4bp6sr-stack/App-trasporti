@@ -16,7 +16,7 @@ def stato(dove): return "(()=>{const m=document.querySelector('%s .fm-mappa');re
 def vicine(dove): return "()=>{const m=document.querySelector('%s .fm-mappa');return !!(m&&m._mappa&&m._mappa.stato().pronta&&m._mappa.stato().segni.length>=2)}"%dove
 def mezzi(dove,cond): return "()=>{const e=document.querySelector('%s .fm-mappa'),m=e&&e._mappa?e._mappa.stato().mezzi:[],id=m.map(g=>g.id),di=k=>m.find(g=>g.id===k);return !!(%s)}"%(dove,cond)
 def ora(dove,cond): return "("+mezzi(dove,cond)+")()"
-def scritta(dove): return "(()=>{const e=document.querySelector('%s .vc-mezzi');return e?[!e.hidden&&e.offsetHeight>0,e.textContent]:[false,'']})()"%dove
+def scritta(dove): return "(()=>{const e=document.querySelector('%s .vc-mezzi');return e?[!e.hidden&&e.offsetHeight>0&&getComputedStyle(e).visibility!=='hidden',e.textContent]:[false,'']})()"%dove
 # la spia (23/12/2026): il pallino sulla mappa di Marco, [segno, colore, spiegazione]; e il diario dei giorni che tiene il telefono
 def spia(dove): return "(()=>{const e=document.querySelector('%s [data-mezzi-spia]');return e?[e.textContent,e.dataset.c,e.title]:null})()"%dove
 def spia_e(dove,segno): return "()=>{const e=document.querySelector('%s [data-mezzi-spia]');return !!e&&e.textContent==='%s'}"%(dove,segno)
@@ -106,3 +106,12 @@ async def aspetta(p,cond,ms=4000):
         if cond(): return True
         await p.wait_for_timeout(100)
     return cond()
+# un dito vero sullo schermo (gli eventi del tocco, come li manda il telefono): da x,y, spostandosi di dx,dy
+_CDP = {}
+async def cdp(P):
+    if id(P) not in _CDP: _CDP[id(P)] = await P.context.new_cdp_session(P)
+    return _CDP[id(P)]
+async def dito(P, x, y, dx, dy, passi=8):
+    s = await cdp(P); await s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for k in range(1, passi + 1): await s.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x + dx * k / passi, 'y': y + dy * k / passi}]}); await P.wait_for_timeout(16)
+    await s.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await P.wait_for_timeout(500)

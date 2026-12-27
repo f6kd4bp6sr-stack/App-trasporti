@@ -28,7 +28,7 @@ async def main():
         chieste=lambda: sorted(set(RICH)&{'GTT-avvisi','lettore'}); TOCCA="document.querySelector('#vic-fermate [data-agg]').click()"; PRIMA="(m)=>{const v=JSON.parse(localStorage.getItem('fm-avvisi-gtt'));v.ts-=m*60000;localStorage.setItem('fm-avvisi-gtt',JSON.stringify(v))}"
         await p.goto('http://localhost:8766/muoviti/'); await p.wait_for_timeout(2500)
         atteso(RICH.count('GTT-avvisi')==1 and RICH.count('lettore')==1 and await p.evaluate("FM_AVVISI.dati().via")=='lettore', '1. aprendo l\'app gli avvisi si leggono da soli, una volta; con GTT bloccato passa al lettore: '+str(RICH))
-        RICH.clear(); await p.click('#fmTab [data-t=muoviti]'); await p.wait_for_selector('#vic-fermate [data-agg]')
+        RICH.clear(); await p.click('#fmTab [data-t=muoviti]'); await p.wait_for_selector('#vic-fermate [data-agg]',state='attached'); await p.evaluate(APRI_FOGLIO); await p.wait_for_selector('#vic-fermate [data-agg]') # le fermate stanno nel foglio sotto la mappa
         for i in (1,2,3,0): await p.click(f'.pgt button[data-p="{i}"]'); await p.wait_for_timeout(600)
         atteso(not chieste() and await p.locator('#vic-fermate [data-avv]').count()>0, '2. aprendo Muoviti e cambiando pagina non si chiedono di nuovo; quelli letti si vedono sulle fermate di Cerca: '+str(chieste()))
         RICH.clear(); await p.evaluate(TOCCA); await p.wait_for_timeout(1500); atteso('orari' in RICH and not chieste(), '3. toccando la riga di stato si chiedono gli orari; gli avvisi no, sono di pochi minuti fa: '+str(RICH))

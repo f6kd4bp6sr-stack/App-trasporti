@@ -804,7 +804,7 @@ setTimeout(aperturaModuli, 1500); document.addEventListener("visibilitychange", 
 (function () { const P = $("ptr"); let y0 = null, x0 = 0, d = 0, verso = "", busy = false;
   const via = () => { y0 = null; verso = ""; if (!busy) P.classList.remove("on"); };
   addEventListener("touchstart", e => { const pg = document.getElementById("pager");
-    const libero = !busy && e.touches.length === 1 && (window.scrollY || document.documentElement.scrollTop) <= 0 && !$("menu").classList.contains("aperto") && !e.target.closest("input,select,textarea,.vc-mappa,.vc-campo");
+    const libero = !busy && e.touches.length === 1 && (window.scrollY || document.documentElement.scrollTop) <= 0 && !$("menu").classList.contains("aperto") && !e.target.closest("input:not(#vcQ),#vcQ:focus,select,textarea,.vc-mappa,.vc-campo"); /* dalla casella di «Cerca», che riempie la testata, sì: finché non ci si scrive */
     /* in ogni pagina (11/12/2026): nei Trasporti solo a pagina ferma; mai con il tavolo delle Carte, la festa o la configurazione aperti */
     const ok = libero && L.get("passo", 0) >= PASSI.length && !document.querySelector(".cg,.fm-festa,.vista,.foglio") && !document.documentElement.classList.contains("locked") && (pagina !== "trasporti" || (pg && pg.scrollLeft % Math.max(1, pg.clientWidth) < 2));
     y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; d = 0; verso = ""; }, { passive: true });

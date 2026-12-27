@@ -403,7 +403,7 @@ window.mvOrari=()=>{vicine(pagina());metroDaSola(pagina())};// aprendo «Muoviti
  const inCima=()=>fam()?(FR()?FR().scrollTop<=0:false):(window.scrollY||document.documentElement.scrollTop)<=0;
  const libero=()=>!document.querySelector(".cg,.fm-festa,.fm-lettura,#fmMenu.aperto,#mvMenu.aperto");
  const via=()=>{y0=null;verso="";if(!busy)P.classList.remove("on")};
- addEventListener("touchstart",e=>{const ok=!busy&&libero()&&e.touches.length===1&&inCima()&&!e.target.closest("input,select,textarea,.vc-mappa,.vc-campo")&&(fam()||$("pager").scrollLeft%Math.max(1,$("pager").clientWidth)<2);
+ addEventListener("touchstart",e=>{const ok=!busy&&libero()&&e.touches.length===1&&inCima()&&!e.target.closest("input:not(#vcQ),#vcQ:focus,select,textarea,.vc-mappa,.vc-campo")/* dalla casella di «Cerca», che riempie la testata, sì: finché non ci si scrive */&&(fam()||$("pager").scrollLeft%Math.max(1,$("pager").clientWidth)<2);
   y0=ok?e.touches[0].clientY:null;x0=ok?e.touches[0].clientX:0;d=0;verso=""},{passive:true});
  addEventListener("touchmove",e=>{if(y0==null)return;if(e.touches.length!==1)return via();const dy=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;
   if(!verso){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;verso=dy>0&&dy>Math.abs(dx)*2?"giu":"no"}

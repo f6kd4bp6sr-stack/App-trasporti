@@ -2,7 +2,7 @@ import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 """Trasporti e Oggi più semplici (12/12/2026): in Oggi «I miei mezzi» con i minuti letti da soli e ogni cosa una volta sola; niente striscia di
 tasti disegnati su Oggi, Calendario e Messaggi; in Muoviti una sola riga di linguette (le linee col solo numero, Cerca, Metro, ⋯), una sola
-casella di ricerca sempre in vista (fermata per nome o numero, via, linea; anche con un refuso), una riga di stato al posto di «Aggiorna orario»
+casella di ricerca sempre in vista, dal 27/12/2026 nella testata sopra la mappa (fermata per nome o numero, via, linea; anche con un refuso), una riga di stato al posto di «Aggiorna orario»
 (rossa senza rete o se GTT non risponde) e la fermata di andata e ritorno scelta per nome da un elenco.
 In fondo, lo stesso per Muoviti di Marco: una riga di linguette a 320, la casella «Cerca» che trova una fermata e una linea, la riga di stato della
 fermata rossa senza rete e di nuovo verde riprovando, «Turni» una volta nel menu."""
@@ -101,9 +101,9 @@ async def main():
 
         # ---- 5. «Cerca»: una sola casella, sempre in vista ----
         await E.evaluate("document.querySelector('.pgt button[data-p=\"2\"]').click()"); await E.wait_for_timeout(2500)
-        v = await E.evaluate("(()=>{const q=document.querySelectorAll('#main input[placeholder*=erca], #main input#vcQ, #main input#vcLq'),r=document.querySelector('#vcQ').getBoundingClientRect();return [q.length,r.width>250,r.top>0&&r.bottom<300,document.querySelector('[data-vic=fermate] [data-a=cerca]')===null]})()")
-        atteso(v == [1, True, True, True], 'nella pagina «Cerca» c\'è una sola casella di ricerca, in cima e già aperta (niente lente): ' + str(v))
-        c = await E.evaluate(CARTE); t = await E.evaluate(BOX + ".innerText")
+        v = await E.evaluate("(()=>{const q=document.querySelectorAll('#main input[placeholder*=erca], #vcQ, #vcLq'),r=document.querySelector('header #vcQ').getBoundingClientRect();return [q.length,r.width>250,r.top>0&&r.bottom<150,document.querySelector('[data-vic=fermate] [data-a=cerca]')===null]})()")
+        atteso(v == [1, True, True, True], 'in «Cerca» c\'è una sola casella di ricerca, nella testata e già aperta (niente lente): ' + str(v))
+        await E.evaluate(APRI_FOGLIO); await E.wait_for_timeout(500); c = await E.evaluate(CARTE); t = await E.evaluate(BOX + ".innerText")
         atteso(len(c) >= 2 and 'aggiornato alle' in t and 'Vicine' in t and 'Preferiti' in t, 'senza testo: le fermate vicine, con gli orari chiesti da soli: ' + str(c[:2]))
         c = await cerca(E, 'castello'); atteso(len(c) >= 2 and c[0].endswith('- CASTELLO') and await E.evaluate(BOX + ".querySelector('.vc-via')===null"), 'una fermata per nome («castello»): prima quella che si chiama proprio così, senza il riquadro delle vie: ' + str(c[:3]))
         c = await cerca(E, 'castelo'); atteso(len(c) >= 1 and 'CASTELLO' in c[0], 'un refuso leggero («castelo») trova lo stesso: ' + str(c[:3]))
@@ -118,7 +118,7 @@ async def main():
         atteso('13+' in g and len(c) >= 1 and 'STATUTO' in c[0], 'una linea per nome (un capolinea: «statuto», dove parte il 13+): i gettoni delle linee e sotto le fermate: ' + str(g) + ' ' + str(c[:2]))
         await cerca(E, 'zzqq'); atteso('Nessuna fermata e nessuna via' in await E.evaluate(BOX + ".innerText"), 'niente trovato: lo dice')
         # senza rete la riga di stato di una fermata diventa rossa
-        await cerca(E, ''); await E.wait_for_timeout(600); await E._c.set_offline(True); GIU[0] = True
+        await cerca(E, ''); await E.wait_for_timeout(600); await E.evaluate(APRI_FOGLIO); await E._c.set_offline(True); GIU[0] = True
         X = await E.evaluate("document.querySelector('[data-vic=fermate] [data-agg]').dataset.agg"); await E.evaluate(f"document.querySelector('[data-vic=fermate] [data-agg=\"{X}\"]').click()"); await E.wait_for_timeout(1500)
         s = await E.evaluate(f"(()=>{{const b=document.querySelector('[data-vic=fermate] [data-agg=\"{X}\"]'),c=getComputedStyle(b).color.match(/\\d+/g).map(Number);return [b.className,b.innerText,c[0]>c[1]+60,Math.round(b.getBoundingClientRect().height)]}})()")
         atteso('ko' in s[0] and 'rete' in s[1].lower() and 'riprovare' in s[1] and s[2] and s[3] >= 40, 'Cerca, senza rete: la riga di stato della fermata è rossa e si tocca per riprovare: ' + str(s))
@@ -147,7 +147,7 @@ async def main():
                'Muoviti: niente disegni in cima alle pagine e niente tasti «🔄 Aggiorna»; tante pagine quante linguette')
         # Cerca: una casella sola, per fermata e per linea
         BM = "document.getElementById('vic-fermate')"; CM = "[...document.querySelectorAll('#vic-fermate .vc-card .vc-t b')].map(x=>x.innerText)"
-        atteso(await M.locator('#pager #vcQ').count() == 1 and await M.locator('#vcLq').count() == 0 and await M.evaluate("(()=>{const r=document.getElementById('vcQ').getBoundingClientRect();return r.top>0&&r.bottom<300&&r.height>=40})()") and 'Aggiorna orario' not in await M.evaluate(BM + ".innerText"), 'Muoviti · Cerca: una sola casella, subito in vista, e nessun «Aggiorna orario»')
+        atteso(await M.locator('header #vcQ').count() == 1 and await M.locator('#vcQ, #vcLq').count() == 1 and await M.evaluate("(()=>{const r=document.getElementById('vcQ').getBoundingClientRect();return r.top>0&&r.bottom<150&&r.height>=44&&r.width>=150})()") and 'Aggiorna orario' not in await M.evaluate(BM + ".innerText"), 'Muoviti · Cerca: una sola casella, nella testata, anche a 320, e nessun «Aggiorna orario»')
         await M.fill('#vcQ', 'castello'); await M.wait_for_timeout(700); c = await M.evaluate(CM)
         atteso(len(c) >= 2 and c[0].endswith('- CASTELLO'), 'Muoviti · Cerca: una fermata per nome («castello»): ' + str(c[:3]))
         await M.fill('#vcQ', '10'); await M.wait_for_timeout(700); g = await M.evaluate("[...document.querySelectorAll('#vic-fermate .vc-ltro [data-linea]')].map(x=>[x.innerText.trim().split(' ').pop(),Math.round(x.getBoundingClientRect().height)])")

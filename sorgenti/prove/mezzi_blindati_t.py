@@ -126,7 +126,7 @@ async def main():
           const nomi = Object.keys(G); N.via(); let fine = N.ora() + 300000; while (N.ora() < fine) { const k = nomi[Math.floor(c() * nomi.length)]; storia.push(k); G[k](); const q = 250 * Math.ceil(c() * 60); for (let i = 0; i < q; i += 250) { N.avanti(250); due = Math.max(due, N.vive()); } }
           sano(); if (ore) N.sposta(-ore); N.vista(true); if (document.hidden) N.nascondi(false); if (!navigator.onLine) N.rete(true); N.vicine = ['4']; N.via(); const t = N.torna(60000), vive = N.vive(); N.vista(false); N.avanti(2000); const chiusi = N.chiusi(); N.vista(true); S.prese.length = 0; return [seme, t, due, vive, chiusi, t === null ? storia.slice(-12).join(' ') : '']; })"""
         G = await asyncio.gather(*[prova(b, CASO, list(range(i * 15 + 1, i * 15 + 16))) for i in range(4)]); T = [x for g in G for x in g['r']]; peggio = max((x[1] if x[1] is not None else 10**9) for x in T)
-        print('guasti a caso', len(T), 'peggio', peggio, 'errori', [e for g in G for e in g['err']][:3], [x for x in T if x[1] is None or x[1] > 35000 or x[2] > 1 or x[3] != 1 or not x[4]][:5])
+        print('guasti a caso', len(T), 'peggio', peggio, [x for x in T if x[1] is None or x[1] > 35000 or x[2] > 1 or x[3] != 1 or not x[4]][:5]); print('errori', [e for g in G for e in g['err']][:3])
         atteso(len(T) == 60 and all(x[1] is not None and x[1] <= 35000 for x in T), 'sessanta giri di guasti a caso: quando tutto torna a posto i mezzi tornano sempre, da soli, entro 35 secondi')
         atteso(all(x[2] <= 1 and x[3] == 1 and x[4] for x in T) and not any(g['err'] for g in G), 'mai due collegamenti insieme, mai un errore, e fuori dalla mappa tutto chiuso')
         await b.close()

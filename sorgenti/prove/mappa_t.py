@@ -48,6 +48,8 @@ async def apri_mappa(p, family):
     await p.evaluate("[...document.querySelectorAll('.pgt button')].find(x=>/Cerca/.test(x.textContent)&&x.offsetHeight).click()"); await p.wait_for_timeout(2200)
     await p.evaluate("[...document.querySelectorAll('.fm-mappa,.vc-mappa')].some(x=>x.getBoundingClientRect().height)||[...document.querySelectorAll('[data-a=mappa]')].find(x=>x.offsetHeight).click()") # dal 22/12/2026 è già aperta
     await p.wait_for_function("()=>{const m=document.querySelector('.fm-mappa');if(!m||!m._mappa)return false;const s=m._mappa.stato();return s.pronta&&s.servono.length&&s.servono.every(k=>s.riquadri.includes(k))}", timeout=15000); await p.wait_for_timeout(400)
+FOGLIO="(document.querySelector('#vic-fermate .vc-campo')||{dataset:{}}).dataset.foglio" # il foglio delle fermate sotto la mappa: chiuso, mezzo, intero (dal 27/12/2026)
+LIBERO="([x,y])=>{const e=document.elementFromPoint(x,y);return !!e&&!!e.closest('.fm-mappa')&&!e.closest('button')}" # lì si tocca la mappa, non i tasti o il foglio
 async def colori(p):
     return await p.evaluate("(()=>{const c=document.querySelector('.fm-mappa canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4*37)s.add(d[i]>>4<<8|d[i+1]>>4<<4|d[i+2]>>4);return s.size})()")
 async def main():
@@ -61,7 +63,7 @@ async def main():
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         await R.evaluate("(async()=>{await caches.delete('fm-mappa')})()")
         # ---- 1. Muoviti: la mappa si apre, disegnata, con il solo pezzo che serve ----
-        await apri_mappa(R, False); s=await R.evaluate(ST)
+        await apri_mappa(R, False); s=inizio=await R.evaluate(ST)
         riq=[x for x in RICH if re.match(r'-?\d+_-?\d+\.json',x)]
         atteso(RICH[0]=='indice.json' and 1<=len(riq)<=4 and not any('citta' in x for x in RICH), f'si chiedono l\'indice e solo i riquadri che si vedono (da 1 a 4 su 238), non la città intera: {RICH}')
         atteso(await colori(R)>=6 and s['ultimo']['scritte']>=3 and not s['ultimo']['lontano'], f"la mappa è disegnata (strade, parchi, fermate) e porta i nomi delle vie: {s['ultimo']}")
@@ -74,13 +76,14 @@ async def main():
         atteso(await R.evaluate(f"!!document.querySelector('#vic-fermate .vc-card.sel[data-cod=\"{g['id']}\"]')") and await R.evaluate("document.querySelector('.fm-mappa')._prova===1"), f"un tocco sulla fermata {g['id']} la sceglie nell'elenco; la mappa non viene rifatta")
         # una fermata che non è nell'elenco: toccata sulla mappa, la sua carta compare in cima con gli orari
         await R.evaluate("document.querySelector('.fm-mappa').scrollIntoView({block:'center',behavior:'instant'})"); await R.wait_for_timeout(900)
-        s=await R.evaluate(ST); ids=set(await R.evaluate("[...document.querySelectorAll('#vic-fermate .vc-card')].map(c=>c.dataset.cod)")); L=[g for g in s['altre'] if g['id'] not in ids and all(abs(g['x']-h['x'])+abs(g['y']-h['y'])>50 for h in s['segni'])]
+        s=await R.evaluate(ST); ids=set(await R.evaluate("[...document.querySelectorAll('#vic-fermate .vc-card')].map(c=>c.dataset.cod)")); r=await R.evaluate("(()=>{const r=document.querySelector('.fm-mappa canvas').getBoundingClientRect();return [r.left,r.top]})()")
+        L=[g for g in s['altre'] if g['id'] not in ids and all(abs(g['x']-h['x'])+abs(g['y']-h['y'])>50 for h in s['segni']) and await R.evaluate(LIBERO,[r[0]+g['x'],r[1]+g['y']])] # nella parte di mappa che si vede, sopra il foglio
         if L:
-            g=L[0]; r=await R.evaluate("(()=>{const r=document.querySelector('.fm-mappa canvas').getBoundingClientRect();return [r.left,r.top]})()"); await R.mouse.click(r[0]+g['x'], r[1]+g['y']); await R.wait_for_timeout(700)
+            g=L[0]; await R.mouse.click(r[0]+g['x'], r[1]+g['y']); await R.wait_for_timeout(700)
             atteso(await R.evaluate(f"document.querySelector('#vic-fermate .vc-card').dataset.cod==='{g['id']}' && document.querySelector('#vic-fermate .vc-card').classList.contains('sel')") and await R.evaluate("document.querySelector('.fm-mappa')._prova===1"), f"una fermata fuori elenco ({g['id']}) toccata sulla mappa compare in cima all'elenco")
         else: atteso(False, 'nessuna fermata fuori elenco da toccare: '+str(s['altre'][:5]))
         # ---- 3. trascinare: arrivano i riquadri nuovi, quelli già presi non si richiedono ----
-        await R.evaluate("document.querySelector('.fm-mappa').scrollIntoView({block:'center'})"); await R.wait_for_timeout(200)
+        await R.click('#vic-fermate .vc-striscia [data-a=foglio]'); await R.wait_for_timeout(600); atteso(await R.evaluate(FOGLIO)=='chiuso', 'un tocco sulla striscia chiude il foglio delle fermate: la mappa è di nuovo tutta libera')
         r=await R.evaluate("(()=>{const r=document.querySelector('.fm-mappa canvas').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()"); prima=len(RICH); s0=await R.evaluate(ST); y0=await R.evaluate('scrollY')
         for k in range(8):
             await R.mouse.move(r[0]+120,r[1]); await R.mouse.down(); await R.mouse.move(r[0]-120,r[1],steps=6); await R.mouse.up()
@@ -95,10 +98,10 @@ async def main():
         await R.wait_for_timeout(1800); s=await R.evaluate(ST)
         atteso(s['ultimo']['lontano'] and s['citta'] and [x for x in RICH[prima:] if 'citta' in x] and len(RICH)-prima<=12 and await colori(R)>=4 and s['ultimo']['luoghi']>=5, f"da lontano si disegna la città intera da un file solo, con i nomi dei comuni: {RICH[prima:]} {s['ultimo']}")
         await R.evaluate("document.querySelector('.fm-mappa [data-mz=\"c\"]').click()"); await R.wait_for_timeout(1200); s=await R.evaluate(ST)
-        atteso(abs(s['x']-s0['x'])<5 and abs(s['s']-s0['s'])<.001 and not s['ultimo']['lontano'], '◎ riporta la mappa su di me, com\'era all\'inizio')
+        atteso(abs(s['x']-inizio['x'])<5 and abs(s['y']-inizio['y'])<5 and abs(s['s']-inizio['s'])<.001 and not s['ultimo']['lontano'], f"◎ riporta la mappa su di me, com'era all'inizio ({s['x']-inizio['x']:.0f}, {s['y']-inizio['y']:.0f} m; {s['s']:.3f} e {inizio['s']:.3f})")
         for k in range(3): await R.evaluate("document.querySelector('.fm-mappa [data-mz=\"+\"]').click()")
         await R.wait_for_timeout(700); s=await R.evaluate(ST)
-        atteso(s['s']>s0['s']*3 and s['ultimo']['scritte']>=1, f"avvicinando molto i nomi delle vie restano, sul tratto che si vede: {s['ultimo']}")
+        atteso(s['s']>inizio['s']*3 and s['ultimo']['scritte']>=1, f"avvicinando molto i nomi delle vie restano, sul tratto che si vede: {s['ultimo']}")
         # ---- 5. dopo aver ricaricato la pagina i riquadri vengono dal telefono: alla rete si chiede solo l'indice ----
         RICH.clear(); await R.reload(); await R.wait_for_timeout(900); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)"); await R.evaluate(VIA)
         await apri_mappa(R, False); s=await R.evaluate(ST)
