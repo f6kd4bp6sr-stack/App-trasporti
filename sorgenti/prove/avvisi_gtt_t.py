@@ -1,6 +1,8 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 import asyncio,re,sys
+"""Gli avvisi GTT in Muoviti e in un'app personale: una lettura al giorno, da sola, aprendo l'app o tornandoci; cambiare pagina non ne fa altre;
+insieme agli orari si rinnovano, ma al massimo ogni 10 minuti. Se il sito GTT non risponde si passa al lettore di riserva."""
 MDTXT=open(os.path.join(QUI,'avvisi_esempio.txt'),encoding='utf-8').read().replace('{B}','https://www.gtt.to.it/cms/avvisi-e-informazioni-di-servizio/torino-e-cintura/').replace('{B[:-1]}','https://www.gtt.to.it/cms').replace('(  https','(https')
 MDTXT=MDTXT.replace('Tram 3 deviato in via Po','Tram 10 deviato in via Po').replace('il tram 3 devia','il tram 10 devia').replace('Linee 3 e 13','Linee 10 e 13')
 MODO={'gtt':'blocca'}; RICH=[]
@@ -23,25 +25,20 @@ async def main():
     async with async_playwright() as pw:
         b=await pw.chromium.launch()
         p,errs=await nuovo(b)
-        await p.goto('http://localhost:8766/muoviti/'); await p.wait_for_timeout(2500); await p.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
-        await p.click('#fmTab [data-t=muoviti]'); await p.wait_for_timeout(500); await p.click('.pgt button[data-p="0"]'); await p.wait_for_timeout(600)
-        print('1. apertura Muoviti (GTT bloccato) → richieste:', RICH, '| stato:', await p.inner_text('#stato'))
-        RICH.clear(); await p.wait_for_timeout(1500); await p.click('.pgt button[data-p="1"]'); await p.wait_for_timeout(800); await p.click('.pgt button[data-p="0"]'); await p.wait_for_timeout(800)
-        print('2. cambio pagina, nessun tocco → richieste:', RICH or 'nessuna')
-        print('   riga stato orari:', await p.inner_text('#rtSt'))
-        RICH.clear(); await p.click('#rtSt [data-aggora]'); await p.wait_for_timeout(2000)
-        print('3. tocco «Aggiorna» → richieste:', RICH, '| stato:', await p.inner_text('#stato'))
-        RICH.clear(); await p.click('#rtSt [data-aggora]'); await p.wait_for_timeout(1500)
-        print('4. secondo tocco subito dopo → richieste:', RICH, '(avvisi non richiesti di nuovo entro 10 minuti)')
-        RICH.clear(); await p.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await p.wait_for_timeout(1000)
-        print('5. ritorno nell\'app lo stesso giorno → richieste:', RICH or 'nessuna')
-        await p.evaluate("(()=>{const v=JSON.parse(localStorage.getItem('fm-avvisi-gtt'));v.ts-=864e5;localStorage.setItem('fm-avvisi-gtt',JSON.stringify(v))})()")
-        RICH.clear(); await p.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await p.wait_for_timeout(1500)
-        print('6. ritorno il giorno dopo → richieste:', RICH)
-        await p.click('#stato'); await p.wait_for_timeout(500); print('   popup avvisi:', (await p.inner_text('#popA'))[:200].replace('\n',' | '))
-        await p.screenshot(path=os.path.join(TMP, 'avv_m.png')); print('   errori', errs)
+        chieste=lambda: sorted(set(RICH)&{'GTT-avvisi','lettore'}); TOCCA="document.querySelector('#vic-fermate [data-agg]').click()"; PRIMA="(m)=>{const v=JSON.parse(localStorage.getItem('fm-avvisi-gtt'));v.ts-=m*60000;localStorage.setItem('fm-avvisi-gtt',JSON.stringify(v))}"
+        await p.goto('http://localhost:8766/muoviti/'); await p.wait_for_timeout(2500)
+        atteso(RICH.count('GTT-avvisi')==1 and RICH.count('lettore')==1 and await p.evaluate("FM_AVVISI.dati().via")=='lettore', '1. aprendo l\'app gli avvisi si leggono da soli, una volta; con GTT bloccato passa al lettore: '+str(RICH))
+        RICH.clear(); await p.click('#fmTab [data-t=muoviti]'); await p.wait_for_selector('#vic-fermate [data-agg]')
+        for i in (1,2,3,0): await p.click(f'.pgt button[data-p="{i}"]'); await p.wait_for_timeout(600)
+        atteso(not chieste() and await p.locator('#vic-fermate [data-avv]').count()>0, '2. aprendo Muoviti e cambiando pagina non si chiedono di nuovo; quelli letti si vedono sulle fermate di Cerca: '+str(chieste()))
+        RICH.clear(); await p.evaluate(TOCCA); await p.wait_for_timeout(1500); atteso('orari' in RICH and not chieste(), '3. toccando la riga di stato si chiedono gli orari; gli avvisi no, sono di pochi minuti fa: '+str(RICH))
+        await p.evaluate(PRIMA,11); RICH.clear(); await p.evaluate(TOCCA); await p.wait_for_timeout(1500); atteso('orari' in RICH and chieste()==['GTT-avvisi','lettore'], '4. dopo più di 10 minuti, con gli orari si rinnovano anche gli avvisi: '+str(RICH))
+        RICH.clear(); await p.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await p.wait_for_timeout(1000); atteso(not chieste(), '5. tornando nell\'app lo stesso giorno non si chiedono: '+str(chieste()))
+        await p.evaluate(PRIMA,24*60); await p.click('.pgt button[data-p="1"]'); RICH.clear(); await p.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await p.wait_for_timeout(1500)
+        atteso(chieste()==['GTT-avvisi','lettore'], '6. tornando nell\'app il giorno dopo si leggono di nuovo, in qualunque pagina: '+str(chieste())); atteso(not errs, 'Muoviti: nessun errore '+str(errs[:2]))
+        await p.screenshot(path=os.path.join(TMP, 'avv_m.png'))
         # app personale: linea 10 (membro e)
-        R=p; await R.evaluate("document.querySelectorAll('#pop,#popA').forEach(x=>x.hidden=true)"); await R.click('#mvMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
+        R=p; await R.click('#mvMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok','ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         MODO['gtt']='ok'; RICH.clear()
         global ctx3
         E,eE=await entra(b,R,'e',linee=['10','60']); await E.context.unroute(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo).*')); await E.context.route(re.compile(r'https://(www\.gtt|gpa\.madbob|api\.open-meteo|r\.jina\.ai).*'),rotte)
@@ -52,3 +49,4 @@ async def main():
         await E.screenshot(path=os.path.join(TMP, 'avv_e.png')); print('   errori', eE)
         await b.close()
 asyncio.run(main())
+if FALLITI: sys.exit(1)

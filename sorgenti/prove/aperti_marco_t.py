@@ -6,7 +6,7 @@ exec(open(os.path.join(QUI, 'leggibile.py'), encoding='utf-8').read())
 1. tema scuro: Automatico (segue l'iPhone), Chiaro, Scuro; in ogni pagina le scritte si leggono (contrasto misurato, chiaro e scuro);
 2. Regia › Collegamenti resta aggiornata da sola (a ogni «fm-sync») senza toccare quello che Marco scrive né il link aperto;
 3. dopo «Rinnova lo spazio» chi non è rientrato è «da ricollegare: manda il nuovo invito», finché non si ricollega davvero;
-4. le sette linguette di Muoviti stanno tutte in vista da 320 a 393 punti, alte e larghe almeno 40, ognuna col suo nome per VoiceOver;
+4. le quattro linguette di Muoviti stanno tutte in vista col loro nome da 320 a 393 punti, alte e larghe almeno 44, ognuna col suo nome per VoiceOver;
 5. la striscia in cima non c'è più dove ripeteva (Oggi, Messaggi, Bacheca) e resta dove porta dati o funzioni."""
 SITO = 'http://localhost:8766'
 PGT = "(()=>{const p=document.querySelector('.pgt');return {largo:p.scrollWidth,spazio:p.clientWidth,righe:new Set([...p.children].map(b=>Math.round(b.getBoundingClientRect().top))).size,t:[...p.children].map(b=>{const r=b.getBoundingClientRect(),i=b.querySelector('i'),ri=i?i.getBoundingClientRect():null;return [b.innerText.replace(/\\s+/g,' ').trim().split(' ').pop(),Math.round(r.width),Math.round(r.height),b.getAttribute('aria-label')||'',ri?Math.round(ri.width):-1,r.left>=0&&r.right<=innerWidth+.5,b.scrollWidth<=b.clientWidth+1]})}})()"
@@ -29,13 +29,11 @@ async def giro_tema(p, nome, calcio=False):  # il Calcio ha il suo campo dietro 
     """Tutte le pagine dell'app di Marco, una per una: contrasto di ogni scritta."""
     tot = 0
     await p.click('#fmTab [data-t=muoviti]'); await p.wait_for_timeout(900)
-    for i in range(7):
+    for i in range(4):
         await p.evaluate(f"document.querySelector('.pgt [data-p=\"{i}\"]').click()"); await p.wait_for_timeout(900); await p.evaluate("scrollTo(0,0)")
         tot += await si_legge(p, f'{nome} · Muoviti pagina {i + 1}', ('#pager .pg:nth-child(%d)' % (i + 1), 'header.top'))
-        if i in (0, 6):
+        if i in (0, 3):
             await p.evaluate("scrollTo(0,700)"); await p.wait_for_timeout(250); tot += await si_legge(p, f'{nome} · Muoviti pagina {i + 1}, più giù', ('#pager .pg:nth-child(%d)' % (i + 1),)); await p.evaluate("scrollTo(0,0)")
-    await p.evaluate("popup('A')"); await p.wait_for_timeout(500); tot += await si_legge(p, f'{nome} · popup della partenza', ('#pop .sheet',)); await p.evaluate("document.getElementById('pop').hidden=true")
-    await p.evaluate("document.getElementById('esciBtn').click()"); await p.wait_for_timeout(400); tot += await si_legge(p, f'{nome} · conto alla rovescia', ('#go',)); await p.evaluate("document.getElementById('goX').click()")
     await p.evaluate("document.getElementById('mvMenuBtn').click()"); await p.wait_for_timeout(400); tot += await si_legge(p, f'{nome} · menu ☰', ('#fmMenu .pann',)); await p.evaluate("document.querySelector('#fmMenu .velo').click()"); await p.wait_for_timeout(200)
     voci = await p.evaluate("(()=>{document.getElementById('mvMenuBtn').click();const v=[...document.querySelectorAll('#fmMenuV button')].map(b=>[b.dataset.t,b.dataset.k||'',b.dataset.mod||'']);document.querySelector('#fmMenu .velo').click();return v})()")
     for i, (t, k, mod) in enumerate(voci):
@@ -51,13 +49,12 @@ async def main():
         await M.goto(SITO + '/muoviti/'); await M.wait_for_timeout(900); await M.evaluate(VIA_POP); await M.evaluate("document.querySelector('#fmTab [data-t=muoviti]').click()"); await M.wait_for_timeout(1200)
         for w in (320, 360, 375, 390, 393):
             await M.set_viewport_size({'width': w, 'height': 667}); await M.wait_for_timeout(350); v = await M.evaluate(PGT)
-            atteso(len(v['t']) == 7 and v['righe'] == 1 and v['largo'] <= v['spazio'] + 1 and all(x[5] for x in v['t']), f'a {w} punti le sette linguette stanno tutte in vista su una riga, senza scorrere di lato: {v}')
-            atteso(all(x[1] >= 40 and x[2] >= 40 for x in v['t']) and all(x[6] for x in v['t']), f'a {w} punti ogni linguetta è alta e larga almeno 40 e niente è tagliato: {[x[:3] for x in v["t"]]}')
-            atteso(all(x[3] for x in v['t']) and [x[0] for x in v['t']] == ['10', '60+10', '3', 'Cerca', 'Percorso', 'Metro', 'Altro'], f'a {w} punti ogni linguetta ha il suo nome per VoiceOver (aria-label): {[x[3] for x in v["t"]]}')
-            nomi = [x[4] for x in v['t'][3:]]
-            atteso(all(n <= 1 for n in nomi) if w <= 350 else all(n > 15 for n in nomi), f'a {w} punti: ' + ('Cerca, Percorso, Metro e Altro col solo disegno' if w <= 350 else 'i nomi sotto i disegni si vedono') + f': {nomi}')
+            atteso(len(v['t']) == 4 and v['righe'] == 1 and v['largo'] <= v['spazio'] + 1 and all(x[5] for x in v['t']), f'a {w} punti le quattro linguette stanno tutte in vista su una riga, senza scorrere di lato: {v}')
+            atteso(all(x[1] >= 44 and x[2] >= 44 for x in v['t']) and all(x[6] for x in v['t']), f'a {w} punti ogni linguetta è alta e larga almeno 44 e niente è tagliato: {[x[:3] for x in v["t"]]}')
+            atteso(all(x[3] for x in v['t']) and [x[0] for x in v['t']] == ['Cerca', 'Percorso', 'Metro', 'Altro'], f'a {w} punti ogni linguetta ha il suo nome per VoiceOver (aria-label): {[x[3] for x in v["t"]]}')
+            atteso(all(x[4] > 15 for x in v['t']), f'a {w} punti i nomi sotto i disegni si vedono: {[x[4] for x in v["t"]]}')
         await M.set_viewport_size({'width': 320, 'height': 568}); await M.wait_for_timeout(300)
-        for i in (6, 3, 0):
+        for i in (3, 1, 0):
             await M.evaluate(f"document.querySelector('.pgt [data-p=\"{i}\"]').click()"); await M.wait_for_timeout(700)
             atteso(await M.evaluate("(()=>{const b=document.querySelector('.pgt [aria-selected=true]'),r=b.getBoundingClientRect();return b.dataset.p+'|'+(r.left>=0&&r.right<=innerWidth)})()") == f'{i}|true', f'a 320 la linguetta scelta ({i + 1}) è in vista')
         # ---- 1. tema: Automatico segue l'iPhone, la scelta resta, vale anche per Family ----
@@ -65,7 +62,7 @@ async def main():
         await M.emulate_media(color_scheme='dark'); await M.wait_for_timeout(400)
         s = await M.evaluate("[document.documentElement.dataset.tema,document.documentElement.classList.contains('mv-chiaro'),getComputedStyle(document.body).color,getComputedStyle(document.querySelector('.top')).backgroundColor,document.querySelector('meta[name=theme-color]').content]")
         atteso(s[0] == 'scuro' and s[1] is False and s[2] == 'rgb(245, 245, 247)' and s[4] == '#000000', 'tema Automatico: quando l\'iPhone passa a scuro, Muoviti diventa scura da sola: ' + str(s))
-        await M.evaluate("document.querySelector('.pgt [data-p=\"6\"]').click()"); await M.wait_for_timeout(700)
+        await M.evaluate("document.querySelector('.pgt [data-p=\"3\"]').click()"); await M.wait_for_timeout(700)
         t = await M.evaluate("[...document.querySelectorAll('#mvSfCard [data-mvtema]')].map(b=>[b.innerText.trim(),b.getAttribute('aria-pressed'),Math.round(b.getBoundingClientRect().height)])")
         atteso([x[0] for x in t] == ['Automatico', 'Chiaro', 'Scuro'] and [x[1] for x in t] == ['true', 'false', 'false'] and all(x[2] >= 44 for x in t), '⋯ Altro: la scelta del tema (Automatico / Chiaro / Scuro), con tasti alti almeno 44: ' + str(t))
         await M.evaluate("document.querySelector('#mvSfCard [data-mvtema=chiaro]').click()"); await M.wait_for_timeout(400)

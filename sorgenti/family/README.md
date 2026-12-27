@@ -4,7 +4,7 @@ Web app per iPhone (GitHub Pages) che mette in comunicazione la famiglia. **Regi
 
 | App | Indirizzo | Note |
 |---|---|---|
-| 🧭 Regia / 🙂 Marco (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/App-trasporti/muoviti/#family | tre pagine affiancate da scorrere da destra verso sinistra, **🚋 Muoviti | 🙂 Marco | 🧭 Regia** (da Muoviti si entra con 👪 o scorrendo oltre il Tram 3), ciascuna con il suo colore: **Regia** (oro) vede tutto (Bacheca, Messaggi di tutti, Richieste, Moduli, Collegamenti); **Marco** (azzurro) vede solo ciò che lo riguarda (Messaggi a tutti e a lui, Foto, Cena, 💞 Noi due, check-in). Muoviti resta com'è |
+| 🧭 Regia / 🙂 Marco (dentro Muoviti) | https://f6kd4bp6sr-stack.github.io/App-trasporti/muoviti/#family | tre pagine affiancate da scorrere da destra verso sinistra, **🚋 Muoviti | 🙂 Marco | 🧭 Regia** (da Muoviti si entra con 👪 o scorrendo oltre l'ultima pagina), ciascuna con il suo colore: **Regia** (oro) vede tutto (Bacheca, Messaggi di tutti, Richieste, Moduli, Collegamenti); **Marco** (azzurro) vede solo ciò che lo riguarda (Messaggi a tutti e a lui, Foto, Cena, 💞 Noi due, check-in). Muoviti resta com'è |
 | Ingressi A–F | https://f6kd4bp6sr-stack.github.io/App-trasporti/family/a/ … `/f/` | icona e colore propri, tutti uguali |
 
 Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si apre dall'icona (le app sulla Home hanno memoria separata da Safari).
@@ -199,7 +199,7 @@ Richieste: stato (approvata, in costruzione, pubblicata, rifiutata) e risposta c
 - La sezione Foto (album) non è più nelle app; restano foto profilo e sfondo.
 
 - **Muoviti nelle app di famiglia**: gli orari si chiedono a GTT solo con «🔄 Aggiorna orario» (per linea) o quando si inserisce una fermata; nessuna richiesta automatica all'apertura né a intervalli. Il riquadro di Oggi mostra l'ultimo orario chiesto (entro 2 ore).
-- **Metro 1** (`FM.ui.metro`): pagina «Ⓜ️ Metro» per tutti (nella Muoviti di Regia dopo il tram 3). Stazione di salita e di discesa (codici GTT 8210–8233), direzione automatica, passaggi programmati GTT a richiesta, percorso con orari indicativi (circa 1,2 minuti tra le stazioni).
+- **Metro 1** (`FM.ui.metro`): pagina «Ⓜ️ Metro» per tutti (anche in Muoviti di Marco). Stazione di salita e di discesa (codici GTT 8210–8233), direzione automatica, passaggi programmati GTT a richiesta, percorso con orari indicativi (circa 1,2 minuti tra le stazioni).
 - **Aggiorna orario**: dopo il tocco (o una fermata nuova) l'orario si richiede da solo ogni minuto per 10 minuti, poi si ferma fino al tocco successivo. Vale per le linee e per la metro.
 - **Simulazione del viaggio** (`FM.viaggioHtml`, animata da `FM.animaViaggi`): partenza e arrivo indicativi, fermate e mezzo (🚇/🚋/🚌) che scorre lungo il percorso. Metro: tutte le stazioni tra salita e discesa. Tram e bus: per ogni direzione si scrive dove si scende e i minuti di viaggio (solo sul telefono); toccando un passaggio si simula quello.
 
@@ -257,8 +257,7 @@ piccolo sopra la risposta; toccarlo porta all'originale), 📌 fissa in alto (un
 ✏️ modifica (solo i propri, nei primi 5 minuti: compare «modificato») e 🗑 elimina per tutti (solo i propri).
 - Separatori «Oggi», «Ieri», «martedì 1 dicembre»; ora e spunte accanto al testo; bolle e spazi più stretti.
 - Messaggi rapidi sopra la casella (👍 Ok, 📍 Sono arrivato, 🏠 Sono a casa, ⏰ Faccio tardi, 📞 Chiamami): toccarli aggiunge il testo,
-  poi si invia. Davanti, se ci sono, quelli dei mezzi (`window.FM_RAPIDI`): in Muoviti «🚋 Prendo il tram 10 delle 8:12, arrivo in
-  ufficio alle 8:30» (o «Sono sul tram 10…» dopo «Salgo sul tram»); nelle app di famiglia «Prendo il 4 delle 18:12, arrivo verso le
+  poi si invia. Davanti, se ci sono, quelli dei mezzi (`window.FM_RAPIDI`, solo nelle app di famiglia): «Prendo il 4 delle 18:12, arrivo verso le
   18:30» dagli orari chiesti con «Aggiorna orario» negli ultimi 15 minuti.
 - Bozza: quello che si scrive resta (su questo telefono) anche uscendo; nella lista «✏️ Bozza: …».
 - Lista: 🔍 cerca in tutti i messaggi (parola evidenziata; toccando si apre la conversazione sul messaggio), «✏️ Nuovo» apre la
@@ -877,37 +876,8 @@ di Marco `vicino.js` e la metro restano com'erano (quattro pagine, tasti «Aggio
   in griglia da 4 e sui tasti in cima a Oggi/Messaggi/Calendario/mezzi.
 
 ## Muoviti di Marco più semplice (12/12/2026)
-Lo stesso linguaggio delle app personali («Trasporti e Oggi più semplici») portato in `sorgenti/muoviti/index.html`. Supera le parti
-di questo file sulle nove linguette in griglia, sui tasti «Aggiorna», sui disegni delle pagine dei mezzi e su «Percorso» in cima.
-Prova: la parte finale di `semplice_t.py`.
-- **Linguette su una riga** (`.pgt` flex, scorre di lato sotto i 393 punti; la linguetta aperta resta in vista): «10», «60+10», «3»
-  (gettoni col solo numero, voce completa per VoiceOver), «🔍 Cerca», «Percorso», «Metro», «⋯ Altro». Sette pagine, nello stesso
-  ordine nello scorrimento col dito: `PG = { cerca: 3, percorso: 4, metro: 5, altro: 6 }`; la pagina ricordata con l'ordine di
-  prima (`mv-pagina`) si traduce una volta (`mv-pagina-ordine`).
-- **🔍 Cerca** riunisce Fermate vicine e Linee: `VICINO.pagina("cerca", …)` con le opzioni delle app personali (`OPZ_VIC`: `unica`,
-  `daSoli`, `attiva`), quindi una sola casella `#vcQ`, gli orari chiesti da soli e la riga di stato per fermata. Le stesse opzioni
-  valgono per «Fermate vicine» di Oggi (`window.mvOpzVic`). La metro usa `FM.ui.metro(el, { stato: true })` e all'apertura chiede
-  gli orari da sola (`metroDaSola`).
-- **⋯ Altro**: Gestione, «🕖 I miei orari» (partenza da casa, uscita dall'ufficio, minuti a piedi), giorni di lavoro e vacanze,
-  Face ID, «🚏 Le mie paline», sfondo, Agenzie, popup automatico e fonti. In «Tram 10» restano l'orario e la statistica.
-- **Un solo aggiornamento**: in cima a ognuna delle tre pagine dei mezzi una riga di stato (`#rtSt`, `#rtSt2`, `#rtSt3`, il tasto ha
-  `data-aggora`; `statoOrari`, `righeStato`): «● reali, aggiornati alle 07:20» (verde), «aggiorno…», rossa «stime: GTT non
-  risponde · tocca per riprovare» / «manca la rete: orari delle 07:20 · …». Un tocco (o il trascina in basso) richiede a GTT le
-  paline di tutte e tre le pagine (`TUTTE_RT`) e gli avvisi. Gli orari si chiedono da soli aprendo Muoviti (`window.mvOrari`: prima
-  la chiamata dalla parte Family non arrivava a `caricaRT`) e cambiando pagina (niente richiesta se la lettura ha meno di 50 s), poi
-  ogni minuto. `adottaRT` prende senza rete una lettura più nuova della stessa palina fatta da Cerca, Percorso o Oggi (`FM.orari.nota`).
-- **Via i disegni** in cima alle pagine di Muoviti (`#pager .dis`, `disegniPag`, `disAggiorna`): mostravano numeri finti e a 320×568
-  spingevano gli orari sotto la piega. Restano i disegni della parte Family (`#fmDis`).
-- **Il piano segue l'ora vera** (`pianoOra`, vale per il piano del 10, quello col 60 e il popup): in un giorno di lavoro, se l'ora
-  di uscita è passata da meno di 3 ore (`TARDI`), il piano parte da adesso («Il tuo piano · adesso», «Esci · adesso, da casa») con
-  il prossimo tram utile, reale quando GTT risponde; senza corse oggi, o più tardi, vale il prossimo giorno di lavoro. Nel popup di
-  partenza il passaggio evidenziato (`.pl a.mio`, «il tuo tram») è quello del piano; se non è tra i prossimi tre si mostrano quello e
-  i due dopo. «Esci adesso» nel popup si leggeva bianco su bianco.
-- Piccoli: «＋ Nuovo percorso» (non più l'icona dell'aggiornamento, `percorso.js`: vale anche per le app personali); «Le mie
-  paline» non finisce più sopra il titolo e contro il bordo (le righe hanno una classe: prendevano la regola dei collegamenti «… ↗»
-  nel testo); nel menu ☰ «💼 Turni» c'è una volta sola, dopo Calendario come nella barra in basso (non più in «Le mie app» e in
-  Regia); il menu riaperto riparte dall'alto; l'avviso «Avvisi GTT non aggiornati» è arancione anche col fondo chiaro (lo stile
-  della riga degli avvisi ora è di `#stato`, non della classe `.stato`, che è delle righe di stato di Family).
+Lo stesso linguaggio delle app personali («Trasporti e Oggi più semplici») portato in `sorgenti/muoviti/index.html`. Dal 27/12/2026 Muoviti non ha più
+pagine già pronte: com'è adesso è scritto in `sorgenti/muoviti/README.md`.
 
 ## Difetti aperti corretti (12/12/2026)
 Rimasti dal beta test; prova: `sorgenti/prove/aperti_t.py`.
