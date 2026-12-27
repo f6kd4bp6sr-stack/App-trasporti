@@ -9,15 +9,18 @@
         m.mezzi([{ id, lat, lon, testo, dir, vivo, mia }]): i mezzi in movimento (li manda mezzi.js), ridisegnati a ogni elenco nuovo;
         mia = la linea passa dalle fermate in elenco (gli altri si disegnano solo se la mappa non è troppo lontana). */
 (function () {
-  const CACHE = "fm-mappa", LONTANO = 0.09, S_MIN = 0.007, S_MAX = 3, S_ALTRE = 0.3, MAX_RIQUADRI = 16, S_NOMI = 0.2; /* S_NOMI: da quanti punti per metro si scrivono anche i nomi delle vie minori */
+  const CACHE = "fm-mappa", LONTANO = 0.09, S_MIN = 0.007, S_MAX = 3, S_ALTRE = 0.3, MAX_RIQUADRI = 40, ASPETTA = 30000, S_NOMI = 0.2; /* S_NOMI: da quanti punti per metro si scrivono anche i nomi delle vie minori */
   /* il dettaglio (23/12/2026). Regola di Marco: ogni cosa entra solo alla distanza a cui la mappa resta leggibile. S_ISOLATI: i blocchi di case;
      S_DETT: gli edifici uno per uno, gli alberi e i punti (riquadri a parte, da 1 km, scaricati solo da vicino); S_CIVICI: i numeri civici.
      Il dettaglio c'è ovunque, anche nei comuni vicini, fino ai numeri civici, senza interruttori (deciso da Marco). */
+  /* ASPETTA (27/12/2026): un pezzo di mappa che non arriva si richiede dopo mezzo minuto, o appena torna la rete (prima lo si richiedeva a ogni
+     disegno, cioè di continuo). MAX_RIQUADRI era 16: con la mappa a tutto schermo, e su iPad, non bastavano e si vedeva solo la città da lontano */
   /* S_MEZZI (23/12/2026, chiesto da Marco: «che ci siano tutte le linee»): da qui in su si vedono i mezzi di tutte le linee che stanno nella parte
-     di mappa che si guarda; più da lontano sarebbero troppi, e restano solo quelli delle linee delle fermate in elenco */
+     di mappa che si guarda; più da lontano le targhette sarebbero troppe: restano quelle delle linee delle fermate in elenco, e gli altri mezzi
+     diventano puntini (27/12/2026) */
   const S_MEZZI = 0.2;
   const S_ISOLATI = 0.14, S_NOTI = 0.2, S_DETT = 0.55, S_ALBERI = 0.8, S_CIVICI = 1.5, MAX_DETT = 24; /* S_NOTI: gli edifici di riferimento più grandi, col loro colore, già a media distanza */
-  const TESS = {}, DETT = {}, CIV = {}; let IND = null, indIn = null, CITTA = null, cittaIn = null, BASE = "", scaricati = 0, daMemoria = 0;
+  const TESS = {}, DETT = {}, CIV = {}; let IND = null, indIn = null, CITTA = null, cittaIn = null, cittaPoi = 0, BASE = "", scaricati = 0, daMemoria = 0;
   const conTempo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("tempo scaduto")), ms))]);
   /* un file della mappa: prima la copia sul telefono, poi la rete (e la copia si conserva) */
   async function file(url) {
@@ -111,15 +114,17 @@
   function crea(opz) {
     opz = opz || {};
     const el = document.createElement("div"); el.className = "fm-mappa";
-    el.innerHTML = `<canvas role="img" aria-label="Mappa: le vie intorno, le fermate e la tua posizione. Si trascina e si ingrandisce con due dita."></canvas>
+    el.innerHTML = `<canvas role="img" aria-label="Mappa: le vie intorno, le fermate e la tua posizione. Si trascina e si ingrandisce con due dita."></canvas><canvas class="fm-mappa-m" aria-hidden="true"></canvas>
       <div class="fm-mappa-t"><button type="button" data-mz="+" aria-label="Avvicina">+</button><button type="button" data-mz="-" aria-label="Allontana">−</button><button type="button" data-mz="c" aria-label="Torna alla tua posizione">◎</button></div>
       <span class="fm-mappa-s" role="status"></span><span class="fm-mappa-f">© OpenStreetMap</span>`;
-    const cv = el.querySelector("canvas"), ctx = cv.getContext("2d"), st = el.querySelector(".fm-mappa-s"), cred = el.querySelector(".fm-mappa-f");
-    const V = { x: 0, y: 0, s: 0.4, pronta: false }, casa = { ll: null, r: 400 }; let W = 0, H = 0, dpr = 1, segni = [], io = null, daFare = false, errore = "", vivo = true, disegni = 0;
+    const cv = el.querySelector("canvas"), ctx = cv.getContext("2d"), cm = el.querySelector(".fm-mappa-m"), cx = cm.getContext("2d"), st = el.querySelector(".fm-mappa-s"), cred = el.querySelector(".fm-mappa-f");
+    const V = { x: 0, y: 0, s: 0.4, pronta: false }, casa = { ll: null, r: 400 }; let W = 0, H = 0, dpr = 1, segni = [], io = null, daFare = false, errore = "", vivo = true, disegni = 0, disegniM = 0, tinta = { scuro: false };
+    /* quanta mappa è coperta dalla pagina (tasti in alto, foglio in basso o di lato): il «centro» è quello della parte che si vede */
+    let bordi = { su: 0, giu: 0, sx: 0 }; const mezzoX = () => (W + bordi.sx) / 2, mezzoY = () => (H + bordi.su - bordi.giu) / 2, centra = m => { V.x = m[0] - (mezzoX() - W / 2) / V.s; V.y = m[1] + (mezzoY() - H / 2) / V.s; };
     const X = x => W / 2 + (x - V.x) * V.s, Y = y => H / 2 - (y - V.y) * V.s;
     const metri = ll => [(ll[1] - IND.o[1]) * IND.kx, (ll[0] - IND.o[0]) * IND.ky];
     function misura() { const r = el.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (!w || !h) return; dpr = Math.min(3, window.devicePixelRatio || 1);
-      if (w !== W || h !== H || cv.width !== Math.round(w * dpr)) { W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } }
+      if (w !== W || h !== H || cv.width !== Math.round(w * dpr)) { W = w; H = h; cv.width = cm.width = Math.round(w * dpr); cv.height = cm.height = Math.round(h * dpr); } }
     function stretta() { V.s = Math.max(S_MIN, Math.min(S_MAX, V.s)); if (IND && IND.zona) { V.x = Math.max(IND.zona[0], Math.min(IND.zona[2], V.x)); V.y = Math.max(IND.zona[1], Math.min(IND.zona[3], V.y)); } }
     function chiedi() { if (!daFare) { daFare = true; requestAnimationFrame(() => { daFare = false; if (vivo) disegna(); }); } }
     /* i riquadri che servono per quello che si vede adesso (da lontano: solo la città) */
@@ -132,15 +137,18 @@
     function caricaD(civici) { const M = civici ? CIV : DETT, lista = servonoD(civici);
       lista.forEach(k => { if (M[k]) { M[k].usato = disegni; if (M[k].stato !== "ko" || Date.now() < M[k].poi) return; } const t = M[k] = { stato: "in corso", usato: disegni }, ij = k.split("_");
         /* un riquadro di dettaglio che non arriva non si richiede a ogni disegno: si riprova dopo mezzo minuto (la mappa di base c'è comunque) */
-        file(BASE + (civici ? "n/" : "d/") + k + ".json?v=" + IND.v).then(d => { Object.assign(t, civici ? apriCiv(d) : apriDett(d, +ij[0] * IND.latoD, +ij[1] * IND.latoD), { stato: "ok" }); }).catch(() => { t.stato = "ko"; t.poi = Date.now() + 30000; }).finally(chiedi); });
+        file(BASE + (civici ? "n/" : "d/") + k + ".json?v=" + IND.v).then(d => { Object.assign(t, civici ? apriCiv(d) : apriDett(d, +ij[0] * IND.latoD, +ij[1] * IND.latoD), { stato: "ok" }); }).catch(() => { t.stato = "ko"; t.poi = Date.now() + ASPETTA; }).finally(chiedi); });
       /* i riquadri di dettaglio pesano in memoria: se ne tengono pochi, via quelli guardati da più tempo */
       const tutti = Object.keys(M); if (tutti.length > MAX_DETT) tutti.filter(k => lista.indexOf(k) < 0 && M[k].stato === "ok").sort((a, b) => M[a].usato - M[b].usato).slice(0, tutti.length - MAX_DETT).forEach(k => { delete M[k]; }); return lista; }
     function carica() {
       if (!IND) return; const lontano = V.s < LONTANO, lista = servono();
-      if ((lontano || !lista.length) && !CITTA && !cittaIn) cittaIn = file(BASE + "citta.json?v=" + IND.v).then(d => { CITTA = apri(d, IND.u, 0, 0); }).catch(() => {}).finally(() => { cittaIn = null; chiedi(); });
-      lista.forEach(k => { if (TESS[k]) return; const t = TESS[k] = { stato: "in corso" }, ij = k.split("_");
-        file(BASE + k + ".json?v=" + IND.v).then(d => { Object.assign(t, apri(d, IND.u, +ij[0] * IND.lato, +ij[1] * IND.lato), { stato: "ok" }); errore = ""; }).catch(() => { delete TESS[k]; errore = navigator.onLine === false ? "Manca la rete: si vede solo la parte già scaricata." : "Un pezzo di mappa non arriva: riprova tra poco."; }).finally(chiedi); });
+      if ((lontano || !lista.length) && !CITTA && !cittaIn && Date.now() >= cittaPoi) cittaIn = file(BASE + "citta.json?v=" + IND.v).then(d => { CITTA = apri(d, IND.u, 0, 0); errore = ""; }).catch(() => { cittaPoi = Date.now() + ASPETTA; nonArriva(); }).finally(() => { cittaIn = null; chiedi(); });
+      lista.forEach(k => { if (TESS[k] && (TESS[k].stato !== "ko" || Date.now() < TESS[k].poi)) return; const t = TESS[k] = { stato: "in corso" }, ij = k.split("_");
+        file(BASE + k + ".json?v=" + IND.v).then(d => { Object.assign(t, apri(d, IND.u, +ij[0] * IND.lato, +ij[1] * IND.lato), { stato: "ok" }); errore = ""; }).catch(() => { t.stato = "ko"; t.poi = Date.now() + ASPETTA; nonArriva(); }).finally(chiedi); });
     }
+    /* un pezzo non arriva: si dice, e si ridisegna (quindi si richiede) dopo mezzo minuto; se torna la rete subito */
+    let riprovaIn = 0; function nonArriva() { errore = navigator.onLine === false ? "Manca la rete: si vede solo la parte già scaricata." : "Un pezzo di mappa non arriva: riprovo tra poco."; if (!riprovaIn) riprovaIn = setTimeout(() => { riprovaIn = 0; chiedi(); }, ASPETTA + 500); }
+    const reteTorna = () => { if (!vivo) return; [TESS, DETT, CIV].forEach(M => Object.keys(M).forEach(k => { if (M[k].stato === "ko") delete M[k]; })); cittaPoi = 0; errore = ""; chiedi(); }; addEventListener("online", reteTorna);
     function linee(pezzi, nomi, colore, largo, tratteggio) { ctx.beginPath(); let n = 0;
       pezzi.forEach(t => nomi.forEach(c => (t.per[c] || []).forEach(P => { n++; ctx.moveTo(X(P[0]), Y(P[1])); for (let i = 2; i < P.length; i += 2) ctx.lineTo(X(P[i]), Y(P[i + 1])); })));
       if (!n) return; ctx.strokeStyle = colore; ctx.lineWidth = largo; ctx.setLineDash(tratteggio || []); ctx.stroke(); ctx.setLineDash([]); }
@@ -180,21 +188,24 @@
       /* le scritte. Ognuna occupa una fila di cerchi lungo il testo (non un cerchio solo largo quanto la scritta): due nomi inclinati, vicini
          ma non sovrapposti, ci stanno tutti e due. Prima i luoghi, poi i nomi delle vie principali, poi quelli delle altre (dal 23/12/2026
          già a media distanza, più piccoli); una scritta sta solo dove la via è abbastanza lunga, tutta dentro la mappa e non sotto i tasti */
-      let scritte = 0, luoghi = 0; const messe = [], F = "-apple-system,system-ui,sans-serif", credW = (cred.offsetWidth || 120) + 12; /* le scritte non finiscono sotto la riga delle fonti, nell'angolo in basso */
+      let scritte = 0, luoghi = 0; const messe = [], F = "-apple-system,system-ui,sans-serif";
+      /* dove non si scrive: sotto i tasti, sotto la riga delle fonti e sotto quello che la pagina tiene sopra la mappa (opz.copre) */
+      const R0 = el.getBoundingClientRect(), buchi = [...el.children].filter(c => c.tagName !== "CANVAS").concat(typeof opz.copre === "function" ? opz.copre() : []).map(c => c.getBoundingClientRect()).filter(r => r.width && r.height).map(r => [r.left - R0.left - 3, r.top - R0.top - 3, r.right - R0.left + 3, r.bottom - R0.top + 3]);
+      const coperto = (x, y, mx, my) => buchi.some(b => x + mx > b[0] && x - mx < b[2] && y + my > b[1] && y - my < b[3]);
       const fila = (x, y, a, w, rr) => { const n = Math.max(1, Math.ceil(w / (rr * 1.5))), P = new Float32Array(n * 2), c = Math.cos(a), q = Math.sin(a); for (let i = 0; i < n; i++) { const d = n === 1 ? 0 : (i / (n - 1) - 0.5) * Math.max(0, w - rr); P[2 * i] = x + c * d; P[2 * i + 1] = y + q * d; } return P; };
       const libera = (P, rr, x, y, r) => { for (let k = 0; k < messe.length; k++) { const m = messe[k], lim = m.rr + rr + 2; if (Math.abs(m.x - x) > m.r + r + lim || Math.abs(m.y - y) > m.r + r + lim) continue;
           for (let i = 0; i < P.length; i += 2) for (let j = 0; j < m.P.length; j += 2) { const dx = P[i] - m.P[j], dy = P[i + 1] - m.P[j + 1]; if (dx * dx + dy * dy < lim * lim) return false; } } return true; };
       const occupa = (P, rr, x, y, r, n) => messe.push({ P, rr, x, y, r, n });
-      const sta = (x, y, a, w) => [-1, 0, 1].every(k => { const px = x + Math.cos(a) * k * w / 2, py = y + Math.sin(a) * k * w / 2; return px > 5 && px < W - 5 && py > 7 && py < H - 7 && !(px > W - 58 && py < 152) && !(px < credW && py > H - 24); });
+      const sta = (x, y, a, w) => [-1, 0, 1].every(k => { const px = x + Math.cos(a) * k * w / 2, py = y + Math.sin(a) * k * w / 2; return px > 5 && px < W - 5 && py > 7 && py < H - 7 && !coperto(px, py, 5, 6); });
       /* i luoghi e i nomi, a giri: prima quello che orienta (comuni, stazioni, ospedali, i nomi dei corsi), poi il resto, i più importanti per primi.
          Così un cinema non toglie il posto al nome di un corso, e una via piccola non lo toglie a un museo (regola di Marco: i dettagli si pesano
          con la leggibilità). Chi arriva dopo e trova il posto occupato semplicemente non si scrive */
       const SEGNO = LUOGHI.segno, DA = LUOGHI.da, NOME = LUOGHI.nome, tutti = []; pezzi.forEach(t => (t.L || []).forEach(l => { const x = X(l.x), y = Y(l.y); if (x > -60 && x < W + 60 && y > -20 && y < H + 20) tutti.push(l); }));
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.strokeStyle = T.alone;
       const metti = (testo, x, y, font, colore, segno) => { ctx.font = font; const w = testo ? ctx.measureText(testo).width : 0, yt = segno ? y + 13 : y;
-        if (x - w / 2 < 4 || x + w / 2 > W - 4 || yt < 8 || yt > H - 8 || (x + w / 2 > W - 58 && y < 152) || (x - w / 2 < credW && yt > H - 24)) return;
+        if (x - w / 2 < 4 || x + w / 2 > W - 4 || yt < 8 || yt > H - 8 || coperto(x, segno ? y + 5 : y, w / 2, segno ? 14 : 7)) return;
         if (!testo) { /* solo il simbolo (i luoghi piccoli finché non si è vicini): un cerchio solo */
-          if (x < 10 || x > W - 10 || y < 10 || y > H - 10 || (x > W - 64 && y < 158)) return; const Q = new Float32Array([x, y]); if (!libera(Q, 8, x, y, 8)) return;
+          if (x < 10 || x > W - 10 || y < 10 || y > H - 10 || coperto(x, y, 8, 8)) return; const Q = new Float32Array([x, y]); if (!libera(Q, 8, x, y, 8)) return;
           ctx.font = "12px " + F; ctx.fillStyle = T.testo; ctx.fillText(segno, x, y); occupa(Q, 8, x, y, 8, ""); luoghi++; return; }
         let P = fila(x, yt, 0, w, 7); if (segno) { const Q = new Float32Array(P.length + 2); Q.set(P); Q[P.length] = x; Q[P.length + 1] = y - 2; P = Q; }
         if (!libera(P, 7, x, yt, w / 2 + 9)) return;
@@ -258,11 +269,11 @@
       if (s >= 0.45) posti("P", l => l.w && l.w < GRANDE); posti("agbkcsejdvfxoi"); quartieri(w => w === 0 && s >= 0.32 && s < 0.9);
       /* da molto vicino: fontanelle, bagni, fontane… col loro simbolo, se c'è posto */
       if (dett.length && s >= 0.9) { ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "11px " + F; ctx.fillStyle = T.testo;
-        PUNTI.forEach(([k, segno, da]) => { if (s < da) return; dett.forEach(t => { const A = t.pt[k]; if (A) for (let i = 0; i < A.length; i += 2) { const x = X(A[i]), y = Y(A[i + 1]); if (x < 10 || x > W - 10 || y < 10 || y > H - 10 || (x > W - 64 && y < 158)) continue;
+        PUNTI.forEach(([k, segno, da]) => { if (s < da) return; dett.forEach(t => { const A = t.pt[k]; if (A) for (let i = 0; i < A.length; i += 2) { const x = X(A[i]), y = Y(A[i + 1]); if (x < 10 || x > W - 10 || y < 10 || y > H - 10 || coperto(x, y, 7, 7)) continue;
           const Q = new Float32Array([x, y]); if (!libera(Q, 7, x, y, 7)) continue; ctx.fillText(segno, x, y); occupa(Q, 7, x, y, 7, ""); punti++; } }); }); }
       /* i numeri civici, da vicinissimo: piccoli e grigi, solo dove non coprono altro */
       if (civ.length) { ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "9.5px " + F; ctx.fillStyle = T.civico; ctx.strokeStyle = T.alone; ctx.lineWidth = 2;
-        civ.forEach(t => { for (let i = 0; i < t.n.length && civici < 260; i++) { const q = t.n[i], x = X(q[0]), y = Y(q[1]); if (x < 8 || x > W - 8 || y < 8 || y > H - 8 || (x > W - 64 && y < 158)) continue;
+        civ.forEach(t => { for (let i = 0; i < t.n.length && civici < 260; i++) { const q = t.n[i], x = X(q[0]), y = Y(q[1]); if (x < 8 || x > W - 8 || y < 8 || y > H - 8 || coperto(x, y, 8, 6)) continue;
           const w = q[2].length * 5.2 + 2, P = fila(x, y, 0, w, 5); if (!libera(P, 5, x, y, w / 2 + 5)) continue; ctx.strokeText(q[2], x, y); ctx.fillText(q[2], x, y); occupa(P, 5, x, y, w / 2 + 5, ""); civici++; } }); }
       /* le fermate (cerchio col numero) e io (punto blu); da vicino anche tutte le altre fermate, più piccole */
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; let altre = 0;
@@ -270,23 +281,36 @@
         ctx.beginPath(); ctx.arc(x, y, gr ? 10 : 4.5, 0, 7); ctx.fillStyle = T.fondo; ctx.fill(); ctx.lineWidth = gr ? 2 : 1.8; ctx.strokeStyle = acc; ctx.stroke(); if (gr) { ctx.fillStyle = T.testo; ctx.fillText(String(g.id).slice(0, 4), x, y + .5); } }); }
       segni.forEach(g => { const x = X(g.x), y = Y(g.y); if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return; ctx.beginPath(); ctx.arc(x, y, g.sel ? 14 : 11, 0, 7); ctx.fillStyle = acc; ctx.fill(); ctx.lineWidth = g.sel ? 3 : 1.5; ctx.strokeStyle = "#fff"; ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.font = "700 " + (g.sel ? 10 : 8.5) + "px -apple-system,system-ui,sans-serif"; ctx.fillText(String(g.testo || "").slice(0, 4), x, y + .5); });
-      /* i mezzi in movimento: una targhetta col numero della linea e una punta dalla parte verso cui vanno (dir: gradi da nord, in senso orario);
-         sbiadita finché la posizione è solo l'ultima che il server ricorda */
-      let nMezzi = 0;
-      if (mezzi.length) { ctx.font = "700 11px -apple-system,system-ui,sans-serif"; const cm = scuro ? "#f2f2f7" : "#1f2937", ct = scuro ? "#1c1c1e" : "#fff";
-        /* prima quelli delle altre linee (solo se la mappa non è troppo lontana), sopra quelli delle linee delle fermate in elenco */
-        [false, true].forEach(mia => mezzi.forEach(g => { if (g.mia !== mia || (!mia && V.s < S_MEZZI)) return; const x = X(g.x), y = Y(g.y); if (x < -30 || x > W + 30 || y < -20 || y > H + 20) return; nMezzi++;
-          const t = String(g.testo || "").slice(0, 6), w = Math.max(22, ctx.measureText(t).width + 10), h = 18, q = 7; ctx.globalAlpha = g.vivo ? 1 : 0.45; ctx.fillStyle = cm;
-          /* la punta parte dal bordo della targhetta, nel punto dove la direzione lo attraversa (così resta attaccata anche in diagonale) */
-          if (typeof g.dir === "number" && isFinite(g.dir)) { const a = g.dir * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a), d = Math.min(w / 2 / Math.max(1e-6, Math.abs(ux)), h / 2 / Math.max(1e-6, Math.abs(uy))) - 2;
-            ctx.beginPath(); ctx.moveTo(x + ux * (d + 9), y + uy * (d + 9)); ctx.lineTo(x + ux * d - uy * 6, y + uy * d + ux * 6); ctx.lineTo(x + ux * d + uy * 6, y + uy * d - ux * 6); ctx.closePath(); ctx.fill(); }
-          ctx.beginPath(); ctx.moveTo(x - w / 2 + q, y - h / 2); ctx.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, q); ctx.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, q); ctx.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, q); ctx.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, q); ctx.closePath();
-          ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = scuro ? "#1c1c1e" : "#fff"; ctx.stroke(); ctx.fillStyle = ct; ctx.fillText(t, x, y + .5); ctx.globalAlpha = 1; })); }
-      if (io) { const x = X(io[0]), y = Y(io[1]); ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = "#0a84ff"; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke(); }
+      tinta = { scuro };
       const testo = errore || (mancano > 0 || (lontano && !CITTA) ? "Carico la mappa…" : ""); if (st.textContent !== testo) st.textContent = testo;
-      if (IND && IND.credito && cred.textContent !== IND.credito) cred.textContent = IND.credito; /* da dove vengono i dati: lo dice l'indice */
-      el._ultimo = { scritte, luoghi, pezzi: pezzi.length, lontano, altre, edifici, alberi, punti, civici, mezzi: nMezzi, scuro, ms: performance.now() - t0 }; /* ms: quanto è durato il disegno (per le prove e per accorgersi di una mappa pesante) */
+      const fonti = [IND && IND.credito, opz.fonti].filter(Boolean).join(" · "); if (fonti && cred.textContent !== fonti) cred.textContent = fonti; /* da dove vengono i dati: lo dicono l'indice e la pagina */
+      el._ultimo = { scritte, luoghi, pezzi: pezzi.length, lontano, altre, edifici, alberi, punti, civici, scuro, ms: performance.now() - t0 }; /* ms: quanto è durato il disegno (per le prove e per accorgersi di una mappa pesante) */
+      disegnaM(performance.now());
     }
+    /* i mezzi in movimento e il punto blu stanno su una tela loro, sopra la mappa (27/12/2026): a ogni posizione nuova si ridisegna solo quella, la
+       città sotto resta com'è. Un mezzo che si sposta scivola in un secondo dalla posizione di prima a quella nuova: tutte e due vere, non si
+       indovina dove andrà. Niente scivolate per chi ha «Riduci movimento», per i salti di più di 600 metri e per le posizioni solo ricordate.
+       Quando nessuno si muove non si disegna niente */
+    const SCIVOLA = 1000, calmo = (() => { try { return matchMedia("(prefers-reduced-motion:reduce)"); } catch (e) { return null; } })();
+    const dove = (g, ora) => { const k = g.t ? 1 - Math.min(1, (ora - g.t) / SCIVOLA) : 0, e = k * k * (3 - 2 * k); return [X(g.x + g.dx * e), Y(g.y + g.dy * e)]; };
+    let daFareM = false, dipinta = 0;
+    function chiediM() { if (daFareM) return; daFareM = true; requestAnimationFrame(function giro() { if (!vivo) return; const ora = performance.now(); if (ora - dipinta < 30) { requestAnimationFrame(giro); return; } daFareM = false; disegnaM(ora); }); } /* trenta volte al secondo bastano, e la batteria ringrazia */
+    /* una targhetta col numero della linea e una punta dalla parte verso cui va (dir: gradi da nord, in senso orario); sbiadita finché la posizione
+       è solo l'ultima che il server ricorda */
+    function disegnaM(ora) { if (!W || !H) return; dipinta = ora; disegniM++; let nMezzi = 0, puntini = 0, muove = false; const scuro = tinta.scuro;
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); cx.textAlign = "center"; cx.textBaseline = "middle"; cx.lineJoin = "round"; cx.font = "700 11px -apple-system,system-ui,sans-serif"; const fondo = scuro ? "#f2f2f7" : "#1f2937", ct = scuro ? "#1c1c1e" : "#fff";
+      /* prima quelli delle altre linee (da lontano solo un puntino), sopra quelli delle linee delle fermate in elenco */
+      [false, true].forEach(mia => mezzi.forEach(g => { if (g.mia !== mia) return; const q = dove(g, ora), x = q[0], y = q[1]; if (x < -30 || x > W + 30 || y < -20 || y > H + 20) return; if (ora - g.t < SCIVOLA && g.t) muove = true;
+        cx.globalAlpha = g.vivo ? 1 : 0.45; cx.fillStyle = fondo; cx.lineWidth = 1.5; cx.strokeStyle = scuro ? "#1c1c1e" : "#fff";
+        if (!mia && V.s < S_MEZZI) { puntini++; cx.beginPath(); cx.arc(x, y, 3, 0, 7); cx.fill(); cx.lineWidth = 1; cx.stroke(); cx.globalAlpha = 1; return; }
+        nMezzi++; const t = String(g.testo || "").slice(0, 6), w = Math.max(22, cx.measureText(t).width + 10), h = 18, r = 7;
+        /* la punta parte dal bordo della targhetta, nel punto dove la direzione lo attraversa (così resta attaccata anche in diagonale) */
+        if (typeof g.dir === "number" && isFinite(g.dir)) { const a = g.dir * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a), d = Math.min(w / 2 / Math.max(1e-6, Math.abs(ux)), h / 2 / Math.max(1e-6, Math.abs(uy))) - 2;
+          cx.beginPath(); cx.moveTo(x + ux * (d + 9), y + uy * (d + 9)); cx.lineTo(x + ux * d - uy * 6, y + uy * d + ux * 6); cx.lineTo(x + ux * d + uy * 6, y + uy * d - ux * 6); cx.closePath(); cx.fill(); }
+        cx.beginPath(); cx.moveTo(x - w / 2 + r, y - h / 2); cx.arcTo(x + w / 2, y - h / 2, x + w / 2, y + h / 2, r); cx.arcTo(x + w / 2, y + h / 2, x - w / 2, y + h / 2, r); cx.arcTo(x - w / 2, y + h / 2, x - w / 2, y - h / 2, r); cx.arcTo(x - w / 2, y - h / 2, x + w / 2, y - h / 2, r); cx.closePath();
+        cx.fill(); cx.stroke(); cx.fillStyle = ct; cx.fillText(t, x, y + .5); cx.globalAlpha = 1; }));
+      if (io) { const x = X(io[0]), y = Y(io[1]); cx.beginPath(); cx.arc(x, y, 7, 0, 7); cx.fillStyle = "#0a84ff"; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = "#fff"; cx.stroke(); }
+      if (el._ultimo) Object.assign(el._ultimo, { mezzi: nMezzi, puntini }); if (muove) chiediM(); }
     /* trascinare con un dito, ingrandire con due (o con la rotella); un tocco fermo su una fermata la sceglie */
     const dita = new Map(); let mossa = 0, prima = null, spostata = false; /* spostata: qualcuno ha trascinato o ingrandito la mappa dopo l'ultima volta che è stata centrata */
     const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -305,12 +329,16 @@
     /* i gesti restano della mappa: le pagine intorno non devono scorrere di lato né ricaricarsi mentre la si trascina */
     ["touchstart", "touchmove", "touchend"].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: true }));
     el.querySelector(".fm-mappa-t").addEventListener("click", e => { const b = e.target.closest("[data-mz]"); if (!b) return; e.stopPropagation();
-      if (b.dataset.mz === "c") { if (casa.ll) torna(); } else zoom(b.dataset.mz === "+" ? 1.6 : 0.625, W / 2, H / 2); });
-    function torna() { if (!IND || !casa.ll) return; spostata = false; const m = metri(casa.ll); misura(); V.x = m[0]; V.y = m[1]; V.s = Math.min(W || 340, H || 340) / 2 / Math.max(80, casa.r); V.pronta = true; stretta(); chiedi(); }
+      if (b.dataset.mz === "c") { if (typeof opz.qui === "function") try { opz.qui(); } catch (x) {} if (casa.ll) torna(); } else zoom(b.dataset.mz === "+" ? 1.6 : 0.625, mezzoX(), mezzoY()); });
+    function torna() { if (!IND || !casa.ll) return; spostata = false; misura(); V.s = Math.min((W || 340) - bordi.sx, (H || 340) - bordi.su - bordi.giu) / 2 / Math.max(80, casa.r); V.pronta = true; stretta(); centra(metri(casa.ll)); stretta(); chiedi(); }
     let oss = null; try { oss = new ResizeObserver(() => chiedi()); oss.observe(el); } catch (e) {}
     const pronto = indice(opz.base || "mappa/").then(() => { if (casa.ll && !V.pronta) torna(); aggSegni(); chiedi(); setTimeout(scorta, 2500); /* la scorta parte poco dopo: prima quello che si sta guardando */ }).catch(() => { errore = "La mappa non è disponibile adesso."; st.textContent = errore; if (typeof opz.ko === "function") try { opz.ko(); } catch (e) {} });
     let grezzi = [], ioLL = null, tutteLL = [], tutte = [], mezziLL = [], mezzi = [];
-    function aggMezzi() { if (!IND) return; mezzi = mezziLL.map(g => { const m = metri([g.lat, g.lon]); return { id: g.id, testo: g.testo, dir: g.dir, vivo: g.vivo !== false, mia: g.mia !== false, x: m[0], y: m[1] }; }); }
+    function aggMezzi() { if (!IND) return; const ora = performance.now(), prima = new Map(mezzi.map(g => [g.id, g]));
+      mezzi = mezziLL.map(g => { const m = metri([g.lat, g.lon]), v = prima.get(g.id), n = { id: g.id, testo: g.testo, dir: g.dir, vivo: g.vivo !== false, mia: g.mia !== false, x: m[0], y: m[1], dx: 0, dy: 0, t: 0 };
+        if (v && v.x === n.x && v.y === n.y) { n.dx = v.dx; n.dy = v.dy; n.t = v.t; } /* sta ancora arrivando */
+        else if (v && n.vivo && !(calmo && calmo.matches)) { const q = dove(v, ora), dx = V.x + (q[0] - W / 2) / V.s - n.x, dy = V.y - (q[1] - H / 2) / V.s - n.y; if (Math.hypot(dx, dy) < 600) { n.dx = dx; n.dy = dy; n.t = ora; } }
+        return n; }); }
     function aggSegni() { if (!IND) return; segni = grezzi.map(g => { const m = metri([g.lat, g.lon]); return { id: g.id, testo: g.testo, sel: !!g.sel, x: m[0], y: m[1] }; }); io = ioLL ? metri(ioLL) : null;
       const miei = new Set(segni.map(g => String(g.id))); tutte = tutteLL.filter(g => !miei.has(String(g.id))).map(g => { const m = metri([g.lat, g.lon]); return { id: g.id, x: m[0], y: m[1] }; }); aggMezzi(); }
     return el._mappa = { el, pronto,
@@ -319,12 +347,20 @@
       segni(lista, me) { grezzi = lista || []; ioLL = me || null; aggSegni(); chiedi(); },
       /* tutte le fermate che l'app conosce: da vicino si vedono (pallini piccoli) anche quelle fuori dall'elenco, e si possono toccare */
       tutte(lista) { tutteLL = lista || []; aggSegni(); chiedi(); },
-      mezzi(lista) { mezziLL = lista || []; aggMezzi(); chiedi(); },
+      mezzi(lista) { mezziLL = lista || []; aggMezzi(); chiediM(); },
+      /* quanto copre la pagina: su, giu, sx (a sinistra). Vale da qui in poi: la mappa non si muove da sola */
+      margini(b) { bordi = Object.assign({ su: 0, giu: 0, sx: 0 }, b); },
+      /* porta un punto nella parte che si vede, alla stessa distanza; se si vede già non si muove niente */
+      mostra(lat, lon) { if (!IND || !V.pronta) return; misura(); const m = metri([lat, lon]), x = X(m[0]), y = Y(m[1]); if (x > bordi.sx + 24 && x < W - 60 && y > bordi.su + 24 && y < H - bordi.giu - 24) return; spostata = true; centra(m); stretta(); chiedi(); },
+      /* tutti questi punti insieme nella parte che si vede (i risultati di una ricerca), mai più vicino di così */
+      inquadra(lista) { if (!IND || !lista || !lista.length) return; misura(); const P = lista.map(metri), x = P.map(m => m[0]), y = P.map(m => m[1]), a = Math.min(...x), b = Math.max(...x), c = Math.min(...y), d = Math.max(...y);
+        spostata = V.pronta = true; V.s = Math.min((W - bordi.sx - 110) / Math.max(1, b - a), (H - bordi.su - bordi.giu - 70) / Math.max(1, d - c), 1); stretta(); centra([(a + b) / 2, (c + d) / 2]); stretta(); chiedi(); },
+      metri: ll => IND ? metri(ll) : null,
       spostata: () => spostata,
       ridisegna: chiedi,
-      stato: () => ({ pronta: !!IND && V.pronta, x: V.x, y: V.y, s: V.s, w: W, h: H, riquadri: Object.keys(TESS).filter(k => TESS[k].stato === "ok"), servono: servono(), citta: !!CITTA, scaricati, daMemoria, disegni, dettaglio: Object.keys(DETT).filter(k => DETT[k].stato === "ok"), numeri: Object.keys(CIV).filter(k => CIV[k].stato === "ok"), segni: segni.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })), altre: tutte.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })).filter(g => g.x > 8 && g.x < W - 60 && g.y > 8 && g.y < H - 8).slice(0, 40), errore, ultimo: el._ultimo || null, v: IND && IND.v, mezzi: mezzi.filter(g => g.mia).map(g => ({ id: g.id, testo: g.testo, vivo: g.vivo, x: X(g.x), y: Y(g.y) })), /* quelli delle linee delle fermate in elenco… */
+      stato: () => ({ pronta: !!IND && V.pronta, x: V.x, y: V.y, s: V.s, w: W, h: H, riquadri: Object.keys(TESS).filter(k => TESS[k].stato === "ok"), servono: servono(), citta: !!CITTA, scaricati, daMemoria, disegni, disegniMezzi: disegniM, dettaglio: Object.keys(DETT).filter(k => DETT[k].stato === "ok"), numeri: Object.keys(CIV).filter(k => CIV[k].stato === "ok"), segni: segni.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })), altre: tutte.map(g => ({ id: g.id, x: X(g.x), y: Y(g.y) })).filter(g => g.x > 8 && g.x < W - 60 && g.y > 8 && g.y < H - 8).slice(0, 40), errore, ultimo: el._ultimo || null, v: IND && IND.v, mezzi: mezzi.filter(g => g.mia).map(g => ({ id: g.id, testo: g.testo, vivo: g.vivo, x: X(g.x), y: Y(g.y) })), /* quelli delle linee delle fermate in elenco… */
         altri: mezzi.filter(g => !g.mia).map(g => ({ id: g.id, testo: g.testo, vivo: g.vivo, x: X(g.x), y: Y(g.y) })) }) /* …e quelli delle altre linee, che si disegnano solo da S_MEZZI in su */,
-      chiudi() { vivo = false; try { if (oss) oss.disconnect(); } catch (e) {} }
+      chiudi() { vivo = false; clearTimeout(riprovaIn); removeEventListener("online", reteTorna); try { if (oss) oss.disconnect(); } catch (e) {} }
     };
   }
   /* lo stile, una volta sola. (23/12/2026, chiesto da Marco) la finestra della mappa usa lo spazio fino alla barra in basso: l'altezza è
@@ -333,11 +369,11 @@
      piccoli o di traverso restano com'erano), mai più di 560 (iPad) */
   function stile() { if (document.getElementById("fmMappaCss")) return; const s = document.createElement("style"); s.id = "fmMappaCss";
     s.textContent = `.fm-mappa{position:relative;width:100%;height:max(min(62vh,360px),min(560px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 322px)));border-radius:16px;overflow:hidden;background:var(--fm-card,#eee);margin:0 0 4px;touch-action:none;-webkit-user-select:none;user-select:none}
-.fm-mappa canvas{display:block;width:100%;height:100%;touch-action:none}
+.fm-mappa canvas{display:block;width:100%;height:100%;touch-action:none}.fm-mappa .fm-mappa-m{position:absolute;left:0;top:0;pointer-events:none}
 .fm-mappa-t{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.fm-mappa-t button{width:40px;height:40px;border-radius:12px;border:0;background:var(--fm-bg,#fff);color:var(--fm-ink,#111);font-size:20px;font-weight:600;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0;margin:0}
-.fm-mappa-s{position:absolute;left:8px;top:8px;max-width:70%;font-size:12px;padding:3px 8px;border-radius:9px;background:var(--fm-bg,#fff);color:var(--fm-ink,#111);box-shadow:0 1px 3px rgba(0,0,0,.2)}.fm-mappa-s:empty{display:none}
+.fm-mappa-t button{width:44px;height:44px;border-radius:12px;border:0;background:var(--bg,var(--fm-bg,#fff));color:var(--fm-ink,#111);font-size:20px;font-weight:600;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0;margin:0}
+.fm-mappa-s{position:absolute;left:8px;top:8px;max-width:70%;font-size:12px;padding:3px 8px;border-radius:9px;background:var(--bg,var(--fm-bg,#fff));color:var(--fm-ink,#111);box-shadow:0 1px 3px rgba(0,0,0,.2)}.fm-mappa-s:empty{display:none}
 .fm-mappa-f{position:absolute;left:6px;bottom:4px;font-size:10px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,.75);color:#333;pointer-events:none}`;
     document.head.appendChild(s); }
-  window.FM_MAPPA = { fonte: () => (IND && IND.fonte) || "", tinte: TINTE, soglie: { mezzi: S_MEZZI, isolati: S_ISOLATI, noti: S_NOTI, dettaglio: S_DETT, alberi: S_ALBERI, civici: S_CIVICI, nomi: S_NOMI }, crea: opz => { stile(); return crea(opz); }, scorta, svuota: () => { [TESS, DETT, CIV].forEach(M => Object.keys(M).forEach(k => delete M[k])); IND = null; CITTA = null; try { localStorage.removeItem(FATTA); } catch (e) {} return caches.delete(CACHE).catch(() => false); } };
+  window.FM_MAPPA = { fonte: () => (IND && IND.fonte) || "", tinte: TINTE, soglie: { mezzi: S_MEZZI, isolati: S_ISOLATI, noti: S_NOTI, dettaglio: S_DETT, alberi: S_ALBERI, civici: S_CIVICI, nomi: S_NOMI }, crea: opz => { stile(); return crea(opz); }, scorta, svuota: () => { [TESS, DETT, CIV].forEach(M => Object.keys(M).forEach(k => delete M[k])); IND = null; CITTA = null; cittaPoi = 0; try { localStorage.removeItem(FATTA); } catch (e) {} return caches.delete(CACHE).catch(() => false); } };
 })();
