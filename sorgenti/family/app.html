@@ -84,9 +84,6 @@ html.con-sfondo,html.con-sfondo body,html.con-sfondo header{background:transpare
 .fm .g-voce{display:flex;align-items:center;gap:10px;width:100%;text-align:left;color:var(--fm-ink);background:var(--fm-card);padding:8px 12px;margin:0 0 6px;border-radius:var(--r-m,14px)}
 .fm .g-voce .g-i{flex:none;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 14%,transparent);font-size:23px}
 .fm .g-voce .g-t{flex:1;min-width:0}.fm .g-voce b{display:block;font-size:16px}.fm .g-voce small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--fm-mut)}.fm .g-voce i{flex:none;font-style:normal;color:var(--fm-mut);font-size:20px}
-.benv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--fm-bg) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:appare .3s ease-out}
-.benv.via{opacity:0;transition:opacity .4s}.benv>div{max-width:420px;width:100%}
-.benv .regalo{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:8px 16px;border-radius:999px;background:linear-gradient(90deg,#c62828,#2e7d32);color:#fff;font:800 15px -apple-system,system-ui,sans-serif;letter-spacing:.2px;box-shadow:0 4px 14px rgba(198,40,40,.25)}.benv .regalo span{font-size:20px}
 @keyframes appare{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 /* variante B per tutti: Oggi a riquadri, barra in basso, menu che entra da destra */
 .ciao{display:flex;align-items:center;gap:12px;margin:4px 2px 8px}.ciao img{width:48px;height:48px;border-radius:50%;object-fit:cover}.ciao .big{margin:0}
@@ -680,6 +677,7 @@ const GUIDA = () => [
 function uiGuida(el) { const prima = !L.get("guida", 0);
   el.innerHTML = `<p class="big" style="margin:8px 4px 2px">Come funziona la tua app</p><p class="mut" style="margin:0 4px 6px">Tocca una voce per aprirla. In basso trovi sempre Oggi, Muoviti${FM.chatAttiva() ? ", Messaggi" : ""} e Calendario; il resto è nel menu ☰ in alto. Per aggiornare una pagina trascinala in basso.</p>` +
     GUIDA().map(v => `<button type="button" class="card g-voce" data-g="${ESC(v[0])}"><span class="g-i">${ESC(v[1])}</span><span class="g-t"><b>${ESC(v[2])}</b><small>${ESC(v[3])}</small></span><i>›</i></button>`).join("") +
+    `<div class="card"><h3>📡 Che cosa si aggiorna da solo</h3><p>Finché l'app è aperta: la famiglia, gli orari dei tuoi mezzi, gli avvisi GTT, il calcio e le novità, se la tua app li ha. I mezzi in movimento solo mentre guardi la mappa. Ad app chiusa, niente. A questi siti non arrivano né il tuo nome né la tua posizione.</p></div>` +
     `<div class="card"><h3>🔒 Solo nostra</h3><p>Quello che scriviamo viaggia cifrato: fuori dalla famiglia non lo legge nessuno. Niente pubblicità, niente estranei.</p></div>` + COSA_VEDE_REGIA() +
     `<button type="button" class="w" data-g="casa">${prima ? "Ho capito, entro" : "Vai a Oggi"}</button>`;
   el.onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; mappaPrima(b.dataset.g); apri(b.dataset.g); }; }
@@ -806,7 +804,7 @@ setTimeout(aperturaModuli, 1500); document.addEventListener("visibilitychange", 
   addEventListener("touchstart", e => { const pg = document.getElementById("pager");
     const libero = !busy && e.touches.length === 1 && (window.scrollY || document.documentElement.scrollTop) <= 0 && !$("menu").classList.contains("aperto") && !e.target.closest("input,select,textarea,.vc-mappa");
     /* in ogni pagina (11/12/2026): nei Trasporti solo a pagina ferma; mai con il tavolo delle Carte, la festa o la configurazione aperti */
-    const ok = libero && L.get("passo", 0) >= PASSI.length && !document.querySelector(".cg,.fm-festa,.benv,.vista,.foglio") && !document.documentElement.classList.contains("locked") && (pagina !== "trasporti" || (pg && pg.scrollLeft % Math.max(1, pg.clientWidth) < 2));
+    const ok = libero && L.get("passo", 0) >= PASSI.length && !document.querySelector(".cg,.fm-festa,.vista,.foglio") && !document.documentElement.classList.contains("locked") && (pagina !== "trasporti" || (pg && pg.scrollLeft % Math.max(1, pg.clientWidth) < 2));
     y0 = ok ? e.touches[0].clientY : null; x0 = ok ? e.touches[0].clientX : 0; d = 0; verso = ""; }, { passive: true });
   addEventListener("touchmove", e => { if (y0 == null) return; if (e.touches.length !== 1) return via(); const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
     if (!verso) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; verso = dy > 0 && dy > Math.abs(dx) * 2 ? "giu" : "no"; }
@@ -872,21 +870,13 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) cont
 /* all'avvio si conta una volta sola, appena collegati (prima ogni sincronizzazione del minuto contava un'apertura e faceva riscrivere il file) */
 const primaApertura = () => { if (ultimaApertura) { window.removeEventListener("fm-sync", primaApertura); return; } contaApertura(); }; window.addEventListener("fm-sync", primaApertura);
 let nascostaDa = 0;
-/* banner all'apertura «Regalo di Natale 2026»: compare fino al 26 dicembre 2026 compreso, poi non più */
-const FINE_BANNER = new Date(2026, 11, 27);
-/* la piccola festa (festa.js): il 24 dicembre e nei compleanni, alla prima apertura del giorno, al posto del banner */
+/* la piccola festa (festa.js): il 24 dicembre e nei compleanni, alla prima apertura del giorno */
 function festaDiOggi() { try { return window.FM_FESTA ? FM_FESTA.oggi(FM, P.code) : null; } catch (e) { return null; } } /* funzione (non const): Oggi la usa già al primo disegno della pagina, più in alto */
 function benvenutoApertura(poi) {
-  if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".benv,.fm-festa")) return poi && poi();
-  if (document.documentElement.classList.contains("locked")) { setTimeout(() => benvenutoApertura(poi), 1500); return; } // prima Face ID, poi il benvenuto
+  if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".fm-festa")) return poi && poi();
+  if (document.documentElement.classList.contains("locked")) { setTimeout(() => benvenutoApertura(poi), 1500); return; } // prima Face ID, poi la festa
   const fe = festaDiOggi(); if (fe && L.get("festa", "") !== fe.k) { FM_FESTA.mostra(fe, () => { L.set("festa", fe.k); if (poi) poi(); }); return; }
-  /* il velo «Regalo di Natale»: una volta sola al giorno (la prima apertura), non a ogni ritorno nell'app. Le feste (festa.js) hanno già il loro ricordo, una volta per festa, e si rivedono dal pulsante in Oggi */
-  if (new Date() >= FINE_BANNER || L.get("benv-giorno", "") === new Date().toDateString()) return poi && poi();
-  L.set("benv-giorno", new Date().toDateString());
-  const t = TESTO_BENVENUTO(), f = document.createElement("div"); f.className = "benv fm"; f.setAttribute("role", "dialog"); f.setAttribute("aria-label", "Regalo di Natale 2026");
-  f.innerHTML = `<div><p class="regalo"><span aria-hidden="true">🎁</span> Regalo di Natale 2026</p><p class="big" style="margin:0 0 8px">${t.titolo}</p><div class="card"><p style="color:inherit;font-size:17px">${t.testo}</p></div><p class="mut" style="text-align:center">Tocca per entrare</p></div>`;
-  let chiuso = false; const chiudi = () => { if (chiuso) return; chiuso = true; f.classList.add("via"); setTimeout(() => { f.remove(); if (poi) poi(); }, 400); };
-  f.onclick = chiudi; setTimeout(chiudi, 4000); document.body.appendChild(f);
+  return poi && poi();
 }
 setTimeout(() => benvenutoApertura(), 300);
 /* una volta al giorno, all'apertura (o al ritorno nell'app in un giorno nuovo), il controllo degli avvisi GTT anche senza toccare niente */
@@ -899,7 +889,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { nas
 async function controlla() {
   try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()).v;
     if (v && v !== VER) { const k = "fm-rl-" + P.code + "-" + v; let n = 0; try { n = +sessionStorage.getItem(k) || 0; } catch (e) {}
-      const a = document.activeElement, attivo = (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector(".fm-festa,.benv") || !!(FM.occupato && FM.occupato()); // un campo attivo, la festa o un modulo aperto rimandano l'aggiornamento
+      const a = document.activeElement, attivo = (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector(".fm-festa") || !!(FM.occupato && FM.occupato()); // un campo attivo, la festa o un modulo aperto rimandano l'aggiornamento
       if (n < 1 && !attivo) { try { sessionStorage.setItem(k, "1"); } catch (e) {} location.reload(); } } } catch (e) {}
 }
 if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});

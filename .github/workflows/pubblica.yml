@@ -1,6 +1,7 @@
 # Costruisce le app dai sorgenti, fa le prove e pubblica su GitHub Pages. Gli avvisi GTT si leggono a ogni costruzione,
 # quindi non finiscono più nella storia del repository.
-# Parte a ogni modifica su main (con le prove veloci), ogni ora per gli avvisi GTT (solo costruzione: il codice è già stato provato)
+# Parte a ogni modifica su main (con le prove veloci), ogni ora per gli avvisi GTT (solo costruzione: si
+# riprende l'ultima versione di main che ha passato le prove, mai una più nuova non provata; se non ce n'è una, non pubblica)
 # e a mano (Actions → «Costruisci, prova e pubblica» → Run workflow, scegliendo le prove). Acceso il 20/12/2026.
 name: Costruisci, prova e pubblica
 on:
@@ -9,14 +10,26 @@ on:
   workflow_dispatch:
     inputs:
       prove: { description: "veloci, tutte o nessuna", default: "veloci" }
-permissions: { contents: read, pages: write, id-token: write }
+permissions: { contents: read, actions: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: false }
 jobs:
   costruisci:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
+      - name: L'ultima versione provata
+        id: provata
+        if: github.event_name == 'schedule'
+        env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
+        run: |
+          for id in $(gh api "repos/$R/actions/workflows/pubblica.yml/runs?branch=main&status=success&per_page=100" --jq '.workflow_runs[] | select(.event != "schedule") | .id'); do
+            if gh api "repos/$R/actions/runs/$id/jobs" --jq '.jobs[].steps[] | select(.name == "Prove") | .conclusion' | grep -qx success; then
+              sha=$(gh api "repos/$R/actions/runs/$id" --jq .head_sha); echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "versione provata: $sha"; exit 0
+            fi
+          done
+          echo "::error::nessuna versione provata tra le ultime: non si pubblica niente"; exit 1
       - uses: actions/checkout@v4
+        with: { ref: "${{ steps.provata.outputs.sha || github.sha }}" }
       - name: Avvisi GTT di adesso
         run: |
           # se GTT non risponde si riprende la copia già pubblicata (il file non sta nel repository): senza, l'app non avrebbe avvisi

@@ -33,7 +33,7 @@ ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes() +
 (OUT/"version.json").write_text(json.dumps({"v": ver}), encoding="utf-8")
 (OUT/"manifest.webmanifest").write_text(json.dumps({
   "name": "Muoviti", "short_name": "Muoviti",
-  "description": "Tram 10, bus 60 + tram 10 e tram 3 GTT: passaggi in tempo reale, piano e avvisi",
+  "description": "Trasporti GTT: passaggi in tempo reale, piano e avvisi",
   "start_url": "./", "scope": "./", "display": "standalone",
   "background_color": "#000000", "theme_color": "#000000", "lang": "it",
   "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},

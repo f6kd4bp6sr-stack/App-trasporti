@@ -9,9 +9,13 @@
 4. **Stessa grafica ovunque.** Colori e sfondi personali, struttura uguale.
 5. **Una sola implementazione.** Carte da sola usa gli stessi file di Family; niente copie da allineare a mano.
 6. **Installazione solo di persona**, da Regia → Collegamenti. Nessuna pagina pubblica deve rivelare dove girano le app.
-7. **Niente PIN.** Sicurezza da installazione controllata e copia di ripristino.
+7. **Niente PIN per entrare in Family.** Sicurezza da installazione controllata e copia di ripristino. Il blocco con Face ID è facoltativo:
+   lo accende chi vuole, sul suo telefono, e solo per quello serve un codice di riserva. Protegge l'apertura, non cifra i dati. Se il codice
+   si dimentica e Face ID non va: si toglie l'icona e ci si ricollega con un link nuovo di Regia (i dati tornano dallo spazio di famiglia).
 8. **Una sola chat di famiglia.** Dal 23/12/2026 è un modulo («Messaggi»), spento per tutti: lo assegna Regia, se e quando Marco vuole.
-9. **Dati esterni solo a richiesta** (orari col tasto, avvisi una volta al giorno), tranne i file preparati dai lavori automatici.
+9. **Dati esterni: solo quelli che servono alla pagina che si guarda**, e mai nomi, posizione o dati di famiglia. Da soli, ad app aperta:
+   lo spazio di famiglia (GitHub), gli orari delle linee scelte, gli avvisi GTT, il meteo in Muoviti; il Calcio solo a chi ha il modulo.
+   Ad app chiusa niente. Riscritta il 27/12/2026: prima diceva «solo a richiesta», ma gli orari arrivano da soli dal 12/12/2026.
    Eccezione decisa da Marco il 23/12/2026: i mezzi in movimento sulla mappa di «Cerca» arrivano da soli (Muoversi a Torino), ma solo finché la
    mappa è sullo schermo: chiudendola, cambiando pagina o uscendo dall'app il collegamento si chiude. Si ascoltano tutte le linee insieme:
    al server non si dicono né la posizione né le linee che interessano.
@@ -20,9 +24,11 @@
 
 ## Dati delle persone
 L'app riguarda familiari reali, tra cui una minore. Nel codice, nei commenti, nei nomi dei file, nei commit e nelle
-configurazioni c'è **solo la lettera**: niente nomi, fermate di casa, percorsi, turni, foto.
+configurazioni c'è **solo la lettera**: niente nomi, indirizzi, fermate di casa, percorsi, orari,
+turni, foto. Vale anche per gli esempi: niente attività o giorni veri.
 - **Le app personali partono vuote.** Nessuna linea, fermata o preferenza già pronta: ognuno sceglie le sue sul telefono
-  dopo la consegna. Le uniche fermate già pronte sono quelle dell'app di Marco (Muoviti).
+  dopo la consegna. Le uniche fermate già pronte sono quelle dell'app di Marco (Muoviti); i suoi
+  orari, i giorni di lavoro e la fascia del tram 3 no: si scrivono in «⋯ Altro» e restano sul telefono.
 - **I nomi si assegnano alla consegna** e restano sul telefono (e nei dati cifrati di Regia): mai nel repository.
 - Il controllo dei nomi, se serve, usa un elenco che non sta mai nel repository (`sorgenti/prove/.nomi-privati` sul
   computer, o la chiave segreta facoltativa `NOMI_PRIVATI` per le prove su GitHub); senza elenco il controllo si salta.

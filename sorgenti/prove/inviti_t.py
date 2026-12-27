@@ -15,12 +15,13 @@ async def main():
         await R.click('[data-qr=a]'); await R.wait_for_timeout(1200)
         link=await R.evaluate("document.querySelector('[data-out=a] .code').textContent")
         atteso(link.startswith('FM2:') and 'FM1:' not in link and token not in link and chiave not in link and token not in dentro(link) and chiave not in dentro(link), 'nel link solo l\'invito, senza chiave GitHub né chiave di famiglia')
-        atteso('inv-a.fmi' in G[gid] and G[gid]['inv-a.fmi']['content'].startswith('FMI.') and chiave not in G[gid]['inv-a.fmi']['content'], 'l\'invito sta nello spazio, cifrato')
+        ga=json.loads(dentro(link))['g']; atteso(ga!=gid and list(G[ga])==['inv-a.fmi'] and G[ga]['inv-a.fmi']['content'].startswith('FMI.') and chiave not in G[ga]['inv-a.fmi']['content'], 'l\'invito sta in un gist tutto suo, cifrato')
+        atteso(not any(k.startswith('inv-') for k in G[gid]), 'nello spazio di famiglia nessun invito')
         await R.click('[data-copia=a]'); await R.wait_for_timeout(300)
         # A si collega con il link
         A,eA=await entra(b,R,'a')
         atteso(await A.evaluate("FM.io()")=='a' and await A.evaluate("FM.stato.fase")=='ok', 'con il link l\'ingresso si collega: '+str(await A.evaluate("FM.stato.err")))
-        atteso(not any(k.startswith('inv-a') for k in G[gid]), 'invito usato: cancellato dallo spazio')
+        atteso(ga not in G and gid in G, 'invito usato: il suo gist è cancellato per intero')
         # lo stesso link una seconda volta (cronologia di Safari, icona vecchia): non apre più niente
         l1=await R.evaluate("FM.linkInstallazione('b')")
         X,eX=await ctx3(b); await X.goto('http://localhost:8766/family/b/'); await X.wait_for_timeout(800)
@@ -29,7 +30,7 @@ async def main():
         err=await X2.evaluate("c=>FM.collega(c,'b').then(()=>'collegato',e=>e.message)", l1)
         atteso('già stato usato' in err and not await X2.evaluate("FM.cfg()"), 'link già usato: rifiutato con un messaggio chiaro ('+err+')')
         # un link nuovo sostituisce quello di prima
-        v1=await R.evaluate("FM.linkInstallazione('c')"); v2=await R.evaluate("FM.linkInstallazione('c')")
+        v1=await R.evaluate("FM.linkInstallazione('c')"); v2=await R.evaluate("FM.linkInstallazione('c')"); atteso(json.loads(dentro(v1))['g'] not in G and json.loads(dentro(v2))['g'] in G, 'il link nuovo cancella il gist di quello prima')
         Y,eY=await ctx3(b); await Y.goto('http://localhost:8766/family/c/'); await Y.wait_for_timeout(800)
         err=await Y.evaluate("c=>FM.collega(c,'c').then(()=>'collegato',e=>e.message)", v1)
         atteso('già stato usato' in err, 'link sostituito da uno nuovo: il vecchio non vale ('+err+')')
@@ -40,9 +41,16 @@ async def main():
         err=await A.evaluate("c=>FM.collega(c,'a').then(()=>'collegato',e=>e.message)", w)
         atteso('altro ingresso' in err and await A.evaluate("FM.io()")=='a', 'invito di un altro ingresso: rifiutato, il collegamento resta')
         # scaduto: tolto dallo spazio alla sincronizzazione successiva e rifiutato
-        G[gid]['inv-e.fmi']={'content':'FMI.1000000000000.FM1.n.x.y'}
+        gd=json.loads(dentro(w))['g']; G['vecchio']={'inv-e.fmi':{'content':'FMI.1000000000000.FM1.n.x.y'}}; NOTE_G['vecchio']='fm inv e 1000000000000'; G['altro']={'x.txt':{'content':'non è un invito'}}; NOTE_G['altro']='appunti'
+        await R.evaluate("Object.keys(localStorage).filter(k=>k.endsWith('invitiG')).forEach(k=>localStorage.removeItem(k))"); await R.evaluate("FM.sync()"); await R.wait_for_timeout(800)
+        atteso('vecchio' not in G and gd in G and 'altro' in G and gid in G, 'Regia toglie una volta al giorno gli inviti scaduti, e solo quelli')
+        # inviti fatti con la versione di prima, dentro lo spazio: quelli scaduti si tolgono, quelli buoni funzionano ancora
+        G[gid]['inv-d.fmi']=dict(G[gd]['inv-d.fmi']); G[gid]['inv-e.fmi']={'content':'FMI.1000000000000.FM1.n.x.y'}
         await A.evaluate("FM.sync()"); await A.wait_for_timeout(800)
         atteso('inv-e.fmi' not in G[gid] and 'inv-d.fmi' in G[gid], 'invito scaduto: tolto dallo spazio; quello valido resta')
+        o=json.loads(dentro(w)); o['g']=gid; V,eV=await ctx3(b); await V.goto('http://localhost:8766/family/d/'); await V.wait_for_timeout(800)
+        ok=await V.evaluate("c=>FM.collega(c,'d').then(()=>'collegato',e=>e.message)", 'FM2:'+base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('='))
+        atteso(ok=='collegato' and 'inv-d.fmi' not in G[gid] and gid in G, 'un link della versione di prima funziona ancora, e lo spazio resta al suo posto ('+ok+')')
         # i codici completi delle versioni precedenti funzionano ancora
         Z,eZ=await ctx3(b); await Z.goto('http://localhost:8766/family/e/'); await Z.wait_for_timeout(800)
         vecchio=await R.evaluate("(()=>{const c=FM.cfg();return 'FM1:'+btoa(JSON.stringify({t:c.token,g:c.gist,k:c.key,c:'e'})).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')})()")

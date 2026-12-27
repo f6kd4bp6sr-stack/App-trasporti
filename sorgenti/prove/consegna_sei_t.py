@@ -20,7 +20,7 @@ async def main():
             # 1. Safari
             S, eS = await ctx(b); await S.goto(link); await S.wait_for_timeout(900); t = await S.inner_text('#main')
             atteso('Installa Family' in t and 'link personale' in t and 'Aggiungi alla schermata Home' in t and 'tieni premuto' in t, f'{k}: in Safari la pagina spiega come installarla')
-            atteso(not await S.evaluate("!!FM.cfg()") and f'inv-{k}.fmi' in G[gid] and await S.locator('link[rel=manifest]').count() == 0 and cod in S.url, f'{k}: Safari non consuma l\'invito, e l\'icona salva l\'indirizzo intero')
+            atteso(not await S.evaluate("!!FM.cfg()") and any(f'inv-{k}.fmi' in v for v in G.values()) and await S.locator('link[rel=manifest]').count() == 0 and cod in S.url, f'{k}: Safari non consuma l\'invito, e l\'icona salva l\'indirizzo intero')
             await S.context.close()
             # 2. prima apertura dall'icona
             I, eI = await ctx(b); await I.add_init_script(ICONA); await I.goto(link); await I.wait_for_timeout(700)
@@ -32,7 +32,7 @@ async def main():
             await I.wait_for_timeout(1200); st = await I.evaluate("({io:FM.io(),fase:FM.stato.fase,nome:FM.nome(P.code),mod:FM.moduliAttivi(P.code),nav:!!document.querySelector('nav button')})")
             atteso(st['io'] == k and st['fase'] == 'ok' and st['nav'], f'{k}: con un solo tocco si collega da sola: {st}')
             atteso(st['nome'] == 'Prova ' + k.upper() and st['mod'] == ['lista'], f'{k}: trova già il suo nome e il modulo assegnato')
-            atteso(f'inv-{k}.fmi' not in G[gid], f'{k}: l\'invito usato è cancellato')
+            atteso(not any(f'inv-{k}.fmi' in v for v in G.values()), f'{k}: l\'invito usato è cancellato')
             # 3. riapertura dall'icona (che conserva l'indirizzo con l'invito già usato)
             await I.goto('about:blank'); await I.goto(link); await I.wait_for_timeout(1500)
             atteso(await I.evaluate("FM.io()") == k and await I.evaluate("!!document.querySelector('nav button') && !document.getElementById('nav').hidden") and 'Collegati alla famiglia' not in await I.inner_text('#main'), f'{k}: riaperta dall\'icona resta collegata')

@@ -9,6 +9,16 @@ Web app per iPhone (GitHub Pages) che mette in comunicazione la famiglia. **Regi
 
 Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si apre dall'icona (le app sulla Home hanno memoria separata da Safari).
 
+## Com'è oggi (27/12/2026)
+Le sezioni con una data raccontano com'era quel giorno: se dicono altro, vale questa pagina, poi `REGOLE.md`, poi il codice.
+- **Pagine**: Oggi, Muoviti, Calendario; Messaggi solo a chi Regia dà il modulo. Impostazioni, idee e guida nel menu ☰.
+- **Moduli**: li assegna solo Regia; alla consegna sono tutti spenti. Gli esempi di «Zaino» e «La mia settimana» sono generici e senza giorni.
+- **Inviti**: ognuno in un gist segreto suo, cancellato per intero appena usato, sostituito o scaduto (Regia controlla una volta al giorno).
+- **Dati di fuori**: regola 9 di `REGOLE.md`. **Blocco con Face ID**: facoltativo, regola 7.
+- **«Noi due»**: è riservato nell'app, non nella cifratura: tutti i telefoni hanno la stessa chiave di famiglia (vedi «Riservatezza tra i membri»).
+- **Tolti**: check-in, biglietti e lettere di Natale, velo «Regalo di Natale», avvio di dicembre.
+- **Pubblicazione**: a ogni modifica su `main`, dopo le prove. Il giro di ogni ora ricostruisce solo l'ultima versione che le ha passate.
+
 ## Come funziona
 - **App indipendenti**: ogni app ha la sua memoria sul telefono (chiavi `fm-<lettera>-…`, IndexedDB `family-<lettera>`; Regia `fm-r-…`), così due app aperte nello stesso Safari non si toccano. Le versioni precedenti (memoria comune `fm-…`) vengono spostate da sole.
 - **Firme**: ogni app firma il proprio file (ECDSA P-256, chiave che resta sul telefono; file `<lettera>.sig` e `<lettera>.pub`). Un file con firma sbagliata viene scartato e restano i dati precedenti. La chiave di Regia arriva col link di installazione (o alla prima lettura); quelle dei membri sono nell'elenco firmato di Regia, che le registra alla prima lettura e chiede conferma se una cambia (telefono nuovo). Il codice di riserva di Regia porta anche la sua chiave di firma (per l'iPad).
@@ -27,7 +37,7 @@ Installazione: Safari → Condividi → «Aggiungi alla schermata Home», poi si
 ## Installazione con il link personale
 In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `…/family/<lettera>/#FM2:…`. Si inquadra con la Fotocamera (o si apre il link in Safari), poi Condividi → «Aggiungi alla schermata Home». Con l'invito nell'indirizzo la pagina toglie il manifest, così l'icona sulla Home conserva l'indirizzo completo e l'app si collega da sola alla prima apertura. Se l'invito non arrivasse, l'app chiede di inquadrare il QR o incollare il codice (o il link intero).
 
-**Invito monouso (10/12/2026).** Il link non contiene più la chiave GitHub né la chiave di famiglia: porta solo l'indirizzo dello spazio, la lettera e una chiave usa e getta. Il codice di collegamento vero sta nello spazio, cifrato con quella chiave, nel file `inv-<lettera>.fmi` (scadenza in chiaro davanti: `FMI.<ms>.…`). L'app che si collega legge lo spazio senza chiave GitHub (gist segreto), decifra l'invito, si collega e lo cancella. Quindi il link rimasto nella cronologia di Safari (copiata da iCloud sugli altri dispositivi) o nell'indirizzo dell'icona sulla Home non apre più niente:
+**Invito monouso (10/12/2026).** Il link non contiene più la chiave GitHub né la chiave di famiglia: porta solo l'indirizzo dello spazio, la lettera e una chiave usa e getta. Il codice di collegamento vero sta in un gist segreto tutto suo (dal 27/12/2026: prima era un file dello spazio, e la cronologia di GitHub lo conservava anche dopo la cancellazione), cifrato con quella chiave, nel file `inv-<lettera>.fmi` (scadenza in chiaro davanti: `FMI.<ms>.…`). L'app che si collega legge lo spazio senza chiave GitHub (gist segreto), decifra l'invito, si collega e lo cancella. Quindi il link rimasto nella cronologia di Safari (copiata da iCloud sugli altri dispositivi) o nell'indirizzo dell'icona sulla Home non apre più niente:
 - usato una volta → «questo link è già stato usato…: chiedi a Marco un link nuovo»;
 - un nuovo «Mostra il link» per la stessa lettera sostituisce il precedente (QR, «Copia il link», «Invia…» e codice a mano sono lo stesso invito);
 - dopo 14 giorni scade e la prima app che si sincronizza lo toglie dallo spazio.
@@ -49,11 +59,6 @@ Il benvenuto e «Come funziona» lo dichiarano («Cosa vede Regia»). Prove: `so
 Pagina bianca e riquadri grigio chiarissimo. Dal 18/12/2026 il tema di base è «come l'iPhone» (chiaro di giorno, scuro se il telefono è scuro); chi aveva già scelto chiaro o scuro nel questionario lo tiene. Si cambia in Impostazioni → Aspetto.
 Nel questionario e in Impostazioni → Aspetto si sceglie Bianco o un colore tenue (Sabbia, Pesca, Rosa, Lavanda, Cielo, Menta) oppure una foto
 (ridotta e salvata solo sul telefono). Chiavi `fm-<lettera>-tinta` e `fm-<lettera>-sfondo`; col tema scuro i colori tenui non si usano.
-
-## Banner all'apertura «🎁 Regalo di Natale 2026»
-Alla prima apertura del giorno compare il benvenuto con l'etichetta «🎁 Regalo di Natale 2026»; si entra toccando o dopo 4 secondi.
-Una volta sola al giorno (`fm-<lettera>-benv-giorno`, dal 12/12/2026): prima tornava a ogni apertura e a ogni ritorno dopo 5 minuti.
-Compare fino al 26 dicembre 2026 compreso (`FINE_BANNER`), poi non più.
 
 ## Meno contorni (7/12/2026)
 Riquadri, riquadri di Oggi, appuntamenti, fermate vicine, agenzie, linguette e tasti grigi non hanno più il contorno: li distingue

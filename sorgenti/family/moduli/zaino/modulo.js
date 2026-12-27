@@ -3,11 +3,10 @@
    Le spunte valgono per il giorno; alla fine compare «Zaino pronto!». Si vede anche cosa serve domani, per prepararlo la sera prima. */
 (function () {
   const ID = "zaino", GG = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
+  /* esempi senza giorni: il codice è pubblico, le attività vere si scrivono nell'app */
   const BASE = [
-    { id: "scuola", nome: "Scuola", icona: "🎒", g: [1, 2, 3, 4, 5], voci: ["Diario", "Astuccio", "Quaderni di oggi", "Compiti fatti", "Merenda", "Borraccia"] },
-    { id: "pattinaggio", nome: "Pattinaggio", icona: "⛸️", g: [], voci: ["Pattini", "Calze", "Guanti", "Giacca", "Borraccia", "Elastico per capelli"] },
-    { id: "aerea", nome: "Ginnastica aerea", icona: "🤸", g: [], voci: ["Body", "Leggings", "Elastici per capelli", "Borraccia", "Asciugamano"] },
-    { id: "nuoto", nome: "Nuoto", icona: "🏊", g: [], voci: ["Costume", "Cuffia", "Occhialini", "Accappatoio", "Ciabatte", "Shampoo", "Pettine"] }
+    { id: "scuola", nome: "Scuola", icona: "🎒", g: [], voci: ["Diario", "Astuccio", "Quaderni di oggi", "Compiti fatti", "Merenda", "Borraccia"] },
+    { id: "sport", nome: "Sport", icona: "🏅", g: [], voci: ["Tuta", "Scarpe", "Asciugamano", "Borraccia"] }
   ];
   const iso = FM.iso || (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
   const mie = () => Object.assign({ liste: {}, sp: {} }, FM.datiModulo(ID));

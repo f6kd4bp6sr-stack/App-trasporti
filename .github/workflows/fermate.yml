@@ -5,7 +5,8 @@ name: Fermate GTT
 on:
   schedule: [ { cron: "23 4 * * *" } ]
   workflow_dispatch: {}
-permissions: { contents: write }
+# actions: write serve solo a far partire «Costruisci, prova e pubblica» quando i dati cambiano: la modifica fatta da qui non lo fa partire da sola
+permissions: { contents: write, actions: write }
 concurrency: fermate
 jobs:
   fermate:
@@ -18,11 +19,16 @@ jobs:
           python3 sorgenti/vicino/fermate.py
           python3 sorgenti/vicino/caluso.py || echo "::warning::bus di Caluso non aggiornati: resta il file di prima"
       - name: Salva se è cambiato
+        id: salva
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898296+github-actions[bot]@users.noreply.github.com"
           git add muoviti/fermate.json muoviti/strade.json muoviti/linee-gtt.json muoviti/caluso.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "nessun cambiamento"; exit 0; fi
           git commit -m "Muoviti: fermate GTT aggiornate (GTFS)"
-          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 15; done
+          for i in 1 2 3; do git pull --rebase && git push && { echo "cambiato=si" >> "$GITHUB_OUTPUT"; exit 0; }; sleep 15; done
           exit 1
+      - name: Prova e pubblica i dati nuovi
+        if: steps.salva.outputs.cambiato == 'si'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run pubblica.yml --ref main -R "${{ github.repository }}"

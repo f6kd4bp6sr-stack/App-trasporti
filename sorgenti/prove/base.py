@@ -17,21 +17,23 @@ from playwright.async_api import Browser as _Browser
 MEZZI_FINTI = re.compile(r'mapi\.5t')
 if not getattr(_Browser, '_senza_mezzi', False):
     _contesto_vero, _pagina_vera = _Browser.new_context, _Browser.new_page
-    # «Si parte»: il riquadro che l'app di Marco apre da sola da un quarto d'ora prima a un quarto d'ora dopo l'ora di uscita (7:00 e 14:00,
-    # lunedì, mercoledì e venerdì). Una prova cominciata poco prima delle 6:45 o delle 13:45 se lo trovava davanti a metà strada, la prima volta
-    # che l'app «tornava in primo piano»: pagina coperta, tocchi a vuoto (successo a mezzi_mappa_t il 23/12/2026 alle 13:45). Nelle prove il
-    # riquadro risulta quindi già visto per oggi: non si apre più da solo, e chi lo vuole provare lo apre col suo tasto.
-    NIENTE_SI_PARTE = "try{if(/\\/muoviti\\//.test(location.pathname)){const k=new Date().toDateString();localStorage.setItem('mv-pop-A',k);localStorage.setItem('mv-pop-R',k)}}catch(e){}"
+    # «Si parte»: il riquadro che l'app di Marco apre da sola da un quarto d'ora prima a un quarto d'ora dopo l'ora di uscita,
+    # nei giorni di lavoro scelti). Una prova cominciata poco prima di quell'ora se lo trovava davanti a metà strada, la prima volta
+    # che l'app «tornava in primo piano»: pagina coperta, tocchi a vuoto (successo a mezzi_mappa_t il 23/12/2026). Nelle prove il
+    # riquadro risulta quindi già visto per oggi: non si apre più da solo, e chi lo vuole provare lo apre col suo tasto. Lo stesso per la nota «Controlla i tuoi orari» (si prova in orari_miei_t).
+    NIENTE_SI_PARTE = "try{if(/\\/muoviti\\//.test(location.pathname)){const k=new Date().toDateString();localStorage.setItem('mv-pop-A',k);localStorage.setItem('mv-pop-R',k);if(!localStorage.getItem('mv-orariOk'))localStorage.setItem('mv-orariOk','1')}}catch(e){}"
     # La scorta della mappa (23/12/2026): il centro e i quartieri attorno, che l'app scarica da sola una volta per ogni versione dei dati (144 file).
     # Nelle prove risulta già fatta per la versione vera dei dati: così le prove che contano le richieste della mappa misurano solo quello che si
     # guarda. La scorta si prova a parte: mappa_scorta_t (mappa finta, di un'altra versione) e mappa_t (quella vera, dopo aver tolto questo segno).
     try: _v_mappa = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'muoviti', 'mappa', 'indice.json'), encoding='utf-8'))['v']
     except Exception: _v_mappa = ''
     SCORTA_FATTA = "try{if(!localStorage.getItem('fm-mappa-scorta'))localStorage.setItem('fm-mappa-scorta'," + json.dumps(_v_mappa) + ")}catch(e){}"
+    ESPN = re.compile(r'^https?://[^/]*espn')
+    async def _niente_espn(route): await route.abort()
     async def _contesto(self, *a, **k):
-        c = await _contesto_vero(self, *a, **k); await c.route_web_socket(MEZZI_FINTI, lambda ws: None); await c.add_init_script(NIENTE_SI_PARTE); await c.add_init_script(SCORTA_FATTA); return c
+        c = await _contesto_vero(self, *a, **k); await c.route(ESPN, _niente_espn); await c.route_web_socket(MEZZI_FINTI, lambda ws: None); await c.add_init_script(NIENTE_SI_PARTE); await c.add_init_script(SCORTA_FATTA); return c
     async def _pagina(self, *a, **k):
-        p = await _pagina_vera(self, *a, **k); await p.context.route_web_socket(MEZZI_FINTI, lambda ws: None); await p.context.add_init_script(NIENTE_SI_PARTE); await p.context.add_init_script(SCORTA_FATTA); return p
+        p = await _pagina_vera(self, *a, **k); await p.context.route(ESPN, _niente_espn); await p.context.route_web_socket(MEZZI_FINTI, lambda ws: None); await p.context.add_init_script(NIENTE_SI_PARTE); await p.context.add_init_script(SCORTA_FATTA); return p
     _Browser.new_context, _Browser.new_page, _Browser._senza_mezzi = _contesto, _pagina, True
     # cintura e bretelle: anche un contesto nato in un altro modo non trova la strada per il server vero (il nome non si risolve)
     from playwright.async_api import BrowserType as _Tipo
@@ -39,7 +41,7 @@ if not getattr(_Browser, '_senza_mezzi', False):
     async def _lancio(self, *a, **k):
         k['args'] = list(k.get('args') or []) + ['--host-resolver-rules=MAP mapi.5t.torino.it ~NOTFOUND']; return await _lancio_vero(self, *a, **k)
     _Tipo.launch = _lancio
-G={}; N=[0]
+G={}; N=[0]; NOTE_G={}
 def hhmm(d): t=datetime.datetime.now()+datetime.timedelta(minutes=d); return t.strftime('%H:%M')
 def impronta(gid): return 'W/"'+hashlib.sha256(json.dumps(G[gid],sort_keys=True).encode()).hexdigest()+'"'
 async def gh(route):
@@ -47,7 +49,8 @@ async def gh(route):
     if u.endswith('/user'): return await route.fulfill(json={'login':'family-test'})
     gid=re.search(r'/gists(?:/([^/?]+))?',u).group(1)
     if m=='POST':
-        N[0]+=1; gid='g%d'%N[0]; G[gid]=json.loads(req.post_data)['files']; return await route.fulfill(status=201,json={'id':gid})
+        N[0]+=1; gid='g%d'%N[0]; d=json.loads(req.post_data); G[gid]=d['files']; NOTE_G[gid]=d.get('description',''); return await route.fulfill(status=201,json={'id':gid})
+    if gid is None: return await route.fulfill(json=[{'id':k,'description':NOTE_G.get(k,''),'files':{f:{} for f in v}} for k,v in G.items()]) # l'elenco dei gist dell'account
     if gid not in G: return await route.fulfill(status=404,json={})
     if m=='PATCH':
         for k,v in json.loads(req.post_data)['files'].items():

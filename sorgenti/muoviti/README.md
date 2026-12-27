@@ -6,9 +6,9 @@ Web app per iPhone (GitHub Pages): https://f6kd4bp6sr-stack.github.io/App-traspo
 Dal 12/12/2026 sette pagine con le linguette su una riga sola, nello stesso ordine nello scorrimento col dito (vedi in fondo
 «Muoviti più semplice»): le sezioni più vecchie di questo file che parlano di nove linguette in griglia, dei tasti «Aggiorna», dei
 disegni in cima alle pagine dei mezzi e di «Percorso» in cima sono superate da quella.
-1. **10** — casa (Corso Umbria 14) → Statuto Cap 951 → Caprera 386 → ufficio (Corso IV Novembre 40); ritorno da Caprera 387 a Statuto Nord. Riga di stato degli orari, le due paline, piano, schema, «Salgo sul tram» (registra le corse e la statistica), orario toccabile, «Esci adesso».
+1. **10** — casa → Statuto Cap 951 → Caprera 386 → ufficio; ritorno da Caprera 387 a Statuto Nord. Riga di stato degli orari, le due paline, piano, schema, «Salgo sul tram» (registra le corse e la statistica), orario toccabile, «Esci adesso».
 2. **60+10** — andata: bus 60 da Don Bosco 2719, cambio a Vittorio Emanuele II palina 31 sul 10; ritorno: 10 fino a Statuto Nord, poi 60 dalla palina 3463 verso Umbria. Coincidenze con almeno 2′ di margine e al massimo 30′ (10) / 40′ (60) di attesa, mai sul giorno dopo.
-3. **3** — Industria 193 → Piazza Hermada 221, fascia 15:45–16:45.
+3. **3** — Industria 193 → Piazza Hermada 221, nella fascia scelta in «⋯ Altro».
 4. **🔍 Cerca** — fermate vicine, preferite, vie e linee in una casella sola (`vicino.js`).
 5. **Percorso** — da dove a dove, con i cambi (`percorso.js`).
 6. **Metro** — linea 1.
@@ -27,7 +27,7 @@ disegni in cima alle pagine dei mezzi e di «Percorso» in cima sono superate da
   della pagina GTT). Al massimo una richiesta ogni 10 minuti; se fallisce si riprova dopo 30 minuti. Sciopero = tutte le linee.
 - Orari GTT solo a richiesta: niente più richieste ogni 30 secondi né al cambio di pagina; dopo un «Aggiorna» si rinfrescano da soli
   ogni minuto per 10 minuti. All'apertura si chiedono solo se si apre il popup di partenza.
-- Popup nei giorni scelti (default lun/mer/ven), ±15′ dall'uscita; si apre subito e si aggiorna quando arrivano i dati. Comandi Rapidi può aprire `#andata` / `#ritorno` (in Safari, con impostazioni separate dall'icona Home).
+- Orari, giorni di lavoro e fascia del tram 3 si scelgono in «⋯ Altro» e restano sul telefono: nel codice, che è pubblico, non ci sono (27/12/2026). Popup nei giorni scelti (finché non si scelgono: nessuno), ±15′ dall'uscita; si apre subito e si aggiorna quando arrivano i dati. Comandi Rapidi può aprire `#andata` / `#ritorno` (in Safari, con impostazioni separate dall'icona Home).
 
 ## Apertura con Face ID
 Impostazioni di Family (menu ☰ → Impostazioni) → «Apertura con Face ID», unico punto dal 13/12/2026 (il riquadro doppio in «⋯ Altro» è stato tolto): passkey del telefono (WebAuthn, nessun server) + codice di riserva 4–8 cifre. Si riblocca dopo 5 minuti fuori dall'app. Protegge l'apertura, non cifra i dati (la pagina resta pubblica su GitHub Pages).

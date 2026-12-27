@@ -26,7 +26,7 @@ configurazione/
   app.json           una voce per app: Regia, Marco, A–F (colore, voci del profilo, telefono e schermo). Solo lettere.
 muoviti/             solo i dati GTT (fermate, vie, linee, mappa) e le icone disegnate di Muoviti; il resto lo costruisce GitHub
 strumenti/           prove-veloci.txt, pagina vuota per l'indirizzo di base, robots.txt
-.github/workflows/   costruisci-prova-pubblica (a ogni modifica su main e ogni ora per gli avvisi), novità delle sezioni dentro la costruzione (più volte al giorno), fermate GTT (ogni giorno)
+.github/workflows/   costruisci-prova-pubblica (a ogni modifica su main; ogni ora per gli avvisi, sull'ultima versione che ha passato le prove), novità delle sezioni dentro la costruzione (più volte al giorno), fermate GTT (ogni giorno; se cambiano fa partire prove e pubblicazione)
 REGOLE.md            regole fisse e modo di lavorare: da leggere prima di ogni modifica
 ```
 

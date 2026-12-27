@@ -1,7 +1,7 @@
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf-8').read())
 """🧪 Il link di prova della consegna (Regia → Collegamenti): stessi passaggi della consegna vera, senza chiavi nel link, senza occupare
-l'ingresso di nessuno e senza toccare lo spazio di famiglia (a parte l'invito «inv-p.fmi», che non contiene niente)."""
+l'ingresso di nessuno e senza toccare lo spazio di famiglia (l'invito di prova sta in un gist suo e non contiene niente)."""
 ICONA = "Object.defineProperty(navigator,'standalone',{value:true,configurable:true});"
 async def main():
     async with async_playwright() as pw:
@@ -29,7 +29,7 @@ async def main():
             await I.goto('about:blank'); await I.goto(link); await I.wait_for_timeout(1500)
             atteso(await I.evaluate("!document.getElementById('nav').hidden"), f'{k}: riaperta dall\'icona resta dentro')
             err += eS + eI; await I.context.close()
-        atteso(sorted(G[gid]) == sorted(set(prima) | {'inv-p.fmi'}), 'nello spazio c\'è in più solo l\'invito di prova: ' + str(sorted(G[gid])))
+        atteso(sorted(G[gid]) == prima and sum('inv-p.fmi' in v for v in G.values()) == 1, 'lo spazio non è toccato, e l\'invito di prova è uno solo, in un gist suo: ' + str(sorted(G[gid])))
         # il link vero, fatto prima delle prove, vale ancora
         V, eV = await ctx(b); await V.goto('http://localhost:8766/family/b/'); await V.wait_for_timeout(700)
         atteso(await V.evaluate("c=>FM.collega(c,'b').then(()=>'collegato',e=>e.message)", vera) == 'collegato' and await R.evaluate("Object.keys(FM.stato.nuoveChiavi).length") == 0, 'il link vero fatto prima della prova funziona ancora, senza chiavi da accettare')

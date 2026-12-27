@@ -5,10 +5,10 @@
 (function () {
   const ID = "settimana", GGL = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"], GG = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
   const ICONE = ["🏫", "⛸️", "🤸", "🏊", "🎨", "🎵", "⚽", "🩰", "🩺", "🎂", "🍕", "👵", "🚌", "📚"];
+  /* esempi senza giorni né ore: il codice è pubblico, le attività vere si scrivono nell'app */
   const BASE = [
-    { id: "scuola", cosa: "Scuola", icona: "🏫", g: [1, 2, 3, 4, 5], h: "08:00", c: "" },
-    { id: "pattinaggio", cosa: "Pattinaggio", icona: "⛸️", g: [], h: "", c: "" },
-    { id: "aerea", cosa: "Ginnastica aerea", icona: "🤸", g: [], h: "", c: "" }
+    { id: "scuola", cosa: "Scuola", icona: "🏫", g: [], h: "", c: "" },
+    { id: "sport", cosa: "Sport", icona: "⚽", g: [], h: "", c: "" }
   ];
   const iso = FM.iso || (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
   const mie = () => Object.assign({ att: {} }, FM.datiModulo(ID));

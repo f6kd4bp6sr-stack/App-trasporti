@@ -22,14 +22,6 @@ async def main():
         await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_timeout(800); await R.evaluate("document.querySelectorAll('#pop').forEach(x=>x.hidden=true)")
         await R.click('#fmMenuBtn'); await R.click('#fmMenuV [data-k=collega]'); await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); await R.wait_for_timeout(1500)
         A, eA = await entra(b, R, 'a')
-        # ---- 6. il velo di benvenuto: una volta al giorno, non a ogni apertura ----
-        await A.reload(); await A.wait_for_timeout(1500)
-        atteso(await A.evaluate("!!document.querySelector('.benv')") == (datetime.date.today() <= datetime.date(2026, 12, 26)), 'alla prima apertura del giorno il velo di benvenuto c\'è (fino al 26 dicembre)')
-        await A.evaluate(VIA); await A.reload(); await A.wait_for_timeout(1500)
-        atteso(not await A.evaluate("!!document.querySelector('.benv')"), 'riaprendo l\'app nello stesso giorno il velo non torna')
-        await A.evaluate("L.set('benv-giorno','ieri')"); await A.reload(); await A.wait_for_timeout(1500)
-        atteso(await A.evaluate("!!document.querySelector('.benv')") == (datetime.date.today() <= datetime.date(2026, 12, 26)), 'il giorno dopo torna (fino al 26 dicembre)')
-        await A.evaluate(VIA)
         # ---- 1. Calendario, «Lo vedono»: Tutti acceso e nomi spenti; toccare un nome invita solo quello ----
         await A.evaluate("apri('calendario')"); await A.wait_for_timeout(600)
         st = await A.evaluate("[...document.querySelectorAll('.persone button')].map(x=>x.getAttribute('aria-pressed'))")

@@ -373,6 +373,7 @@ html.mv-chiaro .palv,html.mv-chiaro .gtt,html.mv-chiaro .due10n a,html.mv-chiaro
 </div></header>
 <div class="pager" id="pager"><div class="pg" id="pg1"><main>
 <p class="rtst" id="rtSt"><button type="button" data-aggora aria-live="polite">orari stimati · tocca per aggiornare</button></p>
+<div class="card imp" id="notaOrari" hidden><p class="note" style="margin:0 0 6px"><b>Controlla i tuoi orari.</b> Con questa versione restano solo su questo telefono: se non li avevi mai cambiati, vanno scritti una volta. <span id="notaOra"></span></p><div class="vacb"><button type="button" data-orari="apri">Controlla adesso</button><button type="button" data-orari="ok">Sono giusti</button></div></div>
 <button class="stato" id="stato" type="button" aria-live="polite"></button>
 <section>
  <div class="due10" id="due10" role="group" aria-label="Le due paline del tram 10"></div>
@@ -448,9 +449,9 @@ html.mv-chiaro .palv,html.mv-chiaro .gtt,html.mv-chiaro .due10n a,html.mv-chiaro
 </section>
 <h2>Tram 3: Industria → Hermada</h2>
 <div class="fig" id="map3"></div>
-<p class="note">Corso Regina Margherita da Industria (palina 193, angolo via Bonzanigo) al capolinea Piazza Hermada (221), fermate dal percorso GTT 03A1. Fascia che ti interessa: 15:45–16:45. Passaggi in tempo reale GTT alla palina 193 (stima ogni ~13 min se manca); tempi di viaggio stimati (~2 min a fermata).</p>
+<p class="note">Corso Regina Margherita da Industria (palina 193, angolo via Bonzanigo) al capolinea Piazza Hermada (221), fermate dal percorso GTT 03A1. La fascia che ti interessa si sceglie in «⋯ Altro». Passaggi in tempo reale GTT alla palina 193 (stima ogni ~13 min se manca); tempi di viaggio stimati (~2 min a fermata).</p>
 <div class="grid">
- <details class="wide" open><summary>Passaggi 15:45–16:45</summary><div class="body"><p class="tag">Tocca un orario: il percorso sopra si aggiorna. Ritoccalo per tornare al prossimo.</p><div class="tt" id="tt3"></div></div></details>
+ <details class="wide" open><summary>Passaggi <span id="fascia3"></span></summary><div class="body"><p class="tag">Tocca un orario: il percorso sopra si aggiorna. Ritoccalo per tornare al prossimo.</p><div class="tt" id="tt3"></div></div></details>
 </div>
 </main></div>
 <div class="pg" id="pgC"><main><div id="vic-fermate"><p class="note">Le fermate si caricano con Family…</p></div><p class="note">Trascina in basso per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p></main></div>
@@ -461,10 +462,12 @@ html.mv-chiaro .palv,html.mv-chiaro .gtt,html.mv-chiaro .due10n a,html.mv-chiaro
 <div id="vic-gestione"></div>
 <h2 class="h2a">🕖 I miei orari</h2>
 <div class="card imp">
-  <label for="sCasa">Partenza da casa (mattina)</label><input id="sCasa" type="time" value="07:00">
-  <label for="sOut">Uscita dall'ufficio (pomeriggio)</label><input id="sOut" type="time" value="14:00">
-  <label for="sWalk">Minuti a piedi fermata ↔ Corso IV Novembre 40</label><input id="sWalk" type="number" min="0" max="20" value="4">
-  <label for="sHome">Minuti a piedi casa (Corso Umbria 14) ↔ Statuto</label><input id="sHome" type="number" min="0" max="30" value="8"><p class="tag" id="misure"></p>
+  <label for="sCasa">Partenza da casa (mattina)</label><input id="sCasa" type="time" value="08:00">
+  <label for="sOut">Uscita dall'ufficio (pomeriggio)</label><input id="sOut" type="time" value="17:00">
+  <label for="sWalk">Minuti a piedi fermata ↔ ufficio</label><input id="sWalk" type="number" min="0" max="20" value="4">
+  <label for="sHome">Minuti a piedi casa ↔ Statuto</label><input id="sHome" type="number" min="0" max="30" value="8">
+  <label for="sDa3">Tram 3: mi interessa dalle</label><input id="sDa3" type="time" value="08:00">
+  <label for="sA3">Tram 3: fino alle</label><input id="sA3" type="time" value="20:00"><p class="tag" id="misure"></p>
 </div>
 <div class="grid">
  <details class="wide"><summary>Giorni di lavoro e vacanze</summary><div class="body">
@@ -627,7 +630,7 @@ const L60R=[["Statuto","3463",0],["Regina Margherita","3567",2],["Don Bosco","26
 const MARG=2,MAXATT=30;
 const coincA=bus=>{const ve=bus+BUS_VE,tv=prossime("A",ve-VE+MARG).map(m=>m+VE).find(m=>m>=ve+MARG);const ok=tv!=null&&tv-ve<=MAXATT;return{bus,ve,tv:ok?tv:null,arr:ok?tv+RIDE-VE:null,att:ok?tv-ve:null}};
 const coinc=down=>{const at=down+B60.aPiediSt,b=prossime60(at+1).find(m=>m>=at+1),ok=b!=null&&b-at<=40;return{down,at,bus:ok?b:null,um:ok?b+B60.corsaR:null,casa:ok?b+B60.corsaR+B60.toFerm:null,att:ok?b-at:null}};
-const startDef=d=>d==="A"?s2m($("sCasa").value,420):s2m($("sOut").value,840);
+const startDef=d=>d==="A"?s2m($("sCasa").value,480):s2m($("sOut").value,1020);
 // piano da un'ora di uscita (default: quella impostata); usa la prima corsa utile, anche di domani
 function plan(d,from,ora){const w=W(),h=H(),start=from??startDef(d);
  const first=at=>prossime(d,at).find(m=>m>=at);
@@ -749,7 +752,7 @@ function render(){
 }
 function draw(st,P,prog,trip){
  const t0=trip?trip.t0:P.dep,kk=trip?trip.k:1,pts=[];
- const casa={n:"Casa · Corso Umbria 14",home:1},uff={n:"Ufficio · Corso IV Novembre 40",home:2};
+ const casa={n:"Casa",home:1},uff={n:"Ufficio",home:2};
  if(dir==="A")pts.push({...casa,t:trip?t0-P.wa:P.start,wm:P.wa});else pts.push({...uff,t:trip?t0-P.wa:P.start,wm:P.wa});
  st.forEach(s=>pts.push({n:s.n,t:t0+s.o*kk,z:s.z}));
  const fe=trip?t0+RIDE*kk+P.wb:P.end;
@@ -806,14 +809,14 @@ function render2(n,fn){const d=dir,w=W(),S=sel[2],PO=pianoOra(d,plan2);let P=PO.
  $("sum2").innerHTML=`<div class="ph"><b>Il tuo piano col 60 · ${PO.adesso&&S==null?"adesso":nomeGiorno(Math.floor(P.start/1440))}</b><span>${d==="A"?"andata":"ritorno"} · 60 ${qualeT(stop[1]+"|60",P.bus)}</span></div>`+P.rows.map(r=>`<div class="pr${r[3]?" key":""}${r[2]<fn?" done":""}"><b>${m2s(r[2])}</b><span><strong>${r[0]}</strong>${r[1]}${r[3]?`<a class="verk" href="${live(stop[1])}">Verifica su GTT ↗</a>`:""}</span></div>`).join("");
  $("live2").innerHTML=d==="A"?`<a class="p" href="${live("2719")}">Live 60 · palina 2719</a><a href="${live("31")}">Live 10 · palina 31</a>`:`<a class="p" href="${live("3463")}">Live 60 · palina 3463</a><a href="${live("387")}">Live 10 · palina 387</a>`;
  const pts=[];
- if(d==="A"){const c=P.c;pts.push({n:"Casa · Corso Umbria 14",home:1,t:P.start,k:"walk",lab:"a piedi "+B60.toFerm+" min"});
+ if(d==="A"){const c=P.c;pts.push({n:"Casa",home:1,t:P.start,k:"walk",lab:"a piedi "+B60.toFerm+" min"});
   L60A.forEach((x,i)=>pts.push({n:x[0],pal:x[1],t:c.bus+x[2],k:i<L60A.length-1?"bus":"tram",key:i===0,big:i===0||i===L60A.length-1,cambio:i===L60A.length-1,tag:i===L60A.length-1?"CAMBIO":""}));
   A.filter(x=>x[1]>VE).forEach((x,i,a)=>pts.push({n:x[0],t:c.tv+x[1]-VE,k:i<a.length-1?"tram":"walk",big:i===a.length-1,pal:i===a.length-1?"386":"",lab:i===a.length-1?"a piedi "+w+" min":""}));
-  pts.push({n:"Ufficio · Corso IV Novembre 40",home:2,t:P.end})}
- else{const c=P.c;pts.push({n:"Ufficio · Corso IV Novembre 40",home:2,t:P.start,k:"walk",lab:"a piedi "+w+" min"});
+  pts.push({n:"Ufficio",home:2,t:P.end})}
+ else{const c=P.c;pts.push({n:"Ufficio",home:2,t:P.start,k:"walk",lab:"a piedi "+w+" min"});
   A.slice().reverse().forEach((x,i,a)=>pts.push({n:x[0]==="Statuto Cap"?"Statuto Nord":x[0],t:P.dep+RIDE-x[1],k:i<a.length-1?"tram":"walk",big:i===0||i===a.length-1,pal:i===0?"387":"",lab:i===a.length-1?"a piedi 2 min":""}));
   L60R.forEach((x,i)=>pts.push({n:x[0],pal:x[1],t:c.bus+x[2],k:i<L60R.length-1?"bus":"walk",key:i===0,big:i===0||i===L60R.length-1,cambio:i===0,tag:i===0?"CAMBIO":"",lab:i===L60R.length-1?"a piedi "+B60.toFerm+" min":""}));
-  pts.push({n:"Casa · Corso Umbria 14",home:1,t:c.casa})}
+  pts.push({n:"Casa",home:1,t:c.casa})}
  draw2(pts,$("map2"));$("mapT2").textContent=d==="A"?"Andata col 60: casa → ufficio":"Ritorno col 60: ufficio → casa";
  // coincidenze
  if(d==="A"){const l=prossime60(Math.max(0,P.bus-40),ANC60A).slice(0,6);$("coT2").textContent="Coincidenze 60 → 10 a Vittorio Emanuele II";
@@ -824,12 +827,13 @@ function render2(n,fn){const d=dir,w=W(),S=sel[2],PO=pianoOra(d,plan2);let P=PO.
  $("tt60").innerHTML=deps60(null,stop[2]).map(m=>`<button type="button" data-m="${d==="A"?m:(tramPer60(m)??"")}" aria-pressed="${m===P.bus}" class="${m===P.bus?"nx1":m<fn?"past":""}">${m2s(m)}</button>`).join("")}
 // ritorno: l'ultimo tram 10 da Caprera che arriva in tempo per il 60 delle «m»
 const tramPer60=m=>{const l=prossime("R",Math.max(0,m-RIDE-60)).filter(t=>coinc(t+RIDE).bus===m);return l.length?l[l.length-1]:null};
-// ---------- Pagina 3: tram 3 da Industria a Hermada, solo 15:45-16:45 ----------
+// ---------- Pagina 3: tram 3 da Industria a Hermada, nella fascia scelta in «⋯ Altro» ----------
 const L3=[["Industria","193"],["Rondò Forca Ovest","195"],["Ospedale Cottolengo","197"],["Porta Palazzo","199"],["Porta Palazzo Est","201"],["XI Febbraio","203"],["Giardini Reali","205"],["Rossini","207"],["Campus Einaudi","211"],["Largo Berardi","213"],["Ospedale Gradenigo","217"],["Borromini","219"],["Hermada Cap.","221"]];
-const T3A=945,T3B=1005,T3S=13,T3F=2;
+const T3S=13,T3F=2;let T3A=480,T3B=1200;
+const fascia3=()=>{const a=s2m($("sDa3").value,480),b=s2m($("sA3").value,1200);T3A=Math.min(a,1380);T3B=b>=T3A+15?b:T3A+59;const t=m2s(T3A)+"–"+m2s(T3B);$("fascia3").textContent=t;return t};
 const deps3=()=>mergeRT(deps3Base(),"193|3",null).filter(m=>m>=T3A-15&&m<=T3B+15);
-const deps3Base=()=>{const o=[];for(let m=939;m<=T3B;m+=T3S)if(m>=T3A)o.push(m);return o};// stima: ancora 15:39 (orario GTT visto alla palina 193), poi ogni 13 min
-function render3(fn){const L=deps3(),day=new Date().getDay();
+const deps3Base=()=>{const o=[];for(let m=T3A+(((3-T3A)%T3S)+T3S)%T3S;m<=T3B;m+=T3S)o.push(m);return o};// stima: una corsa ogni 13 min, agganciata a un orario GTT visto alla palina 193
+function render3(fn){const fascia=fascia3(),L=deps3(),day=new Date().getDay();
  let k=0,nx=L.find(m=>m>=fn);if(nx==null){k=1;nx=L[0]+1440}
  const d0=nx-fn,lab=m=>m>=1440?"domani":"tra "+dur(Math.round(m-fn));
  ring(d0>=60||k?0:d0,k?"domani":d0>=60?m2s(nx):d0<=0?"ora":String(Math.round(d0)),`Prossimo tram 3 per Hermada (${qualeT("193|3",nx)}) alle ${m2s(nx)}`,"ring3",qualeT("193|3",nx)==="stima"?"stima":"min");
@@ -837,7 +841,7 @@ function render3(fn){const L=deps3(),day=new Date().getDay();
  $("nexts3").innerHTML=nn.map(m=>`<a class="nx" href="${live("193")}"><span class="nt"><b>${m2s(m)}${tagRT("193|3",m)}</b><span>${lab(m)}</span></span><span class="gtt">GTT ↗</span></a>`).join("");
  const ns=sel[3]!=null?sel[3]:nx,ks=sel[3]!=null?0:k;
  const arr=ns+(L3.length-1)*T3F;
- $("sum3").innerHTML=`<div class="ph"><b>Il tuo viaggio col 3</b><span>${ks?"domani · ":""}fascia 15:45–16:45 · ${qualeT("193|3",ns)}</span></div>`+[["Fermata","Industria · palina 193",ns,0],["Tram 3","verso Piazza Hermada",ns,1],["Scendi","Hermada Cap. · "+((L3.length-1)*T3F)+"′",arr,0]].map(r=>`<div class="pr${r[3]?" key":""}"><b>${m2s(r[2])}</b><span><strong>${r[0]}</strong>${r[1]}${r[3]?`<a class="verk" href="${live("193")}">Verifica su GTT ↗</a>`:""}</span></div>`).join("");
+ $("sum3").innerHTML=`<div class="ph"><b>Il tuo viaggio col 3</b><span>${ks?"domani · ":""}fascia ${fascia} · ${qualeT("193|3",ns)}</span></div>`+[["Fermata","Industria · palina 193",ns,0],["Tram 3","verso Piazza Hermada",ns,1],["Scendi","Hermada Cap. · "+((L3.length-1)*T3F)+"′",arr,0]].map(r=>`<div class="pr${r[3]?" key":""}"><b>${m2s(r[2])}</b><span><strong>${r[0]}</strong>${r[1]}${r[3]?`<a class="verk" href="${live("193")}">Verifica su GTT ↗</a>`:""}</span></div>`).join("");
  draw2(L3.map((x,i)=>({n:x[0],pal:x[1],t:ns+i*T3F,k:"t3",key:i===0,big:i===0||i===L3.length-1})),$("map3"));
  $("tt3").innerHTML=L.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===ns&&!ks}" class="${m===ns&&!ks?"nx1":m<fn&&!ks?"past":""}">${m2s(m)}</button>`).join("")+(festivo(new Date())||day===6?`<p class="note">Oggi ${day===6?"sabato":"festivo"}: frequenza diversa, verifica il live.</p>`:"")}
 // ---------- 📍 Vicine (vicino.js): si disegna la prima volta che apri la pagina ----------
@@ -932,7 +936,7 @@ window.mvOrari=()=>{if(pagina()<3)caricaRT().finally(()=>{try{if($("go").hidden)
   P.textContent=es.ok?"Aggiornato ✓":"Non aggiornato: "+String(es.err).slice(0,70);setTimeout(()=>{P.classList.remove("on");busy=false},es.ok?900:3200)},{passive:true});
  addEventListener("touchcancel",via,{passive:true})})();
 // ---------- Giorni di lavoro e vacanze ----------
-const giorni=()=>{const g=jget("giorni",[1,3,5],Array.isArray).map(Number).filter(x=>x>=0&&x<=6);return g};
+const giorni=()=>{const g=jget("giorni",[],Array.isArray).map(Number).filter(x=>x>=0&&x<=6);return g};
 const vac=()=>jget("vac",null,v=>v&&typeof v.da==="string"&&typeof v.a==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v.da)&&/^\d{4}-\d{2}-\d{2}$/.test(v.a));
 const oggiISO=()=>isoDi(new Date());
 const isoDi=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -943,10 +947,16 @@ function vacUI(){const v=vac(),t=oggiISO();
  $("vSt").textContent=v&&v.a>=t?(v.da<=t?`Popup sospesi fino al ${it(v.a)} compreso.`:`Popup sospesi dal ${it(v.da)} al ${it(v.a)}.`):"Popup attivi nei giorni scelti.";
  if(v){$("vDa").value=v.da;$("vA").value=v.a}}
 // ---------- Impostazioni ----------
-$("sOut").value=ls.get("out3","14:00");$("sWalk").value=ls.get("walk","4");$("sHome").value=ls.get("home2","8");$("sCasa").value=ls.get("casa","07:00");
-const K={sOut:"out3",sWalk:"walk",sHome:"home2",sCasa:"casa"};
+$("sOut").value=ls.get("out3","17:00");$("sWalk").value=ls.get("walk","4");$("sHome").value=ls.get("home2","8");$("sCasa").value=ls.get("casa","08:00");$("sDa3").value=ls.get("da3","08:00");$("sA3").value=ls.get("a3","20:00");
+const K={sOut:"out3",sWalk:"walk",sHome:"home2",sCasa:"casa",sDa3:"da3",sA3:"a3"};
+/* (27/12/2026) orari, giorni e fascia del tram 3 non sono più nel codice, che è pubblico: si scelgono qui e restano su questo telefono.
+   Chi usava quelli di partenza deve scriverli una volta: lo ricorda la nota in cima alla prima pagina, finché non si tocca «Sono giusti» */
+const notaOrari=()=>{const n=$("notaOrari");if(!n)return;n.hidden=ls.get("orariOk","")==="1";const g=giorni(),N=["dom","lun","mar","mer","gio","ven","sab"];
+ $("notaOra").textContent=`Adesso: da casa alle ${$("sCasa").value||"—"}, dall'ufficio alle ${$("sOut").value||"—"}, giorni di lavoro: ${g.length?g.map(k=>N[k]).join(", "):"nessuno (promemoria di partenza spento)"}.`};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-orari]");if(!b)return;if(b.dataset.orari==="ok"){ls.set("orariOk","1");notaOrari();return}
+ const t=document.querySelectorAll(".pgt button")[PG.altro];if(t)t.click();const d=$("days").closest("details");if(d)d.open=true;setTimeout(()=>$("sCasa").scrollIntoView({behavior:"smooth",block:"center"}),500)});
 ["stop","p60a","p60b","casaMode","migrato","oss"].forEach(k=>ls.del(k));// chiavi di versioni precedenti (togliere dopo qualche settimana)
-Object.keys(K).forEach(id=>$(id).addEventListener("input",()=>{ls.set(K[id],$(id).value);render()}));
+Object.keys(K).forEach(id=>$(id).addEventListener("input",()=>{ls.set(K[id],$(id).value);notaOrari();render()}));
 const HINT={pal:["Numero palina, es. 470","Passaggi live GTT della palina (il numero è scritto sulla fermata).","numeric"],tram:["Numero linea tram, es. 4","Fermate e prossimi passaggi della linea.","text"],bus:["Numero linea bus, es. 94","Fermate e prossimi passaggi della linea.","text"],metro:["Fermata metro, es. Porta Susa","Avvisi GTT della metro.","text"]};
 const tipo=()=>(document.querySelector('#addP input[name=tipo]:checked')||{value:"pal"}).value;
 document.querySelectorAll('#addP input[name=tipo]').forEach(r=>r.onchange=()=>{const h=HINT[tipo()];$("pNum").placeholder=h[0];$("pHint").textContent=h[1];$("pNum").inputMode=h[2]});
@@ -1000,7 +1010,7 @@ function esci(){render();const n=nowF();let P=sel[1]!=null?plan(dir,sel[1]-(dir=
 function chiudiGo(){$("go").hidden=true;clearInterval(goTimer);try{wake&&wake.release()}catch(e){}wake=null;$("esciBtn").focus();forseAggiorna()}
 $("goX").onclick=chiudiGo;
 $("esciBtn").onclick=esci;$("popEsci").onclick=()=>{$("pop").hidden=true;try{history.replaceState(null,"",location.pathname)}catch(e){}esci()};
-document.querySelectorAll("#days input").forEach(c=>{c.checked=giorni().includes(+c.value);c.onchange=()=>{ls.set("giorni",JSON.stringify([...document.querySelectorAll("#days input:checked")].map(x=>+x.value)));stato()}});
+document.querySelectorAll("#days input").forEach(c=>{c.checked=giorni().includes(+c.value);c.onchange=()=>{ls.set("giorni",JSON.stringify([...document.querySelectorAll("#days input:checked")].map(x=>+x.value)));notaOrari();stato()}});notaOrari();
 $("vOn").onclick=()=>{const da=$("vDa").value||oggiISO(),a=$("vA").value||da;if(a<da){$("vSt").textContent="La data di fine è prima dell'inizio.";return}ls.set("vac",JSON.stringify({da,a}));vacUI();stato()};
 $("vOff").onclick=()=>{ls.del("vac");$("vDa").value="";$("vA").value="";vacUI();stato()};
 vacUI();

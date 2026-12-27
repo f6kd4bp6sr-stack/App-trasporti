@@ -201,6 +201,7 @@
     delete mio.chiavi[k]; tocca("chiavi", k); delete tutti[k]; delete STATO.nuoveChiavi[k]; delete LINK_FATTI[k];
     ["visti", "vistiW", "vecchie"].forEach(n => { const o = OGG(jget(K(n), {})); delete o[k]; jset(K(n), o); }); jset(TUTTI, tutti); salvaMio();
     if (via.length) await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: Object.fromEntries(via.map(fn => [fn, null])) }) }, c.token);
+    await togliInviti(c, k);
     await sync(); if (STATO.fase !== "ok") throw new Error(STATO.err || "non sincronizzato"); }
   /* un file grande si scarica a parte: una risposta d'errore di GitHub non va presa per il file */
   const grezzo = u => fetch(u, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("GitHub non risponde (" + r.status + ")"); return r; });
@@ -297,6 +298,7 @@
         arrivati(partono);
         STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
+        if (c.me === "r" && jget(K("invitiG"), "") !== iso(new Date())) togliInviti(c, "").then(() => jset(K("invitiG"), iso(new Date()))).catch(e => nota(e, "inviti scaduti")); /* una volta al giorno: via gli inviti scaduti */
       } catch (e) { STATO.fase = "errore"; STATO.err = /failed to fetch|networkerror|load failed/i.test(e.message || String(e)) ? "manca la rete" : e.message || String(e); }
       avvisa();
     })().finally(() => { inCorso = null; if (ancora) { ancora = false; presto(); } });
@@ -593,8 +595,9 @@
     return "FM1:" + b64u(new TextEncoder().encode(JSON.stringify(o)));
   }
   /* inviti: il link di installazione di un membro non porta la chiave GitHub né la chiave di famiglia, ma solo un invito «FM2:»
-     (spazio, lettera e una chiave usa e getta). Il codice vero sta nello spazio, cifrato con quella chiave, nel file inv-<lettera>.fmi
-     con la scadenza in chiaro davanti. L'app che si collega lo cancella; un link nuovo per la stessa lettera sostituisce il vecchio;
+     (indirizzo dell'invito, lettera e una chiave usa e getta). Il codice vero sta in un gist segreto tutto suo, cifrato con quella chiave, nel file inv-<lettera>.fmi
+     con la scadenza in chiaro davanti. L'app che si collega cancella il gist per intero, cronologia compresa (fino al 27/12/2026 l'invito stava nello spazio di famiglia, dove
+     la cronologia di GitHub lo conservava anche dopo la cancellazione); un link nuovo per la stessa lettera sostituisce il vecchio;
      dopo GIORNI_INVITO giorni qualunque app lo toglie. Così il link rimasto nella cronologia di Safari o nell'icona sulla Home non apre più niente. */
   const GIORNI_INVITO = 14, invitoFile = c => "inv-" + c + ".fmi", INVITO_FILE = /^inv-[a-z]\.fmi$/;
   const USATO = "questo link è già stato usato, è stato sostituito da uno nuovo o è scaduto: chiedi a Marco un link nuovo";
@@ -603,10 +606,23 @@
     const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia"); if (k.me !== "r") throw new Error("solo Regia crea i link");
     const ik = b64u(rnd(32)), scade = Date.now() + GIORNI_INVITO * 864e5;
     const testo = "FMI." + scade + "." + await cifra({ codice: codiceCollegamento(c), scade }, ik);
-    await gh("/gists/" + k.gist, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(c)]: { content: testo } } }) }, k.token);
-    return "FM2:" + b64u(new TextEncoder().encode(JSON.stringify({ g: k.gist, i: ik, c })));
+    return "FM2:" + b64u(new TextEncoder().encode(JSON.stringify({ g: await nuovoInvito(k, c, scade, testo), i: ik, c })));
   }
-  /* legge e apre un file di invito dallo spazio (senza chiave GitHub): lo usano la consegna vera e quella di prova */
+  /* il gist di un invito. Prima via il vecchio: se non riesce non si fa il nuovo, così ne vale sempre uno solo */
+  async function nuovoInvito(k, c, scade, testo) { await togliInviti(k, c);
+    const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: NOTA_INVITO + c + " " + scade, public: false, files: { [invitoFile(c)]: { content: testo } } }) }, k.token);
+    jset(K("inviti"), Object.assign({}, OGG(jget(K("inviti"), {})), { [c]: g.id })); return g.id; }
+  /* via i gist degli inviti: quelli della lettera «c» («*» = di tutte) e quelli scaduti. Si riconoscono dalla descrizione: «fm inv <lettera> <scadenza>» */
+  const NOTA_INVITO = "fm inv ";
+  async function togliInviti(k, c) {
+    const via = async id => { try { await gh("/gists/" + id, { method: "DELETE" }, k.token); } catch (e) { if (e.status !== 404) throw e; } };
+    const noti = OGG(jget(K("inviti"), {})); if (noti[c]) { await via(noti[c]); delete noti[c]; jset(K("inviti"), noti); } /* l'ultimo fatto da qui: l'elenco di GitHub può arrivare in ritardo */
+    const l = await gh("/gists?per_page=100", null, k.token), ora = Date.now();
+    for (const x of Array.isArray(l) ? l : []) { const m = /^fm inv ([a-z]) (\d{10,16})$/.exec(String((x && x.description) || "")); if (!m || !(c === "*" || m[1] === c || +m[2] < ora)) continue; await via(x.id); }
+    if (!c || c === "*") return; const F = (await gh("/gists/" + k.gist, null, k.token)).files || {}, f = invitoFile(c); /* un invito fatto con la versione di prima */
+    if (F[f]) await gh("/gists/" + k.gist, { method: "PATCH", body: JSON.stringify({ files: { [f]: null } }) }, k.token);
+  }
+  /* legge e apre un file di invito dal suo gist (senza chiave GitHub): lo usano la consegna vera e quella di prova */
   async function leggiInvito(g, file, ik) {
     let r; try { r = await fetch(API + "/gists/" + g, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }); } catch (e) { throw new Error("serve internet per collegarsi: riprova tra poco"); }
     if (r.status === 404) throw new Error(USATO);
@@ -619,25 +635,25 @@
     if (!d || typeof d !== "object") throw new Error(USATO);
     return d;
   }
-  /* 🧪 prova di consegna (22/12/2026): stessa strada della consegna vera (link, Safari, icona, invito letto e aperto dallo spazio), ma l'invito
+  /* 🧪 prova di consegna (22/12/2026): stessa strada della consegna vera (link, Safari, icona, invito letto e aperto da GitHub), ma l'invito
      «inv-p.fmi» contiene solo «prova»: nessuna chiave, nessun ingresso occupato. L'app si apre poi sulla famiglia finta della dimostrazione. */
   const GIORNI_PROVA = 3;
   async function linkProva(c) { const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia"); if (k.me !== "r") throw new Error("solo Regia crea i link"); if (!CODICI.includes(c) || c === "r") throw new Error("ingresso non riconosciuto");
     const ik = b64u(rnd(32)), scade = Date.now() + GIORNI_PROVA * 864e5;
-    await gh("/gists/" + k.gist, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile("p")]: { content: "FMI." + scade + "." + await cifra({ prova: 1, scade }, ik) } } }) }, k.token);
-    return new URL("../family/" + c + "/#PROVA." + b64u(new TextEncoder().encode(JSON.stringify({ g: k.gist, i: ik }))), location.href).href; }
+    const g = await nuovoInvito(k, "p", scade, "FMI." + scade + "." + await cifra({ prova: 1, scade }, ik));
+    return new URL("../family/" + c + "/#PROVA." + b64u(new TextEncoder().encode(JSON.stringify({ g, i: ik }))), location.href).href; }
   async function verificaProva(s) { let o = null; try { o = JSON.parse(new TextDecoder().decode(unb64u(String(s || "").replace(/^#?PROVA\./, "")))); } catch (e) {}
     if (!o || typeof o.g !== "string" || !/^[A-Za-z0-9]{1,64}$/.test(o.g) || typeof o.i !== "string") throw new Error("link di prova incompleto: rifallo da Regia");
     let d; try { d = await leggiInvito(o.g, invitoFile("p"), o.i); } catch (e) { throw new Error(e.message === USATO ? "questo link di prova è scaduto o è stato sostituito: rifallo da Regia" : e.message); }
     if (d.prova !== 1) throw new Error("link di prova incompleto: rifallo da Regia"); return true; }
-  /* dall'invito al codice di collegamento: lo spazio si legge senza chiave GitHub (gist segreto, si trova solo conoscendone l'indirizzo) */
+  /* dall'invito al codice di collegamento: il gist dell'invito si legge senza chiave GitHub (segreto, si trova solo conoscendone l'indirizzo) */
   async function apriInvito(s) {
     const m = /FM2:([A-Za-z0-9_-]+)/.exec(String(s || "")); if (!m) throw new Error("codice non riconosciuto");
     let o = null; try { o = JSON.parse(new TextDecoder().decode(unb64u(m[1]))); } catch (e) {}
     if (!o || typeof o.g !== "string" || !/^[A-Za-z0-9]{1,64}$/.test(o.g) || typeof o.i !== "string" || !CODICI.includes(o.c) || o.c === "r") throw new Error("codice incompleto");
     const d = await leggiInvito(o.g, invitoFile(o.c), o.i); if (typeof d.codice !== "string") throw new Error(USATO);
-    const v = leggiCodice(d.codice); if (v.c !== o.c || v.g !== o.g) throw new Error("codice incompleto");
-    return d.codice;
+    const v = leggiCodice(d.codice); if (v.c !== o.c) throw new Error("codice incompleto");
+    return { codice: d.codice, g: o.g };
   }
   /* Regia: per un membro un invito nuovo (async); per Regia stessa resta il codice di riserva completo (non è un link da mandare) */
   const linkInstallazione = async c => new URL("../family/" + c + "/#" + (c === "r" ? codiceCollegamento(c) : await creaInvito(c)), location.href).href;
@@ -653,7 +669,7 @@
   async function collega(s, atteso) {
     if (DEMO) throw new Error("nella dimostrazione non ci si collega");
     const inv = /FM2:/.test(String(s || "")) && !/FM1:/.test(String(s || "")) ? await apriInvito(s) : null;
-    const o = leggiCodice(inv || s);
+    const o = leggiCodice(inv ? inv.codice : s);
     if (atteso && o.c !== atteso) throw new Error("questo codice è per un altro ingresso di Family");
     if (inCorso) { try { await inCorso; } catch (e) {} } /* una sincronizzazione partita col collegamento di prima finisce prima di cambiare */
     const prima = cfg();
@@ -664,7 +680,7 @@
     if (daZero) { mio = vuoto(o.c); tutti = {}; jset(TUTTI, tutti); salvaMio(); }
     if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }); salvaMio(); }
     await sync();
-    if (inv && STATO.fase === "ok") { try { await gh("/gists/" + o.g, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(o.c)]: null } }) }, o.t); } catch (e) { nota(e, "invito usato"); } } // invito usato: non vale più
+    if (inv && STATO.fase === "ok") { try { await (inv.g !== o.g ? gh("/gists/" + inv.g, { method: "DELETE" }, o.t) : gh("/gists/" + o.g, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(o.c)]: null } }) }, o.t)); } catch (e) { nota(e, "invito usato"); } } // invito usato: non vale più
   }
   async function creaSpazio(token) { // solo Regia
     token = String(token || "").trim(); if (!token) throw new Error("inserisci la chiave GitHub");
@@ -674,7 +690,7 @@
     const vecchio = cfg();
     setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() }); mio.chiavi = {}; if (mio.tk) delete mio.tk.chiavi;
     const via = async id => { for (const t of [token, vecchio && vecchio.token]) { if (!t) continue; try { await gh("/gists/" + id, { method: "DELETE" }, t); return; } catch (e) { if (e.status === 404) return; } } };
-    if (vecchio && vecchio.gist && vecchio.gist !== g.id) { await via(vecchio.gist); if (mio.album) await via(mio.album); }
+    if (vecchio && vecchio.gist && vecchio.gist !== g.id) { try { await togliInviti({ token, gist: g.id }, "*"); } catch (e) { nota(e, "inviti vecchi"); } await via(vecchio.gist); if (mio.album) await via(mio.album); }
     delete mio.album; salvaMio();
     ultimoPush = ""; return sync();
   }
@@ -794,7 +810,7 @@
 .fm .ev-m{margin:2px 0 0;font-size:13px;color:var(--fm-mut,#6e6e73)}.fm .ev-n{margin:3px 0 0;font-size:14px}
 .fm .ev-r{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.fm .ev-p{font-size:13px;padding:2px 8px;border-radius:var(--r-s,10px);background:var(--fm-line,#e3e0da);color:var(--fm-mut,#6e6e73)}.fm .ev-p.ok{background:#d9f5df;color:#1e7d34}.fm .ev-p.ko{background:#fde2e0;color:#c0392b}.fm .ev-p.fs{background:#fff2cc;color:#9a6b00}
 .fm .ev-s{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.fm .ev-s button{background:var(--fm-line,#e3e0da);color:var(--fm-ink,#1c1c1e);padding:7px 4px;font-size:14px;border-radius:var(--r-s,10px)}.fm .ev-s button.on{background:var(--a);color:#fff}
-.fm .ev-porto{margin-top:6px;padding:8px 10px;font-size:15px}
+.fm .ev-porto{margin-top:6px;padding:8px 10px;font-size:16px}
 .fm .giorno-ev{margin:10px 4px 4px;font-weight:700;color:var(--fm-mut,#888);font-size:13px;text-transform:uppercase;letter-spacing:.3px}
 .fm button.stato{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;margin:0;padding:4px 2px;border:0;border-radius:var(--r-s,10px);background:none;color:var(--fm-mut,#6e6e73);font:600 13px/1.25 -apple-system,system-ui,sans-serif;text-align:left}
 .fm button.stato.ok{color:#146c2e}.fm button.stato.ko{background:#fde8e6;color:#b3261e;padding:4px 10px}.fm button.stato:disabled{opacity:1}
@@ -1366,16 +1382,14 @@
   /* chi mi ha scelto esplicitamente per questo modulo (vale come risposta finché non scelgo io) */
   const chiMiSceglie = (c, mid) => CODICI.filter(o => { if (o === c || o === "r") return false; const s = sceltaDi(o, mid); return s && s.on !== false && Array.isArray(s.con) && s.con.includes(c); });
   /* dal 16/12/2026 decide solo Regia: le scelte fatte da sé quando nelle app c'era la pagina «Moduli» restano nei dati ma non contano più */
-  function baseAttivo(c, mid, x) { const sc = scelteRegia(c), s = null;
+  function baseAttivo(c, mid, x) { const sc = scelteRegia(c);
     const haR = Object.prototype.hasOwnProperty.call(sc, mid); /* dal 16/12/2026 Regia può dare ogni modulo a chiunque, anche quelli di «Noi due» */
     if (haR && !sc[mid]) return { v: false, def: true }; // spento da Regia: resta spento
-    if (s && typeof s.on === "boolean" && (!haR || (s.t || 0) > regiaT(c, mid))) return { v: s.on, def: true };
     if (haR) return { v: !!sc[mid], def: true };
     return { v: DEMO && !!(x && Array.isArray(x.per) && x.per.includes(c)), def: false }; } /* nella dimostrazione non c'è Regia: vale il consiglio del catalogo */
-  const invitato = (c, mid, x) => false && CODICI.some(o => o !== c && o !== "r" && baseAttivo(o, mid, x).v && (conDi(o, mid) || []).includes(c));
   const moduliAttivi = c => { const sc = scelteRegia(c);
     if (!CATALOGO.length) return Object.keys(sc).filter(id => sc[id]);
-    return CATALOGO.filter(x => { if (Array.isArray(x.solo) && c !== "r" && !x.solo.includes(c)) return false; const b = baseAttivo(c, x.id, x); return b.def ? b.v : b.v || (c !== "r" && invitato(c, x.id, x)); }).map(x => x.id); };
+    return CATALOGO.filter(x => { if (Array.isArray(x.solo) && c !== "r" && !x.solo.includes(c)) return false; return baseAttivo(c, x.id, x).v; }).map(x => x.id); };
   const insieme = (x, y, mid) => { const cx = conDi(x, mid), cy = conDi(y, mid); return (!cx || cx.includes(y)) && (!cy || cy.includes(x)); };
   function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
   function salvaModulo(mid, v) { mio.mod[mid] = v; mio.modT[mid] = Date.now(); salvaMio();
@@ -1517,7 +1531,7 @@
         : `<div class="card"><p class="mut">Carico i moduli…</p></div>`);
     el.onclick = e => {
       const b = e.target.closest("[data-on]"); if (b) { const mid = b.dataset.on, on = !moduliAttivi(me).includes(mid), s = sceltaDi(me, mid);
-        mio.scelte[mid] = { on, con: s && Array.isArray(s.con) ? s.con : (on && !moduliAttivi(me).includes(mid) && !invitato(me, mid, CATALOGO.find(x => x.id === mid)) ? [] : null), t: Date.now() };
+        mio.scelte[mid] = { on, con: s && Array.isArray(s.con) ? s.con : (on && !moduliAttivi(me).includes(mid) ? [] : null), t: Date.now() };
         salvaMio(); avvisa(); presto(); uiMieiModuli(el); return; }
       const c = e.target.closest("[data-con]"); if (c) { const mid = c.dataset.con, chi = c.dataset.per, prima = conDi(me, mid) || altri.slice(), s = sceltaDi(me, mid) || {};
         const con = prima.includes(chi) ? prima.filter(x => x !== chi) : prima.concat([chi]);
