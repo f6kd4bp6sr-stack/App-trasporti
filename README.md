@@ -71,10 +71,11 @@ ferma. Una sola implementazione (`vicino.js`, `mappa.js`, `mezzi.js`) per l'app 
   dal 52% al 72% dello schermo. Sopra stanno i tasti (Vicine, Preferiti, 🕐, 🗺️), sotto il foglio delle fermate.
 - **La casella** `#vcQ` sta nella testata al posto del titolo, che VoiceOver legge ancora (`testa()`; il posto lo danno le app: `opz.testa`, `#mvTesta`
   e `#vcTesta`). Nasce una volta sola e c'è solo quando «Cerca» è davanti. Scrivendo, i risultati riempiono la pagina; «cerca» sulla tastiera li porta
-  sulla mappa (il primo e quelli entro 2,5 km); ✕ torna alle fermate vicine.
+  sulla mappa (il primo e quelli entro 2,5 km), e così abbassare il foglio; ✕ torna alle fermate vicine. Toccando sulla mappa un'altra fermata la sua
+  carta va in cima ai risultati.
 - **Il foglio** (`.vc-foglio`) ha tre misure: una striscia da 48 punti, metà, intero. Si apre con un tocco, col dito o toccando una fermata, e segue il
-  dito (`gesti`); il puntino blu resta al centro della parte che si vede. Finché c'è un dito sul foglio l'elenco non si riscrive. Su iPad è un riquadro
-  di lato e la mappa accanto resta viva.
+  dito che ha cominciato (`gesti`; un secondo dito o il palmo non lo fermano); il puntino blu resta al centro della parte che si vede. Finché c'è un dito
+  sul foglio l'elenco non si riscrive. Su iPad, e col telefono girato, è un riquadro di lato e la mappa accanto resta viva.
 - **Fluida anche se grande** (`chiedi` in `mappa.js`): col dito giù, se ridisegnandola tutta si va sotto i 25 fotogrammi al secondo si sposta il
   disegno già fatto e lo si rifà ogni tanto e appena il dito si alza. Dove il telefono ce la fa si ridisegna sempre.
 - **Trascinare in basso** sulla mappa la sposta; per aggiornare si parte dalla testata (anche dalla casella) o dalle linguette.
@@ -92,7 +93,8 @@ ferma. Una sola implementazione (`vicino.js`, `mappa.js`, `mezzi.js`) per l'app 
 
 - **Tutte le linee** (23/12/2026 sera, chiesto da Marco: guardando la mappa mancava il 10, che passava lì accanto ma non dalle fermate in
   elenco). Sulla mappa si vedono i mezzi di tutte le linee che l'app conosce e che stanno nella parte di mappa che si guarda, da 0,2 punti per
-  metro in su (`S_MEZZI` in `mappa.js`); più da lontano sarebbero troppi e restano solo quelli delle linee delle fermate in elenco (`mia`).
+  metro in su (`S_MEZZI` in `mappa.js`); più da lontano sarebbero troppi: la targhetta resta a quelli delle linee delle fermate in elenco (`mia`),
+  gli altri sono puntini (dal 27/12/2026; prima non si vedevano).
   Al server non cambia niente (si ascolta comunque tutta la città) e non c'è un byte in più. `stato().mezzi` sono quelli delle linee in
   elenco, `stato().altri` gli altri.
 - **Linee senza posizione** (chiesto da Marco): scelta una fermata, se il collegamento dà posizioni ma per una sua linea non ne arriva nessuna,
@@ -102,7 +104,7 @@ ferma. Una sola implementazione (`vicino.js`, `mappa.js`, `mezzi.js`) per l'app 
   punta dalla parte verso cui vanno (`mezzi()` in `mappa.js`). Sbiaditi finché la posizione è solo l'ultima che il server ricorda (spariscono
   dopo 15 secondi se non si fanno sentire), pieni quando arriva una posizione nuova; via dopo 90 secondi di silenzio o quando il mezzo esce.
 - `segui()` in `mezzi.js` tiene un solo collegamento con «Muoversi a Torino» e solo finché la mappa è davvero davanti agli occhi: pagina
-  «Cerca» aperta con almeno una fermata di bus o tram in elenco, app in primo piano, niente schermata di sblocco, mappa non chiusa e con un
+  «Cerca» aperta (dal 27/12/2026 anche senza fermate in elenco), app in primo piano, niente schermata di sblocco, mappa non chiusa e con un
   pezzo che si vede davvero (scorsa via, o coperta dalla testata, dal menu o dalla festa, non conta), rete presente. Fuori da lì il
   collegamento è chiuso.
 - **Si ascoltano sempre tutte le linee della città** (`#`) e si sceglie sul telefono che cosa disegnare (scelta di Marco, 23/12/2026). Chiedere
@@ -110,8 +112,8 @@ ferma. Una sola implementazione (`vicino.js`, `mappa.js`, `mezzi.js`) per l'app 
   centinaio di metri, misurato sull'elenco GTT): così al server non arrivano né coordinate né linee (vede, come ogni sito, l'indirizzo
   internet del telefono e da quale sito arriva la richiesta). Costa 0,3 MB al minuto di soli messaggi, fino a 1 MB contando l'involucro di
   rete (in Gestione è scritto «da 0,3 a 1 MB circa»; il dato vero va misurato sul telefono, dal contatore dei dati cellulare). È anche la strada provata sul server vero dall'iPhone di Marco. Se il server
-  rifiuta «tutte le linee», o di giorno non manda niente, dal 27/12/2026 si chiede per nome l'elenco INTERO delle linee che l'app conosce, uguale per
-  chiunque e dovunque: mai solo quelle vicine, che direbbero la zona (`perNome` in `mezzi.js`).
+  rifiuta «tutte le linee», le accetta e non manda niente, o chiude a chi le chiede, dal 27/12/2026 si chiede per nome l'elenco INTERO delle linee che
+  l'app conosce, uguale per chiunque e dovunque: mai solo quelle vicine, che direbbero la zona (`perNome` in `mezzi.js`).
 - I nomi: il server chiama le linee a modo suo (`63/` → `63B`, `13+` → `13B`, `16 CD` → `16CD`, `STAR 2` → `ST2`: `temaDi`); sulla mappa si
   scrivono come nel resto dell'app.
 - Se il collegamento cade i mezzi sbiadiscono subito e si riprova dopo 1, 2, 4… secondi (al massimo 30; dal 27/12/2026, prima 3, 6, 12… fino a 60);

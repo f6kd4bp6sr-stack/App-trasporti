@@ -136,7 +136,7 @@
      (va: il collegamento sta dando posizioni; linee: i nomi delle linee che in questo momento hanno almeno un mezzo, per poter dire «nessun dato
      di posizione per la linea…»; fase e quanti: a che punto siamo, vedi fase()). Al server non cambia niente: si ascolta comunque tutta la città */
   function segui(linee, su, inVista, altro) { const m = new Map(), o = altro || {}; (linee || []).forEach(n => m.set(temaDi(n), String(n)));
-    if (!G) { G = { ws: null, pronto: false, mezzi: new Map(), attesa: 0, pausa: 0, prove: 0, giri: 0, zitto: 0, chiesto: 0, ping: 0, ferma: 0, m0: 0, visto: Date.now(), accettato: 0, ultimo: null, D: { aperture: 0, accettate: 0, rifiuti: 0, messaggi: 0, quando: 0, tutti: 0, mezzi: 0 } }; batti(); }
+    if (!G) { G = { ws: null, pronto: false, mezzi: new Map(), attesa: 0, pausa: 0, prove: 0, giri: 0, zitto: 0, chiesto: 0, ping: 0, ferma: 0, m0: 0, visto: Date.now(), accettato: 0, vuoti: 0, ultimo: null, D: { aperture: 0, accettate: 0, rifiuti: 0, messaggi: 0, quando: 0, tutti: 0, mezzi: 0 } }; batti(); }
     G.linee = m; G.nomi = new Map((o.tutte || []).map(n => [temaDi(n), String(n)])); G.polso = typeof o.polso === "function" ? o.polso : null; G.su = su; G.inVista = inVista; G.ultimo = null; /* chi disegna può essere cambiato: riceve l'elenco anche se è uguale */
     if (!G.ws) passo(); else presto(); }
   const batti = () => { clearInterval(G.tm); G.tm = setInterval(() => passo(true), 1000); };
@@ -145,15 +145,16 @@
   const perso = () => G.mezzi.forEach(v => { v.vivo = false; }); /* senza collegamento nessuna posizione è fresca: un mezzo già passato non deve sembrare in arrivo */
   /* si lascia il collegamento e non se ne parla più: a quello vecchio non si dà più retta, anche se ci mette un minuto a chiudersi */
   function stacca() { const ws = G.ws; if (!ws) return; G.ws = null; G.pronto = false; perso(); try { if (ws.readyState === 1) ws.send(new Uint8Array([0xE0, 0])); } catch (e) {} try { ws.close(); } catch (e) {} }
-  /* l'elenco intero delle linee, per nome, in ordine e a pezzi: solo se «#» non dà niente, una volta per collegamento. Mai solo quelle vicine: direbbero la zona */
+  /* l'elenco intero delle linee, per nome, in ordine e a pezzi: solo se «#» non dà niente, una volta per collegamento. Mai solo quelle vicine: direbbero la zona.
+     vuoti: quanti collegamenti di fila il server ha accettato senza poi dare niente (c'è chi a «#» risponde chiudendo): ogni due si cambia domanda, e quella che funziona resta */
   function perNome() { if (G.elenco) return; G.elenco = true; const t = [...G.nomi.keys()].sort().map(x => "/" + x + "/#"); for (let i = 0, n = 2; i < t.length; i += 30) spedisci(ISCRIVI(n++, t.slice(i, i + 30))); }
-  function attacca() { const g = G; let ws; g.attesa = navigator.onLine === false ? ATTESA_MAX : Math.min(ATTESA_MAX, g.attesa ? g.attesa * 2 : 1000); g.pausa = g.attesa / 1000; /* se va male, la prossima prova è più in là */
+  function attacca() { const g = G; let ws; if (g.accettato) g.vuoti = g.D.messaggi === g.m0 ? g.vuoti + 1 : g.elenco ? 2 : 0; g.accettato = 0; g.attesa = navigator.onLine === false ? ATTESA_MAX : Math.min(ATTESA_MAX, g.attesa ? g.attesa * 2 : 1000); g.pausa = g.attesa / 1000; /* se va male, la prossima prova è più in là */
     g.prove++; g.D.aperture++; g.giri = g.zitto = g.chiesto = g.ping = g.ferma = 0; g.pronto = g.iscritto = g.elenco = false; g.m0 = g.D.messaggi;
     try { ws = new WebSocket(MATO, "mqtt"); } catch (e) { return; }
     ws.binaryType = "arraybuffer"; g.ws = ws;
     const via = () => { if (g.ws === ws) { stacca(); presto(); } };
     const leggi = lettore((tipo, corpo) => { if (g.ws !== ws) return; const t = tipo >> 4;
-      if (t === 2) { if (corpo[1]) return via(); if (g.pronto) return; g.pronto = true; g.giri = g.ferma = 0; g.accettato = Date.now(); g.D.accettate++; spedisci(ISCRIVI(1, ["#"])); return; } /* tutte le linee, sempre */
+      if (t === 2) { if (corpo[1]) return via(); if (g.pronto) return; g.pronto = true; g.giri = g.ferma = 0; g.accettato = Date.now(); g.D.accettate++; if (g.vuoti & 2) perNome(); else spedisci(ISCRIVI(1, ["#"])); return; } /* tutte le linee, sempre */
       if (t === 9) { const r = [...corpo.subarray(2)]; if (r.some(c => c < 0x80)) g.iscritto = true; else if (r.length) { g.D.rifiuti++; perNome(); } return; } /* 0x80: il server non lascia ascoltare così */
       if (t !== 3 || corpo.length < 2) return;
       const n = corpo[0] << 8 | corpo[1], tema = dec.decode(corpo.subarray(2, 2 + n)), txt = dec.decode(corpo.subarray(2 + n + (tipo & 6 ? 2 : 0))).trim(), linea = tema.split("/").filter(Boolean)[0]; if (!linea) return;
@@ -169,14 +170,14 @@
     try { serve = g.linee.size + g.nomi.size > 0 && !document.hidden && !!g.inVista(); } catch (e) {} g.serve = serve;
     if (passati < 0) { g.mezzi.forEach(v => { v.t = Math.min(v.t, ora); }); g.bisogno = Math.min(g.bisogno, ora); g.accettato = Math.min(g.accettato, ora); } /* l'orologio è tornato indietro */
     if (giro) { g.giri++; g.zitto++; g.ping++; g.ferma++; if (g.pausa > 0) g.pausa--; if (g.chiesto) g.chiesto++; }
-    if (!serve) { stacca(); g.mezzi.clear(); g.attesa = g.pausa = g.prove = 0; }
+    if (!serve) { stacca(); g.mezzi.clear(); g.attesa = g.pausa = g.prove = g.accettato = 0; }
     else if (!g.ws) { if (salto) g.pausa = 0; }
     else if (g.ws.readyState > 1) stacca(); /* si sta chiudendo: non si aspetta che finisca */
     else if (!g.pronto) { if (g.giri > SALUTO + 4 * Math.min(3, g.prove - 1)) stacca(); }
     else if (g.chiesto > RISPOSTA) stacca();
     else { const niente = g.D.messaggi === g.m0, giorno = diGiorno(); /* collegati: arrivano davvero? (di notte può non girare nessuno) */
       if (giorno && (niente ? g.giri >= MUTA : g.ferma >= FERMA)) stacca();
-      else { if (niente && giorno && g.giri >= MUTA / 2) perNome(); if (salto || g.ping >= 30 || (g.zitto >= ZITTO && !g.chiesto)) ciSei();
+      else { if (niente && g.giri >= MUTA / 2) perNome(); if (salto || g.ping >= 30 || (g.zitto >= ZITTO && !g.chiesto)) ciSei();
         if (!niente && g.giri > MUTA && g.ferma < ZITTO) g.attesa = g.prove = 0; } } /* il collegamento regge e dà posizioni nuove: se cade si riprova subito. (Non basta che arrivino dati: un server che li manda e poi chiude verrebbe richiamato di continuo) */
     if (serve && !g.ws && g.pausa <= 0) attacca();
     /* la spia: finché la mappa chiede i mezzi, o su questo collegamento ne sono arrivati (verde) o, dopo mezzo minuto senza, si segna il vuoto (rosso). Senza rete non si segna: la colpa non è del server */

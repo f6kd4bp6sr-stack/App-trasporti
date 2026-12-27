@@ -78,14 +78,14 @@
 .fm.vc-q input{display:block;height:44px;margin:0;padding:0 42px 0 37px;border-radius:22px;background:var(--fm-card,#f5f5f7);text-overflow:ellipsis}.fm.vc-q input:placeholder-shown{padding-right:10px}.fm.vc-q input::placeholder{font-size:15px;color:var(--fm-mut);opacity:1}
 .fm.vc-q button{position:absolute;right:0;top:0;width:44px;height:44px;margin:0;padding:0;border:0;background:none;color:var(--fm-mut);font:600 16px/1 system-ui,-apple-system,sans-serif;cursor:pointer}.fm.vc-q button[hidden]{display:none}
 /* la mappa va dalla testata alla barra (--vc-h la misura misuraCampo); sopra stanno i tasti, da sotto esce il foglio con le fermate (--vc-su: quanto) */
-.fm .vc-campo{position:relative;height:var(--vc-h,60dvh);overflow:hidden}.fm .vc-campo .fm-mappa{position:absolute;inset:0;height:auto;margin:0;border-radius:0}
-.fm .vc-campo .fm-mappa-f{left:calc(var(--vc-sx,0px) + 6px);bottom:calc(var(--vc-giu,0px) + 4px);max-width:calc(100% - var(--vc-sx,0px) - 48px)}.fm .vc-campo .fm-mappa-s{left:calc(var(--vc-sx,0px) + 6px);top:auto;bottom:calc(var(--vc-giu,0px) + 46px)}
-.fm .vc-sopra{position:absolute;left:8px;top:8px;right:60px;display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;pointer-events:none}.fm .vc-sopra>*{pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.25);background:var(--bg,var(--fm-bg,#fff))}
+.fm .vc-campo{position:relative;height:var(--vc-h,60dvh);overflow:clip}.fm .vc-campo .fm-mappa{position:absolute;inset:0;height:auto;margin:0;border-radius:0}
+.fm .vc-campo .fm-mappa-f{left:calc(var(--vc-sx,0px) + 6px);bottom:calc(var(--vc-giu,0px) + 4px);max-width:calc(100% - var(--vc-sx,0px) - 48px - env(safe-area-inset-right,0px))}.fm .vc-campo .fm-mappa-t{right:calc(8px + env(safe-area-inset-right,0px))}.fm .vc-campo .fm-mappa-s{left:calc(var(--vc-sx,0px) + 6px);top:auto;bottom:calc(var(--vc-giu,0px) + 46px)}
+.fm .vc-sopra{position:absolute;left:calc(8px + env(safe-area-inset-left,0px));top:8px;right:calc(60px + env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;pointer-events:none}.fm .vc-sopra>*{pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.25);background:var(--bg,var(--fm-bg,#fff))}
 .fm .vc-sopra .vc-seg{padding:0;border:0;gap:0}.fm .vc-sopra .vc-ico{gap:0;border-radius:var(--r-l,20px)}.fm .vc-sopra button:not(.w){min-height:44px;background:none}.fm .vc-sopra .vc-seg button.on,.fm .vc-sopra .vc-ico button.on{background:var(--a)}
 .fm .vc-sopra .vc-adesso{margin:0;border-radius:var(--r-l,20px);padding:0 4px 0 6px}.fm .vc-sopra .vc-adesso input{height:36px;padding:2px 8px}
-.fm .vc-trova{flex:0 1 330px;border-radius:var(--r-m,14px);padding:8px 10px}.fm .vc-trova .w{margin:0;min-height:44px}.fm .vc-trova p{margin:4px 2px 0;font-size:13px;line-height:1.3;color:var(--fm-mut)}
+.fm .vc-trova{flex:0 1 330px;border-radius:var(--r-m,14px);padding:8px 10px}.fm .vc-trova .w{margin:0;min-height:44px}.fm .vc-trova p{margin:4px 2px 0;font-size:13px;line-height:1.3;color:var(--fm-mut)}.fm .vc-campo:not(.largo):not([data-foglio=chiuso]) .vc-spiega{display:none}
 .fm .vc-foglio{position:absolute;left:0;right:0;top:0;height:100%;display:flex;flex-direction:column;border-radius:18px 18px 0 0;background:var(--bg,var(--fm-bg,#fff));box-shadow:0 -2px 14px rgba(0,0,0,.24);transform:translateY(calc(var(--vc-h) - var(--vc-su,48px)));transition:transform .28s cubic-bezier(.2,.8,.2,1)}
-.fm .vc-campo.largo .vc-foglio{left:12px;right:auto;width:420px}.fm .vc-campo.mossa .vc-foglio{transition:none}
+.fm .vc-campo.largo .vc-foglio{left:calc(12px + env(safe-area-inset-left,0px));right:auto;width:420px}.fm .vc-campo.mossa .vc-foglio{transition:none}
 .fm .vc-striscia{position:relative;flex:none;display:flex;justify-content:space-between;gap:8px;height:48px;padding:4px 6px 0 12px;touch-action:pan-x}.fm .vc-striscia::before{content:"";position:absolute;left:50%;top:5px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:color-mix(in srgb,var(--fm-mut) 45%,transparent)}
 .fm .vc-striscia button{min-height:44px;margin:0;padding:4px 4px 0;border:0;background:none;color:var(--fm-ink);font:700 16px/1.2 system-ui,-apple-system,sans-serif;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.fm .vc-striscia button:first-child{flex:1 1 auto;min-width:0}
 .fm .vc-striscia .vc-vivo{flex:none;min-width:44px;font-weight:600;font-size:13px;color:var(--fm-mut);text-align:right;font-variant-numeric:tabular-nums}.fm .vc-vivo i{font-style:normal;color:#1f9d55}.fm .vc-vivo i.no{color:#d9822b}
@@ -127,8 +127,9 @@
   const metri = d => d < 1000 ? Math.round(d / 5) * 5 + " m" : (d / 1000).toFixed(1).replace(".", ",") + " km";
   const ICO = { tram: "🚋", bus: "🚌", metro: "🚇" };
   const nl = x => { x = String(x == null ? "" : x).trim().toUpperCase(); return x === "METRO" ? "M1" : x; }; // GTT in tempo reale chiama «METRO» la linea M1
-  async function vDati() {
-    if (VIC.dati) return VIC.dati;
+  /* chi lo chiede mentre arriva aspetta la stessa richiesta: con la rete lenta non se ne accumulano */
+  const vDati = () => VIC.dati ? Promise.resolve(VIC.dati) : VIC.arrivo || (VIC.arrivo = scaricaDati().finally(() => { VIC.arrivo = null; }));
+  async function scaricaDati() {
     const r = await conTempo(fetch(VIC.opz.dati || "fermate.json", { cache: "no-cache" }), 15000); if (!r.ok) throw new Error("elenco delle fermate non ancora pronto");
     const d = await r.json(); if (!d || !Array.isArray(d.fermate) || !Array.isArray(d.linee)) throw new Error("elenco delle fermate non valido");
     d.perCod = {}; d.fermate.forEach(f => { d.perCod[f[0]] = f; }); VIC.dati = d; return d;
@@ -225,7 +226,7 @@
   function unaLettera(a, b) { if (a === b) return true; if (a.length < b.length) [a, b] = [b, a]; let i = 0; while (i < b.length && a[i] === b[i]) i++;
     return a.length === b.length ? a.slice(i + 1) === b.slice(i + 1) : a.slice(i + 1) === b.slice(i); }
   /* una fermata toccata sulla mappa che non è tra quelle in elenco: la sua carta va in cima */
-  function listaFermate() { const L = listaFermate0(), d = VIC.dati, f = VIC.extra && VIC.mappa && !(inCerca() && VIC.cerca.trim()) ? d.perCod[VIC.extra] : null;
+  function listaFermate() { const L = listaFermate0(), d = VIC.dati, f = VIC.extra && VIC.mappa ? d.perCod[VIC.extra] : null;
     return f && !L.some(x => x.f[0] === f[0]) ? [{ f, d: VIC.pos ? distanza(VIC.pos, [f[2] / 1e5, f[3] / 1e5]) : null, extra: true }].concat(L) : L; }
   function listaFermate0() {
     const d = VIC.dati, imp = vImp();
@@ -271,25 +272,25 @@
      riempie la pagina e l'elenco sta nel foglio; spenta, o se non arriva, resta l'elenco che scorre */
   const mappaGrande = () => VIC.mappa && window.FM_MAPPA && VIC.opz.mappa && !VIC.mappaKo;
   /* in diretta o no: si legge nella striscia del foglio, e un tocco riprova subito (mezzi.js dice la fase a ogni giro) */
-  const vivoHtml = () => { const p = VIC.polso || {}, n = p.quanti || 0; return p.fase === "diretta" ? `<i>●</i> in diretta · ${n} ${n === 1 ? "mezzo" : "mezzi"}` : p.fase === "vuota" ? `<i class="no">●</i> nessun mezzo ora` : p.fase === "rete" ? `<i class="no">●</i> senza rete` : p.fase === "ricollego" ? `<i class="no">●</i> mi ricollego…` : p.fase === "collego" ? "mi collego…" : ""; };
+  const vivoHtml = () => { const p = VIC.polso || {}, n = p.quanti || 0; return p.fase === "diretta" ? `<i aria-hidden="true">●</i> in diretta · ${n} ${n === 1 ? "mezzo" : "mezzi"}` : p.fase === "vuota" ? `<i class="no" aria-hidden="true">●</i> nessun mezzo ora` : p.fase === "rete" ? `<i class="no" aria-hidden="true">●</i> senza rete` : p.fase === "ricollego" ? `<i class="no" aria-hidden="true">●</i> mi ricollego…` : p.fase === "collego" ? "mi collego…" : ""; };
   function sezCerca() {
     const fonti = `<p class="mut" style="font-size:13px;margin:8px 0 0">Trascina in basso dalla testata per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p>`;
     if (VIC.linea != null) return sezLinee() + fonti;
-    const q = VIC.cerca.trim(), lista = listaFermate(), LL = q ? lineeTrovate(q) : [], vic = !q && VIC.modo === "vicine", grande = mappaGrande(), z = zona(), n = lista.length;
+    const q = VIC.cerca.trim(), lista = listaFermate(), LL = q ? lineeTrovate(q) : [], vic = !q && VIC.modo === "vicine", grande = mappaGrande(), z = zona(), n = lista.filter(x => !x.extra).length; /* quella toccata sulla mappa non si conta */
     const scegli = q ? "" : `<div class="vc-seg"><button data-modo="vicine" class="${VIC.modo === "vicine" ? "on" : ""}">Vicine</button><button data-modo="preferiti" class="${VIC.modo === "preferiti" ? "on" : ""}">Preferiti</button></div>
         <div class="vc-ico">${VIC.dalle ? "" : `<button data-a="adesso" aria-label="Scegli un orario più avanti">🕐</button>`}<button data-a="mappa" class="${VIC.mappa ? "on" : ""}" aria-label="Mappa">🗺️</button></div>`,
       dalle = VIC.dalle ? `<div class="vc-adesso"><input type="time" id="vcDalle" value="${esc(VIC.dalle)}" aria-label="Dalle"><button data-a="oraadesso">🕐 Adesso</button></div>` : "",
-      trova = !vic ? "" : !VIC.pos ? VIC.posCerco ? `<p class="mut vc-n" role="status">📍 Cerco la tua posizione…</p>` : `<button class="w" data-a="trova">📍 Trova le fermate vicine</button><p class="mut vc-n">${VIC.posErr ? esc(VIC.posErr) : "La posizione resta solo su questo telefono: serve per calcolare le distanze."}</p>` : VIC.posErr ? `<p class="mut vc-n" role="status">📍 ${esc(VIC.posErr)}</p>` : "",
+      trova = !vic ? "" : !VIC.pos ? VIC.posCerco ? `<p class="mut vc-n" role="status">📍 Cerco la tua posizione…</p>` : `<button class="w" data-a="trova">📍 Trova le fermate vicine</button><p class="mut vc-n vc-spiega">${VIC.posErr ? esc(VIC.posErr) : "La posizione resta solo su questo telefono: serve per calcolare le distanze."}</p>` : VIC.posErr ? `<p class="mut vc-n" role="status">📍 ${esc(VIC.posErr)}</p>` : "",
       elenco = `${LL.length ? `<div class="vc-lgr vc-ltro"><span>Linee</span>${LL.map(([, l, i]) => `<button data-linea="${i}" title="${esc(l[2])}" aria-label="Linea ${esc(l[0])}: ${esc(l[2])}">${ICO[l[1]] || ""} ${esc(l[0])}</button>`).join("")}</div>` : ""}
       ${q && (VIC.vie || []).length ? `<p class="vc-via">🛣️ ${VIC.vie.map(x => `<b>${esc(x.via.n)}</b>${x.via.com ? " (" + esc(x.via.com) + ")" : ""}`).join(" · ")}<span>le fermate lungo la via, in ordine${VIC.vie[0].civ ? "; davanti quelle col numero più vicino al " + VIC.vie[0].civ + ", dove GTT lo indica" : ""}</span></p>` : ""}
-      ${n ? lista.map(x => cartaFermata(x.f, x.d)).join("") : q ? (LL.length ? `<p class="mut vc-n">Nessuna fermata con questo nome: tocca la linea qui sopra per vedere dove passa.</p>` : `<p class="mut vc-n">Nessuna fermata e nessuna via trovata. Prova con il nome scritto sulla palina o con la via accanto.</p>`) : VIC.modo === "preferiti" ? `<p class="mut vc-n">Nessuna fermata preferita: tocca ☆ su una fermata.</p>` : VIC.pos ? `<p class="mut vc-n">Nessuna fermata entro ${metri(vImp().raggio)}: allarga il raggio in ⋯ → Gestione.</p>` : ""}
+      ${lista.length ? lista.map(x => cartaFermata(x.f, x.d)).join("") : q ? (LL.length ? `<p class="mut vc-n">Nessuna fermata con questo nome: tocca la linea qui sopra per vedere dove passa.</p>` : `<p class="mut vc-n">Nessuna fermata e nessuna via trovata. Prova con il nome scritto sulla palina o con la via accanto.</p>`) : VIC.modo === "preferiti" ? `<p class="mut vc-n">Nessuna fermata preferita: tocca ☆ su una fermata.</p>` : VIC.pos ? `<p class="mut vc-n">Nessuna fermata entro ${metri(vImp().raggio)}: allarga il raggio in ⋯ → Gestione.</p>` : ""}
       ${vic && VIC.pos ? `<button type="button" class="vc-dove" data-a="trova" aria-label="Rileva di nuovo la posizione">📍 Posizione delle ${ora2(VIC.posTs)} · entro ${metri(vImp().raggio)} · tocca per rilevarla di nuovo ↻</button>` : ""}`;
     if (!grande) return `${scegli ? `<div class="vc-top">${scegli}</div>` : ""}${dalle}${trova}${!q && VIC.mappa ? mappaHtml(VIC.pos ? lista.filter(x => x.d != null) : lista, VIC.pos) || `<p class="mut vc-n">La mappa ha bisogno della posizione.</p>` : ""}${elenco}${fonti}`;
     VIC.mappaDati = { lista: VIC.pos ? lista.filter(x => x.d != null) : lista, centro: VIC.pos || z || TORINO, provvisoria: !VIC.pos, vicine: vic };
     const quante = q ? `🔍 ${n} ${n === 1 ? "fermata trovata" : "fermate trovate"}` : VIC.modo === "preferiti" ? `★ ${n} ${n === 1 ? "preferita" : "preferite"}` : VIC.pos ? `📍 ${n} ${n === 1 ? "fermata vicina" : "fermate vicine"}` : "📍 Fermate vicine";
     return `<div class="vc-campo" data-foglio="${VIC.foglio}"><div class="vc-mappa2"></div>
-      <div class="vc-sopra">${scegli}${dalle}${trova ? `<div class="vc-trova">${trova}${VIC.pos ? "" : `<p>${z ? "L'ultima zona vista" : "Il centro di Torino"}: con la tua posizione la mappa si sposta dove sei.</p>`}</div>` : ""}</div>
-      <section class="vc-foglio" aria-label="Fermate"><div class="vc-striscia"><button type="button" data-a="foglio" aria-controls="vcCorpo" aria-expanded="${VIC.foglio !== "chiuso"}">${quante} <span aria-hidden="true">${VIC.foglio === "chiuso" ? "▴" : "▾"}</span></button><button type="button" class="vc-vivo" data-a="vivo" aria-label="Mezzi in diretta: tocca per ricollegarti">${vivoHtml()}</button></div>
+      <div class="vc-sopra">${scegli}${dalle}${trova ? `<div class="vc-trova">${trova}${VIC.pos ? "" : `<p class="vc-spiega">${z ? "L'ultima zona vista" : "Il centro di Torino"}: con la tua posizione la mappa si sposta dove sei.</p>`}</div>` : ""}</div>
+      <section class="vc-foglio" aria-label="Fermate"><div class="vc-striscia"><button type="button" data-a="foglio" aria-controls="vcCorpo" aria-expanded="${VIC.foglio !== "chiuso"}">${quante} <span aria-hidden="true">${VIC.foglio === "chiuso" ? "▴" : "▾"}</span></button><button type="button" class="vc-vivo" data-a="vivo" title="Mezzi in diretta: tocca per ricollegarti">${vivoHtml()}</button></div>
       <div class="vc-corpo" id="vcCorpo">${elenco}<p class="mut vc-n">Tu sei il punto blu. Trascina la mappa e tocca una fermata, anche lontana, per vederne gli orari.${fonteMezzi(lista)}</p>${fonti}</div></section></div>`;
   }
   function sezLinee() {
@@ -376,7 +377,7 @@
      riempiono la pagina; «cerca» sulla tastiera li porta sulla mappa; svuotata, si torna alle fermate vicine */
   function testa() { const p = typeof VIC.opz.testa === "function" ? VIC.opz.testa() : null; if (!p) return; const el = vivo("cerca"), su = !!el && attiva();
     if (su && !p.firstChild) { stile(); p.classList.add("fm", "vc-q"); p.innerHTML = `<input id="vcQ" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="Fermata, via o corso, linea" aria-label="Cerca una fermata, un numero di palina, una via o corso, una linea"><button type="button" aria-label="Cancella la ricerca" hidden>✕</button>`;
-      const i = p.firstChild, x = p.lastChild; i.oninput = () => { VIC.cerca = i.value; VIC.linea = null; const c = !!i.value.trim(); if (!c) VIC.centra = true; VIC.inquadra = false; VIC.foglio = c ? "intero" : "chiuso"; rendi("cerca"); if (c) inCima(); };
+      const i = p.firstChild, x = p.lastChild; i.oninput = () => { VIC.cerca = i.value; VIC.linea = VIC.extra = null; const c = !!i.value.trim(); if (!c) VIC.centra = true; VIC.inquadra = c && "dopo"; VIC.foglio = c ? "intero" : "chiuso"; rendi("cerca"); if (c) inCima(); };
       i.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); i.blur(); if (!i.value.trim()) return; VIC.foglio = "mezzo"; VIC.inquadra = true; rendi("cerca"); inCima(); };
       i.onblur = () => misuraCampo();
       x.onpointerdown = e => e.preventDefault(); /* la tastiera resta com'è: su se si stava scrivendo, giù se no */
@@ -389,43 +390,50 @@
      la più alta delle due misure: certe versioni di iOS dicono la finestra ancora bassa */
   function misuraCampo() { const el = vivo("cerca"), C = el && el.querySelector(".vc-campo"), a = document.activeElement; if (!C) return;
     if (!VIC.alta || !a || a.id !== "vcQ") { let y = 0; for (let e = C; e; e = e.offsetParent) y += e.offsetTop; const b = typeof VIC.opz.barra === "function" ? VIC.opz.barra() : null;
-      VIC.alta = Math.max(340, Math.floor(Math.max(innerHeight, document.documentElement.clientHeight) - (b ? b.getBoundingClientRect().height : 0) - y)); document.documentElement.style.setProperty("--vc-h", VIC.alta + "px"); }
+      VIC.alta = Math.max(150, Math.floor(Math.max(innerHeight, document.documentElement.clientHeight) - (b ? b.getBoundingClientRect().height : 0) - y)); document.documentElement.style.setProperty("--vc-h", VIC.alta + "px"); }
     dimensiona(C); }
   addEventListener("resize", () => misuraCampo());
+  /* a tutta mappa niente intorno scorre in su: le pagine affiancate, più alte di lei, non si trascinano col dito, ma si spostavano se VoiceOver o un
+     campo che prende il fuoco chiedeva di portare in vista un pezzo */
+  document.addEventListener("scroll", e => { const t = e.target; if (t !== document && t.scrollTop && document.documentElement.classList.contains("vc-piena") && t.querySelector(".vc-campo")) t.scrollTop = 0; }, true);
   /* il foglio con le fermate: chiuso (resta la striscia), a metà (sopra si vede ancora la mappa), intero. Su iPad è un riquadro di lato e i tasti in alto
-     restano sempre fuori. La mappa sa quanta parte è coperta e tiene lì il suo centro, ma non si sposta da sola */
-  const esce = (come, h, largo) => come === "intero" ? (largo ? h - 68 : h) : come === "mezzo" ? Math.round(h * 0.56) : 48;
+     restano sempre fuori. Col telefono girato la mappa è bassa: a metà il foglio lascia fuori solo i tasti in alto, intero prende tutto, così qualche
+     fermata si legge. La mappa sa quanta parte è coperta e tiene lì il suo centro, ma non si sposta da sola */
+  const esce = (come, h, largo) => come === "intero" ? (largo && h > 400 ? h - 68 : h) : come === "mezzo" ? Math.max(Math.round(h * 0.56), Math.min(h - 56, 200)) : 48;
   function dimensiona(C) { const h = VIC.alta, largo = C.clientWidth >= 700, su = esce(VIC.foglio, h, largo), giu = largo ? 0 : Math.min(su, esce("mezzo", h)), m = (VIC.mappe || {}).cerca, v = (n, x) => C.style.setProperty(n, x + "px");
-    C.dataset.foglio = VIC.foglio; C.classList.toggle("largo", largo); v("--vc-su", su); v("--vc-giu", giu); v("--vc-sx", largo ? 432 : 0);
+    C.dataset.foglio = VIC.foglio; C.classList.toggle("largo", largo); const F = C.querySelector(".vc-foglio"), sx = largo ? F.offsetLeft + F.offsetWidth : 0; v("--vc-su", su); v("--vc-giu", giu); v("--vc-sx", sx);
     const b = C.querySelector(".vc-striscia [aria-expanded]"); if (b) { b.setAttribute("aria-expanded", VIC.foglio !== "chiuso"); b.querySelector("span").textContent = VIC.foglio === "chiuso" ? "▴" : "▾"; }
-    if (m) { m.margini(largo && VIC.foglio !== "chiuso" ? { sx: 432 } : { su: 56, giu: largo ? 48 : giu }); m.ridisegna(); } }
+    if (m) { const S = C.querySelector(".vc-sopra"); m.margini(largo && VIC.foglio !== "chiuso" ? { sx } : { su: Math.max(56, S.offsetTop + S.offsetHeight + 4), giu: largo ? 48 : giu }); m.ridisegna(); } }
   function foglioA(come) { VIC.foglio = come; const el = vivo("cerca"), C = el && el.querySelector(".vc-campo"), m = (VIC.mappe || {}).cerca; if (!C) return; dimensiona(C);
-    if (m && m.spostata()) VIC.mostra = VIC.sel; else VIC.centra = true; /* se nessuno ha mosso la mappa si resta al centro della parte che si vede; se no si sposta solo per non coprire la fermata scelta */ montaMappa(el, "cerca"); if (come !== "chiuso") orariDaSoli("cerca"); }
+    if (VIC.inquadra && come !== "intero") VIC.inquadra = true; /* scritto e poi abbassato il foglio, senza «cerca»: i risultati vanno in vista adesso */
+    else if (m && m.spostata()) VIC.mostra = VIC.sel; else VIC.centra = true; /* se nessuno ha mosso la mappa si resta al centro della parte che si vede; se no si sposta solo per non coprire la fermata scelta */ montaMappa(el, "cerca"); if (come !== "chiuso") orariDaSoli("cerca"); }
   /* il foglio segue il dito: dalla striscia sempre, dall'elenco solo quando è in cima e si tira in giù (se no scorre l'elenco); di lato scorrono le pagine.
      Lasciandolo va alla misura successiva se il gesto è deciso, se no alla più vicina. Scorrendo i risultati la tastiera si chiude.
      Finché il dito è giù l'elenco non si riscrive (VIC.dito, vedi rendi): togliere dalla pagina quello che si sta toccando fa perdere il gesto, e il foglio
-     resterebbe a mezza strada. La fine del tocco la si ascolta anche su ciò che si è toccato, che la riceve pure se non è più nella pagina */
+     resterebbe a mezza strada. La fine del tocco la si ascolta anche su ciò che si è toccato, che la riceve pure se non è più nella pagina.
+     Conta solo il dito che ha cominciato (g.id): un secondo dito o il palmo appoggiati intanto non lo fermano */
   const colDito = () => Date.now() - VIC.dito < 3000;
   function gesti(C) { const F = C.querySelector(".vc-foglio"), L = C.querySelector(".vc-corpo"); let g = null;
-    F.addEventListener("touchstart", e => { VIC.dito = Date.now(); ["touchend", "touchcancel"].forEach(k => e.target.addEventListener(k, fine, { once: true })); const t = e.touches[0]; g = e.touches.length === 1 && !e.target.closest("input,select") ? { x: t.clientX, y: t.clientY, da: esce(VIC.foglio, VIC.alta, C.classList.contains("largo")), lista: L.contains(e.target), yt: t.clientY, t: e.timeStamp, v: 0 } : null; }, { passive: true });
-    F.addEventListener("touchmove", e => { VIC.dito = Date.now(); if (!g) return; const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
-      if (!g.va) { const giu = dy > 0 && dy > Math.abs(dx) && L.scrollTop <= 0; if (g.lista && giu) e.preventDefault(); if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
+    F.addEventListener("touchstart", e => { VIC.dito = Date.now(); if (e.touches.length > 1) return; ["touchend", "touchcancel"].forEach(k => e.target.addEventListener(k, fine)); const t = e.touches[0]; g = !e.target.closest("input,select") ? { id: t.identifier, x: t.clientX, y: t.clientY, da: esce(VIC.foglio, VIC.alta, C.classList.contains("largo")), lista: L.contains(e.target), yt: t.clientY, t: e.timeStamp, v: 0 } : null; }, { passive: true });
+    F.addEventListener("touchmove", e => { VIC.dito = Date.now(); const t = g && [...e.touches].find(x => x.identifier === g.id); if (!t) return; const dx = t.clientX - g.x, dy = t.clientY - g.y;
+      if (!g.va) { const giu = dy > 0 && dy > Math.abs(dx) && L.scrollTop <= 0; if (g.lista && giu && dy > 3) e.preventDefault(); /* appoggiandosi il dito scende di un paio di punti: su iPhone fermare quel primo movimento fermerebbe lo scorrimento dell'elenco */ if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
         if (Math.abs(dx) >= Math.abs(dy) || (g.lista && !giu)) { const a = document.activeElement; if (g.lista && a && a.id === "vcQ") a.blur(); g = null; return; } g.va = true; C.classList.add("mossa"); }
       e.preventDefault(); if (e.timeStamp > g.t) { g.v = (g.yt - t.clientY) / (e.timeStamp - g.t); g.yt = t.clientY; g.t = e.timeStamp; }
       g.su = Math.max(48, Math.min(esce("intero", VIC.alta, C.classList.contains("largo")), g.da - dy)); F.style.transform = `translateY(${VIC.alta - g.su}px)`; }, { passive: false });
-    const fine = () => { VIC.dito = 0; if (VIC.dopo) { VIC.dopo = false; setTimeout(() => rendi("cerca"), 80); } const q = g; g = null; if (!q || !q.va) return; const P = ["chiuso", "mezzo", "intero"].map(k => [k, esce(k, VIC.alta, C.classList.contains("largo"))]), dopo = q.v > 0.3 ? P.find(x => x[1] > q.su) : q.v < -0.3 ? P.slice().reverse().find(x => x[1] < q.su) : null;
+    const fine = e => { if (g && ![...e.changedTouches].some(t => t.identifier === g.id)) return; VIC.dito = 0; if (VIC.dopo) { VIC.dopo = false; setTimeout(() => rendi("cerca"), 80); } const q = g; g = null; if (!q || !q.va) return; const P = ["chiuso", "mezzo", "intero"].map(k => [k, esce(k, VIC.alta, C.classList.contains("largo"))]), dopo = q.v > 0.3 ? P.find(x => x[1] > q.su) : q.v < -0.3 ? P.slice().reverse().find(x => x[1] < q.su) : null;
       const a = document.activeElement; if (a && a.id === "vcQ") a.blur(); C.classList.remove("mossa"); F.style.transform = ""; foglioA((dopo || P.slice().sort((x, y) => Math.abs(x[1] - q.su) - Math.abs(y[1] - q.su))[0])[0]); };
     F.addEventListener("touchend", fine); F.addEventListener("touchcancel", fine); }
   /* una fermata scelta (toccata sulla mappa, nell'elenco o in Oggi): la sua carta in cima al foglio, e lei in vista sulla mappa */
   function porta(sez, cod) { const el = vivo(sez), c = el && el.querySelector(`.vc-card[data-cod="${CSS.escape(String(cod))}"]`); if (!c) return; const L = c.closest(".vc-corpo");
     if (!L) { c.scrollIntoView({ behavior: "smooth", block: "center" }); return; } L.scrollTop += c.getBoundingClientRect().top - L.getBoundingClientRect().top - 4; }
-  function scegli(sez, cod) { VIC.sel = VIC.mostra = String(cod); if (VIC.foglio !== "mezzo") VIC.foglio = "mezzo"; rendi(sez); porta(sez, cod); }
-  /* la mappa si vede davvero? Si guarda che cosa c'è sullo schermo in tre punti della parte che cade dentro lo schermo: se lì sopra c'è altro (il foglio
+  function scegli(sez, cod) { VIC.sel = VIC.mostra = String(cod); VIC.inquadra = false; if (VIC.foglio !== "mezzo") VIC.foglio = "mezzo"; rendi(sez); porta(sez, cod); }
+  /* la mappa si vede davvero? Si guarda che cosa c'è sullo schermo in quattro punti della parte che cade dentro lo schermo (l'ultimo accanto al bordo,
+     dove i riquadri in alto non arrivano mai): se lì sopra c'è altro (il foglio
      tutto aperto, il menu, la festa, la schermata di sblocco) o la mappa è scorsa via, no */
   function mappaInVista(sez) { const m = (VIC.mappe || {})[sez], e = vivo(sez); if (!(m && e && e.contains(m.el) && !bloccata() && attiva())) return false;
     const r = m.el.getBoundingClientRect(), D = document.documentElement, x0 = Math.max(r.left, 0), x1 = Math.min(r.right, D.clientWidth), y0 = Math.max(r.top, 0), y1 = Math.min(r.bottom, D.clientHeight);
     if (x1 - x0 < 2 || y1 - y0 < 2) return false;
-    return [[0.5, 0.25], [0.5, 0.75], [0.8, 0.5]].some(([a, b]) => { const p = document.elementFromPoint(x0 + (x1 - x0) * a, y0 + (y1 - y0) * b); return !!p && m.el.contains(p); }); }
+    return [[0.5, 0.25], [0.5, 0.75], [0.8, 0.5], [0.95, 0.25]].some(([a, b]) => { const p = document.elementFromPoint(x0 + (x1 - x0) * a, y0 + (y1 - y0) * b); return !!p && m.el.contains(p); }); }
   function montaMappa(el, sez) {
     const C = el.querySelector(".vc-campo"), ph = el.querySelector(".vc-mappa2"); if (!VIC.mappaDati || !window.FM_MAPPA || !(ph || C)) return;
     const M = VIC.mappe || (VIC.mappe = {}); let m = M[sez];
@@ -442,7 +450,7 @@
        posizioni arrivano, rosso se no, grigio se nessuno le ha ancora chieste. Qui nasce col colore di adesso; poi lo tiene aggiornato mezzi.js.
        Sta sulla mappa e non nella riga sotto, che sul telefono finisce sotto la barra: una spia si deve vedere senza scorrere */
     if (sez === "cerca" && VIC.opz.spia && VIC.opz.mezzi && window.FM_MEZZI && FM_MEZZI.spia) { let p = m.el.querySelector("[data-mezzi-spia]");
-      if (!p) { p = document.createElement("span"); p.dataset.mezziSpia = ""; p.setAttribute("role", "img"); p.style.cssText = "position:absolute;right:10px;bottom:calc(var(--vc-giu,0px) + 8px);font-size:13px;line-height:1;padding:4px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 1px 3px rgba(0,0,0,.25);pointer-events:none"; m.el.appendChild(p); }
+      if (!p) { p = document.createElement("span"); p.dataset.mezziSpia = ""; p.setAttribute("role", "img"); p.style.cssText = "position:absolute;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(var(--vc-giu,0px) + 8px);font-size:13px;line-height:1;padding:4px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 1px 3px rgba(0,0,0,.25);pointer-events:none"; m.el.appendChild(p); }
       const sp = FM_MEZZI.spia(); p.dataset.c = sp.colore; p.textContent = sp.segno; p.title = sp.testo; p.setAttribute("aria-label", sp.testo); }
     /* con «mappaPrima» la mappa va sulla posizione appena arriva e quando la si rileva col tasto; poi segue uno spostamento di più di 150 m
        solo se nel frattempo nessuno l'ha trascinata o ingrandita (il tasto ◎ riporta sempre su di sé) */
@@ -453,7 +461,7 @@
     if (VIC.dati && m.dati !== VIC.dati) { m.dati = VIC.dati; m.tutte(VIC.dati.fermate.map(f => ({ id: f[0], lat: f[2] / 1e5, lon: f[3] / 1e5 }))); }
     m.segni(lista.map(x => ({ id: x.f[0], lat: x.f[2] / 1e5, lon: x.f[3] / 1e5, testo: x.f[0], sel: VIC.sel === x.f[0] })), provvisoria ? null : centro);
     /* i risultati di una ricerca o le preferite: in vista il primo e quelli lì intorno (lo stesso nome può esserci in tutta la provincia); una fermata scelta: in vista lei */
-    if (VIC.inquadra && m.stato().pronta) { VIC.inquadra = false; const P = lista.slice(0, 12).map(x => [x.f[2] / 1e5, x.f[3] / 1e5]); if (P.length) m.inquadra(VIC.cerca.trim() ? P.filter(x => distanza(P[0], x) < 2500) : P); }
+    if (VIC.inquadra === true && m.stato().pronta) { VIC.inquadra = false; const P = lista.filter(x => !x.extra).slice(0, 12).map(x => [x.f[2] / 1e5, x.f[3] / 1e5]); if (P.length) m.inquadra(VIC.cerca.trim() ? P.filter(x => distanza(P[0], x) < 2500) : P); }
     if (VIC.mostra) { const f = VIC.dati.perCod[VIC.mostra]; VIC.mostra = ""; if (f) m.mostra(f[2] / 1e5, f[3] / 1e5); } }
     /* (23/12/2026) i mezzi in movimento sulle linee delle fermate in elenco (mezzi.js): arrivano da soli finché la mappa di «Cerca» è davvero
        davanti agli occhi (vedi mappaInVista). Al server non si dicono né le coordinate né le linee: mezzi.js le ascolta tutte e qui si sceglie
@@ -474,8 +482,8 @@
   function rendi(sez) {
     const el = vivo(sez); if (!el) return;
     if (!VIC.dati && sez !== "agenzie") {
-      el.innerHTML = `<p class="mut vc-n">Carico l'elenco delle fermate…</p>`;
-      vDati().then(rendiTutto).catch(x => { const e2 = vivo(sez); if (e2) e2.innerHTML = `<div class="card"><p>${esc(x.message)}.</p><p class="mut">Si prepara ogni settimana dai dati GTT. Intanto funziona Agenzie.</p></div>`; });
+      el.innerHTML = `<p class="mut vc-n" data-attesa>Carico l'elenco delle fermate…</p>`;
+      vDati().then(() => { const e2 = vivo(sez); if (e2 && e2.querySelector("[data-attesa]")) rendi(sez); }).catch(x => { const e2 = vivo(sez); if (e2) e2.innerHTML = `<div class="card"><p>${esc(x.message)}.</p><p class="mut">Si prepara ogni settimana dai dati GTT. Intanto funziona Agenzie.</p></div>`; });
       return;
     }
     if (sez === "oggi") posizioneSePermessa();
@@ -484,7 +492,7 @@
     /* «Cerca» a tutta mappa: cambiano i tasti, la striscia e l'elenco; la mappa, il foglio e il punto dove l'elenco era scorso restano */
     if (sez === "cerca") { const C = el.querySelector(".vc-campo"), t = document.createElement("div"); t.innerHTML = html;
       if (C && t.querySelector(".vc-campo")) { if (colDito()) { VIC.dopo = true; return; } /* c'è un dito sul foglio: subito dopo */
-        [".vc-sopra", ".vc-striscia", ".vc-corpo"].forEach(x => { const a = C.querySelector(x), n = t.querySelector(x).innerHTML; if (a.innerHTML !== n) a.innerHTML = n; }); if (C.dataset.foglio !== VIC.foglio) dimensiona(C); montaMappa(el, sez); }
+        [".vc-sopra", ".vc-striscia", ".vc-corpo"].forEach(x => { const a = C.querySelector(x), n = t.querySelector(x).innerHTML; if (a.innerHTML !== n) a.innerHTML = n; }); dimensiona(C); montaMappa(el, sez); }
       else { el.innerHTML = html; montaMappa(el, sez); }
       testa(); orariDaSoli(sez); return; }
     if (att && (att.id === "vcQ" || att.id === "vcLq") && el.contains(att)) { const t = document.createElement("div"); t.innerHTML = html; if (t.querySelector("#" + att.id) && trapianta(el, t, att, att.id)) { montaMappa(el, sez); legaCerca(el, sez); orariDaSoli(sez); return; } }
@@ -497,7 +505,8 @@
   }
   /* app personali: gli orari si chiedono da soli, senza tasti. Aprendo «Cerca» quelli delle fermate in elenco (le prime 6 vicine o preferite; mentre si
      cerca le prime 3, a scrittura ferma), aprendo il percorso di una linea quelli della fermata dove si sale, in Oggi quelli delle fermate vicine.
-     Si richiede solo se la lettura mostrata ha più di un minuto e mezzo; poi li tiene vivi l'orologio (ogni minuto per 10 minuti) */
+     Si richiede solo se la lettura mostrata ha più di un minuto e mezzo (trenta secondi per la fermata scelta e col foglio aperto); poi li tiene vivi
+     l'orologio */
   function codiciDi(sez) { try { if (!VIC.dati) return [];
       if (sez === "oggi") return VIC.pos ? vicineOggi().map(x => x.f[0]) : [];
       if (sez !== "cerca") return [];
@@ -509,7 +518,8 @@
       const cod = codiciDi(sez).filter(c => { const a = VIC.arr[c]; return !VIC.chiedo[c] && (!a || Date.now() - a.ts > (c === VIC.sel || foglioAperto() ? 30000 : 90000)); }); if (!cod.length) return;
       cod.forEach(c => { VIC.chiedo[c] = 1; }); el.querySelectorAll("[data-agg],[data-aggtutte]").forEach(b => { if ((b.dataset.agg || b.dataset.aggtutte).split(",").some(c => VIC.chiedo[c])) { b.className = "stato att"; b.textContent = "aggiorno…"; } });
       vAggiorna(cod, false, scelta).catch(() => {}).then(() => { cod.forEach(c => { delete VIC.chiedo[c]; if (!VIC.arr[c]) VIC.arr[c] = { ts: Date.now(), righe: [], errB: "GTT non risponde", err: "GTT non risponde: riprova tra poco" }; }); if (!scelta()) rendiTutto(); }); }, sez === "cerca" && VIC.cerca.trim() && VIC.linea == null ? 700 : 60); }
-  /* la ricerca: a ogni lettera si rifà la pagina intorno alla casella, ma la casella resta la stessa (su iPhone ricrearla chiude la tastiera) */
+  /* solo per le pagine a sé «Fermate vicine» e «Linee», che oggi nessuna app apre (in «Cerca» la casella sta nella testata): a ogni lettera si rifà la
+     pagina intorno alla casella, ma la casella resta la stessa (su iPhone ricrearla chiude la tastiera) */
   function trapianta(L, N, keep, id) { if (L === keep) return true;
     const lc = [...L.childNodes].find(c => c.contains && c.contains(keep)), nc = [...N.childNodes].find(c => c.nodeType === 1 && (c.id === id || c.querySelector("#" + id)));
     if (!lc || !nc) return false; const prima = [], dopo = []; let x = nc.previousSibling; while (x) { prima.unshift(x); x = x.previousSibling; } x = nc.nextSibling; while (x) { dopo.push(x); x = x.nextSibling; }
@@ -570,7 +580,7 @@
     if ((n = b("[data-nf]"))) { jset(K("vicino-imp"), Object.assign(vImp(), { n: +n.dataset.nf })); rendiTutto(); return; }
     if (!(n = b("[data-a]"))) return;
     const a = n.dataset.a;
-    if (a === "trova") { n.textContent = "Cerco la posizione…"; try { await posizione(); VIC.modo = "vicine"; VIC.centra = true; } catch (x) { VIC.posErr = x.message; } rendiTutto(); }
+    if (a === "trova") { const C = n.closest(".vc-campo"); n.textContent = "Cerco la posizione…"; try { await posizione(); VIC.modo = "vicine"; VIC.centra = true; } catch (x) { VIC.posErr = x.message; if (C && !C.classList.contains("largo")) VIC.foglio = "chiuso"; /* il perché si legge sopra la mappa */ } rendiTutto(); }
     if (a === "foglio") { foglioA(VIC.foglio === "mezzo" ? "chiuso" : "mezzo"); return; }
     if (a === "vivo") { if (window.FM_MEZZI && FM_MEZZI.riprova) FM_MEZZI.riprova(); return; }
     if (a === "mappa") { VIC.mappa = !VIC.mappa; VIC.foglio = "chiuso"; if (mappaPrima()) jset(K("vicino-mappa"), VIC.mappa); rendi(sez); }

@@ -5,18 +5,28 @@ for _f in ('base.py', 'mezzi_finti.py'): exec(open(os.path.join(_Q, _f), encodin
 barra, la casella di ricerca sta nella testata, le fermate stanno in un foglio che sale da sotto. Si prova sui telefoni e sugli iPad di famiglia con i
 loro bordi veri; poi foglio, tocco su una fermata, ricerca, preferite, mappa spenta, senza posizione, collegamento dei mezzi, orari, primo avvio."""
 SCHERMI = {'16 Pro': (402, 874, 62, 34), 'iPhone 14': (390, 844, 47, 34), 'telefono e': (393, 852, 59, 34), 'iPad 11': (834, 1210, 24, 20), 'iPad 13': (1032, 1376, 24, 20)}
+DI_LATO = {'16 Pro girato': (874, 402, 0, 21, 62), 'iPhone 14 girato': (844, 390, 0, 21, 47)} # col telefono girato i bordi di sicurezza sono ai lati
 async def schermo(P, nome):
-    w, h, su, giu = SCHERMI[nome]; await P.set_viewport_size({'width': w, 'height': h})
-    await (await cdp(P)).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': su, 'topMax': su, 'bottom': giu, 'bottomMax': giu, 'left': 0, 'leftMax': 0, 'right': 0, 'rightMax': 0}}); await P.wait_for_timeout(450)
+    w, h, su, giu, *lato = SCHERMI.get(nome) or DI_LATO[nome]; lato = (lato or [0])[0]; await P.set_viewport_size({'width': w, 'height': h})
+    await (await cdp(P)).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': su, 'topMax': su, 'bottom': giu, 'bottomMax': giu, 'left': lato, 'leftMax': lato, 'right': lato, 'rightMax': lato}}); await P.wait_for_timeout(450)
 # tutto quello che serve sapere della pagina, in una lettura sola (rettangoli: x, y, larghezza, altezza, fondo, destra; si = si vede)
 VEDI = """dove => { const R = document.querySelector(dove) || document.body, V = e => { if (!e) return null; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return { x: r.left, y: r.top, w: r.width, h: r.height, b: r.bottom, d: r.right, si: r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .05 }; };
   const q = document.querySelector('header #vcQ'), t = document.querySelector('header h1'), c = R.querySelector('.vc-campo'), m = R.querySelector('.fm-mappa'), corpo = R.querySelector('.vc-corpo'), S = m && m._mappa ? m._mappa.stato() : null, qui = e => { const r = e.getBoundingClientRect(), p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!p && (p === e || e.contains(p) || p.contains(e)); };
   const carte = [...R.querySelectorAll('.vc-card')], v = R.querySelector('.vc-vivo');
   return { W: innerWidth, H: innerHeight, mappa: V(m), campo: V(c), barra: V(document.querySelector('#fmTab,nav')), q: V(q), qfont: q ? parseFloat(getComputedStyle(q).fontSize) : 0, qsu: !!q && qui(q), qval: q ? q.value : null, titolo: V(t), nome: t ? t.textContent : '', nascosto: t ? getComputedStyle(t).display === 'none' || getComputedStyle(t).visibility === 'hidden' : true,
     menu: V(document.querySelector('#mvMenuBtn,#menuBtn')), linguette: V([...document.querySelectorAll('.pgt')].find(x => x.offsetHeight)), foglio: c ? c.dataset.foglio : null, striscia: V(R.querySelector('.vc-striscia')), strisciaT: R.querySelector('.vc-striscia') ? R.querySelector('.vc-striscia').innerText.replace(/\\s+/g, ' ').trim() : '', aperto: R.querySelector('.vc-striscia [aria-expanded]') ? R.querySelector('.vc-striscia [aria-expanded]').getAttribute('aria-expanded') : null,
-    corpo: V(corpo), scorso: corpo ? corpo.scrollTop : 0, vivo: v ? v.innerText.replace(/\\s+/g, ' ').trim() : '', sopra: V(R.querySelector('.vc-sopra')), sopraT: R.querySelector('.vc-sopra') ? R.querySelector('.vc-sopra').innerText : '', tastiMappa: V(R.querySelector('.fm-mappa-t')), fonti: V(R.querySelector('.fm-mappa-f')), fontiT: R.querySelector('.fm-mappa-f') ? R.querySelector('.fm-mappa-f').textContent : '',
+    corpo: V(corpo), scorso: corpo ? corpo.scrollTop : 0, vivo: v ? v.innerText.replace(/\\s+/g, ' ').trim() : '', vivoVO: v ? v.getAttribute('aria-label') || v.innerText : '', sopra: V(R.querySelector('.vc-sopra')), sopraT: R.querySelector('.vc-sopra') ? R.querySelector('.vc-sopra').innerText : '', tastiMappa: V(R.querySelector('.fm-mappa-t')), fonti: V(R.querySelector('.fm-mappa-f')), fontiT: R.querySelector('.fm-mappa-f') ? R.querySelector('.fm-mappa-f').textContent : '',
     tasti: [...R.querySelectorAll('.vc-sopra button, .vc-striscia button, .fm-mappa-t button'), ...document.querySelectorAll('header .vc-q button')].filter(b => b.offsetHeight).map(b => { const r = b.getBoundingClientRect(); return [b.getAttribute('aria-label') || b.innerText.trim(), Math.round(r.width), Math.round(r.height)]; }), giu: document.documentElement.scrollHeight - innerHeight, lato: document.documentElement.scrollWidth - innerWidth, scr: Math.round(scrollY),
     carte: carte.map(x => { const r = x.getBoundingClientRect(); return { cod: x.dataset.cod, sel: x.classList.contains('sel'), y: r.top, b: r.bottom, h: r.height }; }), segni: S ? S.segni : [], s: S ? S.s : 0, mx: S ? S.x : 0, my: S ? S.y : 0, io: S ? S.io : null, attivo: document.activeElement ? document.activeElement.id : '' }; }"""
+ALTRA = """dove => { const m = document.querySelector(dove + ' .fm-mappa'), S = m._mappa.stato(), R = m.getBoundingClientRect(), giu = document.querySelector(dove + ' .vc-striscia').getBoundingClientRect().top - R.top - 24, gia = new Set(S.segni.map(g => String(g.id))), qui = S.altre.filter(g => g.x > 20 && g.x < 330 && g.y > 72 && g.y < giu), sola = g => Math.min(99, ...S.segni.concat(qui).filter(h => String(h.id) !== String(g.id)).map(h => Math.hypot(h.x - g.x, h.y - g.y)));
+  const L = qui.filter(g => !gia.has(String(g.id))).map(g => [sola(g), g]).sort((a, b) => b[0] - a[0])[0]; return L ? [String(L[1].id), R.left + L[1].x, R.top + L[1].y, Math.round(L[0])] : null; }"""
+BASSA = ALTRA.replace('g.y > 72', 'g.y > 300') # una fermata in basso, che il foglio aprendosi coprirebbe
+async def altra(P, dove): # se nella parte che si vede non ce n'è nessuna si allontana un po'
+    for _ in range(3):
+        g = await P.evaluate(ALTRA, dove)
+        if g: return g
+        await P.evaluate("d => document.querySelector(d + ' [data-mz=\"-\"]').click()", dove); await P.wait_for_timeout(500)
+    return ['-', 5, 5, 0]
 def vedi(P, dove): return P.evaluate(VEDI, dove)
 async def foglio(P, dove, come, ms=3000): return await finche(P, "() => { const c = document.querySelector('%s .vc-campo'); return !!c && c.dataset.foglio === '%s'; }" % (dove, come), ms)
 def suDiTe(v): # il puntino blu sta al centro della parte di mappa che si vede (tra i tasti in alto e il foglio)
@@ -41,6 +51,8 @@ async def giro(P, dove, chi, apre, altrove, linguetta, F, SOLO):
         piccoli = [x for x in v['tasti'] if min(x[1:]) < 44]; A(len(v['tasti']) >= 8 and not piccoli, f"{nome}: tutti i tasti sulla mappa sono da 44 punti in su ({len(v['tasti'])}; piccoli: {piccoli})")
         so, tm, st, fo = r(v, 'sopra'), r(v, 'tastiMappa'), r(v, 'striscia'), r(v, 'fonti'); A(so['si'] and so['d'] <= tm['x'] and tm['b'] < st['y'] and fo['si'] and (fo['b'] <= st['y'] or fo['x'] >= st['d']) and 'OpenStreetMap' in v['fontiT'], f"{nome}: niente si copre: tasti in alto, tasti della mappa, fonti e striscia ({so['d']:.0f} ≤ {tm['x']:.0f}, {tm['b']:.0f} < {st['y']:.0f}, fonti {fo['y']:.0f}–{fo['b']:.0f})")
         A(len(v['segni']) >= 2 and all(dentro(v, g) or st['w'] < v['W'] - 30 and 0 < g['x'] < v['W'] for g in v['segni'][:2]), f"{nome}: le fermate vicine sono sulla mappa, nella parte che si vede ({[(round(g['x']), round(g['y'])) for g in v['segni'][:2]]})")
+    # la pagina non si sposta nemmeno quando qualcosa chiede di «portare in vista» un pezzo (VoiceOver, un campo che prende il fuoco): le pagine affiancate, più alte, scivolerebbero in su
+    await schermo(P, '16 Pro'); y0 = r(await vedi(P, dove), 'mappa')['y']; await P.evaluate("d => document.querySelector(d + ' .vc-striscia button').scrollIntoView({ block: 'start' })", dove); await P.wait_for_timeout(400); y1 = r(await vedi(P, dove), 'mappa')['y']; A(y1 == y0, f"la mappa resta al suo posto anche se si chiede di portare in vista la striscia ({y0:.0f}, {y1:.0f})")
     # 3. il foglio: un tocco lo apre a metà (la mappa resta sopra, coi mezzi in diretta), un altro lo chiude; col dito sale fino in cima e torna giù
     await schermo(P, '16 Pro'); await finche(P, mezzi(dove, "m.length>0"), 6000); v0 = await vedi(P, dove)
     async def tocca(sel):
@@ -65,6 +77,7 @@ async def giro(P, dove, chi, apre, altrove, linguetta, F, SOLO):
     await P.touchscreen.tap(m['x'] + ultima['x'], m['y'] + ultima['y']); await P.wait_for_timeout(900); v = await vedi(P, dove); k = next((x for x in v['carte'] if x['sel']), None); g = next((x for x in v['segni'] if x['id'] == ultima['id']), None)
     A(v['foglio'] == 'mezzo' and k and k['cod'] == str(ultima['id']) and 0 <= k['y'] - r(v, 'corpo')['y'] <= 24, f"toccando una fermata sulla mappa si vede subito la sua carta ({ultima['id']}, {v['foglio']}, {k and round(k['y'] - r(v, 'corpo')['y'])})")
     A(dentro(v, g), f"e la fermata resta in vista sopra il foglio ({g and (round(g['x']), round(g['y']))}, foglio a {r(v, 'striscia')['y'] - m['y']:.0f})"); A(await P.evaluate("d => (document.querySelector(d + ' .fm-mappa') || {})._prova === 1", dove), 'la mappa è rimasta la stessa')
+    quante = v['strisciaT'].split(' vicine')[0]; g = await altra(P, dove); await P.touchscreen.tap(g[1], g[2]); await P.wait_for_timeout(900); v = await vedi(P, dove); A(v['carte'] and v['carte'][0]['cod'] == g[0] and v['carte'][0]['sel'] and v['strisciaT'].split(' vicine')[0] == quante, f"toccandone una che non è tra le vicine la sua carta va in cima, e la striscia conta sempre solo le vicine ({g}, {v['carte'][:1]}, {v['strisciaT']!r})")
     await tocca('.vc-striscia [data-a=foglio]')
     # 5. la ricerca dalla testata: risultati a tutto foglio mentre si scrive, «cerca» sulla tastiera li porta sulla mappa, ✕ torna alle fermate vicine
     async def cerca(q):
@@ -76,6 +89,11 @@ async def giro(P, dove, chi, apre, altrove, linguetta, F, SOLO):
     A(v['foglio'] == 'mezzo' and v['attivo'] != 'vcQ' and v['qval'] == 'porta nuova' and len(primi) >= 2 and all(dentro(v, g) for g in primi), f"con «cerca» i risultati sono sulla mappa, nella parte che si vede ({v['foglio']}, {[(x['id'], round(x['x']), round(x['y'])) for x in primi]})")
     if v['carte']:
         cod = v['carte'][1]['cod'] if len(v['carte']) > 1 else v['carte'][0]['cod']; await tocca(f'.vc-card[data-cod="{cod}"] .vc-h b'); v = await vedi(P, dove); g = next((x for x in v['segni'] if str(x['id']) == cod), None); A(v['foglio'] == 'mezzo' and dentro(v, g) and any(x['sel'] and x['cod'] == cod for x in v['carte']), f"toccando il nome di una fermata trovata la si vede sulla mappa ({cod})")
+    quante = v['strisciaT'].split(' trovate')[0]; g = await altra(P, dove); await P.touchscreen.tap(g[1], g[2]); await P.wait_for_timeout(900); v = await vedi(P, dove)
+    A(v['carte'] and v['carte'][0]['cod'] == g[0] and v['carte'][0]['sel'] and v['qval'] == 'porta nuova' and v['strisciaT'].split(' trovate')[0] == quante, f"con una ricerca aperta, toccando sulla mappa un'altra fermata si vede la sua carta, in cima ai risultati ({g}, {v['carte'][:1]}, {v['strisciaT']!r})")
+    await P.click('header #vcQ'); await P.keyboard.press('End'); await P.keyboard.press('Backspace'); await P.wait_for_timeout(300); v = await vedi(P, dove); A(v['carte'] and g[0] not in [x['cod'] for x in v['carte']], 'riprendendo a scrivere restano solo i risultati')
+    await cerca('lingotto'); v = await vedi(P, dove); await dito(P, 120, r(v, 'striscia')['y'] + 24, 0, 270); await P.wait_for_timeout(500); v = await vedi(P, dove); primi = [x for x in v['segni'] if str(x['id']) in [y['cod'] for y in v['carte'][:4]]]
+    A(v['foglio'] == 'mezzo' and v['attivo'] != 'vcQ' and len(primi) >= 2 and all(dentro(v, x) for x in primi), f"anche abbassando il foglio col dito, senza «cerca», i risultati sono in vista sulla mappa ({v['foglio']}, {[(x['id'], round(x['x']), round(x['y'])) for x in primi]})")
     try: await P.click('header .vc-q button', timeout=1500)
     except Exception: pass
     await P.wait_for_timeout(700); v = await vedi(P, dove); A(v['qval'] == '' and v['foglio'] == 'chiuso' and suDiTe(v) and not any(b[0].startswith('Cancella') for b in v['tasti']), f"✕ svuota la casella: tornano la mappa su di te e le fermate vicine ({v['qval']!r}, {v['foglio']}, {v['io']})")
@@ -111,12 +129,23 @@ async def giro(P, dove, chi, apre, altrove, linguetta, F, SOLO):
     # 11. ◎ rimette la mappa su di te, con la posizione di adesso
     await P.context.set_geolocation({'latitude': 45.0760, 'longitude': 7.6700}); await P.evaluate("d => document.querySelector(d + ' [data-mz=c]').click()", dove); await P.wait_for_timeout(900); v = await vedi(P, dove); A(v['io'] and abs(v['io']['x'] - v['W'] / 2) < 30 and abs(v['io']['y'] - (r(v, 'striscia')['y'] - r(v, 'mappa')['y']) / 2) < 60, f"◎ prende la posizione di adesso e ci porta la mappa ({v['io']})"); await P.context.set_geolocation({'latitude': 45.0711, 'longitude': 7.6857})
     # 12. in diretta: si legge quanti mezzi arrivano; cade il collegamento e lo si legge, un tocco riprova subito
-    ok = await finche(P, "() => /in diretta/.test((document.querySelector('%s .vc-vivo') || {}).innerText || '')" % dove, 6000); v = await vedi(P, dove); A(ok and str(len(F.mem)) in v['vivo'], f"si legge che la mappa è in diretta e con quanti mezzi ({v['vivo']!r}, dovevano essere {len(F.mem)})")
+    ok = await finche(P, "() => /in diretta/.test((document.querySelector('%s .vc-vivo') || {}).innerText || '')" % dove, 6000); v = await vedi(P, dove); A(ok and str(len(F.mem)) in v['vivo'] and v['vivo'] in re.sub(r'\s+', ' ', v['vivoVO']), f"si legge che la mappa è in diretta e con quanti mezzi, e VoiceOver lo dice ({v['vivo']!r}, {v['vivoVO']!r}, dovevano essere {len(F.mem)})")
     F.modo = 'chiude'; F.cade(); ok = await finche(P, "() => /ricollego/.test((document.querySelector('%s .vc-vivo') || {}).innerText || '')" % dove, 5000); v = await vedi(P, dove); A(ok, f"cade il collegamento: lo si legge ({v['vivo']!r})"); await P.wait_for_timeout(3500)
     F.modo = 'ok'; n = F.n('APRE'); await tocca('.vc-vivo'); ok = F.n('APRE') > n; ok2 = await finche(P, "() => /in diretta/.test((document.querySelector('%s .vc-vivo') || {}).innerText || '')" % dove, 4000); A(ok and ok2, f"un tocco riprova subito, senza aspettare ({F.n('APRE') - n})")
     # 13. su iPad il foglio è un riquadro di lato: anche tutto aperto la mappa si vede, e i mezzi restano in diretta
     await schermo(P, 'iPad 11'); await tocca('.vc-striscia [data-a=foglio]'); v = await vedi(P, dove); st = r(v, 'striscia'); A(v['foglio'] == 'mezzo' and st['w'] <= 460 and r(v, 'corpo')['si'], f"iPad: il foglio è un riquadro di lato ({st['w']:.0f} punti)"); await dito(P, st['x'] + 80, st['y'] + 24, 0, -420); await P.wait_for_timeout(1500); v = await vedi(P, dove)
     A(v['foglio'] == 'intero' and F.aperti() == 1 and r(v, 'sopra')['b'] <= r(v, 'striscia')['y'], f"iPad: anche tutto aperto la mappa accanto resta in diretta ({v['foglio']}, {F.aperti()})"); await schermo(P, '16 Pro')
+    # 14. col telefono girato la mappa è bassa: la striscia si vede lo stesso, niente finisce sotto i bordi, e delle fermate si legge qualcosa
+    await altrove(); await apre(); await finche(P, vicine(dove), 6000)
+    for nome in DI_LATO:
+        await schermo(P, nome); await P.wait_for_timeout(300); v = await vedi(P, dove); m, st, so, tm, b = r(v, 'mappa'), r(v, 'striscia'), r(v, 'sopra'), r(v, 'tastiMappa'), r(v, 'barra')['y']; L = DI_LATO[nome][4]
+        A(v['foglio'] == 'chiuso' and abs(m['b'] - b) <= 1.5 and st['si'] and st['b'] <= b + 1 and st['y'] > m['y'] + 90 and v['giu'] <= 1, f"{nome}: la mappa finisce alla barra e la striscia si vede (mappa {m['y']:.0f}–{m['b']:.0f}, striscia {st['y']:.0f}–{st['b']:.0f}, barra {b:.0f})")
+        A(so['x'] >= L and tm['d'] <= v['W'] - L and st['x'] >= L - 1 and tm['b'] <= b and r(v, 'fonti')['x'] >= L and r(v, 'fonti')['d'] <= v['W'] - L, f"{nome}: tasti e striscia stanno dentro i bordi di sicurezza ({so['x']:.0f}, {tm['d']:.0f}, {st['x']:.0f}, fonti {r(v, 'fonti')['x']:.0f}, bordo {L})")
+        await tocca('.vc-striscia [data-a=foglio]'); v = await vedi(P, dove); A(v['foglio'] == 'mezzo' and v['carte'] and v['carte'][0]['y'] + 40 <= b and F.aperti() == 1, f"{nome}: aperto il foglio si legge la prima fermata, e i mezzi restano in diretta ({v['carte'][:1]}, barra {b:.0f}, {F.aperti()})")
+        st = r(v, 'striscia'); await dito(P, st['x'] + 60, st['y'] + 24, 0, -110); v = await vedi(P, dove); A(v['foglio'] == 'intero' and b - r(v, 'corpo')['y'] >= 120 and F.aperti() == 1, f"{nome}: trascinato in su prende tutta l'altezza ({b - r(v, 'corpo')['y']:.0f} punti per l'elenco)")
+        await tocca('.vc-striscia [data-a=foglio]')
+        if (await vedi(P, dove))['foglio'] != 'chiuso': await tocca('.vc-striscia [data-a=foglio]')
+    await schermo(P, '16 Pro')
 DATI_N = {str(f[0]): f[1] for f in DATI['fermate']}
 def semina(F):
     F.mem.update({'/15/2801': [45.0716, 7.6861, 45, 20, 1, 0, 5], '/13B/2851': [45.0722, 7.6842, 270, 10, 1, 1, 5], '/56/12': [45.0719, 7.6880, None, None, 1, 1, 5], '/55/901': [45.0702, 7.6872, 0, 10, 1, 1, 5], '/4/2802': [45.0688, 7.6816, 180, 10, 1, 1, 5]})
@@ -151,7 +180,24 @@ async def negato(b):
     R, e = await ctx3(b, geo=False); F = Finto(); semina(F); await R.route_web_socket(MEZZI_FINTI, F.su); await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_function("() => !!window.VICINO && !!window.FM_TAB", timeout=8000); await R.wait_for_timeout(700); await R.evaluate(VIA); await schermo(R, '16 Pro'); await R.evaluate(TAB % 'muoviti')
     ok = await finche(R, "() => /Trova le fermate vicine/.test((document.querySelector('#vic-fermate .vc-sopra') || {}).innerText || '')", 8000); v = await vedi(R, MV); so = v['sopra'] or {'b': 999, 'd': 999}
     atteso(ok and 'resta' in v['sopraT'] or ok and 'posizione' in v['sopraT'], f"senza posizione: sopra la mappa c'è il tasto per trovarla e perché serve ({v['sopraT'][:160]!r})"); atteso('centro di Torino' in v['sopraT'] and v['foglio'] == 'chiuso' and v['mappa'] is not None and so['b'] < 420, f"si vede il centro di Torino, a tutta mappa ({so['b']:.0f})")
-    ok = await aspetta(R, lambda: F.aperti() == 1, 6000); atteso(ok, 'e i mezzi in movimento ci sono lo stesso'); atteso(not e, f'senza posizione: nessun errore ({e[:2]})')
+    ok = await aspetta(R, lambda: F.aperti() == 1, 6000); atteso(ok, 'e i mezzi in movimento ci sono lo stesso')
+    # col foglio a metà resta poca mappa, tra il riquadro e il foglio: il riquadro si riduce al tasto e i mezzi restano
+    await R.click(f'{MV} .vc-striscia [data-a=foglio]'); await R.wait_for_timeout(3500); v = await vedi(R, MV); m = await R.evaluate(stato(MV)); alto = v['sopra']['b'] - v['mappa']['y']
+    atteso(v['foglio'] == 'mezzo' and F.aperti() == 1 and len(m['mezzi']) + len(m['altri']) >= 4, f"anche aprendo il foglio a metà i mezzi restano in diretta ({v['foglio']}, {F.aperti()}, {len(m['mezzi'])} e {len(m['altri'])} mezzi)")
+    atteso(alto <= 130 and 'Trova le fermate vicine' in v['sopraT'], f"e il riquadro si riduce al tasto, per lasciare libera la mappa ({alto:.0f} punti)")
+    m = await R.evaluate("d => { const r = document.querySelector(d + ' .fm-mappa').getBoundingClientRect(); return [r.left, r.top, r.width]; }", MV); await R.click(f'{MV} .vc-striscia [data-a=foglio]'); await R.wait_for_timeout(500); g = await R.evaluate(BASSA, MV); await R.touchscreen.tap(g[1], g[2]); await R.wait_for_timeout(1200); v = await vedi(R, MV); k = next((x for x in v['segni'] if str(x['id']) == g[0]), None); so = v['sopra']
+    atteso(v['foglio'] == 'mezzo' and v['carte'] and v['carte'][0]['cod'] == g[0] and k and so['b'] - m[1] < k['y'] < v['striscia']['y'] - m[1] and F.aperti() == 1, f"senza posizione, toccando una fermata sulla mappa: la sua carta nel foglio, e lei in vista tra il riquadro e il foglio ({g}, {k and round(k['y'])}, tra {so['b'] - m[1]:.0f} e {v['striscia']['y'] - m[1]:.0f}, {F.aperti()})")
+    await R.click(f'{MV} .vc-sopra [data-a=trova]'); await R.wait_for_timeout(700); v = await vedi(R, MV); atteso('osizione' in v['sopraT'].replace('Trova le fermate vicine', ''), f"se la posizione non arriva il perché si legge comunque ({v['sopraT'][-90:]!r})")
+    atteso(not e, f'senza posizione: nessun errore ({e[:2]})')
+async def lenta(b):
+    """rete lenta: l'elenco delle fermate si chiede una volta sola, anche se intanto si cambia pagina o si comincia a scrivere"""
+    R, e = await ctx3(b); F = Finto(); semina(F); await R.route_web_socket(MEZZI_FINTI, F.su); chieste = []; R.on('request', lambda q: chieste.append(q.url) if q.url.split('?')[0].endswith('/fermate.json') else None)
+    async def piano(x): await asyncio.sleep(2.5); await x.continue_()
+    await R.route('**/fermate.json*', piano); await R.goto('http://localhost:8766/muoviti/'); await R.wait_for_function("() => !!window.VICINO && !!window.FM_TAB", timeout=8000); await R.wait_for_timeout(300); await R.evaluate(VIA)
+    for t in ('muoviti', 'oggi', 'muoviti'): await R.evaluate(TAB % t); await R.wait_for_timeout(150)
+    try: await R.click('header #vcQ', timeout=1500); await R.keyboard.type('castello')
+    except Exception: pass
+    ok = await finche(R, "() => document.querySelectorAll('#vic-fermate .vc-card').length > 0", 15000); atteso(ok and len(chieste) == 1, f"con la rete lenta l'elenco delle fermate si chiede una volta sola ({len(chieste)})"); atteso(not e, f'rete lenta: nessun errore ({e[:2]})')
 async def orari(b):
     """gli orari: a foglio aperto si richiedono ogni mezzo minuto, compresi quelli della fermata scelta; a foglio chiuso ogni minuto"""
     R, e = await ctx3(b); F = Finto(); semina(F); await R.route_web_socket(MEZZI_FINTI, F.su); chieste = []; R.on('request', lambda q: chieste.append(re.search(r'(?:palina|stop)=(\w+)', q.url).group(1)) if re.search(r'gtt\.to\.it.*(?:palina|stop)=', q.url) else None)
@@ -183,12 +229,24 @@ async def dita(b):
     try:
         for giro_ in range(36):
             come, y, h, _, _, sc, y0 = await R.evaluate(VED, MV); da = y0 + min(y, h - 48) + (22 if caso.random() < .6 or come == 'chiuso' else caso.uniform(90, 200)); x = caso.uniform(30, 370); dy = caso.choice([-1, 1]) * caso.uniform(4, 480); dx = caso.uniform(-30, 30); passi = caso.randint(2, 14); ms = caso.choice([8, 16, 40]); chiude = caso.choice(['touchEnd'] * 4 + ['touchCancel'])
-            da = min(da, y0 + h - 8); await s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': da}]})
-            for k in range(1, passi + 1): await R.wait_for_timeout(ms); await s.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x + dx * k / passi, 'y': max(80, min(860, da + dy * k / passi))}]})
+            da = min(da, y0 + h - 8); await s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': da, 'id': 1}]})
+            due = passi // 2 if passi > 4 and caso.random() < .4 else 99 # a metà strada si appoggia un altro dito, o il palmo
+            for k in range(1, passi + 1):
+                P_ = [{'x': x + dx * k / passi, 'y': max(80, min(860, da + dy * k / passi)), 'id': 1}] + ([{'x': 200, 'y': 760, 'id': 2}] if k >= due else [])
+                await R.wait_for_timeout(ms); await s.send('Input.dispatchTouchEvent', {'type': 'touchStart' if k == due else 'touchMove', 'touchPoints': P_})
             await s.send('Input.dispatchTouchEvent', {'type': chiude, 'touchPoints': []}); await R.wait_for_timeout(620)
             come, y, h, cl, tr, sc, _ = await R.evaluate(VED, MV); giusto = {'chiuso': h - 48, 'mezzo': h - round(h * .56), 'intero': 0}[come]
             if abs(y - giusto) > 1.5 or 'mossa' in cl or tr: male.append((giro_, come, round(y), round(giusto), cl, tr, round(dy), chiude))
         atteso(not male, f'36 trascinamenti a caso mentre arrivano dati di continuo: il foglio sta sempre in una delle sue tre misure ({male[:4]})')
+        # due dita: il foglio segue quello che ha cominciato, anche quando l'altro si alza
+        async def dita2(tipo, *pp): await s.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, x, y in pp]}); await R.wait_for_timeout(30)
+        await R.evaluate("d => { const c = document.querySelector(d + ' .vc-campo'); for (let i = 0; i < 2 && c.dataset.foglio !== 'mezzo'; i++) c.querySelector('[data-a=foglio]').click(); }", MV); await R.wait_for_timeout(500); come, y, h, *_, y0 = await R.evaluate(VED, MV); a = y0 + y + 24; Y = []
+        await dita2('touchStart', (1, 100, a)); await dita2('touchMove', (1, 100, a - 30)); await dita2('touchMove', (1, 100, a - 60)); Y.append((await R.evaluate(VED, MV))[1]); await dita2('touchStart', (1, 100, a - 60), (2, 300, 740)); await dita2('touchMove', (1, 100, a - 90), (2, 300, 744)); Y.append((await R.evaluate(VED, MV))[1])
+        await dita2('touchMove', (1, 100, a - 90)); await dita2('touchMove', (1, 100, a - 120)); Y.append((await R.evaluate(VED, MV))[1]); await dita2('touchEnd'); await R.wait_for_timeout(500); come2, y2, h, cl, tr, *_ = await R.evaluate(VED, MV)
+        atteso([round(y - q) for q in Y] == [60, 90, 120] and come == 'mezzo' and abs(y2 - {'chiuso': h - 48, 'mezzo': h - round(h * .56), 'intero': 0}[come2]) < 1.5 and not tr and 'mossa' not in cl, f"un secondo dito, o il palmo, non ferma il foglio: segue il primo e poi va al suo posto ({[round(y - q) for q in Y]}, {come2}, {tr!r})")
+        # un dito che appoggiandosi scende di un paio di punti sta per scorrere l'elenco, non per abbassare il foglio: su iPhone fermare quel primo movimento fermerebbe lo scorrimento
+        F_ = "([d, passi]) => { const c = document.querySelector(d + ' .vc-corpo'), q = c.querySelector('.vc-card') || c; c.scrollTop = 0; const r = q.getBoundingClientRect(); let y = r.top + 30; const via = (k, n) => { const t = new Touch({ identifier: 77, target: q, clientX: 150, clientY: y }), e = new TouchEvent(k, { bubbles: true, cancelable: true, touches: n ? [t] : [], changedTouches: [t] }); q.dispatchEvent(e); return e.defaultPrevented; }; via('touchstart', 1); const o = passi.map(d => { y += d; return via('touchmove', 1); }); via('touchend', 0); return o; }"
+        o = [await R.evaluate(F_, [MV, x]) for x in ([2, -12, -20], [5, 6, 10])]; await R.wait_for_timeout(500); atteso(o[0] == [False] * 3 and o[1] == [True] * 3, f"un tremolio del dito non blocca lo scorrimento dell'elenco, un gesto in giù abbassa il foglio ({o})")
         # i tocchi: la striscia apre e chiude ogni volta, anche se in quel momento si riscrive
         await R.evaluate("d => { const c = document.querySelector(d + ' .vc-campo'); if (c.dataset.foglio !== 'chiuso') { if (c.dataset.foglio === 'intero') c.querySelector('[data-a=foglio]').click(); c.querySelector('[data-a=foglio]').click(); } }", MV); await R.wait_for_timeout(500); visti = []
         for _ in range(8):
@@ -205,7 +263,7 @@ async def main():
     global ctx; ctx = ctx3 # anche l'app personale ha la posizione
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); pronto = asyncio.Event(); vai = {}
-        solo = os.environ.get('SCENE', 'Marco,app personale,senza posizione,orari,dita').split(','); tutte = {'Marco': lambda: primo(b, pronto, vai), 'app personale': lambda: secondo(b, pronto, vai), 'senza posizione': lambda: negato(b), 'orari': lambda: orari(b), 'dita': lambda: dita(b)}
+        solo = os.environ.get('SCENE', 'Marco,app personale,senza posizione,orari,dita,rete lenta').split(','); tutte = {'Marco': lambda: primo(b, pronto, vai), 'app personale': lambda: secondo(b, pronto, vai), 'senza posizione': lambda: negato(b), 'orari': lambda: orari(b), 'dita': lambda: dita(b), 'rete lenta': lambda: lenta(b)}
         for f, x in zip(solo, await asyncio.gather(*[tutte[k]() for k in solo], return_exceptions=True)):
             if x: atteso(False, f'{f}: la prova si è fermata: {type(x).__name__} {str(x)[:300]}'); pronto.set()
         await b.close()
