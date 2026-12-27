@@ -570,11 +570,25 @@ setInterval(checkVer,30*60000);
   if(!t){if(av)av.remove()}else{if(!av){av=document.createElement("div");av.id="mvRicoll";av.className="card";av.setAttribute("role","status");const h=el.querySelector("h2");if(h&&h.parentNode===el)el.insertBefore(av,h);else el.prepend(av)}
    if(av.dataset.t!==t){av.dataset.t=t;av.innerHTML="<p></p>";av.firstChild.textContent=t}}
   ossColl.takeRecords()}
- function collegamenti(el){FM.ui.collegamenti(el,window.qrcode);ritocca(el)}
+ function collegamenti(el){if(inv)return paginaInvito(el);FM.ui.collegamenti(el,window.qrcode);ritocca(el);
+  if(invFatto){const d=document.createElement("div");d.className="card";d.setAttribute("role","status");d.innerHTML="<h3>✅ Muoviti è collegata</h3><p>Da adesso qui ci sono gli stessi dati dell'iPhone, e si aggiornano da soli. Le fermate preferite di Muoviti si scelgono su ogni apparecchio.</p>";el.insertBefore(d,el.children[1]||null)}}
+ /* 📱 iPad di Marco (27/12/2026): il collegamento di Regia → Collegamenti porta qui con un invito (#FM2:…, vedi motore.js). In Safari si toglie il manifest,
+    così l'icona sulla schermata Home conserva l'indirizzo con l'invito (che resta lì anche cambiando pagina), e al posto di Collegamenti ci sono i passi per
+    installarla; aperta dall'icona l'app si collega da sola. L'icona di un'app già collegata porta ancora l'invito usato: si toglie dall'indirizzo e basta */
+ let inv="",invNo="",invFatto=false;
+ const dallaHome=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches,senzaInvito=()=>history.replaceState(null,"",location.pathname+location.search);
+ const invitoQui=()=>{let h=location.hash;try{h=decodeURIComponent(h)}catch(e){}return FM.invitoRegia(h)?h:""};
+ function paginaInvito(el){FM.ui.stile();el.classList.add("fm");
+  el.innerHTML=dallaHome?`<div class="card"><h3>📱 Collego Muoviti</h3><p role="status">${invNo?"Non riuscito: "+E(invNo):"Mi collego allo spazio di famiglia…"}</p>${invNo?`<button class="w" data-a="riprova">Riprova</button><button class="w alt" data-a="altro">Incolla un altro collegamento</button>`:""}</div>`
+   :`<div class="card"><h3>📱 Installa Muoviti</h3><p>1. Tocca <b>Condividi</b> in Safari. Se non lo vedi, tieni premuto sull'indirizzo della pagina oppure tocca il tasto alla sua sinistra.<br>2. Scorri e scegli <b>«Aggiungi alla schermata Home»</b>; se c'è l'interruttore dell'app web, lascialo acceso.<br>3. Apri Muoviti dalla nuova icona: si collega da sola.</p></div>
+    <div class="card"><h3>Hai già l'icona di Muoviti?</h3><p>Non serve metterne un'altra: copia il collegamento, apri Muoviti dalla sua icona, poi ☰ → Collegamenti e incollalo nella casella del codice di riserva.</p><button class="w alt" data-a="copiaInvito">Copia il collegamento</button></div>`;
+  el.onclick=async e=>{const b=e.target.closest("[data-a]"),a=b&&b.dataset.a;if(a==="riprova")collegaInvito();if(a==="altro"){inv="";senzaInvito();disegna()}
+   if(a==="copiaInvito")try{await navigator.clipboard.writeText(inv);b.textContent="Copiato ✓"}catch(x){b.textContent="Copia non riuscita"}}}
+ async function collegaInvito(){invNo="";disegna();try{await FM.collega(inv,"r");inv="";invFatto=true;senzaInvito()}catch(x){invNo=x.message}if(tab==="regia"&&sub==="collega")disegna()}
  /* il motore a volte ridisegna da solo la pagina (foto, chiave accettata, rinnovo): lo stato «da ricollegare» si rimette */
  const ossColl=new MutationObserver(()=>{if(tab==="regia"&&sub==="collega")ritocca($f("fmCorpo"))});ossColl.observe($f("fmCorpo"),{childList:true});
  function aggiornaColl(el){const c=FM.cfg();if(!c||!c.gist||!el.querySelector("[data-qr]"))return false;/* «Crea lo spazio», o pagina non ancora disegnata: vale il ridisegno di sempre */
-  const n=document.createElement("div");try{FM.ui.collegamenti(n,window.qrcode)}catch(e){return false}if(!n.querySelector("[data-qr]"))return false;
+  const n=document.createElement("div");try{FM.ui.collegamenti(n,window.qrcode)}catch(e){return false}if(!n.querySelector("[data-qr]")||!n.querySelector("#fmRip2")!==!el.querySelector("#fmRip2"))return false;/* anche quando compare o sparisce il riquadro «spazio non trovato», dove si incolla il codice nuovo */
   const s0=el.firstElementChild,s1=n.firstElementChild;if(s0&&s1&&!s0.id&&!s0.classList.contains("card")&&!s1.classList.contains("card")&&s0.innerHTML!==s1.innerHTML)s0.innerHTML=s1.innerHTML;/* riga «sincronizzato alle…» */
   FM.CODICI.forEach(k=>{if(k==="r")return;const L=cartaDi(el,k),N=cartaDi(n,k);if(!L||!N)return;
    const r0=L.querySelector(".row"),r1=N.querySelector(".row");if(r0&&r1&&r0.innerHTML!==r1.innerHTML)r0.innerHTML=r1.innerHTML;/* foto e stato dell'ingresso */
@@ -638,7 +652,7 @@ setInterval(checkVer,30*60000);
  window.mvTabMuoviti=()=>tab==="muoviti";
  window.mvFamRidisegna=()=>{if(tab!=="muoviti"&&!scrive())disegna()};/* «trascina per aggiornare» nella parte Family */
  function vaiTab(t){if(t!==tab||t==="messaggi")FM.chiudiChat();/* anche dalla chat: si riapre agli ultimi messaggi */if(t!==tab){FM.chiudiSezione();if(t==="muoviti"&&window.mvSuono)mvSuono(true);if(t==="muoviti")setTimeout(()=>{try{if(window.mvOrari)mvOrari()}catch(e){}},50)/* aprendo Muoviti gli orari si chiedono da soli */}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
-  if(t==="muoviti")history.replaceState(null,"",location.pathname+location.search);disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
+  if(t==="muoviti"&&!inv)senzaInvito();disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
  T.onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.k){if(b.dataset.t!==tab)vaiTab(b.dataset.t);if(sub!==b.dataset.k)vaiSub(b.dataset.k);return}if(b){if(b.dataset.t===tab&&tab!=="muoviti"&&sub!==Object.keys(pagine())[0]){vaiSub(Object.keys(pagine())[0]);return}if(b.dataset.t==="muoviti"&&tab!=="muoviti"&&window.mvMappa)mvMappa();vaiTab(b.dataset.t)}};
  $f("fmChips").onclick=e=>{const b=e.target.closest("button");if(b)vaiSub(b.dataset.k)};
@@ -673,13 +687,14 @@ setInterval(checkVer,30*60000);
   if(tab!=="muoviti"&&!scrive()&&(!modulo||(FM.moduloDaRidisegnare&&FM.moduloDaRidisegnare())))disegna();badge()});
  try{const c=JSON.parse(localStorage.getItem("fm-catalogo")||"[]");FM.setCatalogo(Array.isArray(c)&&c.length?c:CAT0)}catch(e){FM.setCatalogo(CAT0)}
  catalogo().then(c=>{FM.setCatalogo(c);try{localStorage.setItem("fm-catalogo",JSON.stringify(c))}catch(e){}if(tab!=="muoviti"&&!scrive())disegna()}).catch(()=>{});
- addEventListener("hashchange",()=>{if(location.hash==="#family")vaiTab("oggi")});
+ addEventListener("hashchange",()=>{if(location.hash==="#family")vaiTab("oggi");else if(invitoQui())location.reload()/* collegamento incollato nell'indirizzo con Muoviti già aperta */});
  if(location.hash==="#family")tab="oggi";
+ {const h=invitoQui();if(h&&dallaHome&&(FM.cfg()||{}).gist)senzaInvito();else if(h){inv=location.origin+location.pathname+h;tab="regia";sub="collega";const m=document.querySelector('link[rel="manifest"]');if(m&&!dallaHome)m.remove()}}
  /* prima voce del calendario di famiglia: la cena di Natale (una sola volta, se nessuno l'ha già messa) */
  function natale(){try{if(localStorage.getItem("fm-r-natale26")||!FM.cfg()||FM.stato.fase!=="ok")return;const v=FM.vista();FM.setVista("regia");const c=FM.eventiDelGiorno("2026-12-24").some(x=>x.k==="cena"||!x.k)||(FM.mio().via||[]).includes("natale26");FM.setVista(v);
   if(!c)FM.nuovoEvento({id:"natale26",k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
  addEventListener("fm-sync",natale);
- spazio();disegna();if(tab!=="muoviti")FM.sync();
+ spazio();disegna();if(tab!=="muoviti")FM.sync();if(inv&&dallaHome)collegaInvito();
  /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
  /* 🎆 Prova festa (solo qui, in Regia): simulazione accesa = la festa parte subito e a ogni apertura di Muoviti, con la scena e i testi veri
     della variante scelta (fuochi per Natale, torta per i compleanni); spenta = valgono solo le date vere. Resta su questo telefono (fm-r-festa-prova), alle app di famiglia non arriva nulla */
@@ -724,6 +739,6 @@ setInterval(checkVer,30*60000);
   let f=null,k="";try{f=FM_FESTA.oggi(FM,"r");k=localStorage.getItem("fm-r-festa")||""}catch(e){}if(!f||k===f.k)return;FM_FESTA.mostra(f,()=>{try{localStorage.setItem("fm-r-festa",f.k)}catch(e){}})}/* «vista» solo quando si chiude */
  setTimeout(festa,700);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(festa,700)});
  let via=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){via=Date.now();badge();return}
-  if(via&&Date.now()-via>5*60000&&!scrive()){FM.chiudiChat();FM.chiudiSezione();tab="oggi";sub="oggi";disegna();R.scrollTop=0;FM.sync()}else if(tab==="oggi"&&sub==="oggi")disegna()});
+  if(via&&Date.now()-via>5*60000&&!inv&&!scrive()){FM.chiudiChat();FM.chiudiSezione();tab="oggi";sub="oggi";disegna();R.scrollTop=0;FM.sync()}else if(tab==="oggi"&&sub==="oggi")disegna()});
 })();
 </script></body></html>

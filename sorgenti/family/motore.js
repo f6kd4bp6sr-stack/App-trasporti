@@ -298,7 +298,8 @@
         arrivati(partono);
         STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
-        if (c.me === "r" && jget(K("invitiG"), "") !== iso(new Date())) togliInviti(c, "").then(() => jset(K("invitiG"), iso(new Date()))).catch(e => nota(e, "inviti scaduti")); /* una volta al giorno: via gli inviti scaduti */
+        const ipad = +jget(K("ipad"), 0) || 0, ipadVia = ipad && ipad < Date.now();
+        if (c.me === "r" && (ipadVia || jget(K("invitiG"), "") !== iso(new Date()))) togliInviti(c, "").then(() => { jset(K("invitiG"), iso(new Date())); if (ipadVia && jget(K("ipad"), 0) === ipad) jset(K("ipad"), 0); }).catch(e => nota(e, "inviti scaduti")); /* una volta al giorno: via gli inviti scaduti; quello dell'iPad appena è passata la sua ora */
       } catch (e) { STATO.fase = "errore"; STATO.err = /failed to fetch|networkerror|load failed/i.test(e.message || String(e)) ? "manca la rete" : e.message || String(e); }
       avvisa();
     })().finally(() => { inCorso = null; if (ancora) { ancora = false; presto(); } });
@@ -598,13 +599,16 @@
      (indirizzo dell'invito, lettera e una chiave usa e getta). Il codice vero sta in un gist segreto tutto suo, cifrato con quella chiave, nel file inv-<lettera>.fmi
      con la scadenza in chiaro davanti. L'app che si collega cancella il gist per intero, cronologia compresa (fino al 27/12/2026 l'invito stava nello spazio di famiglia, dove
      la cronologia di GitHub lo conservava anche dopo la cancellazione); un link nuovo per la stessa lettera sostituisce il vecchio;
-     dopo GIORNI_INVITO giorni qualunque app lo toglie. Così il link rimasto nella cronologia di Safari o nell'icona sulla Home non apre più niente. */
-  const GIORNI_INVITO = 14, invitoFile = c => "inv-" + c + ".fmi", INVITO_FILE = /^inv-[a-z]\.fmi$/;
+     dopo GIORNI_INVITO giorni qualunque app lo toglie. Così il link rimasto nella cronologia di Safari o nell'icona sulla Home non apre più niente.
+     Anche l'iPad di Marco si collega così (27/12/2026), ma il suo invito porta il codice di riserva di Regia, che apre e governa tutto: vale MINUTI_IPAD minuti,
+     lo apre solo l'app di Marco e, passata l'ora, Regia lo cancella al primo controllo (fm-r-ipad: la scadenza dell'ultimo fatto da qui). */
+  const GIORNI_INVITO = 14, MINUTI_IPAD = 60, invitoFile = c => "inv-" + c + ".fmi", INVITO_FILE = /^inv-[a-z]\.fmi$/;
   const USATO = "questo link è già stato usato, è stato sostituito da uno nuovo o è scaduto: chiedi a Marco un link nuovo";
+  const USATO_IPAD = "questo collegamento è già stato usato, è stato sostituito da uno nuovo o è scaduto: sull'iPhone fanne un altro da Regia → Collegamenti → «iPad di Marco»";
   const scadenzaInvito = s => { const m = /^FMI\.(\d{10,16})\./.exec(String(s || "")); return m ? +m[1] : 0; };
   async function creaInvito(c) { try { const ve = OGG(jget(K("vecchie"), {})); if (ve[c]) { delete ve[c]; jset(K("vecchie"), ve); } } catch (e) {} /* link nuovo: anche il telefono sostituito può ripresentarsi */
     const k = cfg(); if (!k || !k.gist) throw new Error("prima crea lo spazio di famiglia"); if (k.me !== "r") throw new Error("solo Regia crea i link");
-    const ik = b64u(rnd(32)), scade = Date.now() + GIORNI_INVITO * 864e5;
+    const ik = b64u(rnd(32)), scade = Date.now() + (c === "r" ? MINUTI_IPAD * 6e4 : GIORNI_INVITO * 864e5); if (c === "r") jset(K("ipad"), scade);
     const testo = "FMI." + scade + "." + await cifra({ codice: codiceCollegamento(c), scade }, ik);
     return "FM2:" + b64u(new TextEncoder().encode(JSON.stringify({ g: await nuovoInvito(k, c, scade, testo), i: ik, c })));
   }
@@ -647,16 +651,18 @@
     let d; try { d = await leggiInvito(o.g, invitoFile("p"), o.i); } catch (e) { throw new Error(e.message === USATO ? "questo link di prova è scaduto o è stato sostituito: rifallo da Regia" : e.message); }
     if (d.prova !== 1) throw new Error("link di prova incompleto: rifallo da Regia"); return true; }
   /* dall'invito al codice di collegamento: il gist dell'invito si legge senza chiave GitHub (segreto, si trova solo conoscendone l'indirizzo) */
-  async function apriInvito(s) {
-    const m = /FM2:([A-Za-z0-9_-]+)/.exec(String(s || "")); if (!m) throw new Error("codice non riconosciuto");
-    let o = null; try { o = JSON.parse(new TextDecoder().decode(unb64u(m[1]))); } catch (e) {}
-    if (!o || typeof o.g !== "string" || !/^[A-Za-z0-9]{1,64}$/.test(o.g) || typeof o.i !== "string" || !CODICI.includes(o.c) || o.c === "r") throw new Error("codice incompleto");
-    const d = await leggiInvito(o.g, invitoFile(o.c), o.i); if (typeof d.codice !== "string") throw new Error(USATO);
+  const dentroInvito = s => { const m = /FM2:([A-Za-z0-9_-]+)/.exec(String(s || "")); let o = null; try { o = m && JSON.parse(new TextDecoder().decode(unb64u(m[1]))); } catch (e) {} return o && typeof o === "object" ? o : null; };
+  const invitoRegia = s => (dentroInvito(s) || {}).c === "r"; /* è il collegamento per l'iPad? */
+  async function apriInvito(s, atteso) {
+    const o = dentroInvito(s);
+    if (!o || typeof o.g !== "string" || !/^[A-Za-z0-9]{1,64}$/.test(o.g) || typeof o.i !== "string" || !CODICI.includes(o.c)) throw new Error("codice incompleto");
+    if (o.c === "r" && atteso !== "r") throw new Error(ALTRO_INGRESSO); /* solo l'app di Marco, che lo dichiara */
+    let d; try { d = await leggiInvito(o.g, invitoFile(o.c), o.i); if (typeof d.codice !== "string") throw new Error(USATO); } catch (e) { throw new Error(e.message === USATO && o.c === "r" ? USATO_IPAD : e.message); }
     const v = leggiCodice(d.codice); if (v.c !== o.c) throw new Error("codice incompleto");
     return { codice: d.codice, g: o.g };
   }
-  /* Regia: per un membro un invito nuovo (async); per Regia stessa resta il codice di riserva completo (non è un link da mandare) */
-  const linkInstallazione = async c => new URL("../family/" + c + "/#" + (c === "r" ? codiceCollegamento(c) : await creaInvito(c)), location.href).href;
+  /* Regia: un invito nuovo (async). Per un membro apre la sua app; per Regia stessa («r», l'iPad di Marco) apre Muoviti */
+  const linkInstallazione = async c => new URL("../" + (c === "r" ? "muoviti" : "family/" + c) + "/#" + await creaInvito(c), location.href).href;
   function leggiCodice(s) {
     /* (20/12/2026) su iPhone il doppio tocco seleziona il codice senza «FM1:», che poi si riscrive anche in minuscolo, (si ferma ai due punti) e a volte con spazi o a capo:
        si accetta anche senza il prefisso, purché sia un codice di Family intero */
@@ -666,11 +672,12 @@
     if (!o || !o.t || !o.g || !o.k || !CODICI.includes(o.c)) throw new Error("codice incompleto");
     return o;
   }
+  const ALTRO_INGRESSO = "questo codice è per un altro ingresso di Family";
   async function collega(s, atteso) {
     if (DEMO) throw new Error("nella dimostrazione non ci si collega");
-    const inv = /FM2:/.test(String(s || "")) && !/FM1:/.test(String(s || "")) ? await apriInvito(s) : null;
+    const inv = /FM2:/.test(String(s || "")) && !/FM1:/.test(String(s || "")) ? await apriInvito(s, atteso) : null;
     const o = leggiCodice(inv ? inv.codice : s);
-    if (atteso && o.c !== atteso) throw new Error("questo codice è per un altro ingresso di Family");
+    if (atteso && o.c !== atteso) throw new Error(ALTRO_INGRESSO);
     if (inCorso) { try { await inCorso; } catch (e) {} } /* una sincronizzazione partita col collegamento di prima finisce prima di cambiare */
     const prima = cfg();
     if (prima && prima.me && prima.me !== o.c && !confirm("Su questo telefono Family è già collegata come «" + nome(prima.me) + "». Sostituire il collegamento con «" + nome(o.c) + "»?")) throw new Error("collegamento lasciato com'era");
@@ -1622,7 +1629,7 @@
     const c = cfg();
     if (!c || !c.gist) {
       el.innerHTML = `<div class="card"><h3>Crea lo spazio di famiglia</h3><p>1. Su GitHub entra con l'account <b>dedicato a Family</b> (non quello delle tue app).</p><p>2. Tocca qui: la chiave è già impostata con il solo permesso «gist» e senza scadenza da scegliere tu.</p><a class="btn" style="display:block;margin:5px 0" href="https://github.com/settings/tokens/new?scopes=gist&description=Family" target="_blank" rel="noopener">Crea la chiave su GitHub ↗</a><p>3. Copia la chiave (inizia con ghp_) e incollala qui. Al resto pensa Regia: spazio cifrato e codici per tutti.</p><input id="fmTok" type="password" autocomplete="off" placeholder="ghp_… oppure github_pat_…"><button class="w" data-a="crea">Crea lo spazio cifrato</button><p id="fmErr" class="mut"></p></div>
-        <div class="card"><h3>Hai già uno spazio di famiglia?</h3><p>Incolla il codice di riserva di Regia: tutto torna com'era.</p><textarea id="fmRip" placeholder="FM1:…" style="min-height:60px"></textarea><button class="w alt" data-a="ripristina">Ripristina Regia</button><p id="fmRipEr" class="mut" role="status" aria-live="polite"></p></div>`;
+        <div class="card"><h3>Hai già uno spazio di famiglia?</h3><p>Incolla il codice di riserva di Regia, oppure il collegamento per l'iPad: tutto torna com'era.</p><textarea id="fmRip" placeholder="FM1:…" style="min-height:60px"></textarea><button class="w alt" data-a="ripristina">Ripristina Regia</button><p id="fmRipEr" class="mut" role="status" aria-live="polite"></p></div>`;
       el.onclick = async e => { const er = el.querySelector("#fmErr");
         if (e.target.closest('[data-a="ripristina"]')) { const re = el.querySelector("#fmRipEr"); re.textContent = "Ripristino…"; try { await collega(el.querySelector("#fmRip").value, "r"); uiCollegamenti(el, qrcode); } catch (x) { re.textContent = "Non riuscito: " + x.message; } return; } /* il messaggio sotto il suo tasto, non nella scheda di sopra */
         if (!e.target.closest('[data-a="crea"]')) return; er.textContent = "Creo lo spazio…";
@@ -1630,8 +1637,9 @@
       return;
     }
     const perso = STATO.err === "spazio di famiglia non trovato"; /* rinnovato da un altro telefono di Regia (iPad), o cancellato: qui si incolla il codice nuovo */
-    el.innerHTML = statoHtml() + (perso ? `<div class="card" role="alert" style="border:2px solid #dc2626"><h3>Lo spazio di famiglia non si trova più</h3><p>Se l'hai rinnovato da un altro tuo telefono, incolla qui il suo <b>nuovo codice di riserva</b> (Collegamenti → Sicurezza su quel telefono). <b>Non</b> toccare «Rinnova lo spazio» qui: la famiglia si dividerebbe in due. Se invece lo spazio è stato cancellato, usa la «🛟 Copia di ripristino» qui sotto.</p><textarea id="fmRip2" placeholder="FM1:…" style="min-height:60px"></textarea><button class="w" data-a="ripristina2">Usa il nuovo codice</button><p id="fmRip2E" class="mut" role="status"></p></div>` : "") + `<div class="card"><h3>Spazio di famiglia attivo</h3><p>${c.account ? "Account " + esc(c.account) + ". " : ""}I dati su GitHub sono cifrati: senza codice di collegamento sono illeggibili.</p></div>
-      <div class="card"><div class="row">${av("r")}<div class="t">La mia foto<small>accanto al nome di Marco</small></div><label class="btn mini file">Cambia<input type="file" accept="image/*" id="fmPf"></label></div></div><h2>Membri</h2>` +
+    el.innerHTML = statoHtml() + (perso ? `<div class="card" role="alert" style="border:2px solid #dc2626"><h3>Lo spazio di famiglia non si trova più</h3><p>Se l'hai rinnovato da un altro tuo telefono, incolla qui il suo <b>nuovo codice di riserva</b> (Collegamenti → Sicurezza su quel telefono) o un collegamento nuovo di «iPad di Marco». <b>Non</b> toccare «Rinnova lo spazio» qui: la famiglia si dividerebbe in due. Se invece lo spazio è stato cancellato, usa la «🛟 Copia di ripristino» qui sotto.</p><textarea id="fmRip2" placeholder="FM1:…" style="min-height:60px"></textarea><button class="w" data-a="ripristina2">Usa il nuovo codice</button><p id="fmRip2E" class="mut" role="status"></p></div>` : "") + `<div class="card"><h3>Spazio di famiglia attivo</h3><p>${c.account ? "Account " + esc(c.account) + ". " : ""}I dati su GitHub sono cifrati: senza codice di collegamento sono illeggibili.</p></div>
+      <div class="card"><div class="row">${av("r")}<div class="t">La mia foto<small>accanto al nome di Marco</small></div><label class="btn mini file">Cambia<input type="file" accept="image/*" id="fmPf"></label></div></div>
+      <div class="card"><h3>📱 iPad di Marco</h3><p>Muoviti, le tue pagine e Regia anche sull'iPad, con gli stessi dati di qui.</p><button class="w alt" data-qr="r">Mostra il collegamento per l'iPad</button><div data-out="r"></div></div><h2>Membri</h2>` +
       CODICI.filter(k => k !== "r").map(k => `<div class="card"><div class="row">${av(k)}<div class="t">Ingresso ${k.toUpperCase()}<small>${tutti[k] ? "collegato · versione " + esc((tutti[k].ver || "").slice(0, 6)) : "non collegato"}</small></div></div>
         <div class="row" style="border:0;padding-top:0"><input data-nome="${k}" placeholder="Nome" value="${esc(mio.nomi[k] || "")}" maxlength="30"><label class="btn mini file">Foto<input type="file" accept="image/*" data-foto="${k}"></label></div>
         ${tutti[k] && tutti[k].prof && (tutti[k].prof.nome || tutti[k].prof.foto) ? `<p class="mut">Ha scelto ${[tutti[k].prof.nome ? "il nome «" + esc(tutti[k].prof.nome) + "»" : "", tutti[k].prof.foto ? "la sua foto" : ""].filter(Boolean).join(" e ")}: vale la sua scelta.</p>` : ""}
@@ -1664,9 +1672,10 @@
         let link = ""; try { link = await linkInstallazione(k); } catch (x) { out.innerHTML = `<p class="mut">Non riuscito: ${esc(x.message || x)}. Serve internet: riprova.</p>`; return; }
         LINK_FATTI[k] = link; const cod = link.slice(link.indexOf("#") + 1);
         let svg = ""; try { const g = qrcode(0, "L"); g.addData(link); g.make(); svg = g.createSvgTag(3, 2); } catch (x) {}
-        out.innerHTML = `<p class="mut"><b>Link personale di ${esc(nome(k))}</b>: inquadralo con la Fotocamera dell'iPhone (oppure apri il link in Safari), poi Condividi → «Aggiungi alla schermata Home». Con iOS 27 Condividi può essere nascosto: si tiene premuto sull'indirizzo, o si tocca il tasto alla sua sinistra. Aperta dall'icona, l'app si collega da sola.</p><div class="qr">${svg}</div>
-          <div style="display:flex;gap:6px;margin-top:6px"><button class="mini" data-copia="${k}">Copia il link</button>${navigator.share ? `<button class="mini alt" data-invia="${k}">Invia…</button>` : ""}</div>
-          <p class="mut">Vale una volta sola e per ${GIORNI_INVITO} giorni: appena l'app si collega non apre più niente, e se tocchi di nuovo «Mostra il link» quello di prima smette di funzionare. Finché non viene usato apre la famiglia: mostralo di persona o mandalo solo a lui o lei.</p>
+        const ipad = k === "r";
+        out.innerHTML = `<p class="mut">${ipad ? `<b>Collegamento per il tuo iPad</b>: inquadralo con la Fotocamera dell'iPad (oppure copia il link e aprilo in Safari sull'iPad), poi segui i passi della pagina. Aperta dall'icona, l'app si collega da sola.` : `<b>Link personale di ${esc(nome(k))}</b>: inquadralo con la Fotocamera dell'iPhone (oppure apri il link in Safari), poi Condividi → «Aggiungi alla schermata Home». Con iOS 27 Condividi può essere nascosto: si tiene premuto sull'indirizzo, o si tocca il tasto alla sua sinistra. Aperta dall'icona, l'app si collega da sola.`}</p><div class="qr">${svg}</div>
+          <div style="display:flex;gap:6px;margin-top:6px"><button class="mini" data-copia="${k}">Copia il link</button>${navigator.share && !ipad ? `<button class="mini alt" data-invia="${k}">Invia…</button>` : ""}</div>
+          <p class="mut">${ipad ? `Vale una volta sola e fino alle ${ora(+jget(K("ipad"), 0)).slice(-5)}. Apre tutta la famiglia, Regia compresa: usalo solo tu, non mandarlo a nessuno. Se tocchi di nuovo il tasto, quello di prima smette di funzionare.` : `Vale una volta sola e per ${GIORNI_INVITO} giorni: appena l'app si collega non apre più niente, e se tocchi di nuovo «Mostra il link» quello di prima smette di funzionare. Finché non viene usato apre la famiglia: mostralo di persona o mandalo solo a lui o lei.`}</p>
           <details><summary class="mut">Codice da incollare a mano</summary><p class="code">${esc(cod)}</p></details>`; return; }
       if (e.target.closest('[data-a="provaLink"]')) { const k = el.querySelector("#fmPrK").value, out = el.querySelector("#fmPrOut"); out.innerHTML = `<p class="mut">Preparo il link…</p>`;
         let link = ""; try { link = await linkProva(k); } catch (x) { out.innerHTML = `<p class="mut">Non riuscito: ${esc(x.message || x)}. Serve internet: riprova.</p>`; return; }
@@ -2065,7 +2074,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const ora = Date.now(), gia = scelteRegia(k); ids = (ids || []).filter(id => gia[id] !== true); mio.moduli[k] = Object.assign({}, gia, Object.fromEntries(ids.map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries(ids.map(id => [id, ora]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
-    apriModulo: (mid, senzaContare) => { if (mid !== sezAperta) { aperture++; if (!senzaContare) uso(mid); } sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, colore: k => COLORI[k] || "", quadrata,
+    apriModulo: (mid, senzaContare) => { if (mid !== sezAperta) { aperture++; if (!senzaContare) uso(mid); } sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, invitoRegia, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, colore: k => COLORI[k] || "", quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, quandoBreve, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
     aggiornaOra, riapriTendine, azzeraIngresso, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,

@@ -163,6 +163,10 @@ Regia → Collegamenti → «🧹 Riparti da zero», sotto ogni lettera già col
 - Dati salvati: due campi nuovi (`azzera` nel file di Regia, `z` negli altri), solo dopo il primo azzeramento.
 - Prova: `riparti_t`.
 
+## iPad di Marco: un collegamento suo (27/12/2026)
+Regia → Collegamenti → «📱 iPad di Marco»: QR e link che mettono Muoviti sull'iPad già collegata, con gli stessi dati dell'iPhone. Vale una volta sola e per un'ora.
+Dettagli in `sorgenti/family/README.md` («L'iPad di Marco»). Prova: `ipad_marco_t`.
+
 ## Messaggi: un modulo, spento per tutti (23/12/2026)
 Deciso da Marco: per ora niente Messaggi in nessuna app, con la possibilità di darli in futuro da Regia → 🧩 Moduli → «Messaggi».
 - La chat è rimasta nel motore; nel catalogo ha la voce `messaggi` con `"pagina": true` (una pagina del motore: nessun `modulo.js`).

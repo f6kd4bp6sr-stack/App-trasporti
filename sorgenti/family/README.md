@@ -43,6 +43,12 @@ In Regia → Collegamenti → «Mostra il link di installazione»: QR e link `�
 - dopo 14 giorni scade e la prima app che si sincronizza lo toglie dallo spazio.
 Finché non viene usato, il link apre la famiglia: va dato solo alla persona. Il codice di riserva di Regia resta il codice completo `FM1:` (va tenuto nelle Note protette, non è un link da mandare). I codici `FM1:` delle versioni precedenti funzionano ancora. Prova: `sorgenti/prove/inviti_t.py`.
 
+**L'iPad di Marco (27/12/2026).** Regia → Collegamenti → «📱 iPad di Marco»: lo stesso invito monouso, ma della lettera `r`. Il link apre `…/muoviti/#FM2:…` e nell'invito c'è il codice di riserva di Regia, che apre e governa tutto. Per questo è più stretto degli altri: vale un'ora (`MINUTI_IPAD`), non ha il tasto «Invia…», lo apre solo l'app di Marco (le app di famiglia lo rifiutano senza consumarlo) e, passata l'ora, Regia lo cancella al primo controllo invece che al giro del giorno dopo.
+- In Safari Muoviti toglie il manifest, mostra i passi per la schermata Home e non si collega. L'invito resta nell'indirizzo anche cambiando pagina, così l'icona lo conserva; aperta dall'icona l'app si collega da sola e pulisce l'indirizzo.
+- Chi ha già l'icona copia il collegamento da quella pagina e lo incolla nella casella del codice di riserva. Vale anche dopo «Rinnova lo spazio», nel riquadro «Lo spazio di famiglia non si trova più», che ora compare da solo anche con Collegamenti già aperta.
+- Uguali sui due apparecchi: nomi, foto, compleanni, moduli, messaggi, calendario. Restano su ognuno: fermate preferite, «Le mie paline», tema e sfondi, Face ID. iPad perso: «Rinnova lo spazio», come per un telefono.
+- Dati salvati: solo `fm-r-ipad`, la scadenza dell'ultimo collegamento fatto, sull'apparecchio che lo ha fatto. Prova: `ipad_marco_t`.
+
 ## Statistiche (Regia → 📊)
 Dal 25/12/2026. Ogni app registra nel proprio file (`uso`):
 - `g`: le aperture per giorno, ultimi 90 giorni (`FM.uso()` senza argomenti, al massimo una al minuto);
