@@ -385,10 +385,11 @@
     const i = p.querySelector("input"); if (i) { if (i.value !== VIC.cerca) i.value = VIC.cerca; p.lastChild.hidden = !i.value; }
     p.hidden = !su; p.parentNode.classList.toggle("vc-cerca", su); document.documentElement.classList.toggle("vc-piena", su && !!el.querySelector(".vc-campo")); if (su) misuraCampo(); }
   const inCima = () => { const c = document.getElementById("vcCorpo"); if (c) c.scrollTop = 0; };
-  /* quant'è alta la mappa: da dove comincia fino alla barra in basso (opz.barra). Con la tastiera aperta non si rimisura: la finestra può rimpicciolirsi */
+  /* quant'è alta la mappa: da dove comincia fino alla barra in basso (opz.barra). Con la tastiera aperta non si rimisura, e appena chiusa vale
+     la più alta delle due misure: certe versioni di iOS dicono la finestra ancora bassa */
   function misuraCampo() { const el = vivo("cerca"), C = el && el.querySelector(".vc-campo"), a = document.activeElement; if (!C) return;
     if (!VIC.alta || !a || a.id !== "vcQ") { let y = 0; for (let e = C; e; e = e.offsetParent) y += e.offsetTop; const b = typeof VIC.opz.barra === "function" ? VIC.opz.barra() : null;
-      VIC.alta = Math.max(340, Math.floor(innerHeight - (b ? b.getBoundingClientRect().height : 0) - y)); document.documentElement.style.setProperty("--vc-h", VIC.alta + "px"); }
+      VIC.alta = Math.max(340, Math.floor(Math.max(innerHeight, document.documentElement.clientHeight) - (b ? b.getBoundingClientRect().height : 0) - y)); document.documentElement.style.setProperty("--vc-h", VIC.alta + "px"); }
     dimensiona(C); }
   addEventListener("resize", () => misuraCampo());
   /* il foglio con le fermate: chiuso (resta la striscia), a metà (sopra si vede ancora la mappa), intero. Su iPad è un riquadro di lato e i tasti in alto

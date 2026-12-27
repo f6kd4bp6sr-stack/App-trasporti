@@ -194,6 +194,11 @@ async def dita(b):
         for _ in range(8):
             come, y, h, *_, y0 = await R.evaluate(VED, MV); punto = {'x': 60, 'y': y0 + min(y, h - 48) + 26}; await s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [punto]}); await R.wait_for_timeout(90); await s.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await R.wait_for_timeout(450); visti.append((await R.evaluate(VED, MV))[0])
         atteso(visti == ['mezzo', 'chiuso'] * 4, f'otto tocchi sulla striscia: apre e chiude ogni volta ({visti})')
+        # con la tastiera aperta certe versioni di iOS dicono una finestra più bassa, e la correggono quando è già sparita: la mappa non deve accorciarsi
+        alta = lambda: R.evaluate("d => Math.round(document.querySelector(d + ' .vc-campo').getBoundingClientRect().height)", MV); H = [await alta()]; await R.click('header #vcQ')
+        await R.evaluate("() => { window._ih = Object.getOwnPropertyDescriptor(window, 'innerHeight'); Object.defineProperty(window, 'innerHeight', { get: () => 538, configurable: true }); dispatchEvent(new Event('resize')); }"); await R.keyboard.type('castello'); await R.wait_for_timeout(300); H.append(await alta())
+        await R.keyboard.press('Enter'); await R.wait_for_timeout(300); H.append(await alta()); await R.evaluate("() => Object.defineProperty(window, 'innerHeight', window._ih)"); await R.wait_for_timeout(200); H.append(await alta())
+        atteso(H[0] > 600 and len(set(H)) == 1, f'aprendo e chiudendo la tastiera la mappa resta alta uguale ({H})')
     finally: f.cancel()
     atteso(not e, f'dita: nessun errore ({e[:2]})')
 async def main():

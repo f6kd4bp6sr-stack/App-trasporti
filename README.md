@@ -75,6 +75,8 @@ ferma. Una sola implementazione (`vicino.js`, `mappa.js`, `mezzi.js`) per l'app 
 - **Il foglio** (`.vc-foglio`) ha tre misure: una striscia da 48 punti, metà, intero. Si apre con un tocco, col dito o toccando una fermata, e segue il
   dito (`gesti`); il puntino blu resta al centro della parte che si vede. Finché c'è un dito sul foglio l'elenco non si riscrive. Su iPad è un riquadro
   di lato e la mappa accanto resta viva.
+- **Fluida anche se grande** (`chiedi` in `mappa.js`): col dito giù, se ridisegnarla tutta dura più di un fotogramma si sposta il disegno già fatto e lo si
+  rifà ogni tanto e appena il dito si alza. Dove il telefono ce la fa si ridisegna sempre.
 - **Trascinare in basso** sulla mappa la sposta; per aggiornare si parte dalla testata (anche dalla casella) o dalle linguette.
 - **In diretta**: la striscia dice quanti mezzi arrivano, o che cosa non va («senza rete», «mi ricollego…», «nessun mezzo ora»); un tocco riprova subito.
   Le posizioni passano alla mappa entro un quarto di secondo (prima una volta al secondo), i mezzi scorrono da una posizione all'altra su una tela loro e
@@ -83,7 +85,7 @@ ferma. Una sola implementazione (`vicino.js`, `mappa.js`, `mezzi.js`) per l'app 
 - **Il motore** (`segui` in `mezzi.js`) si giudica contando i giri, uno al secondo, e non l'orologio del telefono: vedi il commento nel file.
 - La mappa non si scarica più al primo avvio, ma quando si apre Muoviti.
 - Prove: `mappa_grande_t` (la pagina, su tutti gli schermi di famiglia, e le dita), `mezzi_blindati_t` (i guasti, uno per uno e a caso), `mappa_viva_t`
-  (la tela dei mezzi e i pezzi che mancano); `mezzi_finti.py` è il server finto comune.
+  (la tela dei mezzi, i pezzi che mancano, il dito su una mappa lenta); `mezzi_finti.py` è il server finto comune.
 - Dati salvati: nessuno cambia. Per tornare indietro: `git revert` dell'unione di questa modifica su main.
 
 ## Mezzi in movimento sulla mappa (23/12/2026)

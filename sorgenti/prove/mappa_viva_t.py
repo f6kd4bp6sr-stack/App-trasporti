@@ -3,7 +3,8 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), e
 """La mappa da sola (27/12/2026): solo mappa.js in una pagina vuota, con le strade vere del nostro sito. Si controlla che i mezzi stiano su una tela
 loro (una posizione nuova non fa ridisegnare la città), che scivolino da una posizione vera all'altra e poi tutto si fermi; che un pezzo di mappa
 che non arriva non venga richiesto di continuo; che le scritte non finiscano sotto quello che la pagina mette sopra la mappa; che il punto cercato
-finisca nella parte che si vede; che da lontano i mezzi delle altre linee restino come puntini; che su iPad le vie ci siano come sul telefono."""
+finisca nella parte che si vede; che da lontano i mezzi delle altre linee restino come puntini; che su iPad le vie ci siano come sul telefono;
+che trascinarla resti fluido anche dove ridisegnarla costa."""
 import json
 QUI_ = (45.0711, 7.6857)
 BASE_ = """([w, h, r, opz]) => { document.body.innerHTML = ''; document.body.style.cssText = 'margin:0;color:#111;background:#fff'; const c = document.createElement('div'); c.id = 'campo'; c.style.cssText = `position:relative;width:${w}px;height:${h}px`; document.body.append(c);
@@ -77,10 +78,31 @@ async def lontano(b):
     await p.wait_for_timeout(400); s = await p.evaluate("m.stato()"); u = s['ultimo']; atteso(s['s'] < .2 and u['mezzi'] == 1 and (u.get('puntini') or 0) >= 25, f"da lontano le targhette sono solo delle linee di qui, gli altri mezzi restano come puntini ({s['s']:.2f}, {u['mezzi']} targhette, {u.get('puntini')} puntini)"); await p.context.close()
 async def ipad(b):
     p = await pagina(b, 1032, 1376); await apre(p, 1032, 1376, 3400); await p.wait_for_function(CARICATA, timeout=20000); s = await p.evaluate("m.stato()"); atteso(.14 < s['s'] < .17 and not s['ultimo']['lontano'] and len(s['servono']) > 16, f"su iPad, a parità di distanza, ci sono le vie e non solo la città da lontano ({s['s']:.2f}, {len(s['servono'])} riquadri)"); await p.context.close()
+# un gesto (un dito che trascina per 40 passi, poi due dita che si allargano per 30) con l'orologio dei fotogrammi in mano alla prova: quello che viene dopo un
+# disegno intero arriva dopo «costo» millesimi, gli altri dopo 16. A ogni fotogramma: quanti disegni, dov'è la fermata, e come è spostata la tela
+GESTO = """costo => new Promise(ok => { const el = m.el, cv = el.querySelector('canvas'), vero = window._raf || (window._raf = requestAnimationFrame.bind(window)), out = []; let tempo = window._ora || performance.now(), ultimo = -1, letta = -2, pieno = false, i = 0; const n = () => m.stato().disegni;
+  const foto = () => { const s = m.stato(), a = el.getBoundingClientRect(), b = cv.getBoundingClientRect(); if (letta === ultimo) out.pop(); letta = ultimo; out.push([s.disegni, s.segni[0].x, s.segni[0].y, b.left - a.left, b.top - a.top, b.width / a.width]); }; /* una per fotogramma, l'ultima: quella che si vede */
+  window.requestAnimationFrame = f => vero(t => { if (t !== ultimo) { ultimo = t; window._ora = tempo += pieno ? costo : 16; pieno = false; } const q = n(); f(tempo); if (n() !== q) pieno = true; foto(); });
+  const R = el.getBoundingClientRect(), va = (tipo, id, x, y) => cv.dispatchEvent(new PointerEvent(tipo, { pointerId: id, clientX: R.left + x, clientY: R.top + y, bubbles: true })); foto(); const n0 = n(); let n1 = 0;
+  va('pointerdown', 7, 200, 300); (function giro() { i++; if (i <= 40) va('pointermove', 7, 200 + i * 3, 300 - i * 2); else if (i === 41) { va('pointermove', 7, 230, 250); va('pointerdown', 8, 170, 250); } else if (i <= 71) { va('pointermove', 7, 230 + (i - 41) * 2, 250); va('pointermove', 8, 170 - (i - 41) * 2, 250); }
+    else if (i === 72) { n1 = n(); va('pointerup', 7, 290, 250); va('pointerup', 8, 110, 250); } else if (i > 80) { window.requestAnimationFrame = vero; const s = m.stato(); ok({ out, durante: n1 - n0, fine: out[out.length - 1], dopo: s.disegni - n1, vista: [s.x, s.y, s.s] }); return; } vero(giro); })(); })"""
+async def lenta(b):
+    p = await pagina(b); await apre(p); await p.wait_for_function(PRONTA, timeout=15000); await p.evaluate("m.segni([{ id: '1', testo: '1', lat: 45.0716, lon: 7.6861 }], [45.0711, 7.6857])"); await p.wait_for_timeout(400); G = {}
+    for nome, costo in (('svelto', 16), ('lento', 60), ('lentissimo', 300)):
+        await p.evaluate("document.querySelector('[data-mz=c]').click()"); await p.wait_for_timeout(300); G[nome] = g = await p.evaluate(GESTO, costo); base = {}; g['errore'] = 0; g['spostati'] = 0
+        for n, x, y, tx, ty, k in g['out']:
+            if n not in base: base[n] = (x, y); g['errore'] = max(g['errore'], abs(tx), abs(ty), abs(k - 1) * 100); continue
+            g['spostati'] += abs(tx) + abs(ty) + abs(k - 1) * 100 > .01; g['errore'] = max(g['errore'], abs(k * base[n][0] + tx - x), abs(k * base[n][1] + ty - y))
+    a, l, ll = G['svelto'], G['lento'], G['lentissimo']; fermo = lambda g, m: g['fine'][3:] == [0, 0, 1] and g['dopo'] >= m
+    atteso(a['durante'] >= 60 and a['spostati'] == 0, f"dove il telefono ce la fa la mappa si ridisegna a ogni fotogramma, come prima ({a['durante']} disegni, {a['spostati']} spostamenti)")
+    atteso(3 <= l['durante'] <= 14 and l['spostati'] >= 40 and 3 <= ll['durante'] <= 7, f"dove ridisegnarla costa troppo, col dito giù si sposta il disegno già fatto e la si rifà ogni tanto ({l['durante']} e {ll['durante']} disegni, {l['spostati']} spostamenti)")
+    atteso(l['errore'] < .6 and ll['errore'] < .6 and l['spostati'], f"il disegno spostato o ingrandito sta sempre al punto giusto (al più {max(l['errore'], ll['errore']):.2f} punti di differenza)")
+    atteso(all(max(abs(x - y) for x, y in zip(a['vista'], g['vista'])) < 1e-6 for g in (l, ll)), f"il gesto porta allo stesso posto, comunque la si disegni ({a['vista']}, {l['vista']}, {ll['vista']})")
+    atteso(fermo(l, 1) and fermo(ll, 1) and fermo(a, 0), f"alzato il dito la mappa è ridisegnata per intero, nitida ({l['fine'][3:]}, {l['dopo']} disegni dopo)"); atteso(not p.err, f'nessun errore ({p.err[:2]})'); await p.context.close()
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch()
-        for f, e in zip(('mezzi', 'fermo', 'rete', 'coperti', 'lontano', 'ipad'), await asyncio.gather(mezzi(b), fermo(b), rete(b), coperti(b), lontano(b), ipad(b), return_exceptions=True)):
+        for f, e in zip(('mezzi', 'fermo', 'rete', 'coperti', 'lontano', 'ipad', 'lenta'), await asyncio.gather(mezzi(b), fermo(b), rete(b), coperti(b), lontano(b), ipad(b), lenta(b), return_exceptions=True)):
             if e: atteso(False, f'{f}: la prova si è fermata: {str(e)[:260]}')
         await b.close()
     print('falliti', len(FALLITI)); sys.exit(1 if FALLITI else 0)

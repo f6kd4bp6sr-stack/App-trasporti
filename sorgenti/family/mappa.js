@@ -126,7 +126,12 @@
     function misura() { const r = el.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (!w || !h) return; dpr = Math.min(3, window.devicePixelRatio || 1);
       if (w !== W || h !== H || cv.width !== Math.round(w * dpr)) { W = w; H = h; cv.width = cm.width = Math.round(w * dpr); cv.height = cm.height = Math.round(h * dpr); } }
     function stretta() { V.s = Math.max(S_MIN, Math.min(S_MAX, V.s)); if (IND && IND.zona) { V.x = Math.max(IND.zona[0], Math.min(IND.zona[2], V.x)); V.y = Math.max(IND.zona[1], Math.min(IND.zona[3], V.y)); } }
-    function chiedi() { if (!daFare) { daFare = true; requestAnimationFrame(() => { daFare = false; if (vivo) disegna(); }); } }
+    /* col dito giù, se un disegno intero dura più di un fotogramma (schermi grandi, telefoni lenti) si sposta quello già fatto, che non costa niente, e lo
+       si rifà ogni tanto (al più ogni quattro decimi di secondo) e appena il dito si alza. Dove il telefono ce la fa si ridisegna sempre */
+    let fatto = null, sposta = 0; /* fatto: con quale vista è stato fatto il disegno; sposta: fino a quando si sposta e basta */
+    function chiedi() { if (daFare) return; daFare = true; requestAnimationFrame(ora => { daFare = false; if (!vivo) return;
+      if (dita.size && fatto && ora < sposta) { const k = V.s / fatto.s; cv.style.transform = `translate(${W / 2 * (1 - k) + (fatto.x - V.x) * V.s}px,${H / 2 * (1 - k) - (fatto.y - V.y) * V.s}px) scale(${k})`; disegnaM(performance.now()); chiedi(); return; }
+      disegna(); if (dita.size) requestAnimationFrame(poi => { sposta = poi - ora > 25 ? poi + Math.min(400, 3 * (poi - ora)) : 0; }); }); }
     /* i riquadri che servono per quello che si vede adesso (da lontano: solo la città) */
     function servono() { if (!IND || V.s < LONTANO) return []; const L = IND.lato, out = [], a = Math.floor((V.x - W / 2 / V.s) / L), b = Math.floor((V.x + W / 2 / V.s) / L), c = Math.floor((V.y - H / 2 / V.s) / L), d = Math.floor((V.y + H / 2 / V.s) / L);
       for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const k = i + "_" + j; if (IND.set.has(k)) out.push(k); } return out.length > MAX_RIQUADRI ? [] : out; }
@@ -156,7 +161,7 @@
     const foglio = t => ctx.setTransform(dpr * V.s, 0, 0, -dpr * V.s, dpr * (W / 2 + (t.ox - V.x) * V.s), dpr * (H / 2 - (t.oy - V.y) * V.s)), dritto = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     function superfici(pezzi, classe, colore) { let n = 0; ctx.fillStyle = colore; pezzi.forEach(t => { const f = t.forme && t.forme[classe]; if (!f) return; n++; foglio(t); ctx.fill(f, "nonzero"); }); if (n) dritto(); }
     function disegna() {
-      misura(); if (!W || !H) return; carica(); disegni++; const t0 = performance.now();
+      misura(); if (!W || !H) return; carica(); disegni++; const t0 = performance.now(); fatto = { x: V.x, y: V.y, s: V.s }; cv.style.transform = "";
       const cs = getComputedStyle(el), scuro = el.dataset.tema ? el.dataset.tema === "scuro" : (() => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec(cs.color || ""); return m ? (+m[1] + +m[2] + +m[3]) / 3 > 140 : false; })(), T = scuro ? TINTE.scuro : TINTE.chiaro, acc = (cs.getPropertyValue("--a") || cs.getPropertyValue("--fm-acc") || "").trim() || "#0a84ff";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = T.fondo; ctx.fillRect(0, 0, W, H); ctx.lineCap = "round"; ctx.lineJoin = "round";
       const vicini = servono().map(k => TESS[k]).filter(t => t && t.stato === "ok"), mancano = servono().length - vicini.length, lontano = V.s < LONTANO || !servono().length;
@@ -313,7 +318,7 @@
       if (el._ultimo) Object.assign(el._ultimo, { mezzi: nMezzi, puntini }); if (muove) chiediM(); }
     /* trascinare con un dito, ingrandire con due (o con la rotella); un tocco fermo su una fermata la sceglie */
     const dita = new Map(); let mossa = 0, prima = null, spostata = false; /* spostata: qualcuno ha trascinato o ingrandito la mappa dopo l'ultima volta che è stata centrata */
-    const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const pt = e => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     function zoom(k, px, py) { spostata = true; const s0 = V.s, s1 = Math.max(S_MIN, Math.min(S_MAX, s0 * k)); if (s1 === s0) return; const mx = V.x + (px - W / 2) / s0, my = V.y - (py - H / 2) / s0; V.s = s1; V.x = mx - (px - W / 2) / s1; V.y = my + (py - H / 2) / s1; stretta(); chiedi(); }
     cv.addEventListener("pointerdown", e => { dita.set(e.pointerId, pt(e)); try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (dita.size === 1) { mossa = 0; prima = pt(e); } });
     cv.addEventListener("pointermove", e => { const v = dita.get(e.pointerId); if (!v) return; const n = pt(e);
@@ -369,7 +374,7 @@
      piccoli o di traverso restano com'erano), mai più di 560 (iPad) */
   function stile() { if (document.getElementById("fmMappaCss")) return; const s = document.createElement("style"); s.id = "fmMappaCss";
     s.textContent = `.fm-mappa{position:relative;width:100%;height:max(min(62vh,360px),min(560px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 322px)));border-radius:16px;overflow:hidden;background:var(--fm-card,#eee);margin:0 0 4px;touch-action:none;-webkit-user-select:none;user-select:none}
-.fm-mappa canvas{display:block;width:100%;height:100%;touch-action:none}.fm-mappa .fm-mappa-m{position:absolute;left:0;top:0;pointer-events:none}
+.fm-mappa canvas{display:block;width:100%;height:100%;touch-action:none;transform-origin:0 0}.fm-mappa .fm-mappa-m{position:absolute;left:0;top:0;pointer-events:none}
 .fm-mappa-t{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .fm-mappa-t button{width:44px;height:44px;border-radius:12px;border:0;background:var(--bg,var(--fm-bg,#fff));color:var(--fm-ink,#111);font-size:20px;font-weight:600;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0;margin:0}
 .fm-mappa-s{position:absolute;left:8px;top:8px;max-width:70%;font-size:12px;padding:3px 8px;border-radius:9px;background:var(--bg,var(--fm-bg,#fff));color:var(--fm-ink,#111);box-shadow:0 1px 3px rgba(0,0,0,.2)}.fm-mappa-s:empty{display:none}
