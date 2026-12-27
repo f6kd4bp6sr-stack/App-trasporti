@@ -43,7 +43,7 @@ Una barra in basso unica per tutta l'app: 🏠 **Oggi** · 🚋 **Muoviti** · �
 L'indirizzo `#family` apre Oggi; scorrendo oltre l'ultima pagina di Muoviti si arriva a Oggi. Su iPad la stessa app in versione larga (riquadri su più colonne). Memoria della Regia: spazio «r». Motore comune: `sorgenti/family/motore.js`, copiato qui come `family-motore.js`.
 
 ## iPad
-Si installa allo stesso modo (Safari → Condividi → «Aggiungi alla schermata Home»). Su schermi larghi (iPad in orizzontale) Family resta aperta a destra accanto a Muoviti. Per avere Regia anche sull'iPad: Collegamenti → «Codice di riserva di Regia» sull'iPhone, poi sull'iPad «Ripristina Regia»; i due dispositivi uniscono i dati prima di ogni invio.
+Si installa allo stesso modo (Safari → Condividi → «Aggiungi alla schermata Home»). Su schermi larghi (iPad in orizzontale) Family resta aperta a destra accanto a Muoviti. Per averci gli stessi dati, Regia compresa: sull'iPhone Regia → Collegamenti → «📱 iPad di Marco», e l'iPad inquadra il QR (27/12/2026; come funziona: «L'iPad di Marco» in `sorgenti/family/README.md`). Vale ancora anche il codice di riserva, da incollare sull'iPad in Collegamenti → «Ripristina Regia». I due dispositivi uniscono i dati prima di ogni invio, voce per voce («Più dispositivi con la stessa lettera», lì).
 
 ## Aggiornare
 1. Modificare `sorgenti/muoviti/index.html` (partendo sempre dall'ultima versione su `main`).

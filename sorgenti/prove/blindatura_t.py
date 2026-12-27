@@ -16,7 +16,7 @@ async def main():
         # --- secondo dispositivo di Regia (come l'iPad): stessa lettera, stesso spazio
         link=await R.evaluate("FM.linkInstallazione('r')")
         R2,eR2=await ctx(b); await R2.goto('http://localhost:8766/muoviti/'); await R2.wait_for_timeout(800)
-        await R2.evaluate("(c)=>{FM.collega(c); return FM.sync()}", link[link.index('#')+1:]); await R2.wait_for_timeout(1500)
+        await R2.evaluate("(c)=>{FM.collega(c,'r'); return FM.sync()}", link[link.index('#')+1:]); await R2.wait_for_timeout(1500)
         atteso(await R2.evaluate("FM.nome('a')")=='Anna', 'il secondo dispositivo di Regia riceve i nomi già scritti')
         await R.evaluate("FM.impostaNome('b','Bice')"); await R2.evaluate("FM.impostaCompleanno('c','03-15'); FM.impostaNome('d','Dario')")
         await R.evaluate("FM.sync()"); await R.wait_for_timeout(1300); await R2.evaluate("FM.sync()"); await R2.wait_for_timeout(1300)

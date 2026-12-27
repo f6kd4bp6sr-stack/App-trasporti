@@ -40,7 +40,11 @@ async def main():
         w=await R.evaluate("FM.linkInstallazione('d')")
         err=await A.evaluate("c=>FM.collega(c,'a').then(()=>'collegato',e=>e.message)", w)
         atteso('altro ingresso' in err and await A.evaluate("FM.io()")=='a', 'invito di un altro ingresso: rifiutato, il collegamento resta')
-        # scaduto: tolto dallo spazio alla sincronizzazione successiva e rifiutato
+        # scaduto: un link vero, ancora su GitHub, aperto quando i suoi 14 giorni sono quasi finiti e quando sono finiti
+        for minuti,buono in ((14*1440-5,True),(14*1440+1,False)):
+            s1=await R.evaluate("FM.linkInstallazione('f')"); T,eT=await ctx3(b); await T.context.add_init_script("(()=>{const d=Date.now.bind(Date);Date.now=()=>d()+%d})()"%(minuti*60000)); await T.goto('http://localhost:8766/family/f/'); await T.wait_for_timeout(800)
+            err=await T.evaluate("c=>FM.collega(c,'f').then(()=>'collegato',e=>e.message)", s1); atteso((err=='collegato')==buono and bool(await T.evaluate("FM.cfg()"))==buono and ('scaduto' in err)!=buono, f'link aperto dopo {minuti} minuti: '+err)
+        # tolto dallo spazio alla sincronizzazione successiva
         gd=json.loads(dentro(w))['g']; G['vecchio']={'inv-e.fmi':{'content':'FMI.1000000000000.FM1.n.x.y'}}; NOTE_G['vecchio']='fm inv e 1000000000000'; G['altro']={'x.txt':{'content':'non è un invito'}}; NOTE_G['altro']='appunti'
         await R.evaluate("Object.keys(localStorage).filter(k=>k.endsWith('invitiG')).forEach(k=>localStorage.removeItem(k))"); await R.evaluate("FM.sync()"); await R.wait_for_timeout(800)
         atteso('vecchio' not in G and gd in G and 'altro' in G and gid in G, 'Regia toglie una volta al giorno gli inviti scaduti, e solo quelli')
