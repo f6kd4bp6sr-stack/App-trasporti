@@ -167,8 +167,12 @@ async def elenchi(b):
     t = [await P.evaluate(LEGGI) for P in (R, I)]; atteso(t == [{'storico': '3,2,1', 'regole': '1,2,3', 'pref': '1,2,3', 'contratti': '1,2,3'}] * 2, f'ci sono le voci di tutti e due, e le partite restano dalla più recente: {t}')
     t = [await P.evaluate("(({da,a})=>da+'–'+a)(FM.datiModulo('turni').imp)") for P in (R, I)]; atteso(t == ['14:00–18:00'] * 2, f'l\'orario previsto è quello salvato per ultimo, per intero: {t}')
     await I.evaluate(metti, ['carte', {'regole': ['regola 2']}]); await R.evaluate(metti, ['barzellette', {'pref': ['k3']}]); await pari(I, R); t = [await P.evaluate(LEGGI) for P in (R, I)]; atteso([x['regole'] + ' ' + x['pref'] for x in t] == ['2 3'] * 2, f'e quello che si toglie si toglie su tutti e due: {t}')
-    # per un po' c'è stato un doppione (l'elenco allora vale per intero): tolto quello, l'elenco è di nuovo com'era
+    # un doppione che va e viene: alla fine l'elenco è quello che si vede
     for v in (['k2', 'k3', 'k3'], ['k3', 'k3', 'k4'], ['k3', 'k4'], ['k3', 'k4', 'k5']): await R.evaluate(metti, ['barzellette', {'pref': v}])
+    # i modelli dei turni valgono per intero: tolti tutti, l'elenco resta vuoto (non sparisce) anche dopo altre modifiche su tutti e due
+    for P, v in ((R, [{'n': 'Mattina', 'da': '06:00'}]), (R, [{'n': 'Mattina', 'da': '07:00'}]), (I, [])): await P.evaluate(metti, ['turni', {'modelli': v}]); await pari(P, R, I)
+    await R.evaluate(metti, ['turni', {'imp': {'da': '05:00', 'a': '13:00', 'p': 0}}]); await I.evaluate(metti, ['turni', {'chiesto': 2}]); await pari(R, I, R)
+    t = [await P.evaluate("JSON.stringify([FM.datiModulo('turni').modelli,FM.datiModulo('turni').imp.da,FM.datiModulo('turni').chiesto])") for P in (R, I)]; atteso(t == ['[[],"05:00",2]'] * 2, f'modelli tolti tutti: {t}')
     # una regola scritta due volte su uno, e una nuova sull'altro: ci sono tutte
     await R.evaluate(metti, ['carte', {'regole': ['regola 2', 'regola 4', 'regola 4']}]); await I.evaluate(metti, ['carte', {'regole': ['regola 2', 'regola 5']}]); await pari(R, I, R); t = [(await P.evaluate(LEGGI))['regole'] for P in (R, I)]; atteso(t == ['2,4,4,5'] * 2, f'una regola scritta due volte non fa perdere quella nuova dell\'altro: {t}')
     # l'ordine è quello dell'ultimo salvataggio, e gli elenchi con un codice restano dalla voce più vecchia, come li tengono i moduli
