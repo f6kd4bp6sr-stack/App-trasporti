@@ -121,7 +121,7 @@ def statico():
     atteso('wss://mapi.5t.torino.it' in csp(mv) and "'./mezzi.js'" in (RAD/'muoviti'/'sw.js').read_text(encoding='utf-8') and (RAD/'muoviti'/'mezzi.js').exists(), 'app di Marco: la pagina può collegarsi a Muoversi a Torino e mezzi.js è tra i file tenuti sul telefono')
     atteso('wss://mapi.5t.torino.it' in csp(fa) and 'percorsieorari' not in csp(fa) and 'mezzi.js?v=' in fa and "'./mezzi.js'" in (RAD/'family'/'a'/'sw.js').read_text(encoding='utf-8') and all((RAD/'family'/k/'mezzi.js').exists() for k in 'abcdef'),
         'app personali: possono collegarsi a Muoversi a Torino (non al feed GTT) e mezzi.js c\'è in ogni cartella e tra i file tenuti sul telefono')
-    r=(RAD/'REGOLE.md').read_text(encoding='utf-8'); atteso('Dati esterni solo a richiesta' in r and 'i mezzi in movimento sulla mappa' in r, 'REGOLE.md: l\'eccezione alla regola dei dati a richiesta è scritta')
+    r=(RAD/'REGOLE.md').read_text(encoding='utf-8'); atteso('Dati esterni: solo quelli che servono alla pagina' in r and 'i mezzi in movimento sulla mappa' in r, 'REGOLE.md: l\'eccezione alla regola dei dati a richiesta è scritta')
 async def main():
     global ctx
     ctx=ctx3; statico()

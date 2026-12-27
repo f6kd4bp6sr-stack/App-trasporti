@@ -97,7 +97,10 @@ async def main():
 
         # 8. le promesse del disegno e della chat sono vere: un messaggio in attesa parte da solo, ma con l'app aperta; un messaggio in alto lascia il posto a quello seguente
         await B.click('[data-a=usa]'); await B.click('.gd [data-gt=spunte]'); n = (await B.evaluate(ORA))['dice']; await B.click('[data-a=usa]'); atteso('app aperta' in n, f'il disegno dice che l\'app deve essere aperta: {n!r}')
-        await stacca(B); await manda(B, 'un altro senza rete'); t = [await B.evaluate("() => [...document.querySelectorAll('.sp.att')].pop().title"), await B.inner_text('.ch-rete')]; await riattacca(B); await allinea(B); atteso('app aperta' in t[0] and "apri l'app" in t[1], f'lo dice anche la chat: {t}')
+        await stacca(B); await manda(B, 'un altro senza rete')
+        try: await B.wait_for_function("() => document.querySelector('.ch-rete').innerText.trim()", timeout=5000) # la riga si ridisegna subito dopo l'invio: su un computer carico può arrivare un attimo dopo
+        except Exception: pass
+        t = [await B.evaluate("() => [...document.querySelectorAll('.sp.att')].pop().title"), await B.inner_text('.ch-rete')]; await riattacca(B); await allinea(B); atteso('app aperta' in t[0] and "apri l'app" in t[1], f'lo dice anche la chat: {t}')
         await B.click('[data-a=usa]'); await B.click('.gd [data-gt=tocca]'); await B.click('.gd [data-ga=capo]'); await B.click('.gd .gd-tel [data-ga=anna]'); await B.click('.gd .gd-tel [data-ga=fissa]'); n = (await B.evaluate(ORA))['dice']; await B.click('[data-a=usa]'); atteso('un altro' in n and '✕' in n, f'in alto ce n\'è uno solo: {n!r}')
 
         # i limiti detti nel disegno sono veri: di ognuno restano gli ultimi 300 messaggi (i più vecchi non li ha più nessuno), e nella chat non si allega niente
