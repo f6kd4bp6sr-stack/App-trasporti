@@ -65,7 +65,7 @@ async def vecchio(b):
     dopo = await P.evaluate("o=>Object.fromEntries(Object.keys(o).map(k=>[k,localStorage.getItem('mv-'+k)]))", PRIMA); cambiate = {k: dopo[k] for k in PRIMA if dopo[k] != PRIMA[k]}
     atteso(cambiate == {'pagina': '3', 'pagina-ordine': '3'}, '4. chi aveva la versione di prima: resta tutto quello che era salvato e «⋯ Altro» è ancora la pagina ricordata: ' + str(cambiate))
     lette = []
-    for v in range(7): await P.evaluate("v=>{localStorage.setItem('mv-pagina',v);localStorage.setItem('mv-pagina-ordine','2')}", str(v)); await P.reload(); lette.append(await P.evaluate("localStorage.getItem('mv-pagina')"))
+    for v in range(7): await P.evaluate("v=>{localStorage.setItem('mv-pagina',v);localStorage.setItem('mv-pagina-ordine','2')}", str(v)); await P.reload(); lette.append(await P.evaluate("localStorage.getItem('mv-pagina')")); await P.wait_for_timeout(250) # la pagina salva la sua posizione 80 ms dopo lo scorrimento: finisce prima di scriverne un'altra
     atteso(lette == ['0', '0', '0', '0', '1', '2', '3'], '4. ogni pagina ricordata si ritrova (le tre tolte e Cerca → Cerca, poi Percorso, Metro, Altro): ' + str(lette))
     await P.reload(); await P.wait_for_timeout(1000); atteso(await P.evaluate("localStorage.getItem('mv-pagina')") == '3', '4. la pagina ricordata si traduce una volta sola'); await muoviti(P); await pagina(P, 3)
     carte = "[...document.querySelectorAll('#pals .card')].map(c=>c.innerText.replace(/\\s+/g,' ').trim())"; c = await P.evaluate(carte)
