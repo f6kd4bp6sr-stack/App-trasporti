@@ -735,8 +735,9 @@
   async function creaSpazio(token) { // solo Regia
     token = String(token || "").trim(); if (!token) throw new Error("inserisci la chiave GitHub");
     const u = await gh("/user", null, token);
-    const key = b64u(rnd(32)); mio.c = "r"; mio.at = Date.now(); salvaMio();
-    const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(mio, key) } } }) }, token);
+    const key = b64u(rnd(32)), at = Date.now(); mio.c = "r";
+    const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(Object.assign({}, mio, { at }), key) } } }) }, token);
+    mio.at = at; salvaMio(); /* solo adesso: at a 0 vuol dire «mai collegato» (segnaVoci, unisci), e se lo spazio non nasce resta così */
     if (inCorso) { try { await inCorso; } catch (e) {} } /* un controllo già partito finisce nello spazio di prima: le chiavi che valevano lì non entrano in quello nuovo */
     const vecchio = cfg();
     setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() }); mio = senzaChiavi(mio); STATO.nuoveChiavi = {};

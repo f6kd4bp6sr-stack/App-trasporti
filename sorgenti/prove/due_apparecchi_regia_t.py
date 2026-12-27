@@ -19,6 +19,7 @@ async def apparecchio(b, icona=False, misure={'width': 402, 'height': 874}):
     async def strada(route):
         if (route.request.headers.get('authorization') or '').replace('Bearer ', '') in MORTE: return await route.fulfill(status=401, json={'message': 'Bad credentials'})
         if rete['muto'] and '/gists/' + rete['muto'] in route.request.url: return await (route.fulfill(status=rete['risposta'], json={}) if rete['risposta'] else route.abort())
+        if rete.get('non_crea') and route.request.method == 'POST': return await route.fulfill(status=403, json={'message': 'Resource not accessible by personal access token'})
         if route.request.method == 'DELETE': TOLTI.append(route.request.url)
         if DOPO and DOPO[0][0] in (route.request.post_data or ''): t = Trattieni(route); await gh(t); await DOPO.pop(0)[1](); return await route.fulfill(**t.risposta)
         await gh(route)
@@ -46,11 +47,12 @@ CHIAVI = "()=>Object.keys(FM.mio().chiavi).sort().join()"; NUOVE = "()=>Object.k
 
 async def appena_creato(b):
     """lo spazio si crea (o si rinnova) ma la prima lettura non riesce, e si fa subito il collegamento per l'iPad: i due si riconoscono lo stesso, ognuno riceve i dati
-    dell'altro, un turno provato e tolto sull'iPad prima di collegarlo non toglie quello vero, e le chiavi dei familiari che valevano nello spazio di prima non passano in quello nuovo"""
+    dell'altro, un turno provato e tolto sull'iPad prima di collegarlo (anche dopo aver tentato di crearci uno spazio) non toglie quello vero, e le chiavi dei familiari che valevano nello spazio di prima non passano in quello nuovo"""
     segna = "t=>{const d=JSON.parse(JSON.stringify(FM.datiModulo('turni')));d.turni=t?{'2027-01-08':{tipo:t}}:{};FM.salvaModulo('turni',d)}"
     G.clear(); NOTE_G.clear(); MORTE.clear(); R, eR, rete = await apparecchio(b); await R.goto(MV); await R.wait_for_timeout(700); await R.evaluate(segna, 'lavoro'); await collegamenti(R); rete['muto'] = 'g%d' % (N[0] + 1)
     await R.fill('#fmTok', 'ghp_test'); await R.click('[data-a=crea]'); atteso(await finche(R, "()=>!!FM.cfg()&&FM.stato.fase==='errore'"), 'spazio creato, prima lettura non riuscita'); rete['muto'] = ''; link = await R.evaluate("FM.linkInstallazione('r')")
-    I, eI, _ = await apparecchio(b, icona=True, misure={'width': 834, 'height': 1210}); await I.goto(MV); await I.wait_for_timeout(700); await I.evaluate(segna, 'riposo'); await I.evaluate(segna, ''); await I.goto('about:blank')
+    I, eI, reteI = await apparecchio(b, icona=True, misure={'width': 834, 'height': 1210}); await I.goto(MV); await I.wait_for_timeout(700); await collegamenti(I); reteI['non_crea'] = True
+    await I.fill('#fmTok', 'ghp_test'); await I.click('[data-a=crea]'); await I.wait_for_timeout(500); atteso(await I.evaluate("!FM.cfg()&&!FM.mio().at"), 'spazio non creato: l\'iPad resta mai collegato'); reteI['non_crea'] = False; await I.evaluate(segna, 'riposo'); await I.evaluate(segna, ''); await I.goto('about:blank')
     await I.goto(link); atteso(await finche(I, "()=>!!FM.cfg()&&FM.stato.fase==='ok'"), 'iPad collegato'); await I.wait_for_timeout(500)
     await R.evaluate("FM.impostaNome('b','Bice')"); await pari(R, I); await I.evaluate("FM.impostaNome('c','Carlo')"); await pari(I, R); t = [await P.evaluate("FM.nome('b')+' '+FM.nome('c')+' '+Object.keys(FM.stato.scartati).join()") for P in (R, I)]
     atteso(t == ['Bice Carlo '] * 2, f'nessuno dei due scarta i dati dell\'altro: {t}')
