@@ -165,8 +165,8 @@ Regia → Collegamenti → «🧹 Riparti da zero», sotto ogni lettera già col
 
 ## iPad di Marco: un collegamento suo (27/12/2026)
 Regia → Collegamenti → «📱 iPad di Marco»: QR e link che mettono Muoviti sull'iPad già collegata, con gli stessi dati dell'iPhone. Vale una volta sola e per un'ora.
-Con due apparecchi che scrivono, i dati dei moduli di Marco (turni, note, impegni…) si uniscono voce per voce invece di valere l'ultimo salvataggio intero, e un
-apparecchio appena collegato può solo aggiungere. La forma dei dati condivisi non cambia: ognuno dei due si ricorda in più com'erano l'ultima volta che erano uguali.
+Con due apparecchi che scrivono, i dati dei moduli di Marco (turni, note, impegni…) si uniscono voce per voce invece di valere l'ultimo salvataggio intero: di ogni voce
+vale la modifica più recente. Un apparecchio appena collegato può solo aggiungere. Un campo nuovo nel file cifrato di Regia, `modK`, con l'ora di ogni voce; i dati che c'erano non cambiano forma.
 Dettagli in `sorgenti/family/README.md` («L'iPad di Marco» e «Più dispositivi con la stessa lettera»). Prove: `ipad_marco_t`, `due_apparecchi_t`, `due_apparecchi_regia_t`.
 
 ## Messaggi: un modulo, spento per tutti (23/12/2026)

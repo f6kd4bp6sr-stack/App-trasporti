@@ -61,7 +61,9 @@
   if (!mio.tk || typeof mio.tk !== "object") mio.tk = {};
   /* nomi, compleanni, foto iniziali e chiavi sono valori semplici: l'ora dell'ultima modifica (o cancellazione) sta in tk, così due
      dispositivi della stessa persona (iPhone e iPad di Regia) arrivano allo stesso risultato invece di sovrascriversi a turno */
-  const tocca = (campo, chiave) => { mio.tk = mio.tk || {}; (mio.tk[campo] = mio.tk[campo] || {})[chiave] = Date.now(); };
+  const tocca = (campo, chiave) => { mio.tk = mio.tk || {}; const m = mio.tk[campo] = mio.tk[campo] || {}; m[chiave] = oraDopo(m[chiave]); };
+  /* l'ora di una modifica. In Regia viene sempre dopo quella di prima, che può averla scritta l'altro suo dispositivo con l'orologio un po' avanti: vale quello che si fa per ultimo */
+  const oraDopo = t => Math.max(Date.now(), NS === "r" ? (+t || 0) + 1 : 0);
   /* la famiglia finta della dimostrazione: nomi inventati, qualche messaggio, una cena proposta, un sondaggio */
   function famigliaDemo() { const ora = Date.now(), g = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
     const nomi = { a: "Anna", b: "Bice", c: "Carlo", d: "Dario", e: "Elena", f: "Franco" }, T = {}; CODICI.forEach(c => { if (c !== NS) T[c] = Object.assign(vuoto(c), { at: ora }); });
@@ -229,14 +231,16 @@
         { const ora = cfg(); if (!ora || ora.gist !== c.gist || ora.me !== c.me) return; } /* nel frattempo il telefono si è collegato a un altro ingresso: questo giro non vale */
         const scaduti = Object.keys(F).filter(fn => INVITO_FILE.test(fn) && scadenzaInvito((F[fn] || {}).content) < Date.now());
         if (scaduti.length) { try { await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: Object.fromEntries(scaduti.map(fn => [fn, null])) }) }, c.token); } catch (e) { nota(e, "inviti scaduti"); } } // inviti scaduti o rovinati: via
+        const giroNoto = L => c.me === "r" ? Math.max(giroDi(mio, L), giroDi(nuovi.r, L)) : giroDi(nuovi.r || tutti.r, L); /* Regia: anche quando a farla ripartire è stato l'altro suo dispositivo */
         const pin = L => c.me === "r" ? chiaveNota(nuovi.r, L) : L === "r" ? c.rpub : (((nuovi.r || tutti.r || {}).chiavi || {})[L] || (c.pins || {})[L]);
         const fidato = async L => { // accetta il file di L solo se firmato dalla chiave nota (o, la prima volta, la registra)
           const txt = testi[L], sig = (F[L + ".sig"] || {}).content, pub = (F[L + ".pub"] || {}).content, nota = pin(L);
+          if (c.me === "r" && nota && mio.chiavi[L] && nota !== mio.chiavi[L]) { const ve = OGG(jget(K("vecchie"), {})); ve[L] = mio.chiavi[L]; jset(K("vecchie"), ve); delete STATO.nuoveChiavi[L]; } /* l'altro dispositivo di Regia ha accettato un telefono nuovo: neanche qui è da accettare, né si ripropone quello di prima */
           if (!sig || !pub) return !nota; // versioni precedenti senza firma: accettate finché non c'è una chiave nota
           if (!nota) { if (!(await verifica(txt, sig, pub))) return false;
             const cc = cfg(); if (c.me === "r") { mio.chiavi[L] = pub; tocca("chiavi", L); salvaMio(); } else if (L === "r") { cc.rpub = pub; setCfg(cc); c.rpub = pub; } else { cc.pins = Object.assign({}, cc.pins, { [L]: pub }); setCfg(cc); c.pins = cc.pins; } return true; }
           if (nota !== pub) { if (c.me === "r" && OGG(jget(K("vecchie"), {}))[L] !== pub) STATO.nuoveChiavi[L] = pub; return false; } /* la chiave del telefono appena sostituito non si ripropone */
-          delete STATO.nuoveChiavi[L]; return verifica(txt, sig, nota); /* accettato anche dall'altro dispositivo di Regia: non è più da accettare */
+          return verifica(txt, sig, nota);
         };
         const ordine = [c.me].concat(c.me === "r" ? [] : ["r"]).concat(Object.keys(testi).filter(L => L !== c.me && L !== "r"));
         /* per ogni lettera l'ora dell'ultimo file buono: un file firmato ma più vecchio (rimesso al suo posto da chi ha la chiave GitHub)
@@ -251,17 +255,17 @@
             if (nota && !sig) { STATO.scartati[L] = Date.now(); proprioScartato = true; continue; } /* firma tolta: come una firma sbagliata */
             if (sig && nota) { let buono = await verifica(testi[L], sig, nota); if (!buono) { try { buono = await verifica(testi[L], sig, (await chiaviFirma()).pub); } catch (e) {} }
               if (!buono) { STATO.scartati[L] = Date.now(); proprioScartato = true; continue; } } }
-          if (L !== "r") { const giro = L === c.me ? +c.z || 0 : giroDi(c.me === "r" ? mio : nuovi.r || tutti.r, L); /* file di prima di «Riparti da zero»: come se non ci fosse */
+          if (L !== "r") { const giro = L === c.me ? +c.z || 0 : giroNoto(L); /* file di prima di «Riparti da zero»: come se non ci fosse */
             if (giro) { let d = null; try { d = await decifra(testi[L], c.key); } catch (e) {}
               if (d && (+d.z || 0) < giro) { if (L === c.me) proprioScartato = true; continue; } } }
           if (L !== c.me && !(await fidato(L))) { if (tutti[L]) nuovi[L] = tutti[L]; STATO.scartati[L] = Date.now(); continue; }
-          try { const d = pulisci(await decifra(testi[L], c.key)); if (!d) continue;
+          try { const d = pulisci(await decifra(testi[L], c.key), L === c.me); if (!d) continue;
             if (L !== c.me) { const at = typeof d.at === "number" ? d.at : 0, prima = typeof visti[L] === "number" ? visti[L] : 0;
               if (at && prima && (at < prima - MARGINE || (at < prima && d.w && vistiW[L] === d.w))) { if (tutti[L]) nuovi[L] = tutti[L]; if (at < prima - MARGINE) STATO.scartati[L] = Date.now(); continue; } /* stesso telefono, versione più vecchia: copia vecchia servita da GitHub */
               if (at > prima) { visti[L] = Math.min(at, Date.now() + 5 * 60000); if (d.w) vistiW[L] = d.w; } }
             nuovi[L] = d; delete STATO.scartati[L]; } catch (e) { if (L === c.me) proprioIllegibile = true; }
         }
-        for (const L of Object.keys(tutti)) if (L !== c.me && !nuovi[L] && CODICI.includes(L)) { if ((+tutti[L].z || 0) < giroDi(c.me === "r" ? mio : nuovi.r || tutti.r, L)) { delete visti[L]; delete vistiW[L]; continue; } nuovi[L] = tutti[L]; } // file sparito o illeggibile: resta l'ultima copia buona
+        for (const L of Object.keys(tutti)) if (L !== c.me && !nuovi[L] && CODICI.includes(L)) { if ((+tutti[L].z || 0) < giroNoto(L)) { delete visti[L]; delete vistiW[L]; continue; } nuovi[L] = tutti[L]; } // file sparito o illeggibile: resta l'ultima copia buona
         jset(K("visti"), visti); jset(K("vistiW"), vistiW);
         if (c.me !== "r" && nuovi.r && giroDi(nuovi.r, c.me) > (+c.z || 0)) { svuotaTelefono(); STATO.fase = "scollegato"; return; } /* Regia ha fatto ripartire questa lettera */
         /* Regia riconosce per questa lettera la chiave di un altro telefono: quello che si scrive qui non viene accettato dagli altri */
@@ -275,10 +279,10 @@
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
-        const impronta = x => JSON.stringify([x.msgs, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.voti, x.decisi, x.azzera]);
+        const impronta = x => JSON.stringify([x.msgs, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.modK, x.voti, x.decisi, x.azzera]);
         /* il file l'ha scritto un altro dispositivo con la stessa lettera e questa versione non è ancora stata unita: si unisce sempre
            (non solo se «più nuova»: due salvataggi quasi insieme, o un orologio un po' indietro, non devono far perdere niente) */
-        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)) || (rem.w === DEV && (rem.at || 0) > (mio.at || 0)))) { mio = unisci(rem, mio, jget(K("pari"), null)); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
+        if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)) || (rem.w === DEV && (rem.at || 0) > (mio.at || 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
         delete nuovi[c.me]; tutti = nuovi;
         /* riservatezza: i dati degli ampliamenti «Noi due» (regali, lista…) di cui questo telefono non fa parte non si tengono, né in memoria né salvati */
         if (c.me !== "r") try { for (const [L, d] of Object.entries(tutti)) if (d && d.mod && typeof d.mod === "object") { const tolti = Object.keys(d.mod).filter(mid => sezioneDi(mid) === "noi" && !partecipanti(mid).includes(L));
@@ -288,21 +292,19 @@
         jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
         const partono = STATO.sostituito ? {} : inPartenza(rem);
-        const corpo = lett => JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.voti, mio.decisi, mio.azzera]), h = corpo(mio.lett), lettOra = JSON.stringify(mio.lett) || "null";
+        const corpo = lett => JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.modK, mio.voti, mio.decisi, mio.azzera]), h = corpo(mio.lett), lettOra = JSON.stringify(mio.lett) || "null";
         if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); lettPush = lettOra; } // stessi dati dell'altro dispositivo: niente da rimandare
         /* è cambiato solo il segno «letto» della chat e il suo turno non è arrivato: aspetta, questo controllo non scrive (fino al 26/12/2026 il primo controllo a
            tempo se lo portava via). Qualunque altra cosa da mandare parte come sempre e lo porta con sé; senza un conto alla rovescia acceso non aspetta niente */
         const via = lettiVia; lettiVia = false;
         const aspetta = lettiT && !via && lettPush && impr(h) !== ultimoPush && impr(corpo(JSON.parse(lettPush))) === ultimoPush;
         const scrive = !STATO.sostituito && (unito || indietro || (impr(h) !== ultimoPush && !aspetta) || !(g.files || {})[c.me + ".fm"]);
-        const pari = c.me === "r" && (scrive || uguale) ? structuredClone({ mod: mio.mod, modT: mio.modT }) : null; /* i dati dei moduli come saranno nello spazio alla fine di questo giro: servono a unire quelli dell'altro dispositivo di Regia (vedi unisci) */
         if (scrive) {
           mio.at = Date.now(); mio.w = DEV; if (c.z) mio.z = c.z; salvaMio();
           const testo = await cifra(mio, c.key), fz = await firma(testo);
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);
           ultimoPush = impr(h); jset(K("hash"), ultimoPush); jset(K("visto"), mio.at); lettPush = lettOra;
         }
-        if (pari) jset(K("pari"), pari);
         arrivati(partono);
         { const inv = jget(K("invito"), ""); if (inv) try { await (inv !== c.gist ? gh("/gists/" + inv, { method: "DELETE" }, c.token) : gh("/gists/" + inv, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(c.me)]: null } }) }, c.token)); jset(K("invito"), ""); }
           catch (e) { if (e.status === 404) jset(K("invito"), ""); else nota(e, "invito usato"); } } // l'invito con cui ci si è collegati non vale più, anche se la prima sincronizzazione non era riuscita
@@ -321,8 +323,8 @@
   function frena(v, lim, prof) { if (prof > 6 || !v || typeof v !== "object") return v;
     if (Array.isArray(v)) return v.map(x => frena(x, lim, prof + 1));
     const o = {}; for (const [k, x] of Object.entries(v)) { if (k === "__proto__") continue; o[k] = k === "t" && typeof x === "number" && x > lim ? 0 : frena(x, lim, prof + 1); } return o; }
-  function pulisci(d) {
-    if (!d || typeof d !== "object" || Array.isArray(d)) return null; const o = Object.assign({}, d), lim = Date.now() + 5 * 60000;
+  function pulisci(d, proprio) { /* proprio: l'ha scritto un dispositivo di questa stessa lettera, e le ore restano come sono anche se il suo orologio è avanti: azzerandole i due continuerebbero a correggersi a vicenda */
+    if (!d || typeof d !== "object" || Array.isArray(d)) return null; const o = Object.assign({}, d), lim = proprio ? Infinity : Date.now() + 5 * 60000;
     const ok = x => x && typeof x === "object" && !Array.isArray(x) && typeof x.id === "string" && x.id.length <= 60;
     o.msgs = Array.isArray(d.msgs) ? d.msgs.filter(x => ok(x) && typeof x.x === "string" && typeof x.a === "string") : [];
     delete o.ck; delete o.lettere; /* i check-in e le lettere di Natale non ci sono più */
@@ -352,17 +354,35 @@
     if (o.prof.linee !== undefined) o.prof = Object.assign({}, o.prof, { linee: Array.isArray(o.prof.linee) ? o.prof.linee.filter(l => typeof l === "string" || (l && typeof l === "object" && typeof l.lin === "string")).map(l => typeof l === "string" ? l : Object.assign({}, l, { pal: Array.isArray(l.pal) ? l.pal.map(x => typeof x === "string" ? x : "").slice(0, 4) : ["", ""] })).slice(0, 20) : [] });
     if (o.prof.tratte !== undefined) o.prof = Object.assign({}, o.prof, { tratte: Array.isArray(o.prof.tratte) ? o.prof.tratte.filter(t => t && typeof t === "object" && !Array.isArray(t)).slice(0, 40) : [] });
     o.mod = frena(OGG(d.mod), lim, 0); Object.keys(o.mod).forEach(k => { o.mod[k] = OGG(o.mod[k]); });
+    if (proprio && d.modK) o.modK = frena(OGG(d.modK), lim, 0); else delete o.modK;
     o.scelte = frena(OGG(d.scelte), lim, 0); o.modT = frena(OGG(d.modT), lim, 0); o.rsvp = frena(o.rsvp, lim, 0); o.ris = frena(o.ris, lim, 0);
     return o;
   }
-  /* due versioni dello stesso modulo, cambiate tutte e due rispetto a «b» (com'era quando erano uguali): si uniscono voce per voce (un giorno dei turni, un impegno,
-     una nota). Cambiata da una parte sola: vale quella, anche se è stata tolta. Cambiata di qua e di là: vale il salvataggio più recente */
-  function fondi(b, r, l, usaR, giu) { const J = JSON.stringify, O = v => !!v && typeof v === "object" && !Array.isArray(v), E = v => Array.isArray(v) && v.every(x => O(x) && x.id), M = v => E(v) ? Object.fromEntries(v.map(x => [x.id, x])) : OGG(v);
-    if (J(l) === J(b)) return r; if (J(r) === J(b)) return l;
-    const elenco = E(r) && E(l); if (giu > 1 || !(elenco || (O(r) && O(l)))) return usaR ? r : l;
-    const B = M(b), R = M(r), L = M(l), o = {}; Object.keys(Object.assign({}, usaR ? R : L, R, L)).forEach(k => { const v = fondi(B[k], R[k], L[k], usaR, (giu || 0) + 1); if (v !== undefined) o[k] = v; });
-    return elenco ? Object.values(o) : o; }
-  function unisci(remoto, locale, pari) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale, ma per le liste quello già nello spazio: un appuntamento nato uguale su tutti e due (la cena di Natale) si rimbalzerebbe per sempre
+  /* Dati dei moduli su due dispositivi di Regia (iPhone e iPad, 27/12/2026). Un modulo è fatto di sezioni e una sezione di voci: un giorno dei turni, un impegno, una nota.
+     modK[modulo]["sezione/voce"] è l'ora dell'ultima modifica, anche di una voce tolta; si ricorda per un anno. Unendo, per ogni voce vale la modifica più recente: non serve
+     sapere che cosa l'altro aveva già letto, quindi un invio non riuscito, una risposta persa o due salvataggi insieme non fanno perdere niente né tornare quello che si è tolto.
+     Le voci di un elenco si riconoscono dal loro id, dal giorno di partenza (contratti), dall'ora (partite) o, se sono testi, dal testo. Hanno invece una sola ora, e valgono per
+     intero, un valore semplice, un elenco dove una voce non si riconosce e le schede: l'inizio di un orario con la fine dell'altro sarebbe un orario inventato */
+  const ANNO = 365 * 864e5, SCHEDE = ["imp", "pers"], chiaveVoce = x => typeof x === "string" ? x : String(OGG(x).id || OGG(x).dal || OGG(x).t || "");
+  const tipoSez = (s, v) => { if (!v || typeof v !== "object" || SCHEDE.includes(s)) return ""; if (!Array.isArray(v)) return "mappa"; const k = v.map(chiaveVoce); return k.includes("") || new Set(k).size < k.length ? "" : "elenco"; };
+  /* le voci di un modulo, nel loro ordine: "sezione/voce", oppure "sezione" se vale per intero (qui o nell'altra versione) */
+  function voci(d, altro) { const m = new Map(); Object.keys(d).forEach(s => { const v = d[s], tipo = tipoSez(s, v); if (v === undefined) return;
+    if (!tipo || (altro[s] !== undefined && tipoSez(s, altro[s]) !== tipo)) m.set(s, v); else (tipo === "elenco" ? v.map(x => [chiaveVoce(x), x]) : Object.entries(v)).forEach(([j, x]) => m.set(s + "/" + j, x)); }); return m; }
+  /* le ore dopo un salvataggio: cambiano solo quelle delle voci cambiate, aggiunte o tolte. Una sezione intera che nasce adesso non ne ha ancora una: di solito è un valore di
+     partenza che la pagina scrive da sola al primo uso (i modelli dei turni), e non deve coprire quello scelto sull'altro dispositivo */
+  function segnaVoci(k, prima, dopo) { const P = voci(prima, dopo), D = voci(dopo, prima), o = {}; new Set([...Object.keys(k), ...P.keys(), ...D.keys()]).forEach(p => { const a = P.get(p),
+    nata = a === undefined && !p.includes("/"), t = nata || JSON.stringify(a) === JSON.stringify(D.get(p)) ? +k[p] || 0 : oraDopo(k[p]); if (t > Date.now() - ANNO) o[p] = t; }); return o; }
+  /* due versioni dello stesso modulo (r = nello spazio, l = qui) con le ore delle loro voci. Alla pari, o senza ore (dati di prima), una voce che c'è da una parte sola resta, e di una
+     che c'è da tutte e due vale quella dell'ultimo salvataggio (usaR). Se un'ora non c'è proprio, vale tutto l'ultimo salvataggio: sono le app di famiglia, che hanno un telefono solo.
+     nuovo: questo dispositivo non ha ancora mai letto lo spazio. Può solo aggiungere: una pagina aperta prima che arrivassero i dati ha i valori di partenza, non quelli veri */
+  function fondi(r, l, kr, kl, usaR, nuovo) { if (!nuovo && !Object.keys(kr).length && !Object.keys(kl).length) return { m: usaR ? r : l, k: {} };
+    const R = voci(r, l), L = voci(l, r), m = {}, k = {}; Object.keys(Object.assign({}, usaR ? r : l, r, l)).forEach(s => { m[s] = R.has(s) || L.has(s) ? undefined : Array.isArray(r[s] || l[s]) ? [] : {}; });
+    new Set([...(usaR ? R : L).keys(), ...R.keys(), ...L.keys(), ...Object.keys(kr), ...Object.keys(kl)]).forEach(p => { const a = +kr[p] || 0, b = +kl[p] || 0, inR = R.has(p), inL = L.has(p),
+      daR = inR && inL ? nuovo || (a === b ? usaR : a > b) : a === b ? inR : a > b, V = daR ? R : L, t = daR ? a : b, i = p.indexOf("/"), s = p.slice(0, i); if (t > Date.now() - ANNO) k[p] = t;
+      if (i < 0) { if (inR || inL) m[p] = V.get(p); } else if (V.has(p)) { if (Array.isArray(m[s])) m[s].push(V.get(p)); else m[s][p.slice(i + 1)] = V.get(p); } });
+    Object.values(m).forEach(v => { if (Array.isArray(v) && v.every(x => OGG(x).t && !x.id && !x.dal)) v.sort((x, y) => y.t - x.t); }); /* le partite di Carte: dalla più recente, come le tiene il modulo */
+    return { m, k }; }
+  function unisci(remoto, locale) { // unione per id (liste) e per chiave (oggetti); a parità vince il locale, ma per le liste quello già nello spazio: un appuntamento nato uguale su tutti e due (la cena di Natale) si rimbalzerebbe per sempre
     const out = Object.assign(vuoto(locale.c || remoto.c), remoto), via = new Set([].concat(Array.isArray(remoto.via) ? remoto.via : [], Array.isArray(locale.via) ? locale.via : []));
     out.via = [...via].slice(-500);
     delete out.ck; delete out.lettere; ["msgs", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || x.m || 0) > (v.get(x.id).ed || v.get(x.id).m || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
@@ -388,13 +408,10 @@
       out.uso = { g: piu(ru.g, lu.g), s: piu(ru.s, lu.s), sett }; }
     out.lett = {}; [remoto.lett || {}, locale.lett || {}].forEach(o => Object.keys(o).forEach(k => { const v = +o[k] || 0; if (v > (out.lett[k] || 0)) out.lett[k] = v; })); // letto fino a: vince il più avanti
     out.prof = ((remoto.prof || {}).t || 0) > ((locale.prof || {}).t || 0) ? Object.assign({}, locale.prof || {}, remoto.prof) : Object.assign({}, remoto.prof || {}, locale.prof || {});
-    /* dati dei moduli tra due dispositivi della stessa persona: per ogni modulo vince l'ultimo salvato (così i due telefoni arrivano allo stesso risultato). Se però
-       l'hanno salvato tutti e due dopo l'ultima volta che erano uguali (pari), si uniscono le voci, e il risultato conta come il più recente. Un dispositivo che non ha
-       ancora mai sincronizzato (at: 0) può solo aggiungere: una pagina aperta prima che arrivassero i dati è vuota, e non deve cancellare quelli veri */
-    const rT = remoto.modT || {}, lT = locale.modT || {}, rM = remoto.mod || {}, lM = locale.mod || {}; out.mod = {}; out.modT = Object.assign({}, rT, lT);
-    new Set(Object.keys(rM).concat(Object.keys(lM))).forEach(k => { const a = rT[k] || 0, b = lT[k] || 0, nuovo = !locale.at, usaR = !(k in lM) || ((k in rM) && (nuovo || a > b)), prima = pari ? +OGG(pari.modT)[k] || 0 : Infinity;
-      out.mod[k] = usaR ? rM[k] : lM[k]; out.modT[k] = Math.max(a, b);
-      if (k in lM && k in rM && (nuovo || (a > prima && b > prima))) { out.mod[k] = fondi(OGG((pari || {}).mod)[k], rM[k], lM[k], usaR); out.modT[k] = JSON.stringify(out.mod[k]) === JSON.stringify(rM[k]) ? a : Math.max(a, b) + 1; } });
+    /* dati dei moduli: voce per voce (vedi fondi). Uguali a quelli dello spazio: niente da rimandare. Se no il risultato conta come più recente dei due, così lo prende anche un dispositivo che ha ancora la versione di prima */
+    const rT = OGG(remoto.modT), lT = OGG(locale.modT), rM = OGG(remoto.mod), lM = OGG(locale.mod), nuovo = !locale.at; out.mod = {}; out.modT = Object.assign({}, rT, lT); delete out.modK;
+    new Set(Object.keys(rM).concat(Object.keys(lM))).forEach(k => { const a = rT[k] || 0, b = lT[k] || 0, f = fondi(OGG(rM[k]), OGG(lM[k]), OGG(OGG(remoto.modK)[k]), OGG(OGG(locale.modK)[k]), !(k in lM) || (k in rM && (nuovo || a >= b)), nuovo);
+      out.mod[k] = f.m; out.modT[k] = JSON.stringify(f.m) === JSON.stringify(rM[k]) ? a : Math.max(a, b) + 1; if (Object.keys(f.k).length) (out.modK = out.modK || {})[k] = f.k; });
     return out;
   }
   /* ---------- un solo orologio: un unico setInterval (10 s) per tutti i lavori ricorrenti (sincronizzazione, orari, conto dei minuti, metro) ----------
@@ -514,8 +531,8 @@
   document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-prs]"); if (b && io()) { e.stopPropagation(); rispondiCena(b.dataset.c, b.dataset.prs, ""); } }, true);
   function eliminaMsg(mid) { if (!mio.msgs.some(m => m.id === mid)) return; mio.msgs = mio.msgs.filter(m => m.id !== mid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([mid]).slice(-500); salvaMio(); avvisa(); presto(); }
   function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
-  function profilo(p) { mio.prof = Object.assign({}, mio.prof, p, { t: Date.now() }); salvaMio(); avvisa(); presto(); }
-  function rispondi(rid, stato, testo) { mio.ris[rid] = { s: stato, r: String(testo || "").slice(0, 1000), t: Date.now() }; salvaMio(); avvisa(); presto(); }
+  function profilo(p) { mio.prof = Object.assign({}, mio.prof, p, { t: oraDopo(OGG(mio.prof).t) }); salvaMio(); avvisa(); presto(); }
+  function rispondi(rid, stato, testo) { mio.ris[rid] = { s: stato, r: String(testo || "").slice(0, 1000), t: oraDopo(OGG(mio.ris[rid]).t) }; salvaMio(); avvisa(); presto(); }
 
   /* calendario di famiglia (cene comprese): l'appuntamento sta nel file di chi lo crea, le risposte nel file di ciascuno.
      k = tipo, n = titolo, per = "tutti" oppure le lettere di chi lo vede (chi lo crea lo vede sempre, Regia vede tutto) */
@@ -530,10 +547,10 @@
   /* cambia un appuntamento proprio tenendo lo stesso id: le risposte («ci sono», «porto io») restano; «m» dice agli altri quando è cambiato */
   function modificaEvento(cid, o) { const i = mio.cene.findIndex(x => x.id === cid); if (i < 0 || !o || !o.q || isNaN(new Date(o.q))) return null; const v = mio.cene[i];
     const per = Array.isArray(o.per) ? o.per.filter(c => CODICI.includes(c) && c !== io()) : "tutti";
-    const ev = Object.assign({}, v, { q: String(o.q).slice(0, 16), k: TIPI_CAL[o.k] ? o.k : v.k, n: String(o.n || "").trim().slice(0, 80), d: String(o.d || "").slice(0, 80), x: String(o.x || "").slice(0, 300), per, m: Date.now() });
+    const ev = Object.assign({}, v, { q: String(o.q).slice(0, 16), k: TIPI_CAL[o.k] ? o.k : v.k, n: String(o.n || "").trim().slice(0, 80), d: String(o.d || "").slice(0, 80), x: String(o.x || "").slice(0, 300), per, m: oraDopo(v.m) });
     mio.cene = mio.cene.slice(); mio.cene[i] = ev; salvaMio(); avvisa(); presto(); return ev; }
   function annullaCena(cid) { mio.cene = mio.cene.filter(x => x.id !== cid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([cid]).slice(-500); salvaMio(); avvisa(); presto(); }
-  function rispondiCena(cid, stato, porto) { mio.rsvp[cid] = { s: stato, p: stato === "no" ? "" : String(porto || "").slice(0, 80), t: Date.now() }; /* chi non viene non porta niente */ salvaMio(); avvisa(); presto(); }
+  function rispondiCena(cid, stato, porto) { mio.rsvp[cid] = { s: stato, p: stato === "no" ? "" : String(porto || "").slice(0, 80), t: oraDopo(OGG(mio.rsvp[cid]).t) }; /* chi non viene non porta niente */ salvaMio(); avvisa(); presto(); }
   const vedeEvento = x => { if (tuttoVisibile() || x.da === io()) return true; const p = perDi(x); return p === "tutti" || p.includes(io()); };
   function eventi() { const per = new Map(); for (const [da, d] of Object.entries(tutto())) (Array.isArray(d.cene) ? d.cene : []).forEach(x => { if (x && typeof x.id === "string" && typeof x.q === "string") { const e = Object.assign({}, x, { da }); if (!vedeEvento(e)) return;
       const c = per.get(x.id); if (!c || (da === "r" && c.da !== "r") || (c.da !== "r" && (x.t || 0) < (c.t || 0))) per.set(x.id, e); } }); // stesso id da due persone: vale quello di Regia o il primo creato
@@ -707,7 +724,7 @@
     const stesso = prima && prima.me === o.c && prima.gist === o.g && !daZero; /* stesso ingresso nello stesso spazio: la firma e le chiavi note restano */
     setCfg(Object.assign({ me: o.c, token: o.t, gist: o.g, key: o.k, dal: Date.now() }, +o.z ? { z: +o.z } : {}, stesso && prima.firma ? { firma: prima.firma } : {}, stesso && prima.pins ? { pins: prima.pins } : {}, o.c !== "r" && o.p ? { rpub: o.p } : {}, o.c === "r" && o.s && o.s.priv ? { firma: o.s } : {}));
     if (daZero) { mio = vuoto(o.c); tutti = {}; jset(TUTTI, tutti); salvaMio(); }
-    if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }, !prima && o.c === "r" ? { mod: mio.mod, modT: mio.modT, cene: mio.cene } : {}); salvaMio(); } /* Regia mai collegata (l'iPad con l'icona già messa): turni e appuntamenti già scritti lì si aggiungono agli altri */
+    if (!prima || prima.me !== o.c) { mio = Object.assign(vuoto(o.c), { prof: mio.prof || {} }, !prima && o.c === "r" ? { mod: mio.mod, modT: mio.modT, modK: mio.modK, cene: mio.cene } : {}); salvaMio(); } /* Regia mai collegata (l'iPad con l'icona già messa): turni e appuntamenti già scritti lì si aggiungono agli altri */
     if (prima && prima.me === "r" && o.c === "r" && prima.gist !== o.g) { mio = senzaChiavi(mio); STATO.nuoveChiavi = {}; salvaMio(); avvisa(); }
     if (inv) jset(K("invito"), inv.g); /* da cancellare appena una sincronizzazione riesce */
     await sync();
@@ -716,9 +733,11 @@
     token = String(token || "").trim(); if (!token) throw new Error("inserisci la chiave GitHub");
     const u = await gh("/user", null, token);
     const key = b64u(rnd(32)); mio.c = "r"; mio.at = Date.now(); salvaMio();
-    const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(senzaChiavi(mio), key) } } }) }, token);
+    const g = await gh("/gists", { method: "POST", body: JSON.stringify({ description: "fm " + b64u(rnd(6)), public: false, files: { "r.fm": { content: await cifra(mio, key) } } }) }, token);
+    if (inCorso) { try { await inCorso; } catch (e) {} } /* un controllo già partito finisce nello spazio di prima: le chiavi che valevano lì non entrano in quello nuovo */
     const vecchio = cfg();
     setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() }); mio = senzaChiavi(mio); STATO.nuoveChiavi = {};
+    await chiaviFirma(); /* la firma di Regia nasce con lo spazio: il collegamento dell'iPad e il codice di riserva la portano con sé anche se il primo controllo non riesce */
     const via = async id => { for (const t of [token, vecchio && vecchio.token]) { if (!t) continue; try { await gh("/gists/" + id, { method: "DELETE" }, t); return; } catch (e) { if (e.status === 404) return; } } };
     if (vecchio && vecchio.gist && vecchio.gist !== g.id) { try { await togliInviti({ token, gist: g.id }, "*"); } catch (e) { nota(e, "inviti vecchi"); } await via(vecchio.gist); if (mio.album) await via(mio.album); }
     delete mio.album; salvaMio();
@@ -1422,7 +1441,9 @@
     return CATALOGO.filter(x => { if (Array.isArray(x.solo) && c !== "r" && !x.solo.includes(c)) return false; return baseAttivo(c, x.id, x).v; }).map(x => x.id); };
   const insieme = (x, y, mid) => { const cx = conDi(x, mid), cy = conDi(y, mid); return (!cx || cx.includes(y)) && (!cy || cy.includes(x)); };
   function datiModulo(mid) { return (mio.mod && mio.mod[mid]) || {}; }
-  function salvaModulo(mid, v) { mio.mod[mid] = v; mio.modT[mid] = Math.max(Date.now(), (mio.modT[mid] || 0) + 1); /* sempre dopo il salvataggio di prima, anche se l'aveva fatto l'altro dispositivo e questo orologio è indietro */ salvaMio();
+  function salvaModulo(mid, v) {
+    if (NS === "r") { mio.modK = OGG(mio.modK); mio.modK[mid] = segnaVoci(OGG(mio.modK[mid]), OGG(OGG(OGG(jget(MIO, {})).mod)[mid]), OGG(v)); } /* si confronta con la copia salvata: diversi moduli cambiano mio.mod sul posto, prima di arrivare qui */
+    mio.mod[mid] = v; mio.modT[mid] = Math.max(Date.now(), (mio.modT[mid] || 0) + 1); /* sempre dopo il salvataggio di prima, anche se l'aveva fatto l'altro dispositivo e questo orologio è indietro */ salvaMio();
     if (mid === sezAperta && firmaModulo) firmaModulo = firmaDelModulo(mid); /* il modulo si è già ridisegnato da sé: rifarlo da capo gli farebbe perdere la lista o il filtro scelti */
     avvisa(); presto(); }
   function datiModuloTutti(mid) { const o = {}; for (const [k, d] of Object.entries(tutto())) if (d.mod && d.mod[mid]) o[k] = d.mod[mid]; return o; }
@@ -1539,7 +1560,7 @@
     el.onclick = e => { if (e.target.closest("[data-usa]")) { guidaMod = !guidaMod; uiAmpliamenti(el, catalogo, true); return; }
       const b = e.target.closest("[data-mod]"); if (!b) return; const mid = b.dataset.mod, per = b.dataset.per;
       const chi = per === "*" ? membri : [per], acceso = per === "*" ? !membri.every(k => moduliAttivi(k).includes(mid)) : !moduliAttivi(per).includes(mid);
-      chi.forEach(k => { if (scelteRegia(k)[mid] === acceso) return; /* con «tutti»: chi l'ha già tiene la sua data (da lì contano i messaggi nuovi) */ mio.moduli[k] = Object.assign({}, scelteRegia(k), { [mid]: acceso }); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, { [mid]: Date.now() }); });
+      chi.forEach(k => { if (scelteRegia(k)[mid] === acceso) return; /* con «tutti»: chi l'ha già tiene la sua data (da lì contano i messaggi nuovi) */ mio.moduli[k] = Object.assign({}, scelteRegia(k), { [mid]: acceso }); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, { [mid]: oraDopo(OGG(mio.moduliT[k])[mid]) }); });
       salvaMio(); presto(); uiAmpliamenti(el, catalogo); };
   }
   /* chi condivide con chi, per un modulo (riga sotto ai nomi) */
@@ -2097,7 +2118,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
   window.FM = { verificaProva, linkProva, orari, orologio, vie: VIE, sfondi: SFONDI, leggibili, accento, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
-    uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const ora = Date.now(), gia = scelteRegia(k); ids = (ids || []).filter(id => gia[id] !== true); mio.moduli[k] = Object.assign({}, gia, Object.fromEntries(ids.map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries(ids.map(id => [id, ora]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
+    uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const gia = scelteRegia(k); ids = (ids || []).filter(id => gia[id] !== true); mio.moduli[k] = Object.assign({}, gia, Object.fromEntries(ids.map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries(ids.map(id => [id, oraDopo(OGG(mio.moduliT[k])[id])]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
     apriModulo: (mid, senzaContare) => { if (mid !== sezAperta) { aperture++; if (!senzaContare) uso(mid); } sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, invitoRegia, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, colore: k => COLORI[k] || "", quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, quandoBreve, fotoDi,
     ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
