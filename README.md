@@ -149,6 +149,27 @@ ferma. Una sola implementazione (`vicino.js`, `mappa.js`, `mezzi.js`) per l'app 
 Modulo «🚆 Caluso» (Per me): treni Trenitalia, bus GTT, Provibus. Lo accende Regia; vedi `sorgenti/family/moduli/caluso/LEGGIMI.md`. **I treni vanno riscritti a ogni cambio orario: il prossimo è il 13 giugno 2027.**
 Il modulo «I miei viaggi» è stato tolto prima di essere usato (25/12/2026): se serve, è nella storia di git, commit 9f481c1 e ec0d635.
 
+## Caluso e Muoviti collegati (29/12/2026, chiesto da Marco)
+
+- **Da Caluso a Muoviti**: nella pagina Caluso, con Torino scelta (all'andata e al ritorno), accanto a «Tutta la giornata» c'è «🚌 Mezzi a
+  Porta Susa». Apre «Cerca» come se si fosse scritto «Porta Susa» e toccato «cerca» sulla tastiera: foglio a metà, mappa sulle fermate della
+  stazione, arrivi delle prime tre chiesti da soli. ✕ o la barra in basso riportano alle fermate vicine; se la posizione non è ancora stata
+  chiesta, la chiede ✕. L'elenco riparte sempre dall'alto, anche se prima era stato fatto scorrere.
+- **Da Muoviti a Caluso**: scrivendo «cal…» (da tre lettere) il primo risultato è «🚆 Caluso», che apre la pagina con treni e bus. Le fermate
+  di Torino con quel nome restano sotto.
+- **Per chi**: solo chi ha il modulo Caluso; Marco quando l'ha dato ad almeno una persona. Chi non ce l'ha non vede differenze.
+- **Dove**: `VICINO.cerca(testo)` in `vicino.js`, `window.FM_VAI` nelle due app (`family/app.html`, `muoviti/index.html`), `"cerca": true` nel
+  catalogo dei moduli.
+- **Mappa**: aperta con una ricerca già fatta ci va appena è pronta, senza aspettare gli orari. Corretto anche un difetto di prima: se la
+  posizione arrivava a ricerca già fatta, la mappa lasciava i risultati e tornava su di sé. ◎ continua a riportare su di sé.
+- **Rete**: a GTT si chiedono le stesse fermate che si chiederebbero scrivendo «Porta Susa». Niente ad app chiusa.
+  Se l'elenco delle fermate non è mai arrivato e manca la rete, la pagina lo dice in italiano e offre «Riprova» (prima: «Failed to fetch»).
+- **Leggibilità**: il numero della linea negli arrivi usa la versione che si legge del colore dell'app (con un colore scuro, al buio, non si vedeva bene).
+- **Dati salvati**: nessuno in più.
+- **Prove**: `caluso_mezzi_t` (le due strade), `caluso_casi_t` (elenco a metà, linea aperta, doppio tocco, mappa lenta, posizione mai chiesta, rete che manca),
+  `caluso_schermi_t` (chiaro e scuro, dal telefono stretto all'iPad); i pezzi comuni sono in `caluso.py`.
+- **Come provarla sul telefono**: aprire Caluso, toccare «Mezzi a Porta Susa»; poi in Muoviti scrivere «caluso» e toccare il primo risultato.
+
 ## Semestre filtro: solo informazioni, un modulo spento (25/12/2026)
 Modulo «🩺 Semestre filtro» (Per me): prossimo appello, regole nazionali, UPO di Novara, date e avvisi. Fonti e differenze in `sorgenti/family/moduli/semestre/LEGGIMI.md`.
 

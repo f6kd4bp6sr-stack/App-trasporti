@@ -137,6 +137,7 @@
     "icona": "🚆",
     "descrizione": "Treni e bus da e per Caluso: prossime corse, coincidenze per Torino, Provibus a chiamata",
     "stato": "nuovo",
+    "cerca": true,
     "sezione": "mio",
     "per": [],
     "evidenza": true,

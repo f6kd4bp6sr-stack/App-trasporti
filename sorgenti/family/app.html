@@ -779,6 +779,9 @@ $("nav").addEventListener("click", e => { const b = e.target.closest("button"); 
 /* ampliamenti «in evidenza» nel catalogo (Calcio, Libro delle barzellette): un tocco e si aprono, da Oggi e dal menu */
 const inEvidenza = () => sezioniAttive().flatMap(k => FM.idsSezione(k).map(id => ({ k, id, c: (FM.catalogo() || []).find(m => m.id === id) }))).filter(x => x.c && x.c.evidenza && (!x.c.proprietario || x.c.proprietario === P.code)); /* l'angolo di un altro resta nella sua sezione */
 function apriAmpliamento(k, id) { if (!sezioniAttive().includes(k)) return; const era = pagina === k && FM.sezioneAperta() === id; apri(k); FM.apriModulo(id, era); render(); if (!era) entrata(); if (!era && FM.suoni.nomi().includes(id)) FM.suoni.suona(id); }
+/* dalla ricerca di Trasporti a un modulo e da un modulo alla ricerca (29/12/2026: Caluso e le fermate di Porta Susa); le stesse due strade ci sono nell'app di Marco */
+window.FM_VAI = { modulo: id => { const x = inEvidenza().find(y => y.id === id); if (x) apriAmpliamento(x.k, id); },
+  cerca: t => { VICINO.cerca(t); pgT = linee().length; L.set("pgT", pgT); apri("trasporti"); } };
 function vociMenu() { return Object.assign({}, pagine(), vociSezioni(), { idee: NASCOSTE.idee, guida: NASCOSTE.guida, imp: NASCOSTE.imp }); }
 function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return; const V = vociMenu(), ks = Object.keys(V), n = FM.nonLetti();
   const ev = inEvidenza();
