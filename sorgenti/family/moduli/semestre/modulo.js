@@ -293,7 +293,7 @@ ${percorso("tappa", TAPPE(), adesso + `<p class="mut">Tocca una tappa per vedern
     const html = testa + avv + sapere + pagine; if (html === firma && el.firstChild) return; firma = html; scrivi(el, html); applica(el, V, fai); }
   FM.registra({ id: ID, nome: "Semestre filtro", icona: "🩺",
     riassunto() { const p = prossima(), n = giorni(TEST.da); return TEST.a >= new Date() ? "test " + fra(n) + (n > 1 ? ", 11 gennaio" : "") : p ? p.x.t.toLowerCase() + ", " + stato(p) : "calendario finito"; },
-    aggiorna, apertura() { aggiorna(false); },
+    aggiorna, apertura() { aggiorna(false); }, date: () => [Object.assign({}, ISEE, { t: "Ultimo giorno per chiedere l'ISEE" }), ...DATE], /* per «In arrivo» in Oggi */
     tasti() { const p = prossima(); return { lab: "Semestre filtro: tasti per il giorno del test, le date, la graduatoria e gli avvisi", titolo: p ? p.x.t : "Semestre filtro",
       tes: [["🏛️", "il test", TEST.a < new Date() ? "11 gen" : fra(giorni(TEST.da)), "giorno", "salta"], ["📅", "date", p ? breve(p.quando) : "finite", "date", "batte"], ["🏆", "graduatoria", "22 gen", "graduatoria", "salta"], ["🔔", "novità", "ufficiali", "avvisi", "dondola"]] }; },
     azione(a) { if (a === "giorno" || a === "graduatoria") return apri(radice, V, "tema", a, fai); vai(radice, { date: "#sfTesta .smf-pe", avvisi: "#nv-semestre" }[a] || "#sfTesta"); },

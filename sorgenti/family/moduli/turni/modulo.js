@@ -192,7 +192,7 @@
 
   FM.registra({
     id: ID, nome: "Calendario e turni", icona: "🗓️",
-    chiScelto: () => { if (!REGIA()) return null; dati(); return chi; }, /* Regia: di chi sono i turni mostrati (il disegno in alto segue la scelta) */
+    scegli: k => { chi = k; }, chiScelto: () => { if (!REGIA()) return null; dati(); return chi; }, /* Regia: di chi sono i turni mostrati (il disegno in alto segue la scelta) */
     prova: { dati: () => dati(), calcola, durata, durataVera, legale, uguali, avvisiDi }, /* per le prove */
     pagina(el) {
       const oggi = new Date(); if (!mese) mese = new Date(oggi.getFullYear(), oggi.getMonth(), 1); if (!sel) sel = iso(oggi); /* restano anche quando la pagina si ridisegna */

@@ -114,6 +114,8 @@ ${u.percorso("tappa", TAPPE(u), adesso, "Il percorso: tocca una tappa per vedere
   FM.registra({ id: ID, nome: "Ingegneria PoliTo", icona: "📐",
     riassunto() { const y = aperto(), p = prossima(), u = U(); if (!u) return "test, date e regole"; const n = y && u.giorni(y.chiude); return y ? `TOLC-I del ${u.breve(y.da)}: ` + (n <= 0 ? "ultimo giorno per iscriversi" : n === 1 ? "1 giorno per iscriversi" : n + " giorni per iscriversi") : p ? p.x.t.toLowerCase() + ", " + u.stato(p) : "calendario finito"; },
     aggiorna, apertura() { aggiorna(false); },
+    /* per «In arrivo» in Oggi: l'ultimo giorno per iscriversi al prossimo TOLC-I, poi le date del bando */
+    date() { const y = aperto(); return (y ? [{ da: new Date(new Date(y.chiude).setHours(0, 0, 0, 0)), a: y.chiude, t: "Iscriversi al TOLC-I " + di(y.da.getDate() + " " + FM.MESI3[y.da.getMonth()]) }] : []).concat(DATE); },
     tasti() { const x = test(), p = prossima(); return { lab: "Ingegneria: tasti per i test, le soglie, la candidatura e le novità", titolo: p ? p.x.t : "Ingegneria PoliTo",
       tes: [["📝", "TOLC-I", x && U() ? U().breve(x.da) : "finiti", "tolc", "salta"], ["🎯", "soglie", "70 e 30", "punti", "batte"], ["🏛️", "candidatura", "Apply", "candidatura", "salta"], ["🔔", "novità", "ufficiali", "novita", "dondola"]] }; },
     azione(a) { const u = U(); if (!u) return; if (a === "tolc") return u.apri(radice, V, "tappa", "test", fai); if (a === "punti" || a === "candidatura") return u.apri(radice, V, "tema", a, fai); u.vai(radice, { novita: "#nv-ingegneria", date: "#sfTesta .smf-pe" }[a] || "#sfTesta"); },

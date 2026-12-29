@@ -54,6 +54,10 @@ async def finche(P, js, arg=None, ms=4000):
         if await P.evaluate(js, arg): return True
         await P.wait_for_timeout(50)
     return False
+async def due_tocchi(P, dove, x=.5, ms=130):
+    """un doppio tocco nello stesso punto (x: a che altezza della larghezza del tasto)"""
+    b = P.locator(dove).first; await b.scroll_into_view_if_needed(); r = await b.bounding_box(); x, y = r['x'] + r['width'] * x, r['y'] + r['height'] / 2
+    await P.touchscreen.tap(x, y); await P.wait_for_timeout(ms); await P.touchscreen.tap(x, y); await P.wait_for_timeout(500)
 async def dito(P, sel, dx):
     """un dito vero che scorre di lato partendo da sel; torna se si è aperto il menu"""
     x, y = await P.evaluate("s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.min(innerWidth - 30, r.right - 30), r.top + r.height / 2]; }", sel); cdp = await P.context.new_cdp_session(P)

@@ -140,7 +140,8 @@
     "sezione": "mio",
     "per": [],
     "evidenza": true,
-    "barra": true
+    "barra": true,
+    "novita": true
   },
   {
     "id": "semestre",
@@ -151,7 +152,9 @@
     "stato": "nuovo",
     "sezione": "mio",
     "per": [],
-    "evidenza": true
+    "evidenza": true,
+    "date": true,
+    "novita": true
   },
   {
     "id": "ingegneria",
@@ -162,7 +165,9 @@
     "stato": "nuovo",
     "sezione": "mio",
     "per": [],
-    "evidenza": true
+    "evidenza": true,
+    "date": true,
+    "novita": true
   },
   {
     "id": "novita",

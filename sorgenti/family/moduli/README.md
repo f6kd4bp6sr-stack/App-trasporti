@@ -33,7 +33,9 @@ sorgenti/family/moduli/
 
 `"nascosto": true` toglie l'ampliamento a tutti, Regia compresa, senza cancellarne i dati: per rimetterlo basta togliere il campo.
 
-Un ampliamento può esporre, oltre a `riassunto()` e `pagina(el)`: `tasti()` e `azione(nome)` (i tasti animati in cima alla pagina, vedi il README di Family), `aggiorna(forza)` (usata da «trascina verso il basso») e `apertura()` (chiamata all'apertura dell'app e quando ci si torna: per chi legge dati da fuori, come Calcio).
+Un ampliamento può esporre, oltre a `riassunto()` e `pagina(el)`: `tasti()` e `azione(nome)` (i tasti animati in cima alla pagina, vedi il README di Family), `aggiorna(forza)` (usata da «trascina verso il basso») e `apertura()` (chiamata all'apertura dell'app e quando ci si torna: per chi legge dati da fuori, come Calcio); `date()`, con `"date": true` nel catalogo: le scadenze per «📌 In arrivo» in Oggi, elenco di `{ da, a, t }` (due `Date` e il titolo; `a` alle 23:59 se vale tutto il giorno).
+
+`"novita": true` nel catalogo: la sezione ha la scheda Novità, e Oggi dice quante ce ne sono da guardare (vedi `novita/LEGGIMI.md`).
 
 `"pagina": true` (con `"sezione": "pagina"`) è una pagina del motore che si accende come un modulo: oggi solo `messaggi`. Non ha cartella né `modulo.js`.
 

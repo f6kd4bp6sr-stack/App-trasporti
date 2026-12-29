@@ -34,7 +34,7 @@ async def main():
         # --- C: promemoria in Oggi (è per domani e non ha risposto), risponde da lì
         await C.evaluate(togli+"apri('casa')"); await C.wait_for_timeout(700)
         p=await C.evaluate("(document.querySelector('.fm-prom')||{}).innerText||''"); print('promemoria C:', p.replace('\n',' | '))
-        atteso('Domani' in p and 'Cena' in p and '20:00' in p and 'Non hai ancora risposto' in p, 'in Oggi il promemoria del giorno prima')
+        atteso('Cena di famiglia' in p and 'domani, 20:00 · da noi' in p and all(x in p for x in ('Ci sono','Forse','No')), 'in Oggi il promemoria del giorno prima, con i tre tasti: '+p)
         print('impaginazione Oggi C (320):', await C.evaluate(CHK)); atteso(not await C.evaluate(CHK), 'il promemoria non esce di lato a 320 punti')
         await C.screenshot(path=os.path.join(TMP,'p_oggiC.png'))
         await C.click('.fm-prom [data-prs=si]'); await C.wait_for_timeout(600)
@@ -42,7 +42,7 @@ async def main():
         await sinc(C,R)
         # --- Regia: vede chi c'è e chi manca, risponde, segna «Deciso»
         await R.click('#fmTab [data-t=oggi]'); await R.wait_for_timeout(600)
-        atteso('Non hai ancora risposto' in await R.evaluate("(document.querySelector('.fm-prom')||{}).innerText||''"), 'promemoria anche nell\'Oggi di Regia')
+        atteso('domani, 20:00 · da noi' in await R.evaluate("(document.querySelector('.fm-prom')||{}).innerText||''"), 'promemoria anche nell\'Oggi di Regia')
         await R.click('#fmTab [data-t=messaggi]'); await R.wait_for_timeout(800)
         t=await tx(R); print('Regia:', t)
         atteso('Bice propone' in t and 'Ci sono: Bice, Carlo' in t and 'Manca: tu' in t, 'Regia vede chi c\'è e chi manca')

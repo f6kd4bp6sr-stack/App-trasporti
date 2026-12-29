@@ -524,8 +524,8 @@ La chat serve a decidere una cena o una festa. Nella riga dei messaggi rapidi ci
 - **📊 Sondaggio** (una domanda, 2–4 risposte): messaggio con `sd: { q, o: [...] }`; il voto di ognuno sta nel suo file
   (`voti` = { idMessaggio: { i, t } }), uno per persona, si può cambiare o togliere. «📌 Deciso…» fa scegliere la risposta che vale:
   `decisi` = { idMessaggio: { i, t } } (vale l'ultima scelta di chiunque; i = −1 riapre), il sondaggio si chiude e va in alto.
-- **Promemoria in Oggi** (`FM.promemoriaHtml()`, `FM.daRispondere()`): per cene e feste di oggi o di domani a cui non si è ancora
-  risposto, un riquadro con i tre tasti; si risponde da lì.
+- **Promemoria in Oggi** (`FM.daRispondere()`): cene e feste a cui non si è ancora risposto, con i tre tasti; dal 29/12/2026 sono righe
+  di «📌 In arrivo» (vedi in fondo) e arrivano a 14 giorni. `FM.promemoriaHtml()` dà solo gli avvisi sul telefono (chiave, memoria piena).
 - **La chat resta corta**: passata la cena (3 ore dopo l'inizio) la proposta diventa una riga («🍝 Cena di sabato 12 dic · c'erano in 4»);
   un sondaggio deciso da più di un giorno diventa «📊 domanda → ✓ risposta»; uno mai deciso si chiude dopo 7 giorni.
 - Proposte e sondaggi non si modificano: si eliminano (🗑, solo i propri) e si rifanno. Eliminare una proposta toglie anche
@@ -866,7 +866,7 @@ di Marco `vicino.js` e la metro restano com'erano (quattro pagine, tasti «Aggio
   apre quella linea in Muoviti. Senza linee o paline il riquadro non c'è.
 - **Oggi · ogni cosa una volta**: niente striscia di tasti; un solo riquadro «🗓️ Calendario» con l'appuntamento più vicino
   (il riquadro «🍝 Cena» non c'è più). Se è un invito senza risposta i tasti «Ci sono / Forse / No» stanno nel riquadro
-  (`.tilew`), a meno che in cima ci sia già il promemoria di oggi/domani con gli stessi tasti; un altro invito più avanti
+  (`.tilew`), a meno che in cima, in «📌 In arrivo», ci siano già gli stessi tasti; un altro invito più avanti
   è una riga («📩 Da rispondere: …»). «Fermate vicine» compare una volta (`.vc-oggi`), con gli orari chiesti da soli.
 - **Un solo aggiornamento**: aprendo la pagina di una linea gli orari (e gli avvisi GTT) si chiedono da soli e restano vivi.
   Al posto di «🔄 Aggiorna orario» c'è una **riga di stato** (`button.stato[data-gtt]`, `statoLinea`/`aggiornaStato`, stile
@@ -1376,3 +1376,34 @@ pagina `festa/` dei QR restano com'erano.
   toccare per spegnere le candeline e ascoltare fino in fondo (la festa si chiude da sola a fine canzone); rifarla e toccare a metà
   canzone (si chiude, la musica sfuma); variante «compleanno di un altro»: la canzoncina parte da sola coi coriandoli. Poi: uscire
   dall'app a metà canzone e rientrare; Impostazioni → Suoni spenti; tasto del silenzioso; «Riduci movimento».
+
+## «📌 In arrivo» e Novità in cima a Oggi (29/12/2026)
+Prima il riquadro dei turni diceva solo «apri», i sondaggi da votare non si vedevano e nell'app di Marco mancavano turni e scadenze.
+Ora in cima a Oggi, **nelle app di tutti e in quella di Marco**, c'è un riquadro solo, disegnato dal motore (`FM.ui.arrivo(el, vai)`, dove
+`vai(dove)` apre una pagina dell'app o un modulo). Se non c'è niente di vicino, il riquadro non c'è.
+- **Che cosa mostra** (`righeArrivo`), dalla più vicina, al massimo tre righe; il resto dietro «Altre N cose ▾», che tornando in Oggi
+  si richiude. Conta l'ora: il turno delle 8 sta sopra la cena delle 20. Una scadenza senza un'ora sta in testa al suo giorno:
+  1. la prossima **data** dei moduli che ne hanno, entro 14 giorni, e tutte quelle di oggi e di domani (`date()` del modulo). Un periodo lungo
+     si vede prima che cominci e per tutto il primo giorno («da oggi, fino a …»), poi quando sta per finire;
+  2. gli **inviti** senza risposta entro 14 giorni, con «✓ Ci sono / ? Forse / ✗ No»: quei tasti stanno qui e in nessun altro posto della
+     pagina. I propri solo oggi e domani: a chi ha appena proposto non si chiede subito;
+  3. i **sondaggi** aperti senza il proprio voto (più d'uno: una riga sola). Dopo 7 giorni si chiudono da soli, come in chat. Il tocco apre
+     la chat su quel sondaggio;
+  4. il **turno** di oggi, finché non è finito, o quello di domani. Il riposo non è una cosa in arrivo: si legge solo accanto al turno di oggi.
+     Nell'app di Marco il tocco apre i suoi turni, anche se l'ultima volta guardava quelli di un altro.
+- **Doppio tocco**: dopo una risposta le righe salgono e sotto il dito c'è già un altro invito; il secondo colpo dello stesso tocco si ignora
+  (`guardiaTocchi`, la stessa dei moduli). Vale anche per i tasti che aprono un'altra pagina o il tavolo di Carte: basta scriverci `data-apre`.
+- Un modulo che si rompe non porta via le righe degli altri.
+- **Le novità**: sotto, una riga «🔔 Semestre: 1 novità ›» per ogni sezione che ha la scheda Novità (`"novita": true` nel catalogo) e notizie
+  degli ultimi 7 giorni non ancora guardate. Il tocco apre la sezione su quella scheda, che le tiene tutte aperte. La riga sparisce quando
+  la prima «Nuova» è stata sullo schermo, arrivandoci dal tocco o scorrendo.
+- **Per chi**: ognuno vede solo quello dei suoi moduli; Marco quello dei moduli dati ad almeno una persona. I moduli stanno in
+  `catalogo.json` con `"date": true` e `"novita": true`.
+- **Rete**: niente di nuovo ad app chiusa. Con Oggi aperta, al più una volta al minuto si guarda se manca un modulo con le date o quello
+  delle novità (dal nostro sito); il file delle novità si legge ogni 3 ore, e se manca si riprova dopo 10 minuti.
+- **Dati salvati**: niente nello spazio di famiglia. Sul telefono una voce in più, `fm-novita-viste` (quali novità sono già state guardate):
+  chi ha due apparecchi le vede su tutti e due.
+- **Prove**: `in_arrivo_t` (turni, inviti, sondaggi), `in_arrivo_date_t` (le date, giorno per giorno), `in_arrivo_novita_t`,
+  `in_arrivo_schermi_t` (tre righe, tutti gli schermi, chiaro e scuro); i pezzi comuni sono in `arrivo.py`.
+- **Come provarla sul telefono**: segnare un turno per domani e tornare in Oggi; proporre una cena da un altro telefono e rispondere da
+  Oggi (la riga sparisce); fare un sondaggio e toccarne la riga; con Semestre o Ingegneria accesi, toccare «1 novità» e tornare in Oggi.
