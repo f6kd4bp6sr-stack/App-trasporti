@@ -15,8 +15,11 @@ Sconfitta automatica (vita a 0, veleno al limite, 21 da un comandante) con «Non
 Lo schermo resta acceso dove il telefono lo permette (Wake Lock).
 
 ## Pagina
-Nuova partita (modo, quanti, nomi ed elemento di ognuno), serata (vittorie di oggi) e storico (ultime 40), regole in breve (il turno,
-le parole chiave, i numeri da ricordare: testi scritti da noi) e **regole di casa** (elenco che si scrive, cambia e toglie).
+In cima «Come l'ultima volta» (dal 29/12/2026): un tocco e riparte con lo stesso modo, gli stessi giocatori e i loro mazzi (`ultima()`); c'è
+solo se si è già giocato e non c'è una partita in corso (lì c'è «Riprendi»). Anche il modulo si riapre com'era l'ultima partita **cominciata**:
+prima ripartiva sempre da Classica, e da quattro giocatori anche dopo una partita in due.
+Nuova partita (modo, quanti, nomi ed elemento di ognuno), serata (vittorie di oggi) e storico (ultime 40; la pagina elenca le ultime 12, serata
+per serata, dalle 6 del mattino alle 6: `ultimeHtml()`), regole in breve (il turno, le parole chiave, i numeri da ricordare: testi scritti da noi) e **regole di casa** (elenco che si scrive, cambia e toglie).
 In cima i quattro tasti animati: `tasti()` e `azione()` (gioca/riprendi, serata, regole, di casa).
 
 ## Grafica
@@ -24,10 +27,11 @@ Richiama il gioco senza copiarlo: cinque elementi nostri (sole, onda, ombra, fia
 numeri con le grazie. **Niente** logo, simboli di mana, immagini o testi ufficiali: sono di chi pubblica il gioco.
 
 ## Dati
-- Nei dati propri (cifrati, sincronizzati): `regole`, `pers` (numeri del modo di casa), `giocatori` (nomi ed elementi), `storico`.
+- Nei dati propri (cifrati, sincronizzati): `regole`, `pers` (numeri del modo di casa), `giocatori` (nomi, elementi e mazzi, sempre quattro), `storico`,
+  `modo` e `n` (il modo e il numero dell'ultima partita cominciata, dal 29/12/2026: a chi ha giocato prima li dà la partita rimasta aperta o, se non c'è, l'ultima segnata).
 - Sul telefono (`localStorage`, `fm-carte-partita-<lettera>`): la partita in corso, così un tocco non fa partire una sincronizzazione.
 
-Prove: `sorgenti/prove/carte_t.py`.
+Prove: `sorgenti/prove/carte_t.py`, `sorgenti/prove/carte_ultima_t.py`.
 
 ## Verifica delle regole (9/12/2026)
 I riassunti (`TURNO`, `PAROLE`, `FORMATI`, `CASI`) e i numeri del segnapunti sono stati riletti da un verificatore indipendente sulle
