@@ -7,6 +7,7 @@ Scheda comune alle sezioni Caluso, Semestre filtro e Ingegneria PoliTo: data, ti
 - **Fonte non letta oggi**: la scheda lo dice, con l'ultimo giorno riuscito e il link al sito (`mute`).
 - **Che cosa non fa**: non riscrive le schede. Se cambia un documento esce la novità «Documento aggiornato»; poi le schede si rileggono e si correggono a mano, e in `base.json` si mette la nuova data del documento.
 - **Voci scritte a mano**: `sorgenti/novita/base.json`, `voci` = [data, titolo, indirizzo, fonte, spiegazione].
-- **Nuova sezione**: una chiave in `voci`, una fonte in `FONTI`, e nel modulo `FM.caricaModuli(["novita"])` con `usa.carta("<sezione>")`.
-- Dati salvati: nessuno nello spazio di famiglia; sul telefono `fm-novita-v1` (ultima copia).
-- Prova: `sorgenti/prove/novita_t.py`.
+- **In Oggi** (dal 29/12/2026): «📌 In arrivo» conta le novità degli ultimi 7 giorni non ancora guardate (`usa.nuove("<sezione>")`). Sono guardate quando la prima «Nuova» della scheda è stata sullo schermo; la scheda le tiene tutte aperte (almeno tre voci), le più vecchie sono dietro «Altre novità».
+- **Nuova sezione**: una chiave in `voci`, una fonte in `FONTI`, `"novita": true` nella voce del catalogo, e nel modulo `FM.caricaModuli(["novita"])` con `usa.carta("<sezione>")` (la sezione si chiama come il modulo).
+- Dati salvati: nessuno nello spazio di famiglia; sul telefono `fm-novita-v1` (ultima copia) e `fm-novita-viste` (data e titolo delle novità già guardate, solo quelle recenti).
+- Prove: `sorgenti/prove/novita_t.py` (la raccolta) e `in_arrivo_novita_t.py` (la riga in Oggi).

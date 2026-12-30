@@ -507,14 +507,16 @@
   const votiDi = mid => { const o = {}; for (const [da, d] of Object.entries(tutto())) { const v = (d.voti || {})[mid]; if (v && Number.isInteger(v.i) && v.i >= 0) o[da] = v.i; } return o; };
   /* deciso: l'ultima scelta di chiunque (i = scelta vincente; -1 = riaperto) */
   const decisoDi = mid => { let best = null; for (const [, d] of Object.entries(tutto())) { const f = (d.decisi || {})[mid]; if (f && (!best || (f.t || 0) > (best.t || 0))) best = f; } return best && Number.isInteger(best.i) && best.i >= 0 ? best : null; };
+  const scaduto = m => Date.now() - m.t > 7 * 864e5; /* un sondaggio senza decisione si chiude da solo dopo 7 giorni */
   function vota(mid, i) { if (decisoDi(mid)) return; potaMappa("voti"); const ora = (mio.voti[mid] || {}).i; mio.voti[mid] = { i: ora === i ? -1 : i, t: oraDopo((mio.voti[mid] || {}).t) }; salvaMio(); avvisa(); presto(); }
   /* «Deciso»: chiude il sondaggio sulla scelta i e lo mette in alto; con -1 si riapre (e si toglie dall'alto se era lui) */
   function decidi(mid, i) { potaMappa("decisi"); mio.decisi[mid] = { i, t: oraDopo(OGG(mio.decisi[mid]).t) }; const f = fissatoDi();
     if (i >= 0) inAlto(mid); else if (f && f.id === mid) inAlto("");
     salvaMio(); avvisa(); presto(); }
-  /* promemoria: cene e feste di oggi o di domani a cui non ho ancora risposto */
-  const daRispondere = () => { const ora = Date.now(), fine = new Date(); fine.setHours(0, 0, 0, 0); fine.setDate(fine.getDate() + 2); const me = io();
-    return me ? cene().filter(x => { const t = new Date(x.q).getTime(); return t > ora && t < fine.getTime() && invitati(x).includes(me) && !(OGG(mio.rsvp)[x.id] || {}).s; }) : []; };
+  /* promemoria: cene e feste dei prossimi 14 giorni a cui non ho ancora risposto (le mie solo oggi e domani: a chi propone non si chiede subito) */
+  const ARRIVO = 14, entro = g => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + g); return d.getTime(); };
+  const daRispondere = () => { const ora = Date.now(), me = io();
+    return me ? cene().filter(x => { const t = new Date(x.q).getTime(); return t > ora && t < entro(x.da === me ? 2 : ARRIVO + 1) && invitati(x).includes(me) && !(OGG(mio.rsvp)[x.id] || {}).s; }) : []; };
   /* tutto quello che aspetta una mia risposta in chat: proposte future senza il mio sì/no e sondaggi aperti senza il mio voto */
   const inSospeso = () => { const me = io(); if (!me) return 0; const ora = Date.now(); let n = cene().filter(x => new Date(x.q).getTime() > ora && invitati(x).includes(me) && !(OGG(mio.rsvp)[x.id] || {}).s).length;
     try { n += messaggi().filter(m => m.sd && !decisoDi(m.id) && votiDi(m.id)[me] == null).length; } catch (e) {} return n; };
@@ -527,10 +529,50 @@
     return STATO.altroTelefono ? riq(`<b style="color:inherit">⚠️ Questo telefono non è riconosciuto</b><p style="margin:4px 0 0;color:inherit">Per ${esc(nome(io()))} la famiglia riconosce un altro telefono: quello che scrivi da qui <b>non arriva agli altri</b>. Se questo è il telefono giusto, chiedi a ${esc(nome("r"))} di aprire Collegamenti e toccare «Accetta la chiave nuova».</p>`) : ""; } catch (e) { return ""; } };
   /* memoria del telefono piena: quello che scrivi resta solo finché l'app è aperta */
   const memoriaHtml = () => MEMPIENA ? `<div class="card" role="alert" style="border:2px solid #dc2626;background:color-mix(in srgb,#dc2626 12%,var(--fm-bg,#fff))"><b style="color:inherit">⚠️ La memoria di Safari per Family è piena</b><p style="margin:4px 0 0;color:inherit">Quello che scrivi arriva agli altri, ma su questo telefono non si salva. Togli qualche nota o voce vecchia che non serve più: l'avviso sparisce appena c'è di nuovo posto.</p></div>` : "";
-  const promemoriaHtml = () => memoriaHtml() + telefonoHtml() + promemoriaSolo();
-  const promemoriaSolo = () => { try { return daRispondere().slice(0, 2).map(x => { const d = new Date(x.q), oggi = iso(d) === iso(new Date());
-    return `<div class="card fm-prom"><span class="pr-t">⏰ ${oggi ? "Oggi" : "Domani"}: ${TIPI_CAL[tipoDi(x)].split(" ")[0]} ${esc(titoloEv(x))} alle ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}${x.d ? " · " + esc(x.d) : ""}</span><span class="pr-r manca">Non hai ancora risposto</span>` +
-      `<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${esc(x.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>`; }).join(""); } catch (e) { return ""; } };
+  const promemoriaHtml = () => memoriaHtml() + telefonoHtml();
+  /* ---------- «📌 In arrivo» in cima a Oggi (29/12/2026): lo stesso riquadro nelle app di tutti e in quella di Marco ----------
+     Al massimo tre righe, dalla più vicina (il resto è dietro «Altre»): gli inviti a cui non ho risposto (i tre tasti stanno qui e in nessun altro posto), i sondaggi
+     aperti senza il mio voto, il turno di oggi o di domani, la prossima data dei moduli che ne hanno («date» nel catalogo). Sotto, le novità non ancora guardate
+     («novita» nel catalogo). Se non c'è niente il riquadro non c'è. Usa quello che il telefono ha già: in rete chiede solo i moduli e il file delle novità, dal nostro
+     sito. Per Marco valgono i moduli dati ad almeno una persona. */
+  let arr = null, arrTutte = false, arrModT = 0, arrNovT = 0, chatMira = ""; /* arr = il riquadro a schermo; chatMira = il sondaggio su cui aprire la chat */
+  const attivo = mid => idsSezione(sezioneDi(mid)).includes(mid);
+  /* una data di un modulo: da = inizio, a = fine, t = titolo; conta il momento più vicino: l'inizio finché deve cominciare e per tutto il primo giorno, poi la fine */
+  const dateDi = mid => { const m = MODULI[mid], ora = Date.now(); if (!m || typeof m.date !== "function") return [];
+    return m.date().filter(x => x.a > ora).map(x => Object.assign({}, x, { quando: x.da >= entro(0) ? x.da : x.a })).filter(x => x.quando < entro(ARRIVO + 1)).sort((p, q) => p.quando - q.quando).filter((x, i) => !i || x.quando < entro(2)); }; /* la prima, e tutte quelle di oggi e di domani */
+  const dataTxt = x => { const h = d => oraTxt(d).replace(/^0/, ""), n = giorniA(x.quando), un = iso(x.da) === iso(x.a), fine = oraTxt(x.a) === "23:59" ? "" : h(x.a), g = n === 0 ? "oggi" : n === 1 ? "domani" : "", al = "fino a " + (giorniA(x.a) === 1 ? "domani" : dataBreve(x.a)) + (fine ? " alle " + fine : "");
+    if (x.da > Date.now()) return (g || "tra " + n + " giorni, " + dataBreve(x.da)) + (oraTxt(x.da) !== "00:00" ? " alle " + h(x.da) : un && fine ? " entro le " + fine : "");
+    return un ? "oggi" + (fine ? " entro le " + fine : "") : x.quando === x.da ? "da oggi, " + al : n === 0 ? "oggi è l'ultimo giorno" + (fine ? ", entro le " + fine : "") : al; };
+  /* il posto nella lista: l'ora vera; una data senza un'ora sta in testa al suo giorno, come nei calendari */
+  const postoDi = d => /^(00:00|23:59)$/.test(oraTxt(d)) ? new Date(d).setHours(0, 0, 0, 0) : +d;
+  /* finito: tutte le sue ore sono passate (non una notte, che finisce domani) */
+  const turnoFinito = t => { const o = new Date(), ora = o.getHours() * 60 + o.getMinutes(), F = [[t.da, t.a], [t.da2, t.a2]].filter(f => f[0]).map(f => f.map(minDi)); return !!F.length && F.every(([da, a]) => a != null && a > da && ora >= a && da >= F[0][0]); };
+  function righeArrivo() { const me = io(), R = []; if (!me) return R;
+    const riga = (q, k, dove, icona, titolo, sotto, tasti) => R.push({ q, k, h: `<div class="arr-r${tasti ? " fm-prom" : ""}"><button type="button" class="arr-b" data-arr="${esc(dove)}"><span aria-hidden="true">${icona}</span><span class="arr-t"><b>${titolo}</b>${sotto ? `<small>${sotto}</small>` : ""}</span><i aria-hidden="true">›</i></button>${tasti || ""}</div>` });
+    CATALOGO.filter(x => x.date && attivo(x.id)).forEach(x => { try { dateDi(x.id).forEach(d => riga(postoDi(d.quando), 0, x.id, esc(x.icona), esc(d.t), esc(x.breve || x.nome) + " · " + dataTxt(d))); } catch (e) {} }); /* un modulo che si rompe non porta via le altre righe */
+    daRispondere().forEach(x => riga(+new Date(x.q), 1, "calendario", TIPI_CAL[tipoDi(x)].split(" ")[0], esc(titoloEv(x)), quandoBreve(x.q) + (x.d ? " · " + esc(x.d) : ""),
+      `<span class="ev-s" role="group" aria-label="${esc(titoloEv(x))}">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${esc(x.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span>`));
+    const S = messaggi().filter(m => m.sd && !scaduto(m) && !decisoDi(m.id) && votiDi(m.id)[me] == null);
+    if (S.length) riga(entro(1), 2, "sd:" + S[0].id, "📊", S.length > 1 ? S.length + " sondaggi da votare" : esc(S[0].sd.q), S.length > 1 ? S.map(m => esc(m.sd.q)).join(" · ") : S[0].da === me ? "il tuo sondaggio: non hai ancora votato" : "sondaggio di " + esc(nome(S[0].da)) + ": tocca per votare");
+    const [t0, t1] = [0, 1].map(n => turnoDel(iso(new Date(entro(n))))), lav = t => !!t && t.tipo === "lavoro", oggi = lav(t0) && !turnoFinito(t0), txt = t => esc(turnoTesto(t).replace(/^\S+ /, ""));
+    if (oggi || lav(t1)) riga(entro(oggi ? 0 : 1) + (minDi((oggi ? t0 : t1).da) || 0) * 6e4, 3, "turni", "💼", oggi ? "Oggi: " + txt(t0) : "Domani: " + txt(t1), oggi && t1 ? "domani: " + txt(t1) : "");
+    return R.sort((a, b) => a.q - b.q || a.k - b.k); }
+  const arrivoHtml = () => { try { const R = righeArrivo(), q = arrTutte ? 0 : R.length - 3, N = MODULI.novita && MODULI.novita.usa, nov = N ? CATALOGO.filter(x => x.novita && attivo(x.id)).map(x => [x, N.nuove(x.id)]).filter(x => x[1]) : []; if (!R.length && !nov.length) return "";
+    return `<section class="card arr" aria-label="${R.length ? "In arrivo" : "Novità"}">${R.length ? "<h3>📌 In arrivo</h3>" : ""}${(q > 0 ? R.slice(0, 3) : R).map(x => x.h).join("")}${q > 0 ? `<button type="button" class="arr-a" data-arr="altre">${q === 1 ? "Un'altra cosa" : "Altre " + q + " cose"} ▾</button>` : ""}` +
+      (nov.length ? `<div class="arr-n"><span aria-hidden="true">🔔</span><div>${nov.map(([x, n]) => `<button type="button" data-nv="${esc(x.id)}">${esc(x.breve || x.nome)}: ${n} novità ›</button>`).join("")}</div></div>` : "") + "</section>"; } catch (e) { return ""; } };
+  function disegnaArrivo() { if (!arr || !arr.el.isConnected) { arr = null; orologio("arrivo"); return false; } const h = arrivoHtml(); if (h !== arr.h) { arr.h = h; arr.el.innerHTML = h; } return true; }
+  /* i moduli con le date e quello delle novità si caricano da qui se la pagina non li ha già: al più una volta al minuto, e il file delle novità ogni 10 minuti finché non arriva (poi ci pensa il suo modulo, ogni 3 ore) */
+  function aggiornaArrivo() { if (!disegnaArrivo()) return; const M = CATALOGO.filter(x => (x.date || x.novita) && attivo(x.id)), nov = M.some(x => x.novita); if (!M.length || Date.now() - arrModT < 55000) return; arrModT = Date.now();
+    return Promise.all(M.filter(x => x.date).map(x => x.id).concat(nov ? "novita" : []).map(caricaModulo)).then(() => { disegnaArrivo(); if (!nov || !MODULI.novita || Date.now() - arrNovT < 6e5) return; arrNovT = Date.now(); return MODULI.novita.usa.aggiorna(false).then(disegnaArrivo); }); }
+  /* la scheda «Novità» del modulo appena aperto, sotto la testata (il modulo può arrivare dalla rete: si aspetta che ci sia); se in cima ha degli avvisi, più giù quanto basta per vedere la prima novità intera */
+  function versoNovita(mid) { let n = 0; const t = setInterval(() => { const c = document.getElementById("nv-" + mid);
+    if (c) { const su = testaDi(c).getBoundingClientRect().bottom + 8, r = (c.querySelector("[data-nuova]") || c).getBoundingClientRect(); scorre(c).scrollTop += Math.max(c.getBoundingClientRect().top - su, Math.min(r.top - su, r.bottom - innerHeight + 90)); }
+    if (c || ++n > 60) clearInterval(t); }, 100); }
+  function uiArrivo(el, vai) { arr = { el, h: "" };
+    el.onclick = e => { const b = e.target.closest("[data-arr],[data-nv]"); if (!b) return; const k = b.dataset.arr, nv = b.dataset.nv;
+      if (nv) { vai(nv); versoNovita(nv); } else if (k === "altre") { arrTutte = true; disegnaArrivo(); } else if (k.startsWith("sd:")) { chatMira = k.slice(3); vai("messaggi"); chatMira = ""; } else vai(k); };
+    aggiornaArrivo(); orologio("arrivo", 60000, aggiornaArrivo, { alRitorno: true }); }
+  guardiaTocchi(window, "[data-prs],#fmArr button,[data-apre]"); /* prima di chi risponde: dopo un tocco le righe salgono, e sotto il dito c'è già un altro invito; data-apre: i tasti che aprono un'altra pagina o il tavolo */
   document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-prs]"); if (b && io()) { e.stopPropagation(); rispondiCena(b.dataset.c, b.dataset.prs, ""); } }, true);
   function eliminaMsg(mid) { if (!mio.msgs.some(m => m.id === mid)) return; mio.msgs = mio.msgs.filter(m => m.id !== mid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([mid]); salvaMio(); avvisa(); presto(); }
   function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
@@ -836,7 +878,12 @@
 .fm .msg .sd-o{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:6px;padding:10px 11px;border-radius:var(--r-s,10px);background:linear-gradient(90deg,color-mix(in srgb,var(--a) 24%,var(--fm-line)) var(--p,0%),var(--fm-line) var(--p,0%));color:var(--fm-ink);font-size:15px;text-align:left}
 .fm .msg .sd-o span{flex:1;min-width:0;overflow-wrap:anywhere}.fm .msg .sd-o em{flex:none;font-style:normal;font-weight:800}.fm .msg .sd-o.on{box-shadow:inset 0 0 0 2px var(--a)}.fm .msg .sd-o.vince{background:var(--a);color:#fff}.fm .msg .sd-o:disabled{opacity:1;cursor:default}
 .fm .msg.riga{align-self:center;max-width:94%;margin:2px 0;padding:3px 10px;border-radius:var(--r-s,10px);box-shadow:none;background:var(--fm-line);color:var(--fm-mut);font-size:13px;white-space:normal;text-align:center}
-.fm .fm-prom{border-left:4px solid #b45309;margin:0 0 8px}.fm .fm-prom .ev-s{display:grid}.fm .fm-prom .pr-t{margin:0;font-size:16px}
+/* «In arrivo» in cima a Oggi: righe piatte come quelle di «I miei mezzi» */
+.fm .arr{padding:8px 12px 2px}.fm .arr h3{margin:0 0 5px}.fm .arr-r{border-top:1px solid var(--fm-line)}
+.fm .arr-b{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:5px 0;border-radius:0;background:none;color:var(--fm-ink);font:inherit;font-weight:400;text-align:left}.fm .arr-b>span:first-child{flex:none;width:24px;font-size:20px;line-height:1;text-align:center}.fm .arr-b>i{flex:none;font-style:normal;font-size:20px;color:var(--fm-mut)}
+.fm .arr-t{flex:1;min-width:0;overflow-wrap:anywhere}.fm .arr-t b,.fm .arr-t small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.fm .arr-t b{font-size:16px;line-height:1.25}.fm .arr-t small{margin-top:1px;font-size:13px;line-height:1.3;color:var(--fm-mut)}
+.fm .arr .ev-s{margin:0 0 8px}.fm .arr .ev-s button{min-height:44px}.fm .arr .arr-a,.fm .arr-n button{min-height:44px;padding:4px 0;border-radius:0;background:none;color:var(--at,var(--a));font-size:14px;font-weight:700;text-align:left}.fm .arr .arr-a{display:block;width:100%;border-top:1px solid var(--fm-line)}
+.fm .arr-n{display:flex;gap:10px}.fm .arr>*+.arr-n{border-top:1px solid var(--fm-line)}.fm .arr-n>span{flex:none;width:24px;font-size:18px;line-height:44px;text-align:center}.fm .arr-n>div{display:flex;flex-wrap:wrap;gap:0 16px}
 .fm .rapidi button.pr{background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--at,var(--a));font-weight:800}
 .fm .prform{margin:6px 0 0}.fm .prform input{margin-top:6px}.fm .pr-b{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-top:8px}
 .fm .rapidi button{flex:none;min-height:44px;border:0;border-radius:var(--r-m,14px);padding:8px 12px;background:var(--fm-line);color:var(--fm-ink);font:600 14px -apple-system,system-ui,sans-serif;white-space:nowrap}
@@ -998,8 +1045,8 @@
     const come = dolce ? passo() : "auto", libero = misureChat(box), e = primo ? msgEl(box, primo.id) || q[0] : null;
     if (e && ult.offsetTop + ult.offsetHeight - e.offsetTop > libero) { const r = e.previousElementSibling; (r && r.classList.contains("nuovi") ? r : e).scrollIntoView({ block: "start", behavior: come }); }
     else { const S = scorre(box); S.scrollTo({ top: S.scrollHeight, behavior: come }); } }
-  function vaiAlMsg(box, mid) { let m = msgEl(box, mid); inVista = null; if (!m && !msgTutti) { msgTutti = true; uiMessaggi(chatEl); m = msgEl(box, mid); } if (!m) return;
-    m.scrollIntoView({ block: "center", behavior: passo() }); inVista = null; saltoA = performance.now(); m.classList.remove("trova"); void m.offsetWidth; m.classList.add("trova"); }
+  function vaiAlMsg(box, mid, subito) { let m = msgEl(box, mid); inVista = null; if (!m && !msgTutti) { msgTutti = true; uiMessaggi(chatEl); m = msgEl(box, mid); } if (!m) return;
+    m.scrollIntoView({ block: "center", behavior: subito ? "auto" : passo() }); inVista = null; saltoA = performance.now(); m.classList.remove("trova"); void m.offsetWidth; m.classList.add("trova"); }
   /* che cosa si è letto: i messaggi tra la testata e la casella. Da qui anche il tasto coi nuovi che mancano (in basso «↓»; se sono più su, perché saltati, in alto «↑»:
      in fondo coprirebbe l'ultimo messaggio) e, senza nuovi, quello per tornare in fondo */
   function guardaLetti() { const box = chatBox(); if (!box || chatGuida) return;
@@ -1049,7 +1096,7 @@
           (dec ? "" : `<button type="button" class="pr-d" data-deciso="${esc(m.id)}">📌 Deciso: metti in alto</button>`) }; }
       if (m.sd) { const v = votiDi(m.id), dec = decisoDi(m.id), con = i => chi.filter(c => v[c] === i), tot = chi.filter(c => v[c] !== undefined).length;
         if (dec && Date.now() - dec.t > 864e5) return { riga: `📊 ${esc(m.sd.q)} → ✓ ${esc(m.sd.o[dec.i] || "")}` };
-        if (!dec && Date.now() - m.t > 7 * 864e5) return { riga: `📊 ${esc(m.sd.q)} · chiuso senza decisione` };
+        if (!dec && scaduto(m)) return { riga: `📊 ${esc(m.sd.q)} · chiuso senza decisione` };
         const scegli = decidiDi === m.id, manca = chi.filter(c => v[c] === undefined);
         return { html: `<span class="pr-t">📊 ${esc(m.sd.q)}${dec ? ` <em>✓ deciso</em>` : ""}</span>` + (scegli ? `<span class="pr-q">Tocca la risposta che vale per tutti:</span>` : "") +
           m.sd.o.map((o, i) => { const q = con(i), vince = !!dec && dec.i === i;
@@ -1105,8 +1152,8 @@
     /* chat appena aperta: si guarda subito se è arrivato qualcosa (26/12/2026: nelle app personali l'ultimo messaggio compariva al controllo a tempo, anche
        venti secondi dopo). Con lo stesso controllo parte il segno di quello che si è appena letto: una scrittura sola. Non quando la pagina si rifà
        perché una sincronizzazione è appena finita (sarebbe un controllo dietro l'altro) */
-    const guarda = apre && !inAvviso;
-    if (apre) requestAnimationFrame(() => { if (chatBox() !== box) return; vaiGiu(box, nl[0]); guardaLetti(); if (guarda) { clearTimeout(lettiT); lettiT = 0; lettiVia = true; sync(); } }); /* dopo che l'app ha riportato la pagina in cima */
+    const guarda = apre && !inAvviso, mira = lista.some(m => m.id === chatMira) ? chatMira : "";
+    if (apre) requestAnimationFrame(() => { if (chatBox() !== box) return; if (mira) vaiAlMsg(box, mira, true); else vaiGiu(box, nl[0]); guardaLetti(); if (guarda) { clearTimeout(lettiT); lettiT = 0; lettiVia = true; sync(); } }); /* dopo che l'app ha riportato la pagina in cima */
     else { if (giu && cambiato && !azioniDi && !chatGuida) vaiGiu(box, appena[0]); guardaLetti(); }
     /* poi ogni 20 secondi, finché la pagina la mostra */
     if (!pollChat) pollChat = setInterval(() => { if (!chatBox()) { clearInterval(pollChat); pollChat = 0; return; } if (!document.hidden) sync(); }, 20000);
@@ -1204,8 +1251,9 @@
   const RS = { si: "✅ Ci sono", forse: "❔ Forse", no: "❌ Non posso" };
   const oraTxt = q => { const d = new Date(q); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
   /* per i riquadri di Oggi, larghi mezzo schermo: «oggi, 18:30», «domani, 18:30», «sab 9 gen, 18:30» */
-  const quandoBreve = q => { const d = new Date(q); if (isNaN(d)) return esc(q); const n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
-    return (n === 0 ? "oggi" : n === 1 ? "domani" : GIORNI[d.getDay()].slice(0, 3) + " " + d.getDate() + " " + MESI3[d.getMonth()]) + ", " + oraTxt(q); };
+  const giorniA = q => Math.round((new Date(q).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5), dataBreve = d => GIORNI[d.getDay()].slice(0, 3) + " " + d.getDate() + " " + MESI3[d.getMonth()];
+  const quandoBreve = q => { const d = new Date(q); if (isNaN(d)) return esc(q); const n = giorniA(d);
+    return (n === 0 ? "oggi" : n === 1 ? "domani" : dataBreve(d)) + ", " + oraTxt(q); };
   const perTxt = x => { const p = perDi(x); return p === "tutti" ? "👪 tutti" : "👥 " + [x.da].concat(p).filter((c, i, a) => a.indexOf(c) === i).map(nome).join(", "); };
   let calMod = null; /* id dell'appuntamento che si sta modificando (17/12/2026): prima si poteva solo annullare e rifare, perdendo le risposte */
   let calMese = null, calGiorno = null, calPag = 0, calChi = "tutti"; /* calChi: chi vedrà il nuovo appuntamento («tutti» o le lettere scelte) */
@@ -1516,10 +1564,12 @@
     Object.entries(v).forEach(([id, x]) => { const i = el.querySelector("#" + CSS.escape(id)); if (i && x && i.value !== x) i.value = x; });
     if (f) { const i = el.querySelector("#" + CSS.escape(f)); if (i && document.activeElement !== i) try { i.focus({ preventScroll: true }); } catch (e) {} } }
   const svuotaCampi = el => el.querySelectorAll("input,textarea").forEach(i => { if (i.type !== "checkbox" && i.type !== "radio") i.value = ""; });
-  /* doppio tocco: il primo tocco ridisegna e sotto il dito arriva un altro tasto (la riga dopo): il secondo tocco entro 400 ms si ignora */
-  function guardiaTocchi(mod) { let u = 0, n = null, x0 = 0, y0 = 0; mod.addEventListener("click", e => { if (!e.isTrusted || !e.detail) return; /* solo i tocchi veri (non i click da tastiera o dal codice) */ const b = e.target.closest("button,input,label,[data-chi],[data-s],[role=button]"); if (!b) return; const t = Date.now();
-    if (t - u < 400 && n && !n.isConnected && Math.abs(e.clientX - x0) < 24 && Math.abs(e.clientY - y0) < 24) { e.preventDefault(); e.stopPropagation(); return; } /* stesso punto, subito dopo: è il secondo colpo del doppio tocco */
-    u = t; n = b; x0 = e.clientX; y0 = e.clientY; }, true); }
+  /* doppio tocco: il primo tocco ridisegna (o cambia pagina) e sotto il dito arriva un'altra cosa: il secondo tocco entro 400 ms si ignora. quali = i tasti da guardare:
+     per loro basta che il dito trovi altro (il tasto può restare lì sotto, coperto). Il telefono occupato ad aprire la pagina consegna il secondo tocco in ritardo: si guarda anche l'ora in cui è
+     stato fatto (e.timeStamp) e, per i tasti che aprono, si conta da quando la pagina nuova è disegnata (due fotogrammi dopo) */
+  function guardiaTocchi(mod, quali) { let u = 0, s = 0, n = null, x0 = 0, y0 = 0; mod.addEventListener("click", e => { if (!e.isTrusted || !e.detail) return; /* solo i tocchi veri (non i click da tastiera o dal codice) */ const t = Date.now();
+    if ((t - u < 400 || Math.abs(e.timeStamp - s) < 400) && n && (quali ? !n.contains(e.target) : !n.isConnected) && Math.abs(e.clientX - x0) < 24 && Math.abs(e.clientY - y0) < 24) { e.preventDefault(); e.stopPropagation(); return; } /* stesso punto, subito dopo: è il secondo colpo del doppio tocco */
+    const b = e.target.closest(quali || "button,input,label,[data-chi],[data-s],[role=button]"); if (b) { u = quali ? Infinity : t; s = e.timeStamp; n = b; x0 = e.clientX; y0 = e.clientY; if (quali) requestAnimationFrame(() => requestAnimationFrame(() => { u = Date.now(); })); } }, true); }
   function uiSezione(el, sez, titolo) {
     stile(); el.classList.add("fm"); const ids = idsSezione(sez), tit = t => { if (typeof titolo === "function") titolo(t); };
     const giro = el.dataset.giro;
@@ -2123,9 +2173,9 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const gia = scelteRegia(k); ids = (ids || []).filter(id => gia[id] !== true); mio.moduli[k] = Object.assign({}, gia, Object.fromEntries(ids.map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries(ids.map(id => [id, oraDopo(OGG(mio.moduliT[k])[id])]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
-    apriModulo: (mid, senzaContare) => { if (mid !== sezAperta) { aperture++; if (!senzaContare) uso(mid); } sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, invitoRegia, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, colore: k => COLORI[k] || "", quadrata,
+    apriModulo: (mid, senzaContare) => { if (mid !== sezAperta) { aperture++; if (!senzaContare) uso(mid); } sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; arrTutte = false; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, invitoRegia, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, colore: k => COLORI[k] || "", quadrata,
     invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, quandoBreve, fotoDi,
-    ui: { statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
+    ui: { arrivo: uiArrivo, statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
     aggiornaOra, riapriTendine, azzeraIngresso, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
     chiudiChat: () => { if (lettiT) partonoLetti(); /* uscendo dalla chat il segno di quello che si è letto non aspetta */ chatAperta = msgTutti = chatGuida = false; daMid = nuoviDa = ""; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
 })();
