@@ -20,6 +20,7 @@ async def main():
         print('turni dis:', await R.evaluate("[...document.querySelectorAll('#fmDis text')].map(t=>t.textContent).join(' ').slice(0,200)"))
         await R.evaluate("(document.querySelector('[data-chi=r]')||{click(){}}).click()"); await R.wait_for_timeout(300)
         k2=await R.evaluate("(()=>{const o=new Date();return FM.iso(new Date(o.getFullYear(),o.getMonth(),o.getDate()+2))})()")
+        if not await R.locator(f'[data-g="{k2}"]').count(): await R.click('.tu-mese [data-a=dopo]'); await R.wait_for_timeout(300) # a fine mese dopodomani è nella pagina dopo
         await R.click(f'[data-g="{k2}"]'); await R.wait_for_timeout(300)
         print('turni giorno:', await R.evaluate("document.querySelector('#fmMod').innerText.replace(/\\n/g,' | ').match(/In famiglia.{0,120}/)?.[0]"))
         await R.evaluate("document.querySelectorAll('#fmRegia').forEach(x=>x.scrollTop=0)"); await R.screenshot(path=os.path.join(TMP, 'parla_turni.png'))
