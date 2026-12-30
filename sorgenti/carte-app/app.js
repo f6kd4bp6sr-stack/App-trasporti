@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id), NOME = "carte-app-nome";
   const leggi = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
   if (!window.FM || !FM.moduli || !FM.moduli.carte) { $("guasto").textContent = "Le carte non si sono caricate: chiudi e riapri l'app."; return; }
-  try { FM.ui.stile(); } catch (e) {} /* lo stile comune di schede e tasti, lo stesso di Family */
+  try { FM.ui.stile(); FM.accento(document.documentElement, "#b8860b"); } catch (e) {} /* lo stile comune di schede e tasti, lo stesso di Family; l'oro delle scritte nella versione che si legge */
   const gioco = $("gioco"), corpo = $("impCorpo");
   const disegna = () => { try { FM.apriModulo && FM.apriModulo("carte"); FM.moduli.carte.pagina(gioco); } catch (e) { gioco.innerHTML = '<p id="guasto">Qualcosa non va: chiudi e riapri l\'app.</p>'; } };
   function impostazioni() { const sf = FM.sfondi.di("carte") || "no";
