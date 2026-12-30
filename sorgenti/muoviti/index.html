@@ -656,6 +656,8 @@ setInterval(checkVer,30*60000);
  function vaiTab(t){if(t!==tab||t==="messaggi")FM.chiudiChat();/* anche dalla chat: si riapre agli ultimi messaggi */if(t!==tab){FM.chiudiSezione();if(t==="muoviti"&&window.mvSuono)mvSuono(true);if(t==="muoviti")setTimeout(()=>{try{if(window.mvOrari)mvOrari()}catch(e){}},50)/* aprendo Muoviti gli orari si chiedono da soli */}tab=t;sub=t==="oggi"?"oggi":(localStorage.getItem("fm-sub-"+t)||"");localStorage.setItem("fm-tab",t);
   if(t==="muoviti"&&!inv)senzaInvito();disegna();R.scrollTop=0;if(t!=="muoviti")FM.sync();else scrollTo(0,0)}
  function vaiSub(k){sub=k;localStorage.setItem("fm-sub-"+tab,k);FM.chiudiChat();FM.chiudiSezione();disegna();R.scrollTop=0}
+ /* dalla ricerca di Muoviti a un modulo e da un modulo alla ricerca (29/12/2026: Caluso e le fermate di Porta Susa), come nelle app di tutti */
+ window.FM_VAI={modulo:id=>{vaiTab("oggi");vaiSub("prova-"+id)},cerca:t=>{mvMappa();vaiTab("muoviti");VICINO.cerca(t)}};
  T.onclick=e=>{const b=e.target.closest("button");if(b&&b.dataset.k){if(b.dataset.t!==tab)vaiTab(b.dataset.t);if(sub!==b.dataset.k)vaiSub(b.dataset.k);return}if(b){if(b.dataset.t===tab&&tab!=="muoviti"&&sub!==Object.keys(pagine())[0]){vaiSub(Object.keys(pagine())[0]);return}if(b.dataset.t==="muoviti"&&tab!=="muoviti"&&window.mvMappa)mvMappa();vaiTab(b.dataset.t)}};
  $f("fmChips").onclick=e=>{const b=e.target.closest("button");if(b)vaiSub(b.dataset.k)};
  /* menu ☰ da destra (anche scorrendo verso sinistra): tutte le pagine, poi quelle di Regia */

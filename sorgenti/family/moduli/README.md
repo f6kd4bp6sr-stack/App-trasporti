@@ -37,6 +37,10 @@ Un ampliamento può esporre, oltre a `riassunto()` e `pagina(el)`: `tasti()` e `
 
 `"novita": true` nel catalogo: la sezione ha la scheda Novità, e Oggi dice quante ce ne sono da guardare (vedi `novita/LEGGIMI.md`).
 
+`"cerca": true` nel catalogo: chi ha il modulo lo trova per nome anche nella ricerca di Muoviti, da tre lettere in su, prima delle fermate (oggi solo `caluso`).
+
+Per passare da una pagina all'altra ogni app definisce `window.FM_VAI`: `modulo(id)` apre la pagina di un modulo, `cerca(testo)` apre la ricerca di Muoviti già fatta. Se manca (un'app rimasta alla versione di prima), il modulo non mostra il tasto.
+
 `"pagina": true` (con `"sezione": "pagina"`) è una pagina del motore che si accende come un modulo: oggi solo `messaggi`. Non ha cartella né `modulo.js`.
 
 ## Accensione

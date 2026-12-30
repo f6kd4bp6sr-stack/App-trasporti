@@ -39,7 +39,7 @@
 .fm .vc-avvl p{margin:4px 0}
 .fm .vc-avvl a{color:var(--a)}
 .fm .vc-r{display:flex;align-items:center;gap:10px;padding:6px 12px;border-top:1px solid var(--fm-line);cursor:pointer}
-.fm .vc-l{flex:none;width:46px;text-align:center;color:var(--a);font:800 22px/1 system-ui,-apple-system,sans-serif}
+.fm .vc-l{flex:none;width:46px;text-align:center;color:var(--at,var(--a));font:800 22px/1 system-ui,-apple-system,sans-serif}
 .fm .vc-l i{display:block;font-style:normal;font-size:16px;margin-top:3px}
 .fm .vc-d{flex:1;min-width:0}
 .fm .vc-d small{display:block;color:var(--fm-mut);font-size:13px;margin-top:1px}
@@ -61,6 +61,7 @@
 .fm .vc-ag p{margin:1px 0 0;font-size:14px;color:var(--fm-mut)}.fm .vc-ag em{font-style:normal;font-weight:800;color:var(--fm-ink)}
 .fm .vc-ag2{display:inline-block;margin-top:6px;padding:5px 11px;border-radius:var(--r-m,14px);border:1px solid transparent;background:color-mix(in srgb,var(--a) 17%,transparent);color:var(--a);font-size:13px;font-weight:700;text-decoration:none}
 .fm .vc-via{margin:0 0 6px;padding:6px 10px;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 10%,transparent);font-size:15px}.fm .vc-via span{display:block;font-size:13px;color:var(--fm-mut)}
+.fm .vc-mod{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0 0 6px;padding:6px 10px;border:0;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 10%,transparent);color:var(--fm-ink);font:inherit;font-size:15px;line-height:1.25;text-align:left;cursor:pointer}.fm .vc-mod>span:first-child{font-size:24px}.fm .vc-mod>span:nth-child(2){flex:1;min-width:0}.fm .vc-mod small{display:block;font-size:13px;color:var(--fm-mut)}.fm .vc-mod i{font-style:normal;color:var(--fm-mut);font-size:20px}
 .fm .vc-oggi{background:var(--fm-card);border:1px solid transparent;border-radius:var(--r-l,20px);padding:4px 12px;margin:0 0 8px}.fm .vc-oggi .vc-n{margin:4px 0 6px}
 .fm .vc-oh{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}.fm .vc-oh b{font-size:17px}.fm .vc-oh .stato{width:auto;min-height:44px;margin-right:-8px;padding:4px 8px}
 .fm .vc-or{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;background:none;border:0;border-top:1px solid var(--fm-line);border-radius:0;padding:7px 0;text-align:left;color:var(--fm-ink);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
@@ -130,7 +131,7 @@
   /* chi lo chiede mentre arriva aspetta la stessa richiesta: con la rete lenta non se ne accumulano */
   const vDati = () => VIC.dati ? Promise.resolve(VIC.dati) : VIC.arrivo || (VIC.arrivo = scaricaDati().finally(() => { VIC.arrivo = null; }));
   async function scaricaDati() {
-    const r = await conTempo(fetch(VIC.opz.dati || "fermate.json", { cache: "no-cache" }), 15000); if (!r.ok) throw new Error("elenco delle fermate non ancora pronto");
+    const r = await conTempo(fetch(VIC.opz.dati || "fermate.json", { cache: "no-cache" }), 15000).catch(() => { throw new Error("L'elenco delle fermate non arriva: controlla la rete"); }); if (!r.ok) throw new Error("elenco delle fermate non ancora pronto");
     const d = await r.json(); if (!d || !Array.isArray(d.fermate) || !Array.isArray(d.linee)) throw new Error("elenco delle fermate non valido");
     d.perCod = {}; d.fermate.forEach(f => { d.perCod[f[0]] = f; }); VIC.dati = d; return d;
   }
@@ -160,8 +161,10 @@
   document.addEventListener("focusout", () => { if (VIC.daRifare) setTimeout(() => { if (VIC.daRifare && !scelta()) { VIC.daRifare = false; rendiTutto(); } }, 0); });
   /* entrando in Trasporti da un'altra pagina si riparte dalla mappa con le fermate vicine: una ricerca, il percorso di una linea, la fermata toccata
      prima e l'orario «più tardi» non restano; la mappa torna su di sé anche se prima era stata trascinata (VIC.centra) */
-  function daCapo() { VIC.linea = null; VIC.cerca = ""; VIC.cercaApri = false; VIC.modo = "vicine"; VIC.extra = null; VIC.sel = ""; VIC.dalle = ""; VIC.centra = true; VIC.foglio = "chiuso"; VIC.mostra = ""; VIC.inquadra = false; VIC.mappaKo = false;
+  function daCapo() { inCima(); VIC.linea = null; VIC.cerca = ""; VIC.cercaApri = false; VIC.modo = "vicine"; VIC.extra = null; VIC.sel = ""; VIC.dalle = ""; VIC.centra = true; VIC.foglio = "chiuso"; VIC.mostra = ""; VIC.inquadra = false; VIC.mappaKo = false;
     const q = document.getElementById("vcQ"); if (q) { q.value = ""; try { q.blur(); } catch (e) {} } }
+  /* da un'altra pagina (il modulo Caluso) a «Cerca» già aperta su quello che serve: come scriverlo e toccare «cerca» sulla tastiera */
+  function cerca(t) { daCapo(); VIC.cerca = t; VIC.foglio = "mezzo"; VIC.inquadra = true; rendi("cerca"); }
   /* tornando nell'app (o dopo lo sblocco) con «Cerca» aperta, la posizione si controlla di nuovo */
   const riguarda = () => setTimeout(() => { if (!document.hidden && vivo("cerca")) posizioneAllApertura(); }, 0); /* dopo gli altri: l'app di Marco, tornando dopo più di cinque minuti, passa prima a Oggi */
   document.addEventListener("visibilitychange", riguarda);
@@ -267,6 +270,8 @@
   function lineeTrovate(q) { const Q = q.trim().toUpperCase().replace(/^LINEA\s+/, ""); if (!Q) return [];
     const voto = l => { const n = String(l[0]).toUpperCase(); return n === Q ? 0 : n.startsWith(Q) ? 1 : Q.length >= 3 && (String(l[1]).toUpperCase() === Q || String(l[2]).toUpperCase().includes(Q)) ? 2 : 9; };
     return VIC.dati.linee.map((l, i) => [voto(l), l, i]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || String(a[1][0]).localeCompare(String(b[1][0]), "it", { numeric: true })).slice(0, 10); }
+  /* i moduli che si trovano anche da qui («cerca» nel catalogo: Caluso), per nome, da tre lettere in su e solo se chi cerca li ha: un tocco apre la loro pagina (FM_VAI, dell'app) */
+  const moduliTrovati = q => q.length < 3 || !window.FM_VAI ? [] : FM.catalogo().filter(x => x.cerca && x.nome.toUpperCase().startsWith(q.toUpperCase()) && FM.idsSezione(x.sezione).includes(x.id));
   /* «🔍 Cerca»: una casella sola, nella testata (vedi testa), per palina, fermata, via o corso (anche col civico) e linea. Con del testo: prima i gettoni
      delle linee trovate (un tocco apre il percorso), poi le fermate; senza testo le fermate vicine (o le preferite). Con la mappa accesa la mappa
      riempie la pagina e l'elenco sta nel foglio; spenta, o se non arriva, resta l'elenco che scorre */
@@ -276,12 +281,12 @@
   function sezCerca() {
     const fonti = `<p class="mut" style="font-size:13px;margin:8px 0 0">Trascina in basso dalla testata per aggiornare. Fermate, linee e vie: GTT S.p.A. – Gruppo Torinese Trasporti (<a href="https://www.gtt.to.it" style="color:inherit">gtt.to.it</a>), dati aperti GTFS. La posizione resta su questo telefono.</p>`;
     if (VIC.linea != null) return sezLinee() + fonti;
-    const q = VIC.cerca.trim(), lista = listaFermate(), LL = q ? lineeTrovate(q) : [], vic = !q && VIC.modo === "vicine", grande = mappaGrande(), z = zona(), n = lista.filter(x => !x.extra).length; /* quella toccata sulla mappa non si conta */
+    const q = VIC.cerca.trim(), lista = listaFermate(), LL = q ? lineeTrovate(q) : [], MO = moduliTrovati(q), vic = !q && VIC.modo === "vicine", grande = mappaGrande(), z = zona(), n = lista.filter(x => !x.extra).length; /* quella toccata sulla mappa non si conta */
     const scegli = q ? "" : `<div class="vc-seg"><button data-modo="vicine" class="${VIC.modo === "vicine" ? "on" : ""}">Vicine</button><button data-modo="preferiti" class="${VIC.modo === "preferiti" ? "on" : ""}">Preferiti</button></div>
         <div class="vc-ico">${VIC.dalle ? "" : `<button data-a="adesso" aria-label="Scegli un orario più avanti">🕐</button>`}<button data-a="mappa" class="${VIC.mappa ? "on" : ""}" aria-label="Mappa">🗺️</button></div>`,
       dalle = VIC.dalle ? `<div class="vc-adesso"><input type="time" id="vcDalle" value="${esc(VIC.dalle)}" aria-label="Dalle"><button data-a="oraadesso">🕐 Adesso</button></div>` : "",
       trova = !vic ? "" : !VIC.pos ? VIC.posCerco ? `<p class="mut vc-n" role="status">📍 Cerco la tua posizione…</p>` : `<button class="w" data-a="trova">📍 Trova le fermate vicine</button><p class="mut vc-n vc-spiega">${VIC.posErr ? esc(VIC.posErr) : "La posizione resta solo su questo telefono: serve per calcolare le distanze."}</p>` : VIC.posErr ? `<p class="mut vc-n" role="status">📍 ${esc(VIC.posErr)}</p>` : "",
-      elenco = `${LL.length ? `<div class="vc-lgr vc-ltro"><span>Linee</span>${LL.map(([, l, i]) => `<button data-linea="${i}" title="${esc(l[2])}" aria-label="Linea ${esc(l[0])}: ${esc(l[2])}">${ICO[l[1]] || ""} ${esc(l[0])}</button>`).join("")}</div>` : ""}
+      elenco = `${MO.map(x => `<button type="button" class="vc-mod" data-apre data-modulo="${esc(x.id)}"><span aria-hidden="true">${esc(x.icona)}</span><span><b>${esc(x.nome)}</b><small>${esc(x.descrizione)}</small></span><i aria-hidden="true">›</i></button>`).join("")}${LL.length ? `<div class="vc-lgr vc-ltro"><span>Linee</span>${LL.map(([, l, i]) => `<button data-linea="${i}" title="${esc(l[2])}" aria-label="Linea ${esc(l[0])}: ${esc(l[2])}">${ICO[l[1]] || ""} ${esc(l[0])}</button>`).join("")}</div>` : ""}
       ${q && (VIC.vie || []).length ? `<p class="vc-via">🛣️ ${VIC.vie.map(x => `<b>${esc(x.via.n)}</b>${x.via.com ? " (" + esc(x.via.com) + ")" : ""}`).join(" · ")}<span>le fermate lungo la via, in ordine${VIC.vie[0].civ ? "; davanti quelle col numero più vicino al " + VIC.vie[0].civ + ", dove GTT lo indica" : ""}</span></p>` : ""}
       ${lista.length ? lista.map(x => cartaFermata(x.f, x.d)).join("") : q ? (LL.length ? `<p class="mut vc-n">Nessuna fermata con questo nome: tocca la linea qui sopra per vedere dove passa.</p>` : `<p class="mut vc-n">Nessuna fermata e nessuna via trovata. Prova con il nome scritto sulla palina o con la via accanto.</p>`) : VIC.modo === "preferiti" ? `<p class="mut vc-n">Nessuna fermata preferita: tocca ☆ su una fermata.</p>` : VIC.pos ? `<p class="mut vc-n">Nessuna fermata entro ${metri(vImp().raggio)}: allarga il raggio in ⋯ → Gestione.</p>` : ""}
       ${vic && VIC.pos ? `<button type="button" class="vc-dove" data-a="trova" aria-label="Rileva di nuovo la posizione">📍 Posizione delle ${ora2(VIC.posTs)} · entro ${metri(vImp().raggio)} · tocca per rilevarla di nuovo ↻</button>` : ""}`;
@@ -377,7 +382,7 @@
      riempiono la pagina; «cerca» sulla tastiera li porta sulla mappa; svuotata, si torna alle fermate vicine */
   function testa() { const p = typeof VIC.opz.testa === "function" ? VIC.opz.testa() : null; if (!p) return; const el = vivo("cerca"), su = !!el && attiva();
     if (su && !p.firstChild) { stile(); p.classList.add("fm", "vc-q"); p.innerHTML = `<input id="vcQ" inputmode="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="Fermata, via o corso, linea" aria-label="Cerca una fermata, un numero di palina, una via o corso, una linea"><button type="button" aria-label="Cancella la ricerca" hidden>✕</button>`;
-      const i = p.firstChild, x = p.lastChild; i.oninput = () => { VIC.cerca = i.value; VIC.linea = VIC.extra = null; const c = !!i.value.trim(); if (!c) VIC.centra = true; VIC.inquadra = c && "dopo"; VIC.foglio = c ? "intero" : "chiuso"; rendi("cerca"); if (c) inCima(); };
+      const i = p.firstChild, x = p.lastChild; i.oninput = () => { VIC.cerca = i.value; VIC.linea = VIC.extra = null; const c = !!i.value.trim(); if (!c) VIC.centra = true; VIC.inquadra = c && "dopo"; VIC.foglio = c ? "intero" : "chiuso"; if (!c) posizioneAllApertura(); /* chi arriva da «Mezzi a Porta Susa» può non averla ancora chiesta */ rendi("cerca"); if (c) inCima(); };
       i.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); i.blur(); if (!i.value.trim()) return; VIC.foglio = "mezzo"; VIC.inquadra = true; rendi("cerca"); inCima(); };
       i.onblur = () => misuraCampo();
       x.onpointerdown = e => e.preventDefault(); /* la tastiera resta com'è: su se si stava scrivendo, giù se no */
@@ -442,6 +447,7 @@
       copre: () => { const e = vivo(sez); return e ? [...e.querySelectorAll(".vc-sopra>*,.vc-striscia")] : []; },
       /* ◎: la posizione di adesso, non quella di prima (l'ha chiesto chi tocca: si può) */
       qui: () => { posizione().then(() => { VIC.centra = true; }, x => { VIC.posErr = x.message; }).then(rendiTutto); },
+      pronta: () => { if (VIC.inquadra === true && vivo(sez)) montaMappa(vivo(sez), sez); }, /* aperta già con una ricerca: ci va subito, senza aspettare gli orari */
       ko: () => { VIC.mappaKo = true; delete M[sez]; if (vivo(sez)) rendi(sez); } });
     if (ph) { ph.replaceWith(m.el); if (C) { gesti(C); misuraCampo(); } }
     const { lista, centro, provvisoria, vicine } = VIC.mappaDati;
@@ -454,7 +460,7 @@
       const sp = FM_MEZZI.spia(); p.dataset.c = sp.colore; p.textContent = sp.segno; p.title = sp.testo; p.setAttribute("aria-label", sp.testo); }
     /* con «mappaPrima» la mappa va sulla posizione appena arriva e quando la si rileva col tasto; poi segue uno spostamento di più di 150 m
        solo se nel frattempo nessuno l'ha trascinata o ingrandita (il tasto ◎ riporta sempre su di sé) */
-    const segue = mappaPrima() && (!m.dove || m.provv !== !!provvisoria || VIC.centra || (distanza(m.dove, centro) > 150 && !(m.spostata && m.spostata())));
+    const segue = mappaPrima() && (!m.dove || (m.provv !== !!provvisoria && vicine !== false) /* la prima posizione arrivata a ricerca fatta non porta via la mappa dai risultati */ || VIC.centra || (distanza(m.dove, centro) > 150 && !(m.spostata && m.spostata())));
     if (segue) { m.dove = centro; m.provv = !!provvisoria; } VIC.centra = false;
     if (vicine !== false || !m.raggio) m.raggio = provvisoria ? 420 : Math.min(1500, Math.max(mappaPrima() ? 260 : 150, ...lista.filter(x => vicine !== false && !x.extra).map(x => x.d || 0)) * 1.15);
     m.vista(centro[0], centro[1], m.raggio, segue);
@@ -483,7 +489,7 @@
     const el = vivo(sez); if (!el) return;
     if (!VIC.dati && sez !== "agenzie") {
       el.innerHTML = `<p class="mut vc-n" data-attesa>Carico l'elenco delle fermate…</p>`;
-      vDati().then(() => { const e2 = vivo(sez); if (e2 && e2.querySelector("[data-attesa]")) rendi(sez); }).catch(x => { const e2 = vivo(sez); if (e2) e2.innerHTML = `<div class="card"><p>${esc(x.message)}.</p><p class="mut">Si prepara ogni settimana dai dati GTT. Intanto funziona Agenzie.</p></div>`; });
+      vDati().then(() => { const e2 = vivo(sez); if (e2 && e2.querySelector("[data-attesa]")) rendi(sez); }).catch(x => { const e2 = vivo(sez); if (e2) e2.innerHTML = `<div class="card"><p>${esc(x.message)}.</p><p class="mut">Si prepara ogni settimana dai dati GTT. Intanto funziona Agenzie.</p><button type="button" class="w alt" data-a="rifai">Riprova</button></div>`; });
       return;
     }
     if (sez === "oggi") posizioneSePermessa();
@@ -569,6 +575,7 @@
       else { VIC.sel = cod; VIC.modo = "vicine"; VIC.cercaApri = false; VIC.cerca = ""; VIC.linea = uni() ? null : VIC.linea; rendi(sF()); }
       if (typeof VIC.opz.apri === "function") try { VIC.opz.apri(n.dataset.metro ? "metro" : "fermate", cod); } catch (x) {}
       if (!n.dataset.metro) setTimeout(() => { if (vivo(sF())) scegli(sF(), cod); }, 450); return; }
+    if ((n = b("[data-modulo]"))) { FM_VAI.modulo(n.dataset.modulo); return; }
     if ((n = b("[data-mappa]"))) { scegli(sez, n.dataset.mappa); return; }
     if ((n = b(".vc-corpo .vc-h"))) { scegli(sez, n.parentNode.dataset.cod); return; } /* il nome di una fermata in elenco: la si vede sulla mappa */
     if ((n = b("[data-linea]"))) { VIC.linea = +n.dataset.linea; VIC.dir = 0; VIC.sal = ""; VIC.dis = ""; VIC.cercaL = ""; rendi(sez); window.scrollTo(0, 0); return; }
@@ -582,6 +589,7 @@
     const a = n.dataset.a;
     if (a === "trova") { const C = n.closest(".vc-campo"); n.textContent = "Cerco la posizione…"; try { await posizione(); VIC.modo = "vicine"; VIC.centra = true; } catch (x) { VIC.posErr = x.message; if (C && !C.classList.contains("largo")) VIC.foglio = "chiuso"; /* il perché si legge sopra la mappa */ } rendiTutto(); }
     if (a === "foglio") { foglioA(VIC.foglio === "mezzo" ? "chiuso" : "mezzo"); return; }
+    if (a === "rifai") { rendi(sez); return; }
     if (a === "vivo") { if (window.FM_MEZZI && FM_MEZZI.riprova) FM_MEZZI.riprova(); return; }
     if (a === "mappa") { VIC.mappa = !VIC.mappa; VIC.foglio = "chiuso"; if (mappaPrima()) jset(K("vicino-mappa"), VIC.mappa); rendi(sez); }
     if (a === "cerca" && !uni()) { VIC.cercaApri = !VIC.cercaApri; VIC.cerca = ""; rendi(sez); }
@@ -613,5 +621,5 @@
     const nome = c => (d.perCod[c] || [c, c])[1]; return ((d.percorsi || {})[String(i)] || []).map(x => ({ verso: x[0] || nome(x[1][x[1].length - 1][0]), fermate: x[1].slice(0, -1).map(st => [st[0], nome(st[0])]) })); }
   const nomeFermata = cod => { const f = VIC.dati && VIC.dati.perCod[String(cod)]; return f ? f[1] : ""; };
   addEventListener("online", () => { if (VIC.mappaKo) { VIC.mappaKo = false; rendi("cerca"); } }); /* la mappa non era arrivata: torna la rete, si riprova */
-  window.VICINO = { pagina, aggiorna, carica, daCapo, testa, fermateDi, nomeFermata, SEZ, oggiCodici: () => VIC.pos && VIC.dati ? vicineOggi().map(x => x.f[0]) : [] };
+  window.VICINO = { pagina, aggiorna, carica, daCapo, cerca, testa, fermateDi, nomeFermata, SEZ, oggiCodici: () => VIC.pos && VIC.dati ? vicineOggi().map(x => x.f[0]) : [] };
 })();

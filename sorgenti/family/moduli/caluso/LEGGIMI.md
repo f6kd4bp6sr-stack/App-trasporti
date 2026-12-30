@@ -14,6 +14,8 @@ Sezione 🗓️ **Per me**. Come si parte da Caluso e come ci si torna: prossime
 - **Prezzi e regole** (`COSTI`): tariffa Trenitalia 39/13 e Formula 41/13 (dal 15/9/2026), prontuario GTT (dal 1/7/2026), condizioni sui biglietti (dal 4/12/2026). I prezzi del treno sono calcolati dai chilometri dei quadri. Da rileggere a ogni cambio di tariffe.
 - **Fino a quando valgono**: la pagina conta i giorni di treni e bus e avvisa negli ultimi 30.
 - **Disegni** (`FIG`, 25/12/2026): la prossima corsa come percorso con il cambio, i prezzi sulla linea delle stazioni, i passi del Provibus e del biglietto, le barre di validità. Orari e prezzi restano testo vero.
+- **Collegata a Muoviti** (29/12/2026): con Torino scelta, all'andata e al ritorno, il tasto «🚌 Mezzi a Porta Susa» apre la ricerca di Muoviti su «Porta Susa», con la mappa lì e gli arrivi.
+  E in Muoviti, scrivendo «cal…», il primo risultato apre questa pagina, solo per chi ha il modulo (`"cerca": true` nel catalogo). Le due strade sono in `window.FM_VAI`, che ogni app definisce per sé.
 - Sono orari programmati: niente ritardi in tempo reale. Dal telefono non parte nessuna informazione personale.
 - Dati salvati: nessuno nello spazio di famiglia; sul telefono `fm-caluso-v1` (verso, dove, copia dei bus).
-- Prova: `sorgenti/prove/caluso_t.py`.
+- Prove: `sorgenti/prove/caluso_t.py`; il collegamento con Muoviti: `caluso_mezzi_t.py`, `caluso_casi_t.py`, `caluso_schermi_t.py`.
