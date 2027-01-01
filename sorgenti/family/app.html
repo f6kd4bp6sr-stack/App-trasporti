@@ -853,6 +853,7 @@ $("main").addEventListener("input", e => { const x = e.target; if (x && x.matche
 function novita() { const io = P.code, c = FM.cene().filter(x => { const r = (FM.mio().rsvp || {})[x.id]; return new Date(x.q).getTime() > Date.now() && x.da !== io && (!r || (x.m && (r.t || 0) < x.m)); }).length; /* anche un invito cambiato dopo la mia risposta */ return FM.nonLetti() + c + (FM.risposteNuove ? FM.risposteNuove() : 0); }
 function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
 window.addEventListener("fm-sync", aggiornaPallino);
+window.addEventListener("fm-campana", () => { if (L.get("passo", 0) >= PASSI.length && FM.chatAttiva()) apri("messaggi"); }); /* toccato l'avviso di un messaggio */
 document.addEventListener("visibilitychange", aggiornaPallino);
 let ricollego = false;
 window.addEventListener("fm-sync", () => { /* telefono sostituito che ha aperto un link nuovo di Regia: si ricollega da solo con quello */

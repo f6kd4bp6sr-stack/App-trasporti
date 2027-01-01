@@ -698,6 +698,7 @@ setInterval(checkVer,30*60000);
  function natale(){try{if(localStorage.getItem("fm-r-natale26")||!FM.cfg()||FM.stato.fase!=="ok")return;const v=FM.vista();FM.setVista("regia");const c=FM.eventiDelGiorno("2026-12-24").some(x=>x.k==="cena"||!x.k)||(FM.mio().via||[]).includes("natale26");FM.setVista(v);
   if(!c)FM.nuovoEvento({id:"natale26",k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
  addEventListener("fm-sync",natale);
+ addEventListener("fm-campana",()=>{if(!inv&&FM.chatAttiva()){chiudiMenu();vaiTab("messaggi")}});/* toccato l'avviso di un messaggio */
  spazio();disegna();if(tab!=="muoviti")FM.sync();if(inv&&dallaHome)collegaInvito();
  /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
  /* 🎆 Prova festa (solo qui, in Regia): simulazione accesa = la festa parte subito e a ogni apertura di Muoviti, con la scena e i testi veri

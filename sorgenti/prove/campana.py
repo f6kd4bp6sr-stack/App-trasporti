@@ -69,3 +69,33 @@ async def suonate(*pp):
     for P in pp:
         t = await telefono(P); out.append([json.loads((await CF['O'].evaluate("([v, t]) => apriBusta(v.corpo, t.p, t.d, t.a)", [v, t]))['testo']) for v in V if t and v['u'] == t['e']])
     suonate.tutte = V; return out
+
+# ---------- gli avvisi veri ----------
+# Con pw.chromium.launch(channel='chromium') gli avvisi del browser sono veri: il service worker dell'app riceve la notifica, la mostra e la chiude davvero. Di finto ci sono solo
+# l'icona sulla Home (si segna il numero chiesto) e l'apertura dell'app da un avviso
+SPIA = """() => { if (self._pal) return; self._pal = []; self._mostrati = []; self._aperte = []; const d = (o, k, value) => Object.defineProperty(o, k, { configurable: true, writable: true, value });
+  d(navigator, 'setAppBadge', async n => { _pal.push(n); }); d(navigator, 'clearAppBadge', async () => { _pal.push(0); }); d(clients, 'openWindow', async u => { _aperte.push(new URL(u, location).href); return null; });
+  const m = ServiceWorkerRegistration.prototype.showNotification; ServiceWorkerRegistration.prototype.showNotification = function (t, o) { _mostrati.push([t, (o || {}).body]); return m.call(this, t, o); }; }"""
+class Telefono:
+    """il telefono su cui gira l'app P, anche quando l'app è chiusa"""
+    async def prepara(t, P, dove):
+        t.P, t.scope, c = P, 'http://localhost:8766/' + dove, P.context; await c.grant_permissions(['geolocation', 'notifications'], origin='http://localhost:8766'); t.reg = {}
+        t.Q = await c.new_page(); await t.Q.goto('http://localhost:8766/strumenti/vuota.html'); t.cdp = await c.new_cdp_session(t.Q); t.cdp.on('ServiceWorker.workerRegistrationUpdated', lambda e: [t.reg.__setitem__(r['scopeURL'], r['registrationId']) for r in e['registrations'] if not r.get('isDeleted')])
+        await t.cdp.send('ServiceWorker.enable'); await t.Q.wait_for_timeout(300); await t.P.bring_to_front(); t.W = next(w for w in c.service_workers if w.url.startswith(t.scope)); await t.W.evaluate(SPIA); return t
+    async def consegna(t, *buste):
+        """Apple porta al telefono quello che c'è nelle buste (un testo, oppure un oggetto)"""
+        for x in buste:
+            n = len(await t.W.evaluate('_mostrati')); await t.cdp.send('ServiceWorker.deliverPushMessage', {'origin': 'http://localhost:8766', 'registrationId': t.reg[t.scope], 'data': x if isinstance(x, str) else json.dumps(x)})
+            for _ in range(60):
+                if len(await t.W.evaluate('_mostrati')) > n: break
+                await t.Q.wait_for_timeout(50)
+            else: atteso(False, f'busta senza avviso: {x}')
+        await t.Q.wait_for_timeout(250)
+    async def avvisi(t): return await t.Q.evaluate("async s => { const r = (await navigator.serviceWorker.getRegistrations()).find(x => x.scope === s); return (await r.getNotifications()).map(n => [n.title, n.body]); }", t.scope)
+    async def numero(t): return await t.W.evaluate("() => _pal.length ? _pal[_pal.length - 1] : null")
+    async def stato(t): return await t.Q.evaluate("async s => { const c = await caches.open('fm-campana'), r = await c.match(s + 'campana-stato'); return r ? r.json() : null; }", t.scope)
+    async def tocca(t):
+        """un tocco sull'avviso"""
+        await t.W.evaluate("async () => { const [n] = await registration.getNotifications(); self.dispatchEvent(new NotificationEvent('notificationclick', { notification: n })); }"); await t.Q.wait_for_timeout(400)
+    async def chiudi(t): await t.P.goto('http://localhost:8766/strumenti/vuota.html'); await t.Q.wait_for_timeout(150)
+    async def apri(t): await t.P.goto(t.scope); await t.P.wait_for_timeout(1300); await t.P.evaluate(TOGLI)

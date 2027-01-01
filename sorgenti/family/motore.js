@@ -1888,7 +1888,7 @@
   }
 
   const badgeOk = () => "setAppBadge" in navigator && typeof Notification !== "undefined" && Notification.permission === "granted";
-  function pallino(n) { if (!("setAppBadge" in navigator)) return; try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} }
+  function pallino(n) { if (!("setAppBadge" in navigator)) return; try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} if (campanaAccesa()) tieniStato(n); }
   /* una volta per telefono, con un tocco: il permesso e, se Marco ha collegato il campanello, l'iscrizione agli avvisi */
   async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await Notification.requestPermission(); if (r !== "granted") throw new Error("permesso non concesso: si può dare in Impostazioni → Notifiche");
     if (campanaPossibile()) try { await iscrivi(); } catch (e) { nota(e, "campanello"); throw new Error(e instanceof DOMException ? "il permesso c'è, ma Apple non risponde: controlla la rete e riprova" : e.message); } return true; }
@@ -1916,7 +1916,9 @@
     if (!telefonoBuono(x)) { await s.unsubscribe(); throw new Error("gli avvisi ad app chiusa funzionano solo su iPhone e iPad"); }
     jset(K("campana"), c.k); if (mia.e !== x.e || mia.p !== x.p || mia.a !== x.a) { soloQuesto(x.e); mio.push[DEV] = Object.assign(x, { t: oraDopo(mia.t) }); salvaMio(); presto(); } avvisa(); })().finally(() => { iscrivo = null; }));
   const spegniMio = k => { mio.push[k] = { t: oraDopo(OGG(mio.push[k]).t) }; }, soloQuesto = e => Object.keys(mio.push).forEach(k => { const x = mio.push[k]; if (k !== DEV && x.e && (!e || x.e === e)) spegniMio(k); });
-  const disiscrivi = async () => { try { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(), s = g && g.pushManager && await g.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) { nota(e, "campanello"); } };
+  const memoriaCampana = () => caches.open("fm-campana"); let scritto = ""; /* quello che il service worker legge ad app chiusa: vedi tieniStato */
+  const disiscrivi = async () => { scritto = ""; try { const c = await memoriaCampana(); await c.delete("campana-stato"); await c.delete("campana-tocco"); } catch (e) {}
+    try { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(), s = g && g.pushManager && await g.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) { nota(e, "campanello"); } };
   async function spegniCampana() { jset(K("campana"), ""); if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } await disiscrivi(); avvisa(); }
   /* una volta ogni volta che l'app torna davanti si controlla che l'iscrizione ci sia ancora: l'iPhone può buttarla, e Regia può cambiare chiave. Permesso tolto nelle Impostazioni
      dell'iPhone: gli altri smettono di suonare questo telefono, e se torna ci si iscrive da soli */
@@ -1924,6 +1926,15 @@
   addEventListener("fm-sync", () => { const c = campanello(); if (!c || !jget(K("campana"), "") || STATO.fase !== "ok" || STATO.altroTelefono || !puoAvvisi()) return;
     if (!badgeOk()) { if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } return; }
     if (curata !== c.k || !OGG(mio.push[DEV]).e) { if (curata === c.k) return; curata = c.k; iscrivi().catch(e => nota(e, "campanello")); } });
+  /* quello che questo telefono ha già letto, per il conto che il service worker fa ad app chiusa (n: il numero sull'icona, che conta anche inviti e richieste). Letto tutto, via anche l'avviso */
+  function tieniStato(n) { const l = messaggi(), non = daLeggere(l), visti = new Set(vistiQui()), ore = v => v.map(m => Math.floor(m.t)), s = JSON.stringify({ f: Math.floor(lettoFin(io())), v: ore(l.filter(m => visti.has(m.id))), m: ore(non), x: Math.max(0, n - non.length) }); if (s === scritto) return; scritto = s;
+    memoriaCampana().then(c => c.put("campana-stato", new Response(s))).catch(() => { scritto = ""; }); if (!non.length) navigator.serviceWorker.getRegistration().then(g => g.getNotifications()).then(a => a.forEach(x => x.close())).catch(() => {}); }
+  /* si è toccato l'avviso da meno di un minuto: chi ha le pagine apre i Messaggi (evento «fm-campana») */
+  const toccato = async () => { if (!jget(K("campana"), "")) return; try { const c = await memoriaCampana(), r = await c.match("campana-tocco"); if (!r) return; const t = +(await r.text()); await c.delete("campana-tocco"); if (Date.now() - t < 60000) dispatchEvent(new Event("fm-campana")); } catch (e) {} };
+  const guardaTocco = () => { toccato(); setTimeout(toccato, 1000); }; /* due volte: l'iPhone può riaprire l'app prima che il service worker abbia scritto il tocco */
+  addEventListener("load", guardaTocco); document.addEventListener("visibilitychange", () => { if (!document.hidden) { scritto = ""; guardaTocco(); } });
+  /* è appena arrivata una busta: si controlla subito, senza aspettare il minuto (o i 20 secondi della chat) */
+  if (navigator.serviceWorker && !DEMO) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "campana") { scritto = ""; toccato(); sync(); } });
   /* la busta (RFC 8291 e 8188, «aes128gcm») la può aprire solo quel telefono; sono tutte lunghe uguali. La firma (RFC 8292) dice ad Apple che viene dalla famiglia a cui il telefono si è iscritto */
   const ECDH = { name: "ECDH", namedCurve: "P-256" }, byte = x => new TextEncoder().encode(x), attacca = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let i = 0; p.forEach(x => { o.set(x, i); i += x.length; }); return o; };
   const ricava = async (da, sale, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: sale, info }, await crypto.subtle.importKey("raw", da, "HKDF", false, ["deriveBits"]), n * 8));
