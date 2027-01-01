@@ -26,9 +26,9 @@ async def main():
 
         # 2. collegato: le Impostazioni dicono che cosa arriva, prima di chiedere il permesso
         await collega(b, R); await allinea(B, C, D); t = await imp(B)
-        atteso('ad app chiusa' in t[0] and 'Nuovo messaggio in famiglia' in t[0] and 'senza nome né testo' in t[0] and 'non manda notifiche' not in t[0] and 'non cambia da solo' not in t[0] and t[1] == 'Attiva il pallino' and not t[2], f'col campanello si legge che arriva un avviso, e quale: {t}')
-        t = await imp(D); atteso('Nuovo messaggio in famiglia' in t[0] and 'ad app chiusa' in t[0].lower() and t[1] and t[1] != 'Attiva il pallino' and not t[2], f'chi ha già il numero semplice può aggiungere l\'avviso: {t}')
-        atteso(await B.evaluate("() => _push.chieste") == 0 and await D.evaluate("() => [_push.chieste, _push.iscritte]") == [1, 0], 'nessuno viene iscritto senza un suo tocco')
+        atteso('ad app chiusa' in t[0] and all(x in t[0] for x in ('qualcuno scrive', 'ti invita', 'chiama tutti', 'dice chi scrive, non il messaggio')) and 'senza nome' not in t[0] and 'non manda notifiche' not in t[0] and 'non cambia da solo' not in t[0] and t[1] == 'Attiva il pallino' and not t[2], f'col campanello si legge che arriva un avviso, e quale: {t}')
+        t = await imp(D); atteso('dice chi scrive, non il messaggio' in t[0] and 'ad app chiusa' in t[0].lower() and t[1] and t[1] != 'Attiva il pallino' and not t[2], f'chi ha già il numero semplice può aggiungere l\'avviso: {t}')
+        atteso(await B.evaluate("() => _push.chieste") == 0 and await D.evaluate("() => [_push.chieste, _push.iscritte]") == [1, 0], 'collegato a metà visita: nessuno viene iscritto né disturbato (alla prossima apertura: campanello_da_se_t)')
 
         # 3. Messaggi: una riga sola sopra la casella, che si legge intera su tutti i telefoni; i tasti si prendono col dito
         for nome, m in list(TELEFONI.items()) + [('stretto', (320, 568, 20, 0))]:
@@ -43,7 +43,7 @@ async def main():
         await B.fill('#fmTxt', 'mezza frase'); await B.click('.ch-inv [data-a=pallino]'); atteso(await finche(B, "() => FM.campanello.acceso() && !document.querySelector('.ch-inv')", None, 6000), f'attivato dalla chat: {await B.evaluate(RIGA)}')
         atteso(await B.evaluate("() => [_push.chieste, _push.colTocco, _push.iscritte]") == [1, 1, 1] and await B.input_value('#fmTxt') == 'mezza frase' and await B.evaluate("() => _pal.length > 0"), f'chiesto una volta, dentro il tocco: {await B.evaluate("() => [_push, _pal]")}')
         await B.fill('#fmTxt', ''); await allinea(B, R); await altrove(B); await suonate(); await manda(R, 'Chi porta il pane?'); await R.wait_for_timeout(400); atteso((await suonate(B))[0], 'e suona')
-        t = await imp(B); atteso(t[0].startswith("🔴 Pallino sull'icona Attivo") and 'ad app chiusa' in t[0] and 'Nuovo messaggio in famiglia' in t[0] and not t[1] and t[2] == 'Spegni gli avvisi', f'attivo: lo dice, e si può spegnere: {t}')
+        t = await imp(B); atteso(t[0].startswith("🔴 Pallino sull'icona Attivo") and 'ad app chiusa' in t[0] and 'dice chi scrive, non il messaggio' in t[0] and not t[1] and t[2] == 'Spegni gli avvisi', f'attivo: lo dice, e si può spegnere: {t}')
 
         # 5. permesso negato: lo dice lì, con dove si dà, e il tasto resta; ✕ la toglie per sempre, ma nelle Impostazioni c'è ancora
         await C.evaluate("() => { localStorage._rispondi = 'denied'; }"); await schermo(C, *TELEFONI['telefono a']); await chat(C); await C.click('.ch-inv [data-a=pallino]'); await C.wait_for_timeout(400); r = await C.evaluate(RIGA)
@@ -64,7 +64,7 @@ async def main():
         await scrive(B, [[f'mm{i}', 0, f'Messaggio {i}'] for i in range(105)]); await allinea(R); await R.click('#fmTab [data-t=calendario]'); await R.click('#fmMenuBtn'); await R.wait_for_timeout(300); v = await R.evaluate(VOCE, '#fmMenuV'); atteso(v[0] == '99+' and v[1] == f"Messaggi, {await R.evaluate('() => FM.nonLetti()')} da leggere", f'Marco: il numero nel menu, anche quando sono tanti: {v}'); luce = [await R.evaluate(LUCE, s) for s in ('#fmMenuV .mnum', '#fmN')]; atteso(min(luce) >= 4.5, f'Marco: il numero si legge: {luce}'); await R.evaluate("document.querySelector('#fmMenuBtn').click()")
 
         # 8. l'app di Marco: la stessa scheda e la stessa riga
-        t = await impM(R); atteso('Muoviti' in t[0] and 'Nuovo messaggio in famiglia' in t[0] and t[1] == 'Attiva il pallino', f'Marco: {t}'); await chat(R); await R.wait_for_timeout(300); r = await R.evaluate(RIGA); atteso(r and r['intera'] and r['alta'] <= 52, f'Marco: la riga nei Messaggi: {r}')
+        t = await impM(R); atteso('Muoviti' in t[0] and 'dice chi scrive, non il messaggio' in t[0] and t[1] == 'Attiva il pallino', f'Marco: {t}'); await chat(R); await R.wait_for_timeout(300); r = await R.evaluate(RIGA); atteso(r and r['intera'] and r['alta'] <= 52, f'Marco: la riga nei Messaggi: {r}')
         await R.click('.ch-inv [data-a=pallino]'); atteso(await finche(R, "() => FM.campanello.acceso() && !document.querySelector('.ch-inv')", None, 6000), 'Marco: attivato dalla chat'); t = await impM(R); atteso(t[2] == 'Spegni gli avvisi', f'Marco: {t}'); await R.click('#fmCorpo [data-a=campanavia]'); atteso(await finche(R, "() => !FM.campanello.acceso()", None, 4000), 'Marco: spento')
 
         # 9. i testi che cambiano col campanello: «Limiti», la guida (che cosa passa da fuori)

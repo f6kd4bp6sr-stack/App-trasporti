@@ -1933,9 +1933,11 @@
      non può parlare. Il servizio (sorgenti/campanello/servizio.js) sta nell'account Cloudflare di Marco e passa soltanto buste chiuse; il resto si fa qui.
      - Regia tiene l'indirizzo del servizio e la chiave della famiglia: campanello = { u: indirizzo ("" = scollegato), k: chiave pubblica, d: chiave segreta, t }.
      - Chi attiva il pallino iscrive il suo telefono presso Apple; l'iscrizione sta nel suo file: push = { dispositivo: { e: dove, p e a: per chiudere la busta, t } }, spenta { t }.
-     - Chi scrive un messaggio, quando è arrivato nello spazio di famiglia, prepara una busta per ogni telefono di chi ha qualcosa da leggere. Dentro ci sono solo ore: fin dove ha
-       letto (f), quelle dei messaggi da leggere (m, le ultime 60) e quanti sono (n). Nomi e testi non escono dallo spazio di famiglia.
+     - Chi scrive un messaggio, quando è arrivato nello spazio di famiglia, prepara una busta per ogni telefono di chi ha qualcosa da leggere. Dentro ci sono ore: fin dove ha
+       letto (f), quelle dei messaggi da leggere (m, le ultime 60) e quanti sono (n). Il testo dei messaggi non esce dallo spazio di famiglia.
      - Il telefono che la riceve mostra l'avviso e il numero (sorgenti/campanello/avviso.js, dentro il service worker).
+     Aggiunte dello stesso giorno, scelte da Marco: nella busta, che apre solo quel telefono, c'è anche il nome di chi scrive (da); suona anche la chiamata a tutti (c: ora, nome,
+     una frase dell'elenco) e l'invito del calendario nuovo o spostato (e, i); Regia prova ogni telefono e vede chi non riceve più (muti); l'app lo propone da sé all'apertura.
      Finché Regia non lo collega è tutto come prima: nessuna iscrizione, nessuna richiesta. */
   const datiRegia = () => OGG(io() === "r" ? mio : tutti.r), campanello = () => { const c = DEMO ? null : datiRegia().campanello; return c && c.u ? c : null; };
   const indirizzoCampana = x => { const m = /([a-z0-9-]+\.[a-z0-9-]+\.workers\.dev)(?![\w-]|\.\w)/i.exec(String(x || "")); return m ? "https://" + m[1].toLowerCase() : ""; };
@@ -1968,10 +1970,10 @@
      collega il campanello dice come stanno le cose senza: nessuna notifica, e ad app chiusa il numero non cambia */
   let esitoPallino = "";
   function schedaPallino(app, altro) { if (!("setAppBadge" in navigator)) return ""; const puo = campanaPossibile(), suona = puo && campanaAccesa(), ok = badgeOk();
-    const num = "il numero delle novità (" + (chatAttiva() ? "messaggi da leggere e " : "") + altro + ")", avviso = "«Nuovo messaggio in famiglia», senza nome né testo";
-    return `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${suona ? `Attivo anche ad app chiusa: quando arriva un messaggio il numero cambia e compare l'avviso ${avviso}. Suono e striscia si scelgono nelle Impostazioni dell'iPhone → Notifiche → ${app}.`
-      : puo && ok ? `Attivo, ma il numero cambia solo quando apri l'app. Può cambiare anche ad app chiusa, quando arriva un messaggio: l'iPhone lo permette solo insieme a un avviso, ${avviso}.`
-      : puo ? `Mostra sull'icona di ${app} ${num}. Quando arriva un messaggio cambia anche ad app chiusa: l'iPhone lo permette solo insieme a un avviso, ${avviso}.`
+    const num = "il numero delle novità (" + (chatAttiva() ? "messaggi da leggere e " : "") + altro + ")", quando = "quando in famiglia qualcuno scrive, ti invita o chiama tutti", avviso = "un avviso che dice chi scrive, non il messaggio";
+    return `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${suona ? `Attivo anche ad app chiusa: ${quando}, il numero cambia e arriva ${avviso}. Suono e striscia si scelgono nelle Impostazioni dell'iPhone → Notifiche → ${app}.`
+      : puo && ok ? `Attivo, ma il numero cambia solo quando apri l'app. Può cambiare anche ad app chiusa, ${quando}: l'iPhone lo permette solo insieme a ${avviso}.`
+      : puo ? `Mostra sull'icona di ${app} ${num}. Cambia anche ad app chiusa, ${quando}: l'iPhone lo permette solo insieme a ${avviso}.`
       : ok ? `Attivo: sull'icona di ${app} compare ${num}. Si aggiorna quando apri o metti via ${app}: ad app chiusa non cambia da solo, e non arrivano notifiche.`
       : `Mostra sull'icona di ${app} il numero delle novità. L'iPhone chiede il permesso per le notifiche: serve solo al numero, Family non manda notifiche. Ad app chiusa il numero non cambia da solo: si aggiorna quando apri ${app}.`}</p>` +
       (suona ? `<button type="button" class="w alt" data-a="campanavia">Spegni gli avvisi</button>` : ok && !puo ? "" : `<button type="button" class="w" data-a="pallino">${ok ? "Attiva anche ad app chiusa" : "Attiva il pallino"}</button>`) + (esitoPallino ? `<p class="mut" role="status">⚠️ ${esc(esitoPallino)}</p>` : "") + `</div>`; }

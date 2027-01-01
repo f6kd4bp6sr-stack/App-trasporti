@@ -283,13 +283,13 @@ richiesta, gli stessi testi.
   niente.
 - **Attivarlo**: ognuno sul suo telefono, con un tocco: Impostazioni → «🔴 Pallino sull'icona», o la riga sopra la casella dei Messaggi (✕ e non torna). Vale
   anche per chi aveva già il numero: prima dell'1/1/2027 aveva detto sì al solo numero. «Spegni gli avvisi» lascia il numero, che torna a cambiare ad app
-  aperta.
+  aperta. *(Cambiato lo stesso giorno, vedi la sezione sotto: l'app lo propone da sé all'apertura, e chi aveva già il numero viene iscritto da solo.)*
 - **Che cosa succede** (`motore.js`, «il campanello»): arrivato il messaggio nello spazio di famiglia, il telefono di chi scrive chiude una busta per ogni
   telefono di chi ha qualcosa da leggere (RFC 8291) e la firma (RFC 8292); il servizio la passa ad Apple; sul telefono il service worker
   (`sorgenti/campanello/avviso.js`) mostra «Nuovo messaggio in famiglia» e mette il numero: messaggi da leggere, più inviti e richieste come ad app aperta.
   Suonano messaggi, proposte e sondaggi nuovi; non le correzioni, le reazioni, i voti e le cancellazioni. Toccando l'avviso si aprono i Messaggi.
-- **Che cosa si vede da fuori**: dentro la busta ci sono solo ore (fin dove si è letto, quelle dei messaggi da leggere) e quanti sono; la apre solo quel
-  telefono, e sono tutte lunghe uguali. Cloudflare vede quando parte un avviso, da quale connessione, da quale sito (il browser lo dice sempre) e verso quali
+- **Che cosa si vede da fuori**: dentro la busta ci sono solo ore (fin dove si è letto, quelle dei messaggi da leggere) e quanti sono *(dalla sezione sotto
+  anche il nome di chi scrive, mai il testo)*; la apre solo quel telefono, e sono tutte lunghe uguali. Cloudflare vede quando parte un avviso, da quale connessione, da quale sito (il browser lo dice sempre) e verso quali
   iscrizioni; Apple quando arriva, a quale telefono e l'indirizzo del servizio (sta nella firma: Apple vuole sapere a chi rivolgersi). Nessuno dei due vede
   nomi o testi. Il servizio non salva e non annota niente, e scrive solo ad Apple. Cloudflare può tenere per conto suo un registro delle chiamate (ora ed
   esito): si spegne nelle impostazioni del servizio, alla voce «Observability».
@@ -316,6 +316,45 @@ richiesta, gli stessi testi.
   di prima che sparisce quando ne arriva un altro o si legge tutto, il solo numero senza striscia (Impostazioni dell'iPhone → Notifiche), l'iscrizione che si
   rifà da sola dopo aver rinnovato lo spazio di famiglia.
 - Tornare indietro: Regia → 🔔 Campanello → «Scollega» spegne tutto per tutti, subito; su Cloudflare si può cancellare il servizio.
+
+## Campanello: chi scrive, inviti, chiamata a tutti, controllo da Regia, richiesta all'apertura (1/1/2027)
+Chiesto da Marco lo stesso giorno («Implementa campanella 1 e 2, estendi 5 e 6a anche a telefono bloccato, 7 con scelta di messaggio»): allarga la prima
+versione qui sopra, che diceva «solo per i Messaggi, mai nomi né testo». Tocca le sei app Family e l'app di Marco; **il servizio su Cloudflare non cambia**
+(passa buste chiuse: non sa che cosa c'è dentro). Finché Regia non collega il campanello resta tutto come prima.
+- **Chi scrive (6a)**: nella busta, con le ore, viaggia il nome di chi ha scritto (`da`, al più 30 lettere): l'avviso diventa «… ha scritto» / «n messaggi da
+  leggere», anche a telefono bloccato. Il testo del messaggio non c'è mai. Le buste sono tutte lunghe 2048 byte.
+- **Chiamata a tutti (7)**: nei Messaggi, «🔔 Chiama tutti» fa scegliere una di sei frasi pronte (`CHIAMATE` in `motore.js`) e la manda a tutti: è un
+  messaggio della chat con il campo `ch`. L'avviso dice «🔔 … chiama tutti» e la frase, e resta in vista un quarto d'ora anche se intanto qualcuno risponde.
+  Sull'avviso finisce solo una frase dell'elenco, mai un testo scritto a mano.
+- **Inviti del calendario (5)**: una cena o una festa nuova, o che cambia giorno od ora, suona agli invitati che devono ancora rispondere (chi aveva già
+  risposto lo sente solo se cambia la data). L'avviso dice chi invita e se è una cena o una festa («Apri per rispondere» / «Apri per vedere quando»): titolo,
+  luogo e data restano nell'app. Non suona per gli altri appuntamenti, per un cambio di solo luogo, titolo o invitati, per una risposta, per un invito tolto o
+  passato, né a chi viene aggiunto dopo a un invito che c'era già.
+- **Controllo da Regia (2)**: in «Chi lo riceve» ogni persona con gli avvisi attivi ha «Prova», che manda un avviso di prova solo ai suoi telefoni («È solo
+  una prova di …»). Se Apple risponde che un telefono non è più iscritto (404 o 410) la riga dice «non riceve più»: lo segna chiunque provi a mandargli un
+  avviso, non gli si manda altro, e quel telefono si iscrive da capo da solo la prossima volta che lì si apre l'app (una volta per apertura). Un telefono mai
+  aperto, o con le notifiche spente nelle Impostazioni dell'iPhone, da qui non si può distinguere finché lì non si apre l'app («da attivare»).
+- **Richiesta all'apertura (1)**: l'iPhone dà il permesso solo dopo un tocco, quindi «da sé» vuol dire che l'app lo chiede: una volta, al primo controllo
+  riuscito di una visita, una finestra dice che cosa arriva, con «Attiva» e «No, grazie». «No, grazie» non lo fa chiedere più (resta in Impostazioni); chiusa
+  senza rispondere, con un tocco fuori o uscendo dall'app, torna il giorno dopo. Chi aveva già dato il permesso per il numero semplice viene iscritto senza
+  toccare niente e la finestra glielo dice, con «Spegni»; se l'iPhone vuole comunque un tocco lo si chiede, se Apple non risponde si riprova alla visita dopo.
+  Non interrompe: aspetta una dozzina di secondi che non si stia scrivendo e che non ci siano menu, fogli, feste o blocchi aperti (`window.FM_OCCUPATA` di
+  ogni app dice il resto: prima configurazione, festa del giorno ancora da vedere), poi se ne riparla alla prossima apertura. Appena comparsa, e a ogni
+  cambio, per mezzo secondo non ascolta i tocchi. È l'unica domanda che l'app fa all'apertura (`REGOLE.md`, regola 9).
+- **Che cosa si vede da fuori**: come prima. Cloudflare e Apple vedono quando parte un avviso e verso quali telefoni; il nome, la frase della chiamata e il
+  tipo di invito stanno dentro la busta, che apre solo il telefono che la riceve. Se a schermo bloccato il testo dell'avviso si legge lo decide ognuno sul
+  suo iPhone: Impostazioni → Notifiche → «Mostra anteprime» (Sempre, Quando sbloccato, Mai), anche per la sola app.
+- **Dati salvati** (solo aggiunte, niente si cancella, le versioni di prima le ignorano): nei messaggi il campo `ch` (chiamata); nel file di ognuno `muti` =
+  `{ "<lettera>.<dispositivo>": impronta dell'indirizzo che Apple ha rifiutato }`, che vale finché quel telefono ha ancora quell'iscrizione. Solo sul
+  telefono: `fm-…-campanaVista` (il giorno dell'ultima richiesta) e `fm-…-campanaDaDire` (iscritto da solo, ancora da dire), oltre a `-noCampana` che c'era.
+- **Limiti**: suono e vibrazione li sceglie l'iPhone, non l'app (uno solo per tutti gli avvisi «di default»: Impostazioni → Suoni e feedback aptico);
+  quanto testo si legge e dove compare l'avviso dipendono dall'iPhone e dalle sue impostazioni. Nell'app di Marco il numero sull'icona conta messaggi e
+  richieste, non gli inviti, come prima.
+- Prove: `campanello_chi_t`, `campanello_chiamata_t`, `campanello_inviti_t`, `campanello_controllo_t`, `campanello_da_se_t`, `campanello_da_se_gia_t`, più
+  quelle della sezione sopra adattate. **Da provare su iPhone veri**: la finestra alla prima apertura dopo l'aggiornamento e il permesso chiesto da «Attiva»;
+  chi aveva già il numero sull'icona (deve trovarsi iscritto senza domande dell'iPhone: se invece serve un tocco, compare la richiesta); il nome nell'avviso a
+  telefono bloccato; una chiamata a tutti; un invito nuovo; «Prova» da Regia su un altro telefono.
+- Tornare indietro: come sopra, «Scollega» in Regia spegne tutto per tutti, richiesta all'apertura compresa.
 
 ## Oggi più compatta (26/12/2026)
 Vale per l'app di Marco e per le sei di famiglia; nessun dato salvato cambia. Prova: `oggi_compatta_t`.

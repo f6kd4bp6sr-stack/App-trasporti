@@ -19,7 +19,7 @@ async def main():
 
         # 1. non collegato: che cosa cambia, che cosa vede il servizio, e subito il posto per l'indirizzo. Aprire la pagina non cambia niente e non chiama nessuno
         await pagina(R); t = await testo(R)
-        for x in ('ad app chiusa', 'Nuovo messaggio in famiglia', 'senza nomi', 'Cloudflare', 'da quale sito', 'verso quali telefoni', 'workers.dev'): atteso(x in t, f'la pagina dice «{x}»: {t[:700]}')
+        for x in ('ad app chiusa', 'qualcuno scrive', 'invita a una cena o a una festa', 'chiama tutti', 'il nome di chi scrive', 'senza il testo', 'Cloudflare', 'da quale sito', 'verso quali telefoni', 'non i nomi né il testo', 'workers.dev'): atteso(x in t, f'la pagina dice «{x}»: {t[:700]}')
         atteso('Hello World' not in t and await R.evaluate("() => { const q = s => document.querySelector('#fmCorpo ' + s), a = q('#cpU'), b = q('details'); return !b.open && !!(a.compareDocumentPosition(b) & 4) && q('[data-a=collega]').getBoundingClientRect().height >= 44; }"), f'prima l\'indirizzo, i passi per creare il servizio stanno chiusi sotto: {t[:600]}')
         await allinea(R); await R.wait_for_timeout(300); atteso(await R.evaluate("() => FM.mio().campanello") is None and not CF['viste'], 'aprire la pagina non salva e non chiama niente')
 
@@ -52,6 +52,7 @@ async def main():
         # 6. chi lo riceve: solo chi ha i Messaggi, con chi deve ancora attivarlo
         await B.evaluate("() => FM.sync()"); await attiva(B); await allinea(R); await R.wait_for_timeout(300); chi = await R.evaluate("() => [...document.querySelectorAll('#fmCorpo .row')].map(x => x.innerText.replace(/\\s+/g, ' ').trim())")
         atteso(any(NOMI['b'] in x and '✓ attivo' in x for x in chi) and any(NOMI['c'] in x and 'da attivare' in x for x in chi) and any('✓ attivo' in x and '(tu)' in x for x in chi) and not any(NOMI['d'] in x for x in chi), f'chi lo riceve: {chi}')
+        t = await testo(R); atteso('lo chiede da sola' in t and 'No, grazie' in t and 'Ognuno lo attiva' not in t and 'Nuovo messaggio in famiglia' not in t and 'il nome di chi scrive' in t, f'collegato: dice che cosa arriva e che ogni app lo chiede da sé: {t[:900]}')
 
         # 7. l'altro dispositivo di Regia non ha ancora letto lo spazio: aprire lì la pagina non scollega niente, e collegare lo stesso indirizzo non cambia la chiave a tutti. Poi trova tutto collegato
         k = await R.evaluate("() => FM.mio().campanello.k"); I, eI = await regia(b, cfg=await R.evaluate("() => { const k = Object.keys(localStorage).find(x => x.endsWith('cfg') && /fm-r/.test(x)); return [k, localStorage.getItem(k)]; }"))
