@@ -311,10 +311,10 @@
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);
           ultimoPush = impr(h); jset(K("hash"), ultimoPush); jset(K("visto"), mio.at); lettPush = lettOra;
         }
-        arrivati(partono);
+        arrivati(partono); suona(); /* prima di ogni altra richiesta: niente deve far tardare il campanello */
         { const inv = jget(K("invito"), ""); if (inv) try { await (inv !== c.gist ? gh("/gists/" + inv, { method: "DELETE" }, c.token) : gh("/gists/" + inv, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(c.me)]: null } }) }, c.token)); jset(K("invito"), ""); }
           catch (e) { if (e.status === 404) jset(K("invito"), ""); else nota(e, "invito usato"); } } // l'invito con cui ci si è collegati non vale più, anche se la prima sincronizzazione non era riuscita
-        STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = ""; STATO.volta = questa; suona();
+        STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = ""; STATO.volta = questa;
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
         const ipad = +jget(K("ipad"), 0) || 0, ipadVia = ipad && ipad < Date.now();
         if (c.me === "r" && (ipadVia || jget(K("invitiG"), "") !== iso(new Date()))) togliInviti(c, "").then(() => { jset(K("invitiG"), iso(new Date())); if (ipadVia && jget(K("ipad"), 0) === ipad) jset(K("ipad"), 0); }).catch(e => nota(e, "inviti scaduti")); /* una volta al giorno: via gli inviti scaduti; quello dell'iPad appena è passata la sua ora */
@@ -1926,8 +1926,10 @@
   const badge = n => { try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} };
   /* inv: nel numero n di quest'app ci sono anche gli inviti da vedere (le app personali sì, quella di Marco no) */
   function pallino(n, inv) { if (!("setAppBadge" in navigator)) return; const suona = campanaAccesa(); if (suona && STATO.volta !== volta) { nelDubbio(n, inv); return; } badge(n); if (suona) tieniStato(statoQui(n, inv)); }
+  /* un'attesa non dura per sempre: passati ms si va avanti, con l'errore «perche» */
+  const alMassimo = (ms, p, perche) => Promise.race([p, new Promise((_, no) => setTimeout(no, ms, new Error(perche)))]);
   /* una volta per telefono, con un tocco: il permesso e, se Marco ha collegato il campanello, l'iscrizione agli avvisi */
-  async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await Notification.requestPermission(); if (r !== "granted") throw new Error("permesso non concesso: si dà nelle Impostazioni dell'iPhone → Notifiche");
+  async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await alMassimo(60000, Notification.requestPermission(), "l'iPhone aspetta ancora una risposta sul permesso: chiudi l'app, riaprila e riprova"); if (r !== "granted") throw new Error("permesso non concesso: si dà nelle Impostazioni dell'iPhone → Notifiche");
     if (campanaPossibile()) try { await iscrivi(); } catch (e) { nota(e, "campanello"); throw new Error(e instanceof DOMException ? "il permesso c'è, ma Apple non risponde: controlla la rete e riprova" : e.message); } return true; }
   /* ---------- 🔔 il campanello (1/1/2027, scelto da Marco) ----------
      Ad app chiusa il numero sull'icona cambia solo se al telefono arriva una notifica di Apple, e a mandarla dev'essere un servizio in rete: una pagina web con Apple
@@ -1956,18 +1958,21 @@
   const chiSuona = () => membriChat().map(c => [c, iscritti(c).filter(([j, x]) => !muto(c, j, x)).length]), campanaMuti = () => Object.fromEntries(membriChat().map(c => [c, iscritti(c).filter(([j, x]) => muto(c, j, x)).length]).filter(([, n]) => n));
   const segnaMuti = l => { const m = mio.muti = OGG(mio.muti), nuove = l.filter(([k, e]) => m[k] !== impr(e)); nuove.forEach(([k, e]) => { m[k] = impr(e); }); if (nuove.length) { salvaMio(); avvisa(); presto(); } };
   const potaMuti = () => { const m = mio.muti = OGG(mio.muti); Object.keys(m).forEach(k => { const [c, j] = k.split("."), x = OGG(OGG(OGG(tutto()[c]).push)[j]); if (!x.e || impr(x.e) !== m[k]) delete m[k]; }); };
-  /* l'iscrizione vale per una chiave sola: se quella della famiglia è cambiata (spazio rinnovato) si rifà */
-  let iscrivo = null; const iscrivi = () => iscrivo || (iscrivo = (async () => { const c = campanello(), m = (await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("l'app non è ancora pronta: chiudila, riaprila e riprova")), 8000))])).pushManager;
-    let s = await m.getSubscription(); if (s && jget(K("campana"), "") !== c.k) { await s.unsubscribe(); s = null; }
-    if (!s) s = await m.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(c.k) });
+  /* l'iscrizione vale per una chiave sola: se quella della famiglia è cambiata (spazio rinnovato) si rifà. Apple può anche non rispondere: dopo venti secondi si smette di aspettare, e da lì
+     (o se intanto si è spento) una risposta arrivata in ritardo non conta più: giroIscr */
+  let iscrivo = null, giroIscr = 0; const iscrivi = () => { if (iscrivo) return iscrivo; const giro = ++giroIscr, vale = () => { if (giro !== giroIscr) throw new Error("iscrizione lasciata a metà"); };
+    return iscrivo = alMassimo(20000, (async () => { const c = campanello(), m = (await alMassimo(8000, navigator.serviceWorker.ready, "l'app non è ancora pronta: chiudila, riaprila e riprova")).pushManager;
+    let s = await m.getSubscription(); if (s && jget(K("campana"), "") !== c.k) { await s.unsubscribe(); s = null; } vale();
+    if (!s) s = await m.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(c.k) }); vale();
     const x = { e: s.endpoint, p: b64u(s.getKey("p256dh")), a: b64u(s.getKey("auth")) }, mia = OGG(mio.push[DEV]);
     if (!telefonoBuono(x)) { await s.unsubscribe(); throw new Error("gli avvisi ad app chiusa funzionano solo su iPhone e iPad"); }
-    jset(K("campana"), c.k); if (mia.e !== x.e || mia.p !== x.p || mia.a !== x.a) { soloQuesto(x.e); mio.push[DEV] = Object.assign(x, { t: oraDopo(mia.t) }); salvaMio(); presto(); } avvisa(); })().finally(() => { iscrivo = null; }));
+    jset(K("campana"), c.k); if (jget(K("noCampana"), 0)) jset(K("noCampana"), 0); /* un «No, grazie» di prima non vale più */ if (mia.e !== x.e || mia.p !== x.p || mia.a !== x.a) { soloQuesto(x.e); mio.push[DEV] = Object.assign(x, { t: oraDopo(mia.t) }); salvaMio(); presto(); } avvisa(); })(),
+    "Apple non risponde: controlla la rete e riprova").finally(() => { if (giro === giroIscr) { giroIscr++; iscrivo = null; } }); };
   const spegniMio = k => { mio.push[k] = { t: oraDopo(OGG(mio.push[k]).t) }; }, soloQuesto = e => Object.keys(mio.push).forEach(k => { const x = mio.push[k]; if (k !== DEV && x.e && (!e || x.e === e)) spegniMio(k); });
   const memoriaCampana = () => caches.open("fm-campana"); let scritto = "", arrivata = true; /* scritto: quello che il service worker legge ad app chiusa (vedi tieniStato); arrivata: l'app è appena tornata davanti agli occhi */
-  const disiscrivi = async () => { scritto = ""; try { const c = await memoriaCampana(); await c.delete("campana-stato"); await c.delete("campana-tocco"); } catch (e) {}
-    try { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(), s = g && g.pushManager && await g.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) { nota(e, "campanello"); } };
-  async function spegniCampana() { jset(K("campana"), ""); jset(K("noCampana"), 1); if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } await disiscrivi(); avvisa(); }
+  const disiscrivi = async () => { scritto = ""; try { await alMassimo(3000, (async () => { const c = await memoriaCampana(); await c.delete("campana-stato"); await c.delete("campana-tocco"); })(), ""); } catch (e) {}
+    try { await alMassimo(8000, (async () => { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(), s = g && g.pushManager && await g.pushManager.getSubscription(); if (s) await s.unsubscribe(); })(), "togliendo l'iscrizione Apple non risponde"); } catch (e) { nota(e, "campanello"); } };
+  async function spegniCampana() { giroIscr++; iscrivo = null; jset(K("campana"), ""); jset(K("noCampana"), 1); jset(K("campanaDaDire"), 0); if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } await disiscrivi(); avvisa(); }
   /* la scheda «Pallino sull'icona» delle Impostazioni, una sola per le due app (app: il nome sotto l'icona; altro: che cosa conta il numero oltre ai messaggi). Finché Marco non
      collega il campanello dice come stanno le cose senza: nessuna notifica, e ad app chiusa il numero non cambia */
   let esitoPallino = "";
@@ -1987,8 +1992,10 @@
   addEventListener("fm-sync", () => { const c = campanello(); if (!c || !jget(K("campana"), "") || STATO.fase !== "ok" || STATO.altroTelefono || !puoAvvisi()) return;
     if (!badgeOk()) { if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } return; }
     /* qualcuno ha saputo da Apple che questo telefono non è più iscritto: l'iscrizione si butta e si rifà, con un indirizzo nuovo. Una volta per visita: se Apple dice di no anche a quella non si insiste */
-    const mia = OGG(mio.push[DEV]); if (mia.e && !rifatta && muto(io(), DEV, mia)) { rifatta = true; curata = c.k; disiscrivi().then(iscrivi).catch(e => nota(e, "campanello")); return; }
-    if (curata !== c.k || !mia.e) { if (curata === c.k) return; curata = c.k; iscrivi().catch(e => nota(e, "campanello")); } });
+    const mia = OGG(mio.push[DEV]); if (mia.e && !rifatta && muto(io(), DEV, mia)) { rifatta = true; curata = c.k; disiscrivi().then(riiscrivi); return; }
+    if (curata !== c.k || !mia.e) { if (curata === c.k) return; curata = c.k; riiscrivi(); } });
+  /* l'iPhone può volere un tocco anche per iscriversi di nuovo: allora il telefono risulta spento, anche in Regia, e quel tocco lo chiede la finestra. Se è Apple che non risponde si riprova alla visita dopo */
+  const riiscrivi = () => iscrivi().catch(e => { nota(e, "campanello"); if (!e || e.name !== "NotAllowedError") return; jset(K("campana"), ""); if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } avvisa(); chiediCampanello(); });
   /* ---------- il campanello si propone da sé (1/1/2027, scelto da Marco) ----------
      Il permesso per gli avvisi l'iPhone lo dà solo dopo un tocco: perciò, una volta, all'apertura l'app lo chiede con una finestra che dice che cosa arriva. Chi il permesso l'ha
      già dato (il numero semplice) viene iscritto senza toccare niente, e la finestra glielo dice, con il tasto per spegnere. Si decide una volta per visita, al primo controllo
@@ -1996,30 +2003,40 @@
      feste o blocchi aperti (ogni app dice il resto con FM_OCCUPATA); passati quelli se ne riparla alla prossima apertura. Chi esce dall'app con la finestra aperta non la ritrova.
      Sul telefono: fm-…-noCampana = ha detto di no, non si chiede più; fm-…-campanaVista = il giorno dell'ultima richiesta (senza risposta, torna il giorno dopo);
      fm-…-campanaDaDire = iscritto da solo, ancora da dire */
-  const appLibera = () => { try { const d = document, a = d.activeElement; return !d.hidden && !d.documentElement.classList.contains("locked") && !d.querySelector(".fm-camp,.fm-festa,.fm-lettura,.cg,.vista,.foglio,#menu.aperto,#fmMenu.aperto,#mvMenu.aperto")
-    && !(a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)) && !occupato() && !(typeof window.FM_OCCUPATA === "function" && window.FM_OCCUPATA()); } catch (e) { return false; } };
-  const quandoLibera = f => { const v = volta, fine = Date.now() + 12000, t = () => { if (v !== volta || document.hidden || Date.now() > fine) return; if (appLibera()) f(); else setTimeout(t, 500); }; t(); };
-  let decisa = -1, finestra = null;
-  function finestraCampana(tipo, spegni) { if (finestra || !campanaPossibile() || (tipo === "chiedi" ? campanaAccesa() || jget(K("noCampana"), 0) : !campanaAccesa())) return; stile();
-    const o = document.createElement("div"), cosa = "in famiglia qualcuno scrive, ti invita o chiama tutti, ti arriva un avviso anche ad app chiusa, e sull'icona compare il numero rosso.", legge = "Nell'avviso si legge chi scrive, non il messaggio.";
-    const disegna = (t, err) => { o.dataset.t = t; o.dataset.da = Date.now(); o.innerHTML = `<div class="fm" role="dialog" aria-modal="true" aria-labelledby="fmCampT" tabindex="-1">` + (
+  const appLibera = () => { try { const d = document, a = d.activeElement, f = d.querySelector(".vc-campo:not(.largo):not([data-foglio=chiuso]) .vc-foglio"), q = f && f.getBoundingClientRect(), su = q && q.height && d.elementFromPoint(q.left + q.width / 2, Math.min(q.top + 10, innerHeight - 1)); /* il foglio delle fermate di «Cerca», se si vede davvero */
+    return !d.hidden && !d.documentElement.classList.contains("locked") && !d.querySelector(".fm-camp,.fm-festa,.cg,#menu.aperto,#fmMenu.aperto") && !(su && f.contains(su)) && !(a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)) && !occupato() && typeof window.FM_OCCUPATA === "function" && !window.FM_OCCUPATA(); /* finché la pagina non è tutta pronta (o non ha detto niente, come l'app Carte) non è libera */ } catch (e) { return false; } };
+  let visita = { da: Date.now(), decisa: false }, uscita = 0, attesa = 0, finestra = null;
+  const quandoLibera = f => { const v = visita; let fine = v.da + 15000; clearTimeout(attesa); const t = () => { if (v !== visita || document.hidden) return; if (document.querySelector(".fm-festa")) fine = Math.max(fine, Date.now() + 5000); /* prima la festa, poi lei */
+    if (Date.now() > fine) return; if (appLibera()) f(); else attesa = setTimeout(t, 500); }; t(); };
+  /* le due ragioni si riguardano qui: aspettando che l'app si liberasse si può aver già deciso dalle Impostazioni */
+  function finestraCampana(tipo, spegni) { if (finestra || !campanaPossibile() || (tipo === "chiedi" ? campanaAccesa() || jget(K("noCampana"), 0) || jget(K("campanaVista"), "") === iso(new Date()) : !campanaAccesa() || !jget(K("campanaDaDire"), 0))) return; stile();
+    let giro = 0; const o = document.createElement("div"), prima = document.activeElement, cosa = "in famiglia qualcuno scrive, ti invita o chiama tutti, ti arriva un avviso anche ad app chiusa, e sull'icona compare il numero rosso.", legge = "Nell'avviso si legge chi scrive, non il messaggio.";
+    const disegna = (t, err) => { o.dataset.t = t; delete o.dataset.da; o.innerHTML = `<div class="fm" role="dialog" aria-modal="true" aria-labelledby="fmCampT" tabindex="-1">` + (
       t === "chiedi" ? `<h2 id="fmCampT">🔔 Vuoi un avviso quando ti scrivono?</h2><p>Quando ${cosa}</p><p class="mut">${legge} Se dici di no, lo trovi quando vuoi in ☰ → Impostazioni.</p><button type="button" class="w" data-camp="si">Attiva</button><button type="button" class="w alt" data-camp="no">No, grazie</button>`
       : t === "attivo" ? `<h2 id="fmCampT">🔔 Avvisi attivi</h2><p>Da adesso, quando ${cosa}</p><p class="mut">${legge} Suono e striscia si scelgono nelle Impostazioni dell'iPhone → Notifiche; per spegnerli: ☰ → Impostazioni.</p><button type="button" class="w" data-camp="ok">Va bene</button>` + (spegni ? `<button type="button" class="w alt" data-camp="spegni">Spegni</button>` : "")
       : `<h2 id="fmCampT">🔔 Avvisi non attivati</h2><p role="alert">⚠️ ${esc(err)}</p><p class="mut">Puoi riprovare quando vuoi da ☰ → Impostazioni.</p><button type="button" class="w" data-camp="chiudi">Chiudi</button>`) + `</div>`;
-      try { o.firstChild.focus({ preventScroll: true }); } catch (e) {} };
-    /* togli = via dallo schermo e basta (chi esce dall'app); chiudi = l'ha vista e chiusa. fermo = sta aspettando la risposta dell'iPhone o di Apple: non si toglie */
-    const togli = () => { if (finestra !== qui) return; finestra = null; o.classList.remove("su"); setTimeout(() => o.remove(), 220); }, chiudi = () => { if (finestra !== qui) return; if (o.dataset.t === "attivo") jset(K("campanaDaDire"), 0); togli(); }, qui = { o, chiudi, togli, fermo: false };
-    /* appena comparsa, e a ogni cambio, per mezzo secondo non ascolta i tocchi: chi stava per toccare altro, o tocca due volte, non risponde per sbaglio. Il permesso si chiede subito, dentro il tocco: dopo un'attesa l'iPhone non lo chiederebbe */
-    o.addEventListener("click", async e => { e.stopPropagation(); if (finestra !== qui || qui.fermo || Date.now() - o.dataset.da < 500) return; const b = e.target.closest("button[data-camp]"), a = b && b.dataset.camp; if (!b) { if (e.target === o) chiudi(); return; }
-      if (a === "si") { b.disabled = qui.fermo = true; try { await attivaPallino(); qui.fermo = false; if (campanaAccesa()) { spegni = false; disegna("attivo"); } else chiudi(); } catch (x) { qui.fermo = false; disegna("errore", x.message); } return; }
-      if (a === "no") { jset(K("noCampana"), 1); avvisa(); } if (a === "spegni") { b.disabled = qui.fermo = true; try { await spegniCampana(); } catch (x) { nota(x, "campanello"); } qui.fermo = false; }
+      try { o.firstChild.focus({ preventScroll: true }); } catch (e) {}
+      /* data-da: da quando si vede davvero (il secondo fotogramma): un telefono lento può metterci più di quello che sembra */
+      const g = ++giro, v = () => { if (g === giro && !o.dataset.da) o.dataset.da = performance.now(); }; requestAnimationFrame(() => requestAnimationFrame(v)); setTimeout(v, 1000); };
+    /* la tastiera (iPad): Esc la chiude, il Tab resta tra i suoi tasti */
+    const tasti = e => { if (e.key === "Escape") { e.stopPropagation(); if (!qui.fermo) chiudi(); } else if (e.key === "Tab") { e.preventDefault(); const l = [...o.querySelectorAll("button:not([disabled])")], i = l.indexOf(document.activeElement); if (l.length) l[e.shiftKey ? (i > 0 ? i : l.length) - 1 : (i + 1) % l.length].focus(); } };
+    /* togli = via dallo schermo e basta (chi esce dall'app); chiudi = l'ha vista e chiusa. fermo = sta aspettando la risposta dell'iPhone o di Apple: non si toglie. Già invisibile, resta lì ancora
+       un attimo: il secondo tocco di un doppio tocco non deve arrivare alla pagina sotto */
+    const togli = () => { if (finestra !== qui) return; finestra = null; o.classList.remove("su"); document.removeEventListener("keydown", tasti, true); const a = document.activeElement; if (prima && prima !== document.body && prima.isConnected && (!a || a === document.body || o.contains(a))) try { prima.focus({ preventScroll: true }); } catch (e) {} setTimeout(() => o.remove(), 450); }, chiudi = () => { if (finestra !== qui) return; if (o.dataset.t === "attivo") jset(K("campanaDaDire"), 0); togli(); }, qui = { o, chiudi, togli, fermo: false };
+    /* appena comparsa, e a ogni cambio, per quattro decimi non ascolta i tocchi (conta quando il dito ha toccato, non quando il tocco arriva): chi stava per toccare altro, o tocca due volte,
+       non risponde per sbaglio. Il permesso si chiede subito, dentro il tocco: dopo un'attesa l'iPhone non lo chiederebbe */
+    const vale = e => { const ora = performance.now(), da = +o.dataset.da; return Math.min(e.timeStamp, ora) >= da + 400 || ora >= da + 2500; }; /* dopo due secondi e mezzo ogni tocco vale, anche su un telefono che ne segnasse male l'ora */
+    o.addEventListener("click", async e => { e.stopPropagation(); if (finestra !== qui || qui.fermo || !vale(e)) return; const b = e.target.closest("button[data-camp]"), a = b && b.dataset.camp; if (!b) { if (e.target === o) chiudi(); return; }
+      if (a === "si") { b.disabled = qui.fermo = true; const p = attivaPallino(); b.textContent = "Attendo…"; try { await p; qui.fermo = false; if (campanaAccesa()) { spegni = false; disegna("attivo"); } else chiudi(); } catch (x) { qui.fermo = false; disegna("errore", x.message); } return; }
+      if (a === "no") { jset(K("noCampana"), 1); avvisa(); } if (a === "spegni") { b.disabled = qui.fermo = true; b.textContent = "Attendo…"; try { await spegniCampana(); } catch (x) { nota(x, "campanello"); } qui.fermo = false; }
       chiudi(); });
-    ["touchstart", "touchmove"].forEach(n => o.addEventListener(n, e => e.stopPropagation(), { passive: true })); /* la pagina sotto non si accorge del dito (tirare giù per aggiornare, scorrere di lato) */
-    o.className = "fm-camp"; finestra = qui; document.body.appendChild(o); disegna(tipo); void o.offsetWidth; o.classList.add("su"); if (tipo === "chiedi") jset(K("campanaVista"), iso(new Date())); }
-  document.addEventListener("visibilitychange", () => { if (document.hidden && finestra && !finestra.fermo) finestra.togli(); });
+    /* la pagina sotto non si accorge del dito (tirare giù per aggiornare, scorrere di lato) e non scorre; scorre la finestra, se è più alta dello schermo */
+    o.addEventListener("touchstart", e => e.stopPropagation(), { passive: true }); o.addEventListener("touchmove", e => { const d = o.firstChild; e.stopPropagation(); if (e.cancelable && !(d.contains(e.target) && d.scrollHeight > d.clientHeight)) e.preventDefault(); }, { passive: false });
+    o.className = "fm-camp"; finestra = qui; document.body.appendChild(o); disegna(tipo); void o.offsetWidth; o.classList.add("su"); document.addEventListener("keydown", tasti, true); if (tipo === "chiedi") jset(K("campanaVista"), iso(new Date())); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { uscita = Date.now(); if (finestra && !finestra.fermo) finestra.togli(); } else if (Date.now() - uscita >= 5 * 60000) visita = { da: Date.now(), decisa: false }; });
   const chiediCampanello = () => { if (jget(K("campanaVista"), "") !== iso(new Date())) quandoLibera(() => finestraCampana("chiedi")); };
   addEventListener("fm-sync", () => { if (finestra && finestra.o.dataset.t === "chiedi" && !campanaPossibile()) finestra.chiudi(); /* Marco l'ha scollegato intanto */
-    if (decisa === volta || STATO.fase !== "ok" || STATO.volta !== volta || STATO.altroTelefono) return; decisa = volta; if (!campanaPossibile() || jget(K("noCampana"), 0)) return;
+    if (visita.decisa || finestra || STATO.fase !== "ok" || STATO.volta !== volta || STATO.altroTelefono) return; visita.decisa = true; if (!campanaPossibile() || jget(K("noCampana"), 0)) return;
     if (campanaAccesa()) { if (jget(K("campanaDaDire"), 0)) quandoLibera(() => finestraCampana("attivo", true)); return; }
     const p = Notification.permission; /* mai iscritto, ma il permesso c'è: ci si iscrive da soli. Se l'iPhone vuole comunque un tocco lo si chiede; se Apple non risponde si riprova alla visita dopo */
     if (p === "granted" && !jget(K("campana"), "")) iscrivi().then(() => { if (!campanaAccesa()) return; jset(K("campanaDaDire"), 1); quandoLibera(() => finestraCampana("attivo", true)); }, e => { nota(e, "campanello"); if (e && e.name === "NotAllowedError") chiediCampanello(); });

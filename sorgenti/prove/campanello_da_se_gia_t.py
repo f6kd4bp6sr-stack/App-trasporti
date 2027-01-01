@@ -37,7 +37,7 @@ async def main():
         await E.evaluate("() => { localStorage._noApple = 1; }"); await riapre(E); atteso(await niente(E, 1200) and await E.evaluate("() => !FM.campanello.acceso() && _push.iscritte === 0"), 'Apple non risponde: non si dice niente')
         await E.evaluate("() => { delete localStorage._noApple; }"); await E.evaluate(TORNA); atteso(await finche(E, "() => FM.campanello.acceso()", None, 6000) and await compare(E) and (await foglio(E))['t'] == 'attivo', 'alla visita dopo si iscrive e lo dice')
         # chi esce dall'app con la finestra aperta forse non l'ha letta: al ritorno c'è di nuovo
-        await E.evaluate(ESCE); atteso(await chiusa(E), 'uscendo dall\'app la finestra va via'); await E.evaluate(RIENTRA); atteso(await compare(E) and (await foglio(E))['t'] == 'attivo', 'al ritorno lo ridice')
+        await E.evaluate(ESCE); atteso(await chiusa(E), 'uscendo dall\'app la finestra va via'); await assente(E); atteso(await compare(E) and (await foglio(E))['t'] == 'attivo', 'al ritorno lo ridice')
         # chi la chiude con un tocco fuori l'ha vista: non torna
         atteso(await fuori(E), 'un tocco fuori la chiude'); await riapre(E); atteso(await niente(E, 900) and await E.evaluate("() => FM.campanello.acceso()"), 'vista una volta, non torna; gli avvisi restano attivi')
 
@@ -71,7 +71,7 @@ async def main():
         await allinea(I, R); atteso((await R.evaluate("() => Object.fromEntries(FM.campanello.chi())"))['r'] == 1 and await R.evaluate("() => FM.campanello.acceso()"), 'il telefono di Marco resta attivo')
 
         # 7. un iPhone che per iscriversi vuole comunque un tocco: allora lo si chiede, e «Attiva» basta (l'iPhone non fa altre domande)
-        await E.evaluate("() => FM.campanello.spegni()"); await E.evaluate("() => { localStorage.removeItem('fm-e-noCampana'); localStorage.removeItem('fm-e-campanaDetta'); localStorage._serveTocco = 1; }"); await allinea(E); await riapre(E)
+        await E.evaluate("() => FM.campanello.spegni()"); await E.evaluate("() => { localStorage.removeItem('fm-e-noCampana'); localStorage.removeItem('fm-e-campanaDaDire'); localStorage._serveTocco = 1; }"); await allinea(E); await riapre(E)
         atteso(await compare(E) and (await foglio(E))['t'] == 'chiedi' and await E.evaluate("() => !FM.campanello.acceso() && _push.iscritte === 0"), f'serve un tocco: l\'app lo chiede: {await foglio(E)}')
         await E.click('.fm-camp [data-camp=si]'); atteso(await finche(E, "() => FM.campanello.acceso() && (document.querySelector('.fm-camp') || {}).dataset?.t === 'attivo'", None, 6000) and (await E.evaluate(PERMESSO))[2] == 1, f'col tocco si iscrive: {await E.evaluate(PERMESSO)}')
         print('errori', eR, eI, eC, eD, eE); await b.close()

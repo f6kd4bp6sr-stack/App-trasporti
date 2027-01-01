@@ -45,7 +45,7 @@ async def main():
         await domani(B, 'b'); await B.evaluate(TORNA); atteso(await compare(B), 'il giorno dopo la richiesta torna')
         # chi esce dall'app con la finestra aperta al ritorno non la ritrova: per oggi basta, e non è un no
         await B.evaluate(ESCE); atteso(await chiusa(B) and not await B.evaluate("() => localStorage['fm-b-noCampana']"), 'uscendo dall\'app la finestra va via, e non è un no'); await B.evaluate(RIENTRA); atteso(await niente(B, 900), 'al ritorno non c\'è più, per oggi')
-        await domani(B, 'b'); await B.evaluate(TORNA); atteso(await compare(B), 'e il giorno dopo torna')
+        await domani(B, 'b'); await assente(B); atteso(await compare(B), 'e il giorno dopo torna')
 
         # 6. non interrompe: mentre si scrive, col menu aperto, durante la festa, con l'app bloccata o durante la configurazione aspetta; appena si è liberi compare
         async def occupata(cosa, come, libera):
@@ -60,8 +60,8 @@ async def main():
         await occupata('durante la configurazione', aspetto, lambda: B.click('#main [data-a=ok]'))
         # chi resta occupato a lungo non se la vede comparire più tardi, a metà d'altro: se ne riparla alla prossima apertura
         await E.add_init_script("new MutationObserver((_, o) => { if (!document.documentElement) return; o.disconnect(); if (localStorage._blocca) document.documentElement.classList.add('locked'); }).observe(document, { childList: true });"); await E.evaluate("() => { localStorage._blocca = 1; }"); await riapre(E)
-        async def lunga(): await E.wait_for_timeout(13500); await E.evaluate("() => { delete localStorage._blocca; document.documentElement.classList.remove('locked'); }"); return await niente(E, 1500)
-        scaduta = asyncio.ensure_future(lunga())
+        atteso(await niente(E, 600), 'bloccata: la finestra aspetta'); await E.evaluate("() => { const ora = Date.now; Date.now = () => ora() + 16000; }"); await E.wait_for_timeout(700); await E.evaluate("() => { delete localStorage._blocca; document.documentElement.classList.remove('locked'); }")
+        atteso(await niente(E, 1300), 'rimasta bloccata più di un quarto di minuto: la finestra non compare in ritardo'); await E.evaluate(TORNA); atteso(await compare(E), 'alla visita dopo sì')
 
         # 7. «Attiva»: il permesso si chiede dentro il tocco, il telefono è iscritto, la finestra lo dice e si chiude con «Va bene»
         await B.evaluate(SUBITO, ['attivo', 'ok']); await B.click('.fm-camp [data-camp=si]'); atteso(await finche(B, "() => FM.campanello.acceso() && (document.querySelector('.fm-camp') || {}).dataset?.t === 'attivo'", None, 6000), f'attivato dalla finestra: {await foglio(B)}')
@@ -75,9 +75,6 @@ async def main():
         await C.click('.fm-camp [data-camp=no]'); atteso(await chiusa(C) and await C.evaluate("() => JSON.parse(localStorage['fm-c-noCampana']) === 1") and await C.evaluate(PERMESSO) == [0, 0, 0, 0], '«No, grazie» la chiude senza chiedere niente all\'iPhone')
         await riapre(C); atteso(await niente(C, 900), 'chi ha detto di no non la rivede'); await domani(C, 'c'); await C.evaluate(TORNA); atteso(await niente(C, 900), 'nemmeno nei giorni dopo')
         await chat(C); atteso(await C.evaluate("() => !document.querySelector('.ch-inv')"), 'e nei Messaggi non c\'è più la riga'); t = await C.evaluate("() => { apri('imp'); return new Promise(r => setTimeout(() => r((" + SCHEDA + ")()), 300)); }"); atteso(t and t[1] == 'Attiva il pallino', f'dalle Impostazioni si può ancora: {t}')
-
-        # chi è rimasto occupato più di dieci secondi: per questa visita niente
-        atteso(await scaduta, 'rimasta bloccata a lungo: la finestra non compare in ritardo'); await E.evaluate(TORNA); atteso(await compare(E), 'alla visita dopo sì')
 
         # 9. Marco scollega mentre la finestra è aperta: si toglie da sola. Ricollegato, se ne riparla alla prossima apertura
         await R.evaluate("() => FM.campanello.scollega()"); await allinea(R, E); atteso(await chiusa(E), 'scollegato da Regia: la finestra va via da sola'); await R.evaluate("u => FM.campanello.collega(u)", CAMPANA); await allinea(R, E); atteso(await niente(E, 900), 'ricollegato a metà visita: niente')

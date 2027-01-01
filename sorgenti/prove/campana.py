@@ -33,16 +33,18 @@ async def chiedi(O, corpo, metodo='POST'):
 
 # ---------- telefoni che possono ricevere avvisi ----------
 # un iPhone con l'app sulla Home: il permesso si chiede una volta, con un tocco; l'iscrizione la dà Apple, resta sul telefono e vale per una chiave sola. Sul telefono (localStorage):
-# _permesso = la risposta data, _rispondi = che cosa si risponderà, _push = l'iscrizione con la sua chiave segreta, _noApple = Apple non risponde, _serveTocco = per iscriversi vuole un tocco appena dato, anche col permesso
+# _permesso = la risposta data, _rispondi = che cosa si risponderà, _push = l'iscrizione con la sua chiave segreta, _noApple = Apple non risponde, _serveTocco = per iscriversi vuole un tocco appena dato, anche col permesso,
+# _appeso = non risponde mai («permesso», «iscrizione» o «via»: togliere l'iscrizione), finché non si chiama _sblocca()
 TELEFONO = "(() => {" + APRI + """ const L = localStorage, ecdh = { name: 'ECDH', namedCurve: 'P-256' };
   window._push = { chieste: 0, colTocco: 0, iscritte: 0, tolte: 0 }; window._pal = []; let tocco = false, toccato = 0; addEventListener('click', () => { tocco = true; toccato = Date.now(); setTimeout(() => { tocco = false; }, 0); }, true);
+  const appeso = k => L._appeso === k ? new Promise(ok => { window._sblocca = ok; }) : 0;
   const N = function () {}; Object.defineProperty(N, 'permission', { get: () => L._permesso || 'default' }); window.Notification = N;
-  N.requestPermission = async () => { _push.chieste++; if (tocco) _push.colTocco++; if (!L._permesso) L._permesso = L._rispondi || 'granted'; return L._permesso; };
+  N.requestPermission = async () => { _push.chieste++; if (tocco) _push.colTocco++; await appeso('permesso'); if (!L._permesso) L._permesso = L._rispondi || 'granted'; return L._permesso; };
   Object.defineProperty(navigator, 'setAppBadge', { configurable: true, value: async n => { _pal.push(n); } }); Object.defineProperty(navigator, 'clearAppBadge', { configurable: true, value: async () => { _pal.push(0); } });
-  const fatta = o => o && { endpoint: o.e, options: { userVisibleOnly: true, applicationServerKey: da64(o.k).buffer }, getKey: n => da64(n === 'auth' ? o.a : o.p).buffer, unsubscribe: async () => { delete L._push; _push.tolte++; return true; } }, mia = () => fatta(JSON.parse(L._push || 'null'));
+  const fatta = o => o && { endpoint: o.e, options: { userVisibleOnly: true, applicationServerKey: da64(o.k).buffer }, getKey: n => da64(n === 'auth' ? o.a : o.p).buffer, unsubscribe: async () => { await appeso('via'); delete L._push; _push.tolte++; return true; } }, mia = () => fatta(JSON.parse(L._push || 'null'));
   PushManager.prototype.getSubscription = async () => mia();
   PushManager.prototype.subscribe = async o => { const no = (n, t) => { throw new DOMException(t, n); }, k = new Uint8Array(o.applicationServerKey); if (L._permesso !== 'granted') no('NotAllowedError', 'permesso'); if (o.userVisibleOnly !== true) no('NotAllowedError', 'visibile'); if (k.length !== 65 || k[0] !== 4) no('InvalidAccessError', 'chiave');
-    if (L._noApple) no('AbortError', 'servizio'); if (L._serveTocco && Date.now() - toccato > 3000) no('NotAllowedError', 'serve un tocco'); if (L._push) { if (JSON.parse(L._push).k !== b64(k)) no('InvalidStateError', 'altra chiave'); return mia(); }
+    await appeso('iscrizione'); if (L._noApple) no('AbortError', 'servizio'); if (L._serveTocco && Date.now() - toccato > 3000) no('NotAllowedError', 'serve un tocco'); if (L._push) { if (JSON.parse(L._push).k !== b64(k)) no('InvalidStateError', 'altra chiave'); return mia(); }
     const p = await crypto.subtle.generateKey(ecdh, true, ['deriveBits']), r = n => b64(crypto.getRandomValues(new Uint8Array(n)));
     L._push = JSON.stringify({ e: 'https://web.push.apple.com/Q' + r(60), k: b64(k), p: b64(await crypto.subtle.exportKey('raw', p.publicKey)), d: (await crypto.subtle.exportKey('jwk', p.privateKey)).d, a: r(16) }); _push.iscritte++; return mia(); };
 })();"""
@@ -73,7 +75,7 @@ FOGLIO = """([su, giu]) => { const o = document.querySelector('.fm-camp'); if (!
 async def foglio(P, su=0, giu=0): return await P.evaluate(FOGLIO, [su, giu])
 async def compare(P, ms=6000):
     """la finestra è comparsa e ha passato il mezzo secondo in cui non ascolta i tocchi (chi stava per toccare altro non risponde per sbaglio)"""
-    return await finche(P, "() => { const o = document.querySelector('.fm-camp.su'); return !!o && Date.now() - o.dataset.da > 550; }", None, ms)
+    return await finche(P, "() => { const o = document.querySelector('.fm-camp.su'); return !!o && performance.now() - o.dataset.da > 550; }", None, ms)
 async def niente(P, ms=1300):
     await P.wait_for_timeout(ms); return await P.evaluate("() => !document.querySelector('.fm-camp')")
 async def chiusa(P): return await finche(P, "() => !document.querySelector('.fm-camp')", None, 2500)
@@ -81,9 +83,12 @@ async def fuori(P):
     """un tocco sul velo, fuori dalla finestra"""
     await P.mouse.click(6, 300); return await chiusa(P)
 TORNA = "async () => { document.dispatchEvent(new Event('visibilitychange')); await FM.sync(); }"
-# si esce dall'app (la pagina non si vede più) e ci si rientra: una visita nuova
+# si esce dall'app (la pagina non si vede più) e ci si rientra: subito è ancora la visita di prima, dopo più di cinque minuti è una visita nuova (assente)
 ESCE = "() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }"
 RIENTRA = "async () => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); await FM.sync(); }"
+async def assente(P, minuti=6):
+    """si esce dall'app, e ci si torna dopo un po'"""
+    await P.evaluate("m => { const ora = Date.now; Date.now = () => ora() - m * 60000; try { (" + ESCE + ")(); } finally { Date.now = ora; } }", minuti); await P.evaluate(RIENTRA)
 async def tira(P, y=70):
     """un dito che tira giù partendo dal velo, sopra la finestra: torna True se l'app non si è aggiornata (il gesto non è arrivato alla pagina sotto)"""
     t0 = await P.evaluate("() => FM.stato.ts"); cdp = await P.context.new_cdp_session(P); x = await P.evaluate("() => innerWidth / 2")

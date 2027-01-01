@@ -59,6 +59,12 @@ async def main():
         async def lenta(r): await asyncio.sleep(0.6 if r.request.method == 'PATCH' else 0); await r.fallback()
         await C.route('https://api.github.com/**', lenta); await C.evaluate("() => { _tempi.length = 0; FM.invia('Uno'); setTimeout(() => FM.invia('Due'), 350); }"); await C.wait_for_timeout(2600); await C.unroute('https://api.github.com/**'); V = await C.evaluate("() => _tempi.map(x => [x.m, Math.round(x.t), /workers/.test(x.u)])")
         p = [x for x in V if x[0] == 'PATCH']; dopo = [x for x in V if x[0] == 'GET' and p and x[1] > p[0][1]]; atteso(len(p) == 2 and dopo and dopo[0][1] - p[0][1] < 950, f'quello scritto durante un invio parte appena l\'invio è finito (600 ms di rete, non 1200): {V}')
+        # dopo l'invio c'è da togliere l'invito con cui ci si è collegati (un'altra richiesta a GitHub, qui lenta due secondi): il campanello non la aspetta
+        async def pulizia(r):
+            if r.request.method == 'PATCH' and None in json.loads(r.request.post_data)['files'].values(): await asyncio.sleep(2)
+            await r.fallback()
+        await C.route('https://api.github.com/**', pulizia); await C.evaluate("() => { localStorage['fm-c-invito'] = JSON.stringify(FM.cfg().gist); _tempi.length = 0; window._t0 = performance.now(); FM.invia('Prima il campanello'); }"); await C.wait_for_timeout(1500)
+        V = await C.evaluate("() => _tempi.map(x => [x.m, Math.round(x.t - _t0), /workers/.test(x.u)])"); atteso(any(x[2] for x in V) and len([x for x in V if x[0] == 'PATCH']) == 2, f'il campanello suona senza aspettare le altre richieste: {V}'); await C.wait_for_timeout(1300); await C.unroute('https://api.github.com/**')
         # una risposta a un invito, che non suona, aspetta come sempre: i tocchi vicini partono insieme
         await C.evaluate("() => { _tempi.length = 0; window._t0 = performance.now(); FM.profilo({}); FM.reagisci(FM.messaggi().filter(m => m.da === 'r').pop().id, '❤️'); }"); await C.wait_for_timeout(1300); g = await C.evaluate("() => _tempi.filter(x => /api\\.github/.test(x.u)).map(x => Math.round(x.t - _t0))"); atteso(g and g[0] > 450, f'quello che non suona aspetta ancora i suoi sei decimi: {g}')
 
