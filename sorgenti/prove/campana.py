@@ -82,14 +82,14 @@ class Telefono:
         t.P, t.scope, c = P, 'http://localhost:8766/' + dove, P.context; await c.grant_permissions(['geolocation', 'notifications'], origin='http://localhost:8766'); t.reg = {}
         t.Q = await c.new_page(); await t.Q.goto('http://localhost:8766/strumenti/vuota.html'); t.cdp = await c.new_cdp_session(t.Q); t.cdp.on('ServiceWorker.workerRegistrationUpdated', lambda e: [t.reg.__setitem__(r['scopeURL'], r['registrationId']) for r in e['registrations'] if not r.get('isDeleted')])
         await t.cdp.send('ServiceWorker.enable'); await t.Q.wait_for_timeout(300); await t.P.bring_to_front(); t.W = next(w for w in c.service_workers if w.url.startswith(t.scope)); await t.W.evaluate(SPIA); return t
-    async def consegna(t, *buste):
-        """Apple porta al telefono quello che c'è nelle buste (un testo, oppure un oggetto)"""
-        for x in buste:
-            n = len(await t.W.evaluate('_mostrati')); await t.cdp.send('ServiceWorker.deliverPushMessage', {'origin': 'http://localhost:8766', 'registrationId': t.reg[t.scope], 'data': x if isinstance(x, str) else json.dumps(x)})
+    async def consegna(t, *buste, insieme=False):
+        """Apple porta al telefono quello che c'è nelle buste (un testo, oppure un oggetto), una dopo l'altra oppure tutte insieme"""
+        for g in ([buste] if insieme else [[x] for x in buste]):
+            n = len(await t.W.evaluate('_mostrati')) + len(g); await asyncio.gather(*[t.cdp.send('ServiceWorker.deliverPushMessage', {'origin': 'http://localhost:8766', 'registrationId': t.reg[t.scope], 'data': x if isinstance(x, str) else json.dumps(x)}) for x in g])
             for _ in range(60):
-                if len(await t.W.evaluate('_mostrati')) > n: break
+                if len(await t.W.evaluate('_mostrati')) >= n: break
                 await t.Q.wait_for_timeout(50)
-            else: atteso(False, f'busta senza avviso: {x}')
+            else: atteso(False, f'busta senza avviso: {g}')
         await t.Q.wait_for_timeout(250)
     async def avvisi(t): return await t.Q.evaluate("async s => { const r = (await navigator.serviceWorker.getRegistrations()).find(x => x.scope === s); return (await r.getNotifications()).map(n => [n.title, n.body]); }", t.scope)
     async def numero(t): return await t.W.evaluate("() => _pal.length ? _pal[_pal.length - 1] : null")

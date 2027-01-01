@@ -218,7 +218,7 @@
     if (inCorso) { ancora = true; return inCorso; } /* chiesta mentre un'altra è in corso (es. un invio): si rifà subito dopo */
     ancora = false;
     inCorso = (async () => {
-      const c = cfg(); if (!c || !c.token || !c.gist || !c.key) { STATO.fase = "scollegato"; avvisa(); return; }
+      const questa = volta, c = cfg(); if (!c || !c.token || !c.gist || !c.key) { STATO.fase = "scollegato"; avvisa(); return; }
       if (!mio.c) mio.c = c.me;
       try {
         const g = await gh("/gists/" + c.gist, null, c.token, copiaDi(c)), F = g.files || {}, nuovi = {}, testi = {}; let proprioIllegibile = false;
@@ -310,7 +310,7 @@
         arrivati(partono);
         { const inv = jget(K("invito"), ""); if (inv) try { await (inv !== c.gist ? gh("/gists/" + inv, { method: "DELETE" }, c.token) : gh("/gists/" + inv, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(c.me)]: null } }) }, c.token)); jset(K("invito"), ""); }
           catch (e) { if (e.status === 404) jset(K("invito"), ""); else nota(e, "invito usato"); } } // l'invito con cui ci si è collegati non vale più, anche se la prima sincronizzazione non era riuscita
-        STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = ""; suona();
+        STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = ""; STATO.volta = questa; suona();
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
         const ipad = +jget(K("ipad"), 0) || 0, ipadVia = ipad && ipad < Date.now();
         if (c.me === "r" && (ipadVia || jget(K("invitiG"), "") !== iso(new Date()))) togliInviti(c, "").then(() => { jset(K("invitiG"), iso(new Date())); if (ipadVia && jget(K("ipad"), 0) === ipad) jset(K("ipad"), 0); }).catch(e => nota(e, "inviti scaduti")); /* una volta al giorno: via gli inviti scaduti; quello dell'iPad appena è passata la sua ora */
@@ -428,6 +428,7 @@
   function battito(ritorno) { if (document.hidden) return; const ora = Date.now();
     Object.keys(OROLOGI).forEach(k => { const o = OROLOGI[k]; if (!o || (!(ritorno && o.alRitorno) && ora - o.ultimo < o.ogni - 500)) return; o.ultimo = ora;
       try { const p = o.fn(); if (p && typeof p.catch === "function") p.catch(() => {}); } catch (e) {} }); }
+  let volta = 0; document.addEventListener("visibilitychange", () => { if (!document.hidden) volta++; }); /* quante volte l'app è tornata davanti: vedi pallino(). Prima di battito, che al ritorno fa partire la sincronizzazione */
   setInterval(() => battito(false), PASSO_OROLOGIO);
   document.addEventListener("visibilitychange", () => battito(true));
   /* ---------- un solo lettore degli orari GTT: FM.orari(palina, { forza }) → Promise di { t: [{ m, rt, l, d }], ts, src, err } ----------
@@ -1892,7 +1893,8 @@
   }
 
   const badgeOk = () => "setAppBadge" in navigator && typeof Notification !== "undefined" && Notification.permission === "granted";
-  function pallino(n) { if (!("setAppBadge" in navigator)) return; try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} if (campanaAccesa()) tieniStato(n); }
+  /* col campanello numero e avviso li ha già messi il service worker, che può saperne di più: finché in questa volta non si è riletto lo spazio di famiglia (GitHub lento, niente rete) restano com'erano */
+  function pallino(n) { if (!("setAppBadge" in navigator) || campanaAccesa() && STATO.volta !== volta) return; try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} if (campanaAccesa()) tieniStato(n); }
   /* una volta per telefono, con un tocco: il permesso e, se Marco ha collegato il campanello, l'iscrizione agli avvisi */
   async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await Notification.requestPermission(); if (r !== "granted") throw new Error("permesso non concesso: si dà nelle Impostazioni dell'iPhone → Notifiche");
     if (campanaPossibile()) try { await iscrivi(); } catch (e) { nota(e, "campanello"); throw new Error(e instanceof DOMException ? "il permesso c'è, ma Apple non risponde: controlla la rete e riprova" : e.message); } return true; }
@@ -1951,7 +1953,7 @@
   const guardaTocco = () => { toccato(); setTimeout(toccato, 1000); }; /* due volte: l'iPhone può riaprire l'app prima che il service worker abbia scritto il tocco */
   addEventListener("load", guardaTocco); document.addEventListener("visibilitychange", () => { if (!document.hidden) { scritto = ""; guardaTocco(); } });
   /* è appena arrivata una busta: si controlla subito, senza aspettare il minuto (o i 20 secondi della chat) */
-  if (navigator.serviceWorker && !DEMO) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "campana") { scritto = ""; toccato(); sync(); } });
+  if (navigator.serviceWorker && !DEMO) navigator.serviceWorker.addEventListener("message", e => { if (e.data === "campana") { volta++; scritto = ""; toccato(); sync(); } });
   /* la busta (RFC 8291 e 8188, «aes128gcm») la può aprire solo quel telefono; sono tutte lunghe uguali. La firma (RFC 8292) dice ad Apple che viene dalla famiglia a cui il telefono si è iscritto */
   const ECDH = { name: "ECDH", namedCurve: "P-256" }, byte = x => new TextEncoder().encode(x), attacca = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let i = 0; p.forEach(x => { o.set(x, i); i += x.length; }); return o; };
   const ricava = async (da, sale, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: sale, info }, await crypto.subtle.importKey("raw", da, "HKDF", false, ["deriveBits"]), n * 8));
@@ -1962,18 +1964,20 @@
   async function gettone(c, dove) { const P = unb64u(c.k), j = x => b64u(byte(JSON.stringify(x))), t = j({ typ: "JWT", alg: "ES256" }) + "." + j({ aud: new URL(dove).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: c.u });
     return t + "." + b64u(await crypto.subtle.sign(FIR, await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: b64u(P.slice(1, 33)), y: b64u(P.slice(33)), d: c.d }, EC, false, ["sign"]), byte(t))); }
   const busta = async (c, tel, dati) => [tel.e, await gettone(c, tel.e), btoa(String.fromCharCode(...await imbusta(tel, dati)))];
-  /* al servizio si parla con una richiesta semplice, senza dire da che pagina si viene; parte anche se intanto l'app si chiude (keepalive) */
+  /* al servizio si parla con una richiesta semplice: del mittente vede solo l'indirizzo del sito, che il browser mette sempre, non la pagina; parte anche se intanto l'app si chiude (keepalive) */
   const chiama = (u, k, b) => fetch(u, { method: "POST", body: JSON.stringify({ k, b }), keepalive: true, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000) });
-  /* messaggi nuovi che devono ancora far suonare gli altri: { id: 1 }. Non le correzioni, le reazioni o i voti. Se il servizio o Apple non rispondono si riprova ai controlli dopo, sempre
-     più di rado, finché il messaggio ha meno di un giorno; mentre la richiesta è in viaggio il messaggio esce dalla lista, così chiudere l'app a metà non fa suonare due volte */
+  /* messaggi nuovi che devono ancora far suonare gli altri: { id: 1 } = tutti, { id: [dispositivi] } = solo quelli per cui il servizio o Apple non hanno risposto. Non le correzioni, le
+     reazioni o i voti. Si riprova ai controlli dopo, sempre più di rado, finché il messaggio ha meno di un giorno; mentre la richiesta è in viaggio il messaggio esce dalla lista, così
+     chiudere l'app a metà non fa suonare due volte. Nella busta contano solo i messaggi già arrivati nello spazio di famiglia: gli altri, partendo, cambiano ora */
   let suonaDa = 0, suonaN = 0; const daSuonare = () => OGG(jget(K("suona"), {})), segnaNuovo = mid => { segnaAttesa(mid); if (campanello()) { jset(K("suona"), Object.assign(daSuonare(), { [mid]: 1 })); suonaDa = suonaN = 0; } };
-  async function suona() { const q = Object.keys(daSuonare()); if (!q.length) return; const c = campanello(), att = inAttesa(), ore = new Map(mio.msgs.map(m => [m.id, m.t])), adesso = Date.now();
-    const vivi = c && !STATO.altroTelefono ? q.filter(i => ore.has(i) && (att[i] || adesso - ore.get(i) < 864e5)) : [], ora = adesso < suonaDa ? [] : vivi.filter(i => !att[i]), resta = vivi.filter(i => !ora.includes(i)), segna = l => jset(K("suona"), Object.fromEntries(l.map(i => [i, 1])));
-    if (resta.length !== q.length) segna(resta); if (!ora.length) return; let fatto = false;
-    try { const l = messaggi(), b = []; for (const d of membriChat()) { const non = d === io() ? [] : daLeggere(l, d).map(m => Math.floor(m.t)); if (!non.length) continue;
-        for (const tel of Object.values(OGG(OGG(tutto()[d]).push)).filter(x => x.e).sort((x, y) => y.t - x.t).slice(0, 3)) b.push(await busta(c, tel, { f: Math.floor(lettoFin(d)), m: non.slice(-60), n: non.length })); }
-      if (!b.length) return; const r = await chiama(c.u, c.k, b), riprova = n => !n || n === 429 || n >= 500; fatto = r.ok ? !(await r.json()).every(riprova) : !riprova(r.status); } catch (e) { nota(e, "campanello"); }
-    if (fatto) suonaN = 0; else { segna(ora.concat(Object.keys(daSuonare()))); suonaDa = adesso + Math.min(60, 2 ** suonaN++ - 1) * 60000; } }
+  async function suona() { const q = daSuonare(), lista = Object.keys(q); if (!lista.length) return; const c = campanello(), att = inAttesa(), ore = new Map(mio.msgs.map(m => [m.id, m.t])), adesso = Date.now();
+    const vivi = c && !STATO.altroTelefono ? lista.filter(i => ore.has(i) && (att[i] || adesso - ore.get(i) < 864e5)) : [], ora = adesso < suonaDa ? [] : vivi.filter(i => !att[i]), resta = vivi.filter(i => !ora.includes(i)), segna = (l, v) => Object.fromEntries(l.map(i => [i, v || q[i]]));
+    if (resta.length !== lista.length) jset(K("suona"), segna(resta)); if (!ora.length) return; const a = ora.flatMap(i => q[i]), chi = [], b = []; let mancano = null;
+    try { const l = messaggi().filter(m => !att[m.id]); for (const d of membriChat()) { const non = d === io() ? [] : daLeggere(l, d).map(m => Math.floor(m.t)); if (!non.length) continue;
+        for (const [dev, tel] of Object.entries(OGG(OGG(tutto()[d]).push)).filter(([j, x]) => x.e && (a.includes(1) || a.includes(j))).sort((x, y) => y[1].t - x[1].t).slice(0, 3))
+          try { b.push(await busta(c, tel, { f: Math.floor(lettoFin(d)), m: non.slice(-60), n: non.length })); chi.push(dev); } catch (e) { nota(e, "campanello"); } }
+      if (!b.length) return; const r = await chiama(c.u, c.k, b), e = r.ok ? await r.json() : []; mancano = chi.filter((_, i) => { const n = r.ok ? e[i] : r.status; return !n || n === 429 || n >= 500; }); } catch (e) { nota(e, "campanello"); }
+    if (mancano && !mancano.length) suonaN = 0; else { jset(K("suona"), Object.assign(segna(ora, mancano), daSuonare())); suonaDa = adesso + Math.min(60, 2 ** suonaN++ - 1) * 60000; } }
   /* Regia: si collega con l'indirizzo del servizio. La chiave della famiglia nasce qui la prima volta, e resta la stessa anche scollegando */
   const soloRegia = () => { if (io() !== "r") throw new Error("solo Regia"); }, segnaCampana = x => { mio.campanello = Object.assign({}, mio.campanello, x, { t: oraDopo(OGG(mio.campanello).t) }); salvaMio(); avvisa(); presto(); };
   const chiaveCampana = async () => { const k = await crypto.subtle.generateKey(EC, true, ["sign", "verify"]); return { k: b64u(await crypto.subtle.exportKey("raw", k.publicKey)), d: (await crypto.subtle.exportKey("jwk", k.privateKey)).d }; };

@@ -18,8 +18,14 @@ async def main():
         await allinea(C); await manda(C, 'Io porto il dolce'); await C.wait_for_timeout(300); d2, = await suonate(T.Q); await T.consegna(*d2)
         atteso(await T.avvisi() == [[TANTI, '2 messaggi da leggere']] and await T.numero() == 2, f'il secondo prende il posto del primo: {await T.avvisi()} {await T.numero()}')
 
-        # 2. si apre l'app: il numero è quello; letti i messaggi spariscono avviso e numero, e il telefono sa fin dove si è letto
-        await T.apri(); atteso(await B.evaluate("() => FM.nonLetti()") == 2 and await B.evaluate(ULTIMO) == 2 and len(await T.avvisi()) == 1, f'aperta: due da leggere, l\'avviso resta finché non si leggono: {await B.evaluate(ULTIMO)} {await T.avvisi()}')
+        # 2. si apre l'app con la rete che non va: i messaggi nuovi non ci sono ancora, ma numero e avviso restano com'erano, anche mettendola via e riprendendola. Tornata la rete, il conto è quello
+        guasta = [True]
+        async def rete(r): await (r.abort('internetdisconnected') if guasta[0] else r.fallback())
+        await B.route('https://api.github.com/**', rete); await T.apri(); await B.evaluate("() => { for (let i = 0; i < 2; i++) document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('fm-sync')); }"); await B.wait_for_timeout(300)
+        atteso(await B.evaluate("() => [FM.stato.fase, FM.nonLetti(), window._pal]") == ['errore', 0, []] and len(await T.avvisi()) == 1, f'senza rete numero e avviso non si toccano: {await B.evaluate("() => [FM.stato.fase, FM.nonLetti(), window._pal]")} {await T.avvisi()}')
+        guasta[0] = False; await allinea(B); await B.unroute('https://api.github.com/**')
+        # il numero è quello; letti i messaggi spariscono avviso e numero, e il telefono sa fin dove si è letto
+        atteso(await B.evaluate("() => FM.nonLetti()") == 2 and await B.evaluate(ULTIMO) == 2 and len(await T.avvisi()) == 1, f'aperta: due da leggere, l\'avviso resta finché non si leggono: {await B.evaluate(ULTIMO)} {await T.avvisi()}')
         await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letti'); await B.wait_for_timeout(300); s = await T.stato()
         atteso(await T.avvisi() == [] and await B.evaluate(ULTIMO) == 0 and s and s['m'] == [] and s['f'] == max(d2[0]['m']), f'letti i messaggi, via l\'avviso e il numero: {await T.avvisi()} {await B.evaluate(ULTIMO)} {s}')
 
@@ -27,7 +33,9 @@ async def main():
         await altrove(B); await T.chiudi(); n = len(await T.W.evaluate('_mostrati')); await T.consegna(*d2); atteso(len(await T.W.evaluate('_mostrati')) == n + 1 and await T.avvisi() == [] and await T.numero() == 0, f'già letti: {await T.avvisi()} {await T.numero()}')
 
         # 4. due persone scrivono insieme, e nessuna delle due sa dell'altra: il conto le somma, e non conta due volte lo stesso messaggio
-        f = s['f']; await T.consegna({'f': f, 'm': [f + 1000], 'n': 1}, {'f': f, 'm': [f + 2000], 'n': 1}, {'f': f, 'm': [f + 1000, f + 2000], 'n': 2}); atteso(await T.numero() == 2 and await T.avvisi() == [[TANTI, '2 messaggi da leggere']], f'due insieme: {await T.numero()} {await T.avvisi()}')
+        f = s['f']; await T.W.evaluate("() => { const a = caches.open; self._apri = a; caches.open = async (...x) => { await new Promise(r => setTimeout(r, 150)); return a.apply(caches, x); }; }") # memoria lenta: le due buste si accavallano davvero
+        await T.consegna({'f': f, 'm': [f + 1000], 'n': 1}, {'f': f, 'm': [f + 2000], 'n': 1}, insieme=True); await T.Q.wait_for_timeout(500); await T.W.evaluate("() => { caches.open = self._apri.bind(caches); }"); atteso(await T.numero() == 2 and await T.avvisi() == [[TANTI, '2 messaggi da leggere']], f'arrivate nello stesso momento: {await T.numero()} {await T.avvisi()}')
+        await T.consegna({'f': f, 'm': [f + 1000, f + 2000], 'n': 2}); atteso(await T.numero() == 2 and await T.avvisi() == [[TANTI, '2 messaggi da leggere']], f'due insieme: {await T.numero()} {await T.avvisi()}')
         # letti sull'altro dispositivo (chi manda lo sa): il numero scende; più di sessanta da leggere: vale quanti sono, non quanti ne stanno nella busta
         await T.consegna({'f': f + 2000, 'm': [f + 3000], 'n': 1}); atteso(await T.numero() == 1, f'letti altrove: {await T.numero()}'); await T.consegna({'f': f + 2000, 'm': [f + 3000 + i for i in range(60)], 'n': 75}); atteso(await T.numero() == 75, f'settantacinque: {await T.numero()}')
 
@@ -52,6 +60,12 @@ async def main():
         atteso(await finche(B, "() => FM.messaggi().some(m => m.x === 'Ci siete?')") and await T.avvisi() == [], f'app davanti agli occhi: il messaggio c\'è già e l\'avviso non resta: {await T.avvisi()}')
         await T.W.evaluate("() => Object.defineProperty(WindowClient.prototype, 'visibilityState', { configurable: true, get: () => 'hidden' })"); await manda(R, 'Allora?'); await R.wait_for_timeout(300); d, = await suonate(T.Q); await T.consegna(*d); atteso(len(await T.avvisi()) == 1, 'app aperta ma messa via: l\'avviso resta')
         await T.tocca(); atteso(await finche(B, "() => pagina === 'messaggi'") and len(await T.W.evaluate('_aperte')) == 1, 'toccato con l\'app già aperta: si va ai Messaggi, senza aprirne un\'altra')
+        # GitHub lento: finché il messaggio non c'è, l'app non rimette il numero di prima al posto di quello arrivato con l'avviso. Letto senza rete, avviso e numero si sistemano quando la rete torna
+        await altrove(B); await allinea(B); await B.wait_for_timeout(300); await suonate(); await manda(R, 'Chi viene?'); await R.wait_for_timeout(300); d, = await suonate(T.Q)
+        async def lenta(r): await asyncio.sleep(1.2); await r.fallback()
+        await B.route('https://api.github.com/**', lenta); await B.evaluate("() => { window._pal.length = 0; }"); n = await T.numero(); await T.consegna(*d); await B.evaluate("() => { dispatchEvent(new Event('fm-sync')); }"); await B.wait_for_timeout(300); atteso(await B.evaluate("() => [window._pal, FM.messaggi().some(m => m.x === 'Chi viene?')]") == [[], False] and len(await T.avvisi()) == 1, f'GitHub lento: il numero non torna indietro: {await B.evaluate("() => window._pal")} {n}')
+        atteso(await finche(B, "() => FM.messaggi().some(m => m.x === 'Chi viene?') && window._pal.length", None, 6000) and await B.evaluate(ULTIMO) == await T.numero(), f'arrivato, il numero è lo stesso: {await B.evaluate("() => window._pal")} {await T.numero()}'); await B.unroute('https://api.github.com/**')
+        await stacca(B); await B.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))"); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letto senza rete'); await riattacca(B); await allinea(B); await B.wait_for_timeout(400); atteso(await T.avvisi() == [] and await B.evaluate(ULTIMO) == await B.evaluate("() => novita()"), f'tornata la rete: {await T.avvisi()} {await B.evaluate(ULTIMO)}')
 
         # 9. una versione nuova dell'app non fa dimenticare niente; l'app di Marco fa lo stesso
         s = await T.stato(); await T.W.evaluate("async () => { const e = new ExtendableEvent('activate'); self.dispatchEvent(e); await new Promise(r => setTimeout(r, 300)); }"); atteso(s and await T.stato() == s, 'aggiornata l\'app, resta quello che si è letto')

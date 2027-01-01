@@ -285,15 +285,19 @@ richiesta, gli stessi testi.
   (`sorgenti/campanello/avviso.js`) mostra «Nuovo messaggio in famiglia» e mette il numero: messaggi da leggere, più inviti e richieste come ad app aperta.
   Suonano messaggi, proposte e sondaggi nuovi; non le correzioni, le reazioni, i voti e le cancellazioni. Toccando l'avviso si aprono i Messaggi.
 - **Che cosa si vede da fuori**: dentro la busta ci sono solo ore (fin dove si è letto, quelle dei messaggi da leggere) e quanti sono; la apre solo quel telefono, e
-  sono tutte lunghe uguali. Cloudflare vede quando parte un avviso, da quale connessione e verso quali iscrizioni; Apple quando arriva e a quale telefono. Nessuno dei due vede nomi
+  sono tutte lunghe uguali. Cloudflare vede quando parte un avviso, da quale connessione, da quale sito (il browser lo dice sempre) e verso quali iscrizioni; Apple quando arriva e a quale telefono. Nessuno dei due vede nomi
   o testi. Il servizio non salva e non annota niente, e scrive solo ad Apple. Cloudflare può tenere per conto suo un
   registro delle chiamate (ora ed esito): si spegne nelle impostazioni del servizio, alla voce «Observability».
 - **Dati salvati** (solo aggiunte, niente si cancella): nel file di Regia `campanello` = `{ u: indirizzo, k: chiave pubblica, d: chiave segreta, t }`, nel file di ognuno `push` =
   `{ <dispositivo>: { e, p, a, t } }` (l'iscrizione presso Apple; spenta resta `{ t }`). Solo sul telefono: `fm-…-campana`, `-suona`, `-noCampana` e la memoria
   `fm-campana` del service worker (ore, niente nomi). La chiave nasce quando Regia collega il servizio, e resta la stessa scollegandolo.
   Rinnovando lo spazio di famiglia l'indirizzo resta e la chiave cambia da sola: un telefono perso non può più far suonare gli altri, e chi si ricollega si iscrive da solo.
+- **Il numero non torna indietro**: aprendo l'app, numero e avviso restano quelli messi dalla notifica finché non si è riletto lo spazio di famiglia. Con la rete lenta non si
+  azzerano per poi risalire; letti i messaggi senza rete, il numero scende quando la rete torna.
 - **Limiti**: con l'app aperta l'avviso può apparire un istante (l'iPhone lo pretende per ogni notifica, e dopo qualcuna non mostrata toglie il permesso); un messaggio
-  eliminato, o letto su un altro dispositivo, corregge il numero solo alla notifica dopo o aprendo l'app; se il servizio non risponde i messaggi arrivano lo stesso e si riprova per un giorno.
+  eliminato, o letto su un altro dispositivo, corregge il numero solo alla notifica dopo o aprendo l'app; se il servizio o Apple non rispondono i messaggi arrivano lo stesso, e
+  per un giorno si riprova con i soli telefoni rimasti indietro.
+- **Anche senza campanello**: il numero dei Messaggi nel menu ☰ delle due app, e il rosso dei numeri un po' più scuro perché la cifra bianca si legga (4,9:1, prima 3,6:1).
 - Prove: `campanello_servizio_t`, `campanello_motore_t`, `campanello_avviso_t`, `campanello_regia_t`, `campanello_app_t`, `campanello_casi_t` (pezzi comuni in `campana.py`, con un
   telefono e una Apple finti). Le buste e le firme sono state aperte anche con due programmi fatti da altri. **Da provare su due iPhone veri**: l'arrivo ad app chiusa, il tocco
   sull'avviso, il solo numero senza striscia (Impostazioni dell'iPhone → Notifiche).

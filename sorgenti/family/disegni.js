@@ -262,7 +262,7 @@
   const suona = () => !!(window.FM && FM.campanello && FM.campanello.collegato());
   /* «Limiti»: il riquadro (segno, nome) e la frase; i 300 sono MAXMSG del motore (lo confronta messaggi_guida_t), il pallino è quello delle Impostazioni */
   const limiti = () => [["✍️", "Solo testo", "Qui si scrive soltanto: niente foto, video o vocali."], ["300", "messaggi a testa", "Di ognuno restano gli ultimi 300: i più vecchi spariscono per tutti."],
-    suona() ? ["🔔", "Avviso senza nomi", "Dice solo «Nuovo messaggio in famiglia»: chi scrive e che cosa si vede aprendo."] : ["🔕", "Nessun avviso", "Con l'app chiusa non arriva niente: i messaggi nuovi si vedono aprendola."],
+    suona() ? ["🔔", "Avviso senza nomi", "Dice solo quanti messaggi ci sono: chi scrive e che cosa si vede aprendo."] : ["🔕", "Nessun avviso", "Con l'app chiusa non arriva niente: i messaggi nuovi si vedono aprendola."],
     ['<span class="gd-ic"><s>2</s></span>', "Pallino sull'icona", suona() ? "Si attiva da Impostazioni, insieme all'avviso: cambia anche ad app chiusa." : "Si attiva da Impostazioni. Ad app chiusa il numero non cambia da solo."]];
   const PROPOSTE = { anna: ["Anna propone", "🍝 Cena", "sabato, ore 20", [0, 1]], mia: ["Proponi tu", "🎉 Festa", "domenica, ore 16", [0, 2]], sond: ["Chiedi tu", "📊 Mare o montagna?", "", [1, 0]] };
   const SCENE = {

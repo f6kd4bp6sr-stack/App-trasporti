@@ -23,7 +23,8 @@
    condizione, solo finché la mappa è sullo schermo; se il server rifiuta «tutte le linee» si chiede per nome l'elenco intero, uguale per tutti.
    Eccezione decisa da Marco l'1/1/2027 (cambia «nessun avviso» del 26/12/2026): con 🔔 Campanello collegato da Regia, ad app chiusa arriva l'avviso
    di un messaggio nuovo, e con lui il numero sull'icona. Solo a chi lo attiva sul suo telefono, solo per i Messaggi, sempre con le stesse parole:
-   «Nuovo messaggio in famiglia», mai nomi né testo. Passa dall'account Cloudflare di Marco e da Apple, che non vedono altro.
+   «Nuovo messaggio in famiglia» («Nuovi messaggi…» da due in su) e quanti sono da leggere, mai nomi né testo. Passa dall'account Cloudflare di
+   Marco e da Apple: vedono quando parte, da quale connessione e verso quale telefono, non che cosa c'è scritto.
 10. **Contenuti veri.** Da fonte verificabile; se la fonte manca, lo si dice.
 11. **Come viene chiamato.** Nei testi per i figli Marco è «papà»; per A ed E è «Marco»; per F chiedere.
 
