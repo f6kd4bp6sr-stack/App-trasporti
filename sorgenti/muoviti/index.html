@@ -21,7 +21,7 @@
  window.mvTema={scelta:scelta,scuro:scuro,applica:applica,imposta:function(t){try{if(t==="chiaro"||t==="scuro")localStorage.setItem("mv-tema",t);else localStorage.removeItem("mv-tema")}catch(e){}applica()}};
  applica();try{mq.addEventListener("change",applica)}catch(e){try{mq.addListener(applica)}catch(x){}}
 })()</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; connect-src 'self' https://site.api.espn.com wss://mapi.5t.torino.it https://percorsieorari.gtt.to.it https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; connect-src 'self' https://site.api.espn.com https://*.workers.dev wss://mapi.5t.torino.it https://percorsieorari.gtt.to.it https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <style>
 /* Muoviti · nero, arancio per l'orario che conta, Avenir Next Condensed per gli orari */
 :root{color-scheme:dark;--bg:#000;--ink:#f5f5f7;--mut:#b8b8bd;--line:#2c2c2e;--card:#1c1c1e;--or:#ff7a33;--or2:#ff8c4d;--ok:#4cd88a;--cn:"Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;--ui:-apple-system,system-ui,sans-serif}

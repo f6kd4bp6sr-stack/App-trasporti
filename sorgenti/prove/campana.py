@@ -1,0 +1,71 @@
+"""Pezzi comuni delle prove del campanello (campanello_*_t). Non è una prova (non finisce per _t).
+Niente esce dal computer: Cloudflare è il codice vero di sorgenti/campanello/servizio.js fatto girare in una pagina, Apple è finta (apre le buste con la chiave
+del telefono e risponde come Apple), e l'avviso arriva al service worker vero dell'app con lo strumento di prova del browser."""
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
+SERVIZIO = open(os.path.join(QUI, '..', 'campanello', 'servizio.js'), encoding='utf-8').read() if os.path.exists(os.path.join(QUI, '..', 'campanello', 'servizio.js')) else ''
+# chi riceve: apre una busta «aes128gcm» come fa il telefono (RFC 8291), scritto a parte dal motore per non ripeterne gli errori. Lo controlla l'esempio ufficiale della RFC
+APRI = """window.b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+window.da64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
+window.apriBusta = async (busta, pub, priv, auth) => { const B = da64(busta), sale = B.slice(0, 16), rs = new DataView(B.buffer).getUint32(16), n = B[20], loro = B.slice(21, 21 + n), ct = B.slice(21 + n), mia = da64(pub);
+  const hmac = async (k, d) => new Uint8Array(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', k, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), d)), cat = (...a) => new Uint8Array(a.flatMap(x => [...x])), t = s => new TextEncoder().encode(s);
+  const C = { name: 'ECDH', namedCurve: 'P-256' }, k = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: b64(mia.slice(1, 33)), y: b64(mia.slice(33)), d: priv }, C, false, ['deriveBits']);
+  const z = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', loro, C, false, []) }, k, 256));
+  const ikm = await hmac(await hmac(da64(auth), z), cat(t('WebPush: info'), [0], mia, loro, [1])), prk = await hmac(sale, ikm);
+  const cek = (await hmac(prk, cat(t('Content-Encoding: aes128gcm'), [0], [1]))).slice(0, 16), iv = (await hmac(prk, cat(t('Content-Encoding: nonce'), [0], [1]))).slice(0, 12);
+  const o = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']), ct)); let f = o.length - 1; while (f >= 0 && o[f] === 0) f--;
+  if (o[f] !== 2) throw new Error('chiusura della busta sbagliata'); return { testo: new TextDecoder().decode(o.slice(0, f)), rs, lunga: B.length }; };"""
+# l'esempio della RFC 8291 (paragrafo 5 e appendice A)
+RFC = {'busta': 'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN',
+       'pub': 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', 'priv': 'q1dXpw3UpT5VOmu_cf_v6ih07Aems3njxI-JWgLcM94', 'auth': 'BTBZMqHH6r4Tts7J_aSIgg', 'testo': 'When I grow up, I want to be a watermelon'}
+async def officina(b):
+    """una pagina a parte dove girano il codice di Cloudflare e Apple finta"""
+    c = await b.new_context(); p = await c.new_page(); await p.route('**/*', lambda r: r.fulfill(status=200, content_type='text/html', body='<!doctype html><title>officina</title>')); await p.goto('http://localhost:8766/officina'); await p.evaluate('() => {' + APRI + '}')
+    await p.evaluate("""() => { window.VERSO = []; window.RISPOSTA = 201; window.fetch = async (u, o) => { const h = new Headers(o.headers), corpo = new Uint8Array(await new Response(o.body).arrayBuffer());
+      VERSO.push({ u: String(u), metodo: o.method, redirect: o.redirect, h: Object.fromEntries(h), corpo: b64(corpo) }); if (RISPOSTA === 'giù') throw new TypeError('rete'); return new Response(null, { status: typeof RISPOSTA === 'function' ? RISPOSTA(String(u)) : RISPOSTA }); }; }""")
+    return p
+async def monta(O, chiave, codice=None):
+    """incolla il codice del servizio, con la chiave della famiglia"""
+    await O.evaluate("async t => { const u = URL.createObjectURL(new Blob([t], { type: 'text/javascript' })); window.SERVIZIO = (await import(u)).default; }", codice or SERVIZIO.replace('__CHIAVE__', chiave))
+async def chiedi(O, corpo, metodo='POST'):
+    """una richiesta al servizio: [stato, testo, chi può leggere la risposta]"""
+    return await O.evaluate("async ([c, m]) => { const r = await SERVIZIO.fetch(new Request('https://campana.prova.workers.dev/', m === 'POST' ? { method: m, body: c } : { method: m })); return [r.status, m === 'HEAD' ? '' : await r.text(), r.headers.get('access-control-allow-origin')]; }", [corpo if isinstance(corpo, str) else json.dumps(corpo), metodo])
+
+# ---------- telefoni che possono ricevere avvisi ----------
+# un iPhone con l'app sulla Home: il permesso si chiede una volta, con un tocco; l'iscrizione la dà Apple, resta sul telefono e vale per una chiave sola. Sul telefono (localStorage):
+# _permesso = la risposta data, _rispondi = che cosa si risponderà, _push = l'iscrizione con la sua chiave segreta, _noApple = Apple non risponde
+TELEFONO = "(() => {" + APRI + """ const L = localStorage, ecdh = { name: 'ECDH', namedCurve: 'P-256' };
+  window._push = { chieste: 0, colTocco: 0, iscritte: 0, tolte: 0 }; window._pal = []; let tocco = false; addEventListener('click', () => { tocco = true; setTimeout(() => { tocco = false; }, 0); }, true);
+  const N = function () {}; Object.defineProperty(N, 'permission', { get: () => L._permesso || 'default' }); window.Notification = N;
+  N.requestPermission = async () => { _push.chieste++; if (tocco) _push.colTocco++; if (!L._permesso) L._permesso = L._rispondi || 'granted'; return L._permesso; };
+  Object.defineProperty(navigator, 'setAppBadge', { configurable: true, value: async n => { _pal.push(n); } }); Object.defineProperty(navigator, 'clearAppBadge', { configurable: true, value: async () => { _pal.push(0); } });
+  const fatta = o => o && { endpoint: o.e, options: { userVisibleOnly: true, applicationServerKey: da64(o.k).buffer }, getKey: n => da64(n === 'auth' ? o.a : o.p).buffer, unsubscribe: async () => { delete L._push; _push.tolte++; return true; } }, mia = () => fatta(JSON.parse(L._push || 'null'));
+  PushManager.prototype.getSubscription = async () => mia();
+  PushManager.prototype.subscribe = async o => { const no = (n, t) => { throw new DOMException(t, n); }, k = new Uint8Array(o.applicationServerKey); if (L._permesso !== 'granted') no('NotAllowedError', 'permesso'); if (o.userVisibleOnly !== true) no('NotAllowedError', 'visibile'); if (k.length !== 65 || k[0] !== 4) no('InvalidAccessError', 'chiave');
+    if (L._noApple) no('AbortError', 'servizio'); if (L._push) { if (JSON.parse(L._push).k !== b64(k)) no('InvalidStateError', 'altra chiave'); return mia(); }
+    const p = await crypto.subtle.generateKey(ecdh, true, ['deriveBits']), r = n => b64(crypto.getRandomValues(new Uint8Array(n)));
+    L._push = JSON.stringify({ e: 'https://web.push.apple.com/Q' + r(60), k: b64(k), p: b64(await crypto.subtle.exportKey('raw', p.publicKey)), d: (await crypto.subtle.exportKey('jwk', p.privateKey)).d, a: r(16) }); _push.iscritte++; return mia(); };
+})();"""
+CAMPANA = 'https://campana.prova.workers.dev'
+CF = {'O': None, 'viste': [], 'giù': False} # Cloudflare: la pagina dove gira il codice, le richieste arrivate, se è spento
+async def cloudflare(route):
+    r = route.request; CF['viste'].append({'u': r.url, 'metodo': r.method, 'h': await r.all_headers(), 'corpo': r.post_data})
+    if CF['giù'] or not CF['O'] or not r.url.startswith(CAMPANA): return await route.abort()
+    st, t, chi = await chiedi(CF['O'], r.post_data or '', r.method); await route.fulfill(status=st, headers={**({'Access-Control-Allow-Origin': chi} if chi else {}), 'Content-Type': 'text/plain'}, body=t)
+_ctx3 = ctx3
+async def ctx3(b, geo=True):
+    P, e = await _ctx3(b, geo); await P.context.add_init_script(TELEFONO); await P.context.route(re.compile(r'^https://[^/]*(workers\.dev|push\.apple\.com)'), cloudflare); return P, e
+async def collega(b, R):
+    """Marco: copia il codice, lo incolla su Cloudflare, collega l'indirizzo"""
+    CF['O'] = CF['O'] or await officina(b); codice = await R.evaluate("t => FM.campanello.codice(t)", SERVIZIO); await monta(CF['O'], '', codice)
+    await R.evaluate("u => FM.campanello.collega(u)", CAMPANA); await R.evaluate("() => FM.sync()"); CF['viste'].clear()
+async def attiva(P):
+    """la persona attiva il pallino sul suo telefono (come col tasto). Il service worker dell'app di Marco si registra da solo solo in https"""
+    await P.evaluate("async () => { if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register('sw.js'); await FM.attivaPallino(); await FM.sync(); }")
+async def telefono(P): return json.loads(await P.evaluate("() => localStorage._push || 'null'") or 'null')
+async def suonate(*pp):
+    """che cosa Apple ha portato a ognuno da quando è stato chiesto l'ultima volta: [[quello che c'è nella busta, …], …]"""
+    V = await CF['O'].evaluate("() => VERSO.splice(0)"); out = []
+    for P in pp:
+        t = await telefono(P); out.append([json.loads((await CF['O'].evaluate("([v, t]) => apriBusta(v.corpo, t.p, t.d, t.a)", [v, t]))['testo']) for v in V if t and v['u'] == t['e']])
+    suonate.tutte = V; return out

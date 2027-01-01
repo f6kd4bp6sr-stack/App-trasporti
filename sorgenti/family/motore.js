@@ -50,7 +50,7 @@
   function setCfg(c) { if (DEMO) return; if (c) jset(CFG, c); else { try { localStorage.removeItem(CFG); } catch (e) {} } idb(c ? JSON.stringify(c) : null); }
   async function ripristina() { if (DEMO) return; try { if (!localStorage.getItem(CFG)) { let v = await idb(); if (!v && NS) { const w = await idb(undefined, "family"); try { if (w && JSON.parse(w).me === NS) v = w; } catch (e) {} } if (v) localStorage.setItem(CFG, v); } } catch (e) {} }
 
-  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, voti: {}, decisi: {}, tk: {}, uso: { g: {}, s: {} } });
+  const vuoto = c => ({ c, at: 0, ver: "", msgs: [], rq: [], prof: {}, ris: {}, nomi: {}, cene: [], rsvp: {}, comp: {}, lett: {}, reaz: {}, fiss: {}, mod: {}, moduli: {}, moduliT: {}, scelte: {}, modT: {}, fotoIniz: {}, via: [], chiavi: {}, voti: {}, decisi: {}, tk: {}, push: {}, uso: { g: {}, s: {} } });
   let mio = Object.assign(vuoto(""), jget(MIO, {})); if (mio.ck) { delete mio.ck; jset(MIO, mio); } /* i vecchi check-in (funzione tolta il 23/12/2026, dati compresi) si cancellano da soli, qui e nello spazio di famiglia */
   /* anche le lettere di Natale (funzione tolta il 25/12/2026: consegnate su carta) si cancellano da sole: la voce nel file di questo
      telefono (tolta l'impronta dell'ultimo invio, al primo collegamento il file nello spazio di famiglia si riscrive senza) e, sul
@@ -195,9 +195,9 @@
      letto): un iPad appena collegato non accetta da sé il telefono nuovo che Marco non ha ancora accettato */
   const chiaveNota = (d, L) => { const di = x => [OGG((x || {}).chiavi)[L], +OGG(OGG((x || {}).tk).chiavi)[L] || 0], [r, a] = di(d), [l, b] = di(mio); return a > b || (!l && !b) ? r : l; };
   /* le chiavi accettate valgono per uno spazio solo: in quello rinnovato si riparte senza, su tutti e due i dispositivi di Regia */
-  const senzaChiavi = x => Object.assign({}, x, { w: DEV, chiavi: {}, tk: Object.assign({}, x.tk, { chiavi: {} }) });
+  const senzaChiavi = x => Object.assign({}, x, { w: DEV, chiavi: {}, campanello: undefined, tk: Object.assign({}, x.tk, { chiavi: {} }) }); /* anche il campanello riparte con una chiave nuova: chi non fa più parte della famiglia non può suonarlo */
   function svuotaTelefono() { const cn = jget(K("codiceNuovo"), "");
-    mio = vuoto(""); tutti = {}; setCfg(null);
+    mio = vuoto(""); tutti = {}; setCfg(null); disiscrivi(); pallino(0);
     try { Object.keys(localStorage).filter(k => k.startsWith(K(""))).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     try { const q = indexedDB.open(DB, 2); q.onsuccess = () => { try { q.result.transaction("foto", "readwrite").objectStore("foto").clear(); } catch (e) {} }; } catch (e) {}
     if (cn) jset(K("codice"), cn); /* aveva già aperto il link nuovo: si ricollega con quello */
@@ -280,7 +280,7 @@
         if (proprioIllegibile) throw new Error("il tuo file di famiglia non si legge su questo telefono (serve iOS 16.4 o più recente): nulla è stato sovrascritto");
         const rem = nuovi[c.me]; let unito = false, uguale = false;
         const indietro = proprioScartato || !!(rem && (rem.at || 0) < jget(K("visto"), 0) - MARGINE); // il mio file su GitHub è più vecchio di quello che ho scritto: lo riscrivo
-        const impronta = x => JSON.stringify([x.msgs, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.modK, x.voti, x.decisi, x.azzera]);
+        const impronta = x => JSON.stringify([x.msgs, x.rq, x.prof, x.ris, x.nomi, x.comp, x.lett, x.reaz, x.fiss, x.cene, x.rsvp, x.mod, x.moduli, x.fotoIniz, x.via, x.chiavi, x.moduliT, x.scelte, x.modT, x.modK, x.voti, x.decisi, x.azzera, x.push, x.campanello]);
         /* il file l'ha scritto un altro dispositivo con la stessa lettera e questa versione non è ancora stata unita: si unisce sempre
            (non solo se «più nuova»: due salvataggi quasi insieme, o un orologio un po' indietro, non devono far perdere niente) */
         if (rem && (!mio.at || (rem.w && rem.w !== DEV && (rem.at || 0) !== jget(K("vistoR"), 0)) || (rem.w === DEV && (rem.at || 0) > (mio.at || 0)))) { mio = unisci(rem, mio); salvaMio(); unito = impronta(mio) !== impronta(unisci(rem, rem)); jset(K("vistoR"), rem.at || 0); if (!unito) { jset(K("visto"), rem.at || 0); uguale = true; } } // telefono nuovo o altro dispositivo con la stessa lettera (es. iPad): si uniscono i dati
@@ -292,8 +292,9 @@
         if (c.me !== "r") for (const L of Object.keys(tutti)) if (tutti[L] && tutti[L].uso !== undefined) { tutti[L] = Object.assign({}, tutti[L]); delete tutti[L].uso; }
         jset(TUTTI, tutti);
         mio.ver = window.FM_VER || "";
+        if (c.me !== "r" && !STATO.altroTelefono) soloQuesto(); /* le app di famiglia hanno un telefono solo: quello di prima non riceve più avvisi */
         const partono = STATO.sostituito ? {} : inPartenza(rem);
-        const corpo = lett => JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.modK, mio.voti, mio.decisi, mio.azzera]), h = corpo(mio.lett), lettOra = JSON.stringify(mio.lett) || "null";
+        const corpo = lett => JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.modK, mio.voti, mio.decisi, mio.azzera, mio.push, mio.campanello]), h = corpo(mio.lett), lettOra = JSON.stringify(mio.lett) || "null";
         if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); lettPush = lettOra; } // stessi dati dell'altro dispositivo: niente da rimandare
         /* è cambiato solo il segno «letto» della chat e il suo turno non è arrivato: aspetta, questo controllo non scrive (fino al 26/12/2026 il primo controllo a
            tempo se lo portava via). Qualunque altra cosa da mandare parte come sempre e lo porta con sé; senza un conto alla rovescia acceso non aspetta niente */
@@ -309,7 +310,7 @@
         arrivati(partono);
         { const inv = jget(K("invito"), ""); if (inv) try { await (inv !== c.gist ? gh("/gists/" + inv, { method: "DELETE" }, c.token) : gh("/gists/" + inv, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(c.me)]: null } }) }, c.token)); jset(K("invito"), ""); }
           catch (e) { if (e.status === 404) jset(K("invito"), ""); else nota(e, "invito usato"); } } // l'invito con cui ci si è collegati non vale più, anche se la prima sincronizzazione non era riuscita
-        STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = "";
+        STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = ""; suona();
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
         const ipad = +jget(K("ipad"), 0) || 0, ipadVia = ipad && ipad < Date.now();
         if (c.me === "r" && (ipadVia || jget(K("invitiG"), "") !== iso(new Date()))) togliInviti(c, "").then(() => { jset(K("invitiG"), iso(new Date())); if (ipadVia && jget(K("ipad"), 0) === ipad) jset(K("ipad"), 0); }).catch(e => nota(e, "inviti scaduti")); /* una volta al giorno: via gli inviti scaduti; quello dell'iPad appena è passata la sua ora */
@@ -340,6 +341,8 @@
     { const numeri = v => { const m = frena(OGG(v), lim, 0), u = {}; Object.keys(m).slice(-300).forEach(j => { const e = m[j]; if (j !== "__proto__" && e && typeof e === "object" && Number.isInteger(e.i) && e.i >= -1 && e.i < 4) u[j] = { i: e.i, t: +e.t || 0 }; }); return u; };
       o.voti = numeri(d.voti); o.decisi = numeri(d.decisi); }
     o.ver = typeof d.ver === "string" ? d.ver.slice(0, 40) : "";
+    { const v = frena(OGG(d.push), lim, 0); o.push = {}; Object.keys(v).slice(-12).forEach(j => { const x = OGG(v[j]), t = +x.t || 0; o.push[j] = telefonoBuono(x) ? { e: x.e, p: x.p, a: x.a, t } : { t }; }); }
+    { const x = OGG(d.campanello); if (/^[\w-]{87}$/.test(x.k) && /^[\w-]{43}$/.test(x.d)) o.campanello = { u: indirizzoCampana(x.u), k: x.k, d: x.d, t: +x.t > lim ? 0 : +x.t || 0 }; else delete o.campanello; }
     o.via = Array.isArray(d.via) ? d.via.filter(x => typeof x === "string") : [];
     ["prof", "ris", "nomi", "rsvp", "moduli", "moduliT", "fotoIniz", "chiavi", "uso", "reaz", "fiss", "lett", "comp", "tk"].forEach(k => { o[k] = OGG(d[k]); });
     o.reaz = frena(o.reaz, lim, 0); o.fiss = frena(o.fiss, lim, 0);
@@ -390,7 +393,7 @@
     delete out.ck; delete out.lettere; ["msgs", "rq", "cene"].forEach(k => { const v = new Map(); (Array.isArray(remoto[k]) ? remoto[k] : []).concat(Array.isArray(locale[k]) ? locale[k] : []).forEach(x => { if (x && x.id && !via.has(x.id) && (!v.has(x.id) || (x.ed || x.m || 0) > (v.get(x.id).ed || v.get(x.id).m || 0))) v.set(x.id, x); }); out[k] = [...v.values()].sort((a, b) => a.t - b.t); });
     /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
-    ["ris", "reaz", "fiss", "rsvp", "scelte", "voti", "decisi"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
+    ["ris", "reaz", "fiss", "rsvp", "scelte", "voti", "decisi", "push"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
       Object.keys(L0).forEach(j => { if (j in R0) out[k][j] = piuNuovo(R0[j], L0[j]); }); });
     /* valori semplici (nomi, compleanni, foto iniziali, chiavi): per ogni voce vince l'ultima modifica segnata in tk, anche quando è una
        cancellazione; senza ore (dati di prima) resta quello di questo dispositivo */
@@ -402,6 +405,7 @@
     { const RM = OGG(remoto.moduli), LM = OGG(locale.moduli), RT = OGG(remoto.moduliT), LT = OGG(locale.moduliT); out.moduli = {}; out.moduliT = {};
       new Set(Object.keys(RM).concat(Object.keys(LM))).forEach(c => { if (c === "__proto__") return; const r = OGG(RM[c]), l = OGG(LM[c]), rt = OGG(RT[c]), lt = OGG(LT[c]); out.moduli[c] = {}; out.moduliT[c] = {};
         new Set(Object.keys(r).concat(Object.keys(l))).forEach(m => { if (m === "__proto__") return; const a = +rt[m] || 0, b = +lt[m] || 0, usaR = a > b || !(m in l); out.moduli[c][m] = usaR ? r[m] : l[m]; if (a || b) out.moduliT[c][m] = Math.max(a, b); }); }); }
+    { const r = remoto.campanello, l = locale.campanello; if (l && !(r && (r.t || 0) > (l.t || 0))) out.campanello = l; } /* il campanello: vale tutta l'ultima modifica */
     /* ripartenze: per lettera vale il numero più alto */
     if (remoto.azzera || locale.azzera) { out.azzera = Object.assign({}, OGG(remoto.azzera)); Object.entries(OGG(locale.azzera)).forEach(([j, v]) => { out.azzera[j] = Math.max(+out.azzera[j] || 0, +v || 0); }); }
     /* contatori d'uso: per giorno e per sezione il numero più alto (non si perdono a ogni unione) */
@@ -479,7 +483,7 @@
   function invia(testo, risp) {
     testo = String(testo || "").trim().slice(0, LUNGO); if (!testo || !chatAttiva()) return;
     const m = { id: id(), t: Date.now(), a: CHAT, x: testo }; if (risp && typeof risp === "string") m.r = risp.slice(0, 40);
-    mio.msgs.push(m); mio.msgs = mio.msgs.slice(-MAXMSG); segnaAttesa(m.id); salvaMio(); avvisa(); presto();
+    mio.msgs.push(m); mio.msgs = mio.msgs.slice(-MAXMSG); segnaNuovo(m.id); salvaMio(); avvisa(); presto();
   }
   /* modifica ed eliminazione: ognuno i propri messaggi, quando vuole (ogni telefono scrive solo il proprio file) */
   const modificabile = m => !!m && m.da === io();
@@ -499,10 +503,10 @@
      Il testo del messaggio dice la stessa cosa a parole (per chi ha ancora la versione di prima). Chi propone risulta presente. */
   function proponi(o) { o = o || {}; const k = o.k === "festa" ? "festa" : "cena", ev = nuovoEvento({ k, q: o.q, d: o.d, n: o.n, per: "tutti" }); if (!ev) return null;
     mio.rsvp[ev.id] = { s: "si", p: "", t: Date.now() };
-    const mid = id(); mio.msgs.push({ id: mid, t: Date.now(), a: CHAT, x: `${TIPI_CAL[k]}: ${quandoTxt(ev.q)}${ev.d ? " · " + ev.d : ""}. Ci siete?`, ev: ev.id }); mio.msgs = mio.msgs.slice(-MAXMSG); segnaAttesa(mid); salvaMio(); avvisa(); presto(); return ev; }
+    const mid = id(); mio.msgs.push({ id: mid, t: Date.now(), a: CHAT, x: `${TIPI_CAL[k]}: ${quandoTxt(ev.q)}${ev.d ? " · " + ev.d : ""}. Ci siete?`, ev: ev.id }); mio.msgs = mio.msgs.slice(-MAXMSG); segnaNuovo(mid); salvaMio(); avvisa(); presto(); return ev; }
   /* 📊 sondaggio veloce: una domanda, da 2 a 4 scelte; il voto di ognuno sta nel suo file (voti), uno per persona, si può cambiare */
   function sondaggio(q, opz) { q = String(q || "").trim().slice(0, 120); opz = (Array.isArray(opz) ? opz : []).map(v => String(v || "").trim().slice(0, 40)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4);
-    if (!q || opz.length < 2) return false; const mid = id(); mio.msgs.push({ id: mid, t: Date.now(), a: CHAT, x: "📊 " + q + " (" + opz.join(" / ") + ")", sd: { q, o: opz } }); mio.msgs = mio.msgs.slice(-MAXMSG); segnaAttesa(mid); salvaMio(); avvisa(); presto(); return true; }
+    if (!q || opz.length < 2) return false; const mid = id(); mio.msgs.push({ id: mid, t: Date.now(), a: CHAT, x: "📊 " + q + " (" + opz.join(" / ") + ")", sd: { q, o: opz } }); mio.msgs = mio.msgs.slice(-MAXMSG); segnaNuovo(mid); salvaMio(); avvisa(); presto(); return true; }
   const potaMappa = k => { const ids = new Set(messaggi().map(m => m.id)), v = mio[k] = OGG(mio[k]); Object.keys(v).forEach(j => { if (!ids.has(j)) delete v[j]; }); };
   const votiDi = mid => { const o = {}; for (const [da, d] of Object.entries(tutto())) { const v = (d.voti || {})[mid]; if (v && Number.isInteger(v.i) && v.i >= 0) o[da] = v.i; } return o; };
   /* deciso: l'ultima scelta di chiunque (i = scelta vincente; -1 = riaperto) */
@@ -634,12 +638,12 @@
   }
   const BOZZE = K("bozze");
   /* chi riceve i Messaggi oggi trova la conversazione di prima, ma non come «da leggere»: si conta da quando Regia glieli ha dati */
-  const chatDal = () => io() === "r" ? 0 : Math.max(+OGG(OGG(OGG(tutti.r).moduliT)[io()]).messaggi || 0, giroDi(tutti.r, io())); /* o da quando Regia l'ha fatto ripartire da zero */
+  const chatDal = c => c === "r" ? 0 : Math.max(+OGG(OGG(OGG(tutto().r).moduliT)[c]).messaggi || 0, giroDi(tutto().r, c)); /* o da quando Regia l'ha fatto ripartire da zero */
   /* non letto = arrivato da un altro e mai mostrato con la chat aperta (l'elenco degli id visti sta su questo telefono);
      la data di prima (e quella sincronizzata, per un telefono nuovo) vale come «già letto fin qui» */
   const vistiQui = () => { const v = jget(K("vistiM"), {})[CHAT]; return Array.isArray(v) ? v : []; };
-  const daLeggere = (l = messaggi()) => { const me = io(), fin = Math.max(+(jget(LETTI, {})[CHAT]) || 0, +(OGG(mio.lett)[CHAT]) || 0, chatDal()), visti = new Set(vistiQui());
-    return l.filter(m => m.da !== me && m.t > fin && !visti.has(m.id)); };
+  const lettoFin = c => Math.max(c === io() ? +(jget(LETTI, {})[CHAT]) || 0 : 0, +OGG(OGG(tutto()[c]).lett)[CHAT] || 0, chatDal(c));
+  const daLeggere = (l = messaggi(), c = io()) => { const fin = lettoFin(c), visti = new Set(c === io() ? vistiQui() : []); return l.filter(m => m.da !== c && m.t > fin && !visti.has(m.id)); }; /* c: un altro, per quello che si sa da qui */
   const nonLetti = () => daLeggere().length;
   const membriChat = () => CODICI.filter(c => haMessaggi(c) && (c === io() || c === "r" || tutti[c]));
   /* si segnano letti i messaggi degli altri passati sullo schermo (25/12/2026: prima bastava aprire la chat, e chi leggeva in alto non sapeva di averne di nuovi),
@@ -1885,7 +1889,76 @@
 
   const badgeOk = () => "setAppBadge" in navigator && typeof Notification !== "undefined" && Notification.permission === "granted";
   function pallino(n) { if (!("setAppBadge" in navigator)) return; try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} }
-  async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await Notification.requestPermission(); if (r !== "granted") throw new Error("permesso non concesso: si può dare in Impostazioni → Notifiche"); return true; }
+  /* una volta per telefono, con un tocco: il permesso e, se Marco ha collegato il campanello, l'iscrizione agli avvisi */
+  async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await Notification.requestPermission(); if (r !== "granted") throw new Error("permesso non concesso: si può dare in Impostazioni → Notifiche");
+    if (campanaPossibile()) try { await iscrivi(); } catch (e) { nota(e, "campanello"); throw new Error(e instanceof DOMException ? "il permesso c'è, ma Apple non risponde: controlla la rete e riprova" : e.message); } return true; }
+  /* ---------- 🔔 il campanello (1/1/2027, scelto da Marco) ----------
+     Ad app chiusa il numero sull'icona cambia solo se al telefono arriva una notifica di Apple, e a mandarla dev'essere un servizio in rete: una pagina web con Apple
+     non può parlare. Il servizio (sorgenti/campanello/servizio.js) sta nell'account Cloudflare di Marco e passa soltanto buste chiuse; il resto si fa qui.
+     - Regia tiene l'indirizzo del servizio e la chiave della famiglia: campanello = { u: indirizzo ("" = scollegato), k: chiave pubblica, d: chiave segreta, t }.
+     - Chi attiva il pallino iscrive il suo telefono presso Apple; l'iscrizione sta nel suo file: push = { dispositivo: { e: dove, p e a: per chiudere la busta, t } }, spenta { t }.
+     - Chi scrive un messaggio, quando è arrivato nello spazio di famiglia, prepara una busta per ogni telefono di chi ha qualcosa da leggere. Dentro ci sono solo ore: fin dove ha
+       letto (f), quelle dei messaggi da leggere (m, le ultime 60) e quanti sono (n). Nomi e testi non escono dallo spazio di famiglia.
+     - Il telefono che la riceve mostra l'avviso e il numero (sorgenti/campanello/avviso.js, dentro il service worker).
+     Finché Regia non lo collega è tutto come prima: nessuna iscrizione, nessuna richiesta. */
+  const datiRegia = () => OGG(io() === "r" ? mio : tutti.r), campanello = () => { const c = DEMO ? null : datiRegia().campanello; return c && c.u ? c : null; };
+  const indirizzoCampana = x => { const m = /([a-z0-9-]+\.[a-z0-9-]+\.workers\.dev)(?![\w-]|\.\w)/i.exec(String(x || "")); return m ? "https://" + m[1].toLowerCase() : ""; };
+  const telefonoBuono = x => typeof x.e === "string" && x.e.length < 600 && /^https:\/\/([a-z0-9-]+\.)+push\.apple\.com\/[!-~]+$/.test(x.e) && /^[\w-]{87}$/.test(x.p) && /^[\w-]{22}$/.test(x.a);
+  const puoAvvisi = () => "setAppBadge" in navigator && typeof Notification !== "undefined" && "PushManager" in window && "serviceWorker" in navigator;
+  const campanaPossibile = () => !!campanello() && chatAttiva() && puoAvvisi();
+  const campanaAccesa = () => { const c = campanello(); return !!c && badgeOk() && jget(K("campana"), "") === c.k && !!OGG(OGG(mio.push)[DEV]).e; }; /* fm-…-campana: la chiave per cui questo telefono è iscritto */
+  const chiSuona = () => membriChat().map(c => [c, Object.values(OGG(OGG(tutto()[c]).push)).filter(x => x.e).length]);
+  /* l'iscrizione vale per una chiave sola: se quella della famiglia è cambiata (spazio rinnovato) si rifà */
+  let iscrivo = null; const iscrivi = () => iscrivo || (iscrivo = (async () => { const c = campanello(), m = (await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("l'app non è ancora pronta: chiudila, riaprila e riprova")), 8000))])).pushManager;
+    let s = await m.getSubscription(); if (s && jget(K("campana"), "") !== c.k) { await s.unsubscribe(); s = null; }
+    if (!s) s = await m.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(c.k) });
+    const x = { e: s.endpoint, p: b64u(s.getKey("p256dh")), a: b64u(s.getKey("auth")) }, mia = OGG(mio.push[DEV]);
+    if (!telefonoBuono(x)) { await s.unsubscribe(); throw new Error("gli avvisi ad app chiusa funzionano solo su iPhone e iPad"); }
+    jset(K("campana"), c.k); if (mia.e !== x.e || mia.p !== x.p || mia.a !== x.a) { soloQuesto(x.e); mio.push[DEV] = Object.assign(x, { t: oraDopo(mia.t) }); salvaMio(); presto(); } avvisa(); })().finally(() => { iscrivo = null; }));
+  const spegniMio = k => { mio.push[k] = { t: oraDopo(OGG(mio.push[k]).t) }; }, soloQuesto = e => Object.keys(mio.push).forEach(k => { const x = mio.push[k]; if (k !== DEV && x.e && (!e || x.e === e)) spegniMio(k); });
+  const disiscrivi = async () => { try { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(), s = g && g.pushManager && await g.pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) { nota(e, "campanello"); } };
+  async function spegniCampana() { jset(K("campana"), ""); if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } await disiscrivi(); avvisa(); }
+  /* una volta ogni volta che l'app torna davanti si controlla che l'iscrizione ci sia ancora: l'iPhone può buttarla, e Regia può cambiare chiave. Permesso tolto nelle Impostazioni
+     dell'iPhone: gli altri smettono di suonare questo telefono, e se torna ci si iscrive da soli */
+  let curata = ""; document.addEventListener("visibilitychange", () => { if (!document.hidden) curata = ""; });
+  addEventListener("fm-sync", () => { const c = campanello(); if (!c || !jget(K("campana"), "") || STATO.fase !== "ok" || STATO.altroTelefono || !puoAvvisi()) return;
+    if (!badgeOk()) { if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } return; }
+    if (curata !== c.k || !OGG(mio.push[DEV]).e) { if (curata === c.k) return; curata = c.k; iscrivi().catch(e => nota(e, "campanello")); } });
+  /* la busta (RFC 8291 e 8188, «aes128gcm») la può aprire solo quel telefono; sono tutte lunghe uguali. La firma (RFC 8292) dice ad Apple che viene dalla famiglia a cui il telefono si è iscritto */
+  const ECDH = { name: "ECDH", namedCurve: "P-256" }, byte = x => new TextEncoder().encode(x), attacca = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let i = 0; p.forEach(x => { o.set(x, i); i += x.length; }); return o; };
+  const ricava = async (da, sale, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: sale, info }, await crypto.subtle.importKey("raw", da, "HKDF", false, ["deriveBits"]), n * 8));
+  async function imbusta(tel, dati) { const loro = unb64u(tel.p), una = await crypto.subtle.generateKey(ECDH, true, ["deriveBits"]), mia = new Uint8Array(await crypto.subtle.exportKey("raw", una.publicKey)), sale = rnd(16);
+    const comune = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: await crypto.subtle.importKey("raw", loro, ECDH, false, []) }, una.privateKey, 256)), base = await ricava(comune, unb64u(tel.a), attacca(byte("WebPush: info\0"), loro, mia), 32);
+    const k = await crypto.subtle.importKey("raw", await ricava(base, sale, byte("Content-Encoding: aes128gcm\0"), 16), "AES-GCM", false, ["encrypt"]), testo = attacca(byte(JSON.stringify(dati)), [2]), pieno = new Uint8Array(1024); pieno.set(testo);
+    return attacca(sale, [0, 0, 16, 0, 65], mia, new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: await ricava(base, sale, byte("Content-Encoding: nonce\0"), 12) }, k, pieno))); }
+  async function gettone(c, dove) { const P = unb64u(c.k), j = x => b64u(byte(JSON.stringify(x))), t = j({ typ: "JWT", alg: "ES256" }) + "." + j({ aud: new URL(dove).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: c.u });
+    return t + "." + b64u(await crypto.subtle.sign(FIR, await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: b64u(P.slice(1, 33)), y: b64u(P.slice(33)), d: c.d }, EC, false, ["sign"]), byte(t))); }
+  const busta = async (c, tel, dati) => [tel.e, await gettone(c, tel.e), btoa(String.fromCharCode(...await imbusta(tel, dati)))];
+  /* al servizio si parla con una richiesta semplice, senza dire da che pagina si viene; parte anche se intanto l'app si chiude (keepalive) */
+  const chiama = (u, k, b) => fetch(u, { method: "POST", body: JSON.stringify({ k, b }), keepalive: true, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000) });
+  /* messaggi nuovi che devono ancora far suonare gli altri: { id: 1 }. Non le correzioni, le reazioni o i voti. Se il servizio o Apple non rispondono si riprova ai controlli dopo, sempre
+     più di rado, finché il messaggio ha meno di un giorno; mentre la richiesta è in viaggio il messaggio esce dalla lista, così chiudere l'app a metà non fa suonare due volte */
+  let suonaDa = 0, suonaN = 0; const daSuonare = () => OGG(jget(K("suona"), {})), segnaNuovo = mid => { segnaAttesa(mid); if (campanello()) { jset(K("suona"), Object.assign(daSuonare(), { [mid]: 1 })); suonaDa = suonaN = 0; } };
+  async function suona() { const q = Object.keys(daSuonare()); if (!q.length) return; const c = campanello(), att = inAttesa(), ore = new Map(mio.msgs.map(m => [m.id, m.t])), adesso = Date.now();
+    const vivi = c && !STATO.altroTelefono ? q.filter(i => ore.has(i) && (att[i] || adesso - ore.get(i) < 864e5)) : [], ora = adesso < suonaDa ? [] : vivi.filter(i => !att[i]), resta = vivi.filter(i => !ora.includes(i)), segna = l => jset(K("suona"), Object.fromEntries(l.map(i => [i, 1])));
+    if (resta.length !== q.length) segna(resta); if (!ora.length) return; let fatto = false;
+    try { const l = messaggi(), b = []; for (const d of membriChat()) { const non = d === io() ? [] : daLeggere(l, d).map(m => Math.floor(m.t)); if (!non.length) continue;
+        for (const tel of Object.values(OGG(OGG(tutto()[d]).push)).filter(x => x.e).sort((x, y) => y.t - x.t).slice(0, 3)) b.push(await busta(c, tel, { f: Math.floor(lettoFin(d)), m: non.slice(-60), n: non.length })); }
+      if (!b.length) return; const r = await chiama(c.u, c.k, b), riprova = n => !n || n === 429 || n >= 500; fatto = r.ok ? !(await r.json()).every(riprova) : !riprova(r.status); } catch (e) { nota(e, "campanello"); }
+    if (fatto) suonaN = 0; else { segna(ora.concat(Object.keys(daSuonare()))); suonaDa = adesso + Math.min(60, 2 ** suonaN++ - 1) * 60000; } }
+  /* Regia: il codice da incollare su Cloudflare, con la chiave della famiglia (nasce la prima volta e resta la stessa anche scollegando) */
+  const soloRegia = () => { if (io() !== "r") throw new Error("solo Regia"); }, segnaCampana = x => { mio.campanello = Object.assign({}, mio.campanello, x, { t: oraDopo(OGG(mio.campanello).t) }); salvaMio(); avvisa(); presto(); };
+  async function codiceCampana(testo) { soloRegia(); if (!OGG(mio.campanello).d) { const k = await crypto.subtle.generateKey(EC, true, ["sign", "verify"]), x = { u: "", k: b64u(await crypto.subtle.exportKey("raw", k.publicKey)), d: (await crypto.subtle.exportKey("jwk", k.privateKey)).d }; if (!OGG(mio.campanello).d) segnaCampana(x); }
+    return testo.replace("__CHIAVE__", mio.campanello.k); }
+  const ALTRO_CODICE = "a quell'indirizzo Cloudflare risponde, ma non con il codice di Family: incollalo al posto di quello che c'è e tocca «Deploy»", VECCHIO_CODICE = "lì c'è un codice di prima: copialo di nuovo da qui, incollalo al posto di quello che c'è e tocca «Deploy»";
+  async function chiediCampana(u, b) { let r; try { r = await chiama(u, mio.campanello.k, b); } catch (e) { /* un servizio senza il nostro codice non lascia leggere la risposta, ma c'è */
+      try { await fetch(u, { mode: "no-cors", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }); } catch (x) { throw new Error("il servizio non risponde: controlla la rete e l'indirizzo, e che su Cloudflare tu abbia toccato «Deploy»"); } throw new Error(ALTRO_CODICE); }
+    if (r.status === 403) throw new Error(VECCHIO_CODICE); const l = r.ok ? await r.json().catch(() => 0) : 0; if (!Array.isArray(l)) throw new Error(ALTRO_CODICE); return l; }
+  async function collegaCampana(x) { soloRegia(); const u = indirizzoCampana(x); if (!u) throw new Error("l'indirizzo giusto è quello di Cloudflare che finisce con workers.dev"); await codiceCampana(""); await chiediCampana(u, []); segnaCampana({ u }); }
+  const scollegaCampana = () => { soloRegia(); if (mio.campanello) segnaCampana({ u: "" }); };
+  /* «Prova»: suona solo questo telefono, e se qualcosa non va dice che cosa */
+  async function provaCampana() { if (!campanaAccesa()) throw new Error("prima attiva il pallino su questo telefono"); const c = campanello(), tel = mio.push[DEV], [n] = await chiediCampana(c.u, [await busta(c, tel, { p: 1 })]);
+    if (!(n >= 200 && n < 300)) throw new Error(n === 403 ? "Apple non riconosce la firma: " + VECCHIO_CODICE : n === 404 || n === 410 ? "per Apple questo telefono non è più iscritto: spegni gli avvisi qui e riattivali" : "Apple non risponde" + (n ? " (" + n + ")" : "") + ": riprova tra poco"); }
   /* ---------- i suoni: tutti creati qui con Web Audio (oscillatori e rumore filtrato). Nessun file audio, niente di copiato.
      L'iPhone lascia suonare solo dopo un tocco: al primo tocco l'audio si sveglia. Se non è sveglio il suono si salta (non parte in ritardo).
      Si spengono da Impostazioni (chiave «fm-suoni» sul telefono). Con il tasto laterale del silenzioso l'iPhone li tace comunque. ---------- */
@@ -2171,6 +2244,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
 
   window.FM = { verificaProva, linkProva, orari, orologio, vie: VIE, sfondi: SFONDI, leggibili, accento, demo: DEMO, CODICI, cfg, sync, stato: STATO, io, nome, nomi, esc, ora, mio: () => mio, tutti: () => tutti, suoni: SUONI, metroPassaggi: chiediMetro, festivo: festivoIT, orarioMetro,
     pallino, attivaPallino, badgeOk, puoPallino: () => "setAppBadge" in navigator,
+    campanello: { collegato: () => !!campanello(), possibile: campanaPossibile, acceso: campanaAccesa, chi: chiSuona, codice: codiceCampana, collega: collegaCampana, scollega: scollegaCampana, prova: provaCampana, spegni: spegniCampana, indirizzo: () => OGG(datiRegia().campanello).u || "" },
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const gia = scelteRegia(k); ids = (ids || []).filter(id => gia[id] !== true); mio.moduli[k] = Object.assign({}, gia, Object.fromEntries(ids.map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries(ids.map(id => [id, oraDopo(OGG(mio.moduliT[k])[id])]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
     apriModulo: (mid, senzaContare) => { if (mid !== sezAperta) { aperture++; if (!senzaContare) uso(mid); } sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; arrTutte = false; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, invitoRegia, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, colore: k => COLORI[k] || "", quadrata,
