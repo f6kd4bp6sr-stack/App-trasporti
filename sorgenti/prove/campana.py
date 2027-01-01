@@ -63,6 +63,9 @@ async def attiva(P):
     """la persona attiva il pallino sul suo telefono (come col tasto). Il service worker dell'app di Marco si registra da solo solo in https"""
     await P.evaluate("async () => { if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register('sw.js'); await FM.attivaPallino(); await FM.sync(); }")
 async def telefono(P): return json.loads(await P.evaluate("() => localStorage._push || 'null'") or 'null')
+async def riaperta(P):
+    """chiude e riapre l'app, e aspetta che il primo controllo sia finito (col computer carico tarda), poi ancora un attimo: chi deve suonare suona, e se suonasse due volte si vede"""
+    await P.reload(); await finche(P, "() => window.FM && FM.stato.fase === 'ok'", None, 12000); await P.wait_for_timeout(700)
 async def suonate(*pp):
     """che cosa Apple ha portato a ognuno da quando è stato chiesto l'ultima volta: [[quello che c'è nella busta, …], …]. Apple porta solo le buste con la chiave a cui il telefono si è iscritto"""
     V = await CF['O'].evaluate("() => VERSO.splice(0)"); out = []
