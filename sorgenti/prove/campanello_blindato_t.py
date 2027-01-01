@@ -102,5 +102,9 @@ async def main():
         v, = await suonate(T.Q); atteso(len(v) == 1, f'due giri insieme: suona una volta ({n}): {len(v)}'); quanti = v and v[-1]['n'] or 0
         await C.evaluate(FERMA); await C.evaluate("() => { FM.invia('Seconda'); }"); atteso(await finche(C, "() => _ferma.length > 0", None, 4000), 'sta preparando'); await C.evaluate("() => { FM.invia('Terza'); }"); await C.wait_for_timeout(1200); await C.evaluate(LASCIA); await C.wait_for_timeout(1200)
         v, = await suonate(T.Q); atteso(1 <= len(v) <= 2 and v[-1]['n'] == quanti + 2 and await C.evaluate("() => localStorage['fm-c-suona']") in (None, '{}'), f'quello scritto intanto suona anche lui, e non resta niente in sospeso: {[x["n"] for x in v]} {quanti}')
+        # un invito spostato di nuovo mentre preparava l'avviso del primo spostamento: il secondo suona anche lui, appena è arrivato
+        SPOSTA = "([id, g]) => { const v = FM.eventi().find(x => x.id === id), d = new Date(Date.now() + g * 864e5); FM.modificaEvento(id, { k: v.k, q: FM.iso(d) + 'T20:00', per: 'tutti' }); }"
+        ev = await C.evaluate(NUOVO, [8, '20:00', {}]); await C.wait_for_timeout(700); await suonate(); await C.evaluate(FERMA); await C.evaluate(SPOSTA, [ev, 9]); atteso(await finche(C, "() => _ferma.length > 0", None, 4000), 'sta preparando'); await C.evaluate(SPOSTA, [ev, 10]); await C.evaluate(LASCIA); await C.wait_for_timeout(1800)
+        v, = await suonate(T.Q); atteso(len(v) == 2 and [x.get('e') for x in v] == ['sc', 'sc'] and await C.evaluate("() => localStorage['fm-c-suona']") in (None, '{}'), f'spostato due volte di fila: {[x.get("e") for x in v]}')
         print('errori', eR, eB, eC); await b.close()
 asyncio.run(main())

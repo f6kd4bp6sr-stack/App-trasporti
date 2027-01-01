@@ -355,7 +355,8 @@ versione qui sopra, che diceva «solo per i Messaggi, mai nomi né testo». Tocc
   rete e anche se chi scrive esce subito dall'app. Se il servizio o Apple non rispondono riprova dopo tre secondi, poi ai controlli dopo, sempre più di rado
   (fino a un'ora), e subito quando torna la rete o si mette via l'app; con i soli telefoni rimasti indietro, per un giorno (un invito finché è nel futuro). Le
   attese hanno un limite: venti secondi per Apple, otto per il service worker e per togliere un'iscrizione, sessanta per il permesso dell'iPhone; una risposta
-  arrivata dopo non conta più.
+  arrivata dopo non conta più. Sull'iPhone di chi riceve la precedenza la danno le sue impostazioni, che l'app non può cambiare: col «Riepilogo programmato»
+  l'avviso aspetta l'ora del riepilogo, con una Full immersion resta muto se l'app non è tra quelle consentite. Regia lo ricorda in «Chi lo riceve».
 - **Che cosa si vede da fuori**: come prima. Cloudflare e Apple vedono quando parte un avviso e verso quali telefoni; il nome, la frase della chiamata e il
   tipo di invito stanno dentro la busta, che apre solo il telefono che la riceve. Se a schermo bloccato il testo dell'avviso si legge lo decide ognuno sul
   suo iPhone: Impostazioni → Notifiche → «Mostra anteprime» (Sempre, Quando sbloccato, Mai), anche per la sola app.
@@ -368,9 +369,9 @@ versione qui sopra, che diceva «solo per i Messaggi, mai nomi né testo». Tocc
   poi arriva un messaggio, resta nell'avviso come invito senza dire che è cambiato. Sui telefoni che non hanno ancora la versione nuova (basta aprire l'app una
   volta) un invito o una chiamata si vedono come «Nuovo messaggio in famiglia».
 - Prove: `campanello_chi_t`, `campanello_chiamata_t`, `campanello_inviti_t`, `campanello_controllo_t`, `campanello_da_se_t`, `campanello_da_se_gia_t`,
-  `campanello_finestra_t`, `campanello_blindato_t`, più quelle della sezione sopra adattate. **Da provare su iPhone veri**: la finestra alla prima apertura dopo l'aggiornamento e il permesso chiesto da «Attiva»;
-  chi aveva già il numero sull'icona (deve trovarsi iscritto senza domande dell'iPhone: se invece serve un tocco, compare la richiesta); il nome nell'avviso a
-  telefono bloccato; una chiamata a tutti; un invito nuovo; «Prova» da Regia su un altro telefono.
+  `campanello_finestra_t`, `campanello_blindato_t`, più quelle della sezione sopra adattate. **Da provare su iPhone veri**: la finestra alla prima apertura
+  dopo l'aggiornamento e il permesso chiesto da «Attiva»; chi aveva già il numero sull'icona (deve trovarsi iscritto senza domande dell'iPhone: se invece
+  serve un tocco, compare la richiesta); il nome nell'avviso a telefono bloccato; una chiamata a tutti; un invito nuovo; «Prova» da Regia su un altro telefono.
 - Tornare indietro: come sopra, «Scollega» in Regia spegne tutto per tutti, richiesta all'apertura compresa.
 
 ## Oggi più compatta (26/12/2026)

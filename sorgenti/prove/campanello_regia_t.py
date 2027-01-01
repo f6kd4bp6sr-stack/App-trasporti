@@ -53,6 +53,8 @@ async def main():
         await B.evaluate("() => FM.sync()"); await attiva(B); await allinea(R); await R.wait_for_timeout(300); chi = await R.evaluate("() => [...document.querySelectorAll('#fmCorpo .row')].map(x => x.innerText.replace(/\\s+/g, ' ').trim())")
         atteso(any(NOMI['b'] in x and '✓ attivo' in x for x in chi) and any(NOMI['c'] in x and 'da attivare' in x for x in chi) and any('✓ attivo' in x and '(tu)' in x for x in chi) and not any(NOMI['d'] in x for x in chi), f'chi lo riceve: {chi}')
         t = await testo(R); atteso(all(x in t for x in ('lo chiede da sola', 'una volta al giorno finché non si risponde', 'la frase scelta')) and 'No, grazie' in t and 'Ognuno lo attiva' not in t and 'Nuovo messaggio in famiglia' not in t and 'il nome di chi scrive' in t, f'collegato: dice che cosa arriva e che ogni app lo chiede da sé: {t[:900]}')
+        # le due impostazioni dell'iPhone che possono far tardare un avviso, e dove stanno: l'app non le può cambiare
+        atteso(all(x in t for x in ('arriva tardi o non suona', 'Riepilogo programmato', 'Full immersion', 'Consenti notifiche da')), f'che cosa guardare sull\'iPhone di chi non lo sente: {t[-900:]}')
 
         # 7. l'altro dispositivo di Regia non ha ancora letto lo spazio: aprire lì la pagina non scollega niente, e collegare lo stesso indirizzo non cambia la chiave a tutti. Poi trova tutto collegato
         k = await R.evaluate("() => FM.mio().campanello.k"); I, eI = await regia(b, cfg=await R.evaluate("() => { const k = Object.keys(localStorage).find(x => x.endsWith('cfg') && /fm-r/.test(x)); return [k, localStorage.getItem(k)]; }"))
