@@ -19,7 +19,7 @@ così i collegamenti tra le app non cambiano.
 ## Come è organizzato
 
 ```
-sorgenti/            il codice: family, muoviti, festa, carte-app, mappa, vicino, avvisi, prove, controlla.sh,
+sorgenti/            il codice: family, muoviti, festa, carte-app, mappa, vicino, avvisi, campanello, prove, controlla.sh,
                      comprimi.py (la compressione dei file pubblicati, la stessa per tutte le app)
 licenze/             lettore e generatore di QR, con le loro licenze
 configurazione/
@@ -267,6 +267,33 @@ comuni). I dati salvati non cambiano forma e niente si cancella.
   con la chat chiusa (aprendola c'è subito); leggere e guardare le ✓✓ sul primo (entro un minuto scarso; entro 20 secondi se chi legge esce dalla chat); lasciare la chat
   aperta dieci minuti senza scrivere e poi mandare un messaggio (deve arrivare lo stesso); «?» → «Limiti»; Impostazioni → «🔴 Pallino sull'icona», attivarlo e
   mettere via l'app con un messaggio non letto; guardare la pagina in chiaro e in scuro, scorrere in alto una chat lunga (tasto «↓», niente sotto la casella).
+
+## Campanello: avviso e numero ad app chiusa (1/1/2027)
+Chiesto da Marco («Implementa P2»): cambia «Nessun avviso» del 26/12/2026 qui sopra. Ad app chiusa l'iPhone cambia il numero sull'icona solo se gli arriva una
+notifica, la notifica si deve vedere, e a mandarla dev'essere un servizio in rete: una pagina web non può parlare da sola con Apple. Il servizio sta
+nell'account Cloudflare di Marco. Tocca le sei app Family e l'app di Marco. **Finché Regia non lo collega è tutto come prima**: nessuna iscrizione, nessuna
+richiesta, gli stessi testi.
+- **Collegarlo**: Regia → 🔔 Campanello copia il codice (`sorgenti/campanello/servizio.js` con dentro la chiave pubblica della famiglia), spiega dove incollarlo, chiede
+  l'indirizzo `workers.dev` e prima di salvarlo controlla che risponda quel codice. Lì si prova, si vede chi l'ha attivato e si scollega.
+- **Attivarlo**: ognuno sul suo telefono, con un tocco: Impostazioni → «🔴 Pallino sull'icona», o la riga sopra la casella dei Messaggi (✕ e non torna). Vale
+  anche per chi aveva già il numero: prima dell'1/1/2027 aveva detto sì al solo numero. «Spegni gli avvisi» lascia il numero, che torna a cambiare ad app aperta.
+- **Che cosa succede** (`motore.js`, «il campanello»): arrivato il messaggio nello spazio di famiglia, il telefono di chi scrive chiude una busta per ogni
+  telefono di chi ha qualcosa da leggere (RFC 8291) e la firma (RFC 8292); il servizio la passa ad Apple; sul telefono il service worker
+  (`sorgenti/campanello/avviso.js`) mostra «Nuovo messaggio in famiglia» e mette il numero: messaggi da leggere, più inviti e richieste come ad app aperta.
+  Suonano messaggi, proposte e sondaggi nuovi; non le correzioni, le reazioni, i voti e le cancellazioni. Toccando l'avviso si aprono i Messaggi.
+- **Che cosa si vede da fuori**: dentro la busta ci sono solo ore (fin dove si è letto, quelle dei messaggi da leggere) e quanti sono; la apre solo quel telefono, e
+  sono tutte lunghe uguali. Cloudflare vede quando parte un avviso, da quale connessione e verso quali iscrizioni; Apple quando arriva e a quale telefono. Nessuno dei due vede nomi
+  o testi. Il servizio non salva e non annota niente, risponde solo a chi manda la chiave della famiglia e scrive solo ad Apple. Cloudflare può tenere per conto suo un
+  registro delle chiamate (ora ed esito): si spegne nelle impostazioni del servizio, alla voce «Observability».
+- **Dati salvati** (solo aggiunte, niente si cancella): nel file di Regia `campanello` = `{ u: indirizzo, k: chiave pubblica, d: chiave segreta, t }`, nel file di ognuno `push` =
+  `{ <dispositivo>: { e, p, a, t } }` (l'iscrizione presso Apple; spenta resta `{ t }`). Solo sul telefono: `fm-…-campana`, `-suona`, `-noCampana` e la memoria
+  `fm-campana` del service worker (ore, niente nomi). Rinnovando lo spazio di famiglia la chiave cambia: Regia ricollega il servizio col codice nuovo, i telefoni si iscrivono da soli.
+- **Limiti**: con l'app aperta l'avviso può apparire un istante (l'iPhone lo pretende per ogni notifica, e dopo qualcuna non mostrata toglie il permesso); un messaggio
+  eliminato, o letto su un altro dispositivo, corregge il numero solo alla notifica dopo o aprendo l'app; se il servizio non risponde i messaggi arrivano lo stesso e si riprova per un giorno.
+- Prove: `campanello_servizio_t`, `campanello_motore_t`, `campanello_avviso_t`, `campanello_regia_t`, `campanello_app_t`, `campanello_casi_t` (pezzi comuni in `campana.py`, con un
+  telefono e una Apple finti). Le buste e le firme sono state aperte anche con due programmi fatti da altri. **Da provare su due iPhone veri**: l'arrivo ad app chiusa, il tocco
+  sull'avviso, il solo numero senza striscia (Impostazioni dell'iPhone → Notifiche).
+- Tornare indietro: Regia → 🔔 Campanello → «Scollega» spegne tutto per tutti, subito; su Cloudflare si può cancellare il servizio.
 
 ## Oggi più compatta (26/12/2026)
 Vale per l'app di Marco e per le sei di famiglia; nessun dato salvato cambia. Prova: `oggi_compatta_t`.

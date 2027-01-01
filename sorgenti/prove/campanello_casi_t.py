@@ -1,0 +1,61 @@
+"""Campanello · i casi che capitano davvero: due apparecchi di Marco, un modulo tolto e ridato, l'iscrizione che l'iPhone butta via, il telefono sostituito, «Riparti da zero», un iPad con la
+versione di prima, dati rovinati, lo spazio di famiglia rinnovato. Suona chi deve, una volta; a chi non c'entra più non arriva niente."""
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'campana.py'), encoding='utf-8').read())
+SPAZIO = "k => Object.values((FM.io() === k ? FM.mio() : FM.tutti()[k] || {}).push || {}).filter(x => x.e).map(x => x.e)" # le iscrizioni di una persona, viste da questo telefono
+TORNA = "async () => { document.dispatchEvent(new Event('visibilitychange')); await FM.sync(); }"
+async def pronto(P): await P.evaluate("async () => { if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }")
+async def pagina(R, k): await R.evaluate("k => { document.querySelector('#fmMenuBtn').click(); document.querySelector(`#fmMenuV [data-k=${k}]`).click(); }", k); await R.wait_for_timeout(500)
+async def quanti(P, *chi, x='Ci siete?'):
+    """P scrive un messaggio: quanti avvisi arrivano a ognuno, e quanti in tutto"""
+    await suonate(); await manda(P, x); await finche(P, "() => !Object.keys(JSON.parse(localStorage['fm-' + FM.io() + '-suona'] || '{}')).length", None, 4000); await P.wait_for_timeout(150); v = [len(y) for y in await suonate(*chi)]; return v + [len(suonate.tutte)]
+async def main():
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(); R, eR = await regia(b); B, eB = await persona(b, R, 'b'); C, eC = await persona(b, R, 'c'); await allinea(R, B, C, R); await collega(b, R); await allinea(B, C)
+        for P in (R, B, C): await altrove(P)
+        for P in (B, C): await attiva(P)
+        await allinea(R)
+
+        # 1. Marco ha due apparecchi: si attivano uno per uno e suonano tutti e due; spento sull'iPad, l'iPhone suona ancora. Chi scrive da uno non fa suonare l'altro
+        I, eI = await regia(b, cfg=await R.evaluate("() => { const k = Object.keys(localStorage).find(x => x.endsWith('cfg') && /fm-r/.test(x)); return [k, localStorage.getItem(k)]; }")); await altrove(I); await allinea(I)
+        atteso(await I.evaluate("() => [FM.campanello.possibile(), FM.campanello.acceso()]") == [True, False], 'sull\'iPad il campanello c\'è, ma si attiva a parte'); await attiva(R); await allinea(I); await attiva(I); await allinea(R, B, C)
+        atteso(await quanti(B, R, I, C) == [1, 1, 1, 3], 'iPhone e iPad di Marco suonano tutti e due'); await allinea(R, I); v = await quanti(R, I, B, C); atteso(v == [0, 1, 1, 2], f'Marco scrive dall\'iPhone: il suo iPad non suona: {v}')
+        await I.evaluate("() => FM.campanello.spegni()"); await allinea(I, B, R, B); v = await quanti(B, R, I); atteso(v == [1, 0, 2], f'spento sull\'iPad, l\'iPhone resta acceso: {v}'); atteso(await R.evaluate("() => FM.campanello.acceso()"), 'e lo sa')
+
+        # 2. l'iPad ha ancora la versione di prima, che del campanello non sa niente, e riscrive il file di Regia: il collegamento non si perde
+        await I.evaluate("async () => { delete FM.mio().campanello; delete FM.mio().push; FM.profilo({}); await FM.sync(); }"); await allinea(R, R, B)
+        atteso(await R.evaluate("() => [FM.campanello.collegato(), FM.campanello.acceso()]") == [True, True], 'sull\'iPhone resta tutto'); v = await quanti(B, R, C); atteso(v == [1, 1, 2], f'e suona ancora: {v}'); await allinea(R, C); v = await quanti(C, B, R); atteso(v[0] == 1, f'anche fra gli altri: {v}')
+
+        # 3. tolti i Messaggi a una persona non le arriva più niente; ridati, riparte senza riattivare
+        await pagina(R, 'ampliamenti'); await R.click('#fmCorpo [data-mod=messaggi][data-per=c]')
+        await allinea(R, B, C); atteso(not await C.evaluate("() => FM.chatAttiva()"), 'tolto il modulo'); v = await quanti(B, C, R); atteso(v == [0, 1, 1], f'a chi non ha più i Messaggi non arriva niente: {v}'); atteso(not await C.evaluate("() => FM.campanello.possibile()"), 'e non lo si propone')
+        await R.click('#fmCorpo [data-mod=messaggi][data-per=c]'); await allinea(R, B, C); v = await quanti(B, C); atteso(v[0] == 1 and await C.evaluate("() => _push.iscritte") == 1, f'ridato il modulo riparte da solo: {v}'); await altrove(R)
+
+        # 4. l'iPhone butta via l'iscrizione: tornando all'app se ne fa una nuova, senza chiedere niente, e la vecchia non si usa più
+        prima = (await telefono(C))['e']; await C.evaluate("() => { delete localStorage._push; }"); await C.evaluate(TORNA); await C.wait_for_timeout(400); dopo = (await telefono(C) or {}).get('e'); await allinea(C, B)
+        atteso(dopo and dopo != prima and await B.evaluate(SPAZIO, 'c') == [dopo] and await C.evaluate("() => _push.chieste") == 1, f'iscrizione rifatta da sola: {dopo != prima}'); v = await quanti(B, C); atteso(v[0] == 1, f'e suona: {v}')
+
+        # 5. il telefono di Bice è stato sostituito. Finché Marco non lo accetta vale quello di prima; poi quello di prima smette, e il nuovo suona quando lo attiva lei
+        B2, eB2 = await persona(b, R, 'b'); await altrove(B2); await allinea(B2, R, B, C); v = await quanti(R, B, B2, C); atteso(v == [1, 0, 1, 2], f'telefono non ancora accettato: suona quello di prima: {v}')
+        await pagina(R, 'collega'); await R.evaluate("() => document.querySelector('#fmCorpo [data-accchiave=b]').click()"); await R.wait_for_timeout(300); await allinea(R, B2, B, R, C); atteso(await R.evaluate(SPAZIO, 'b') == [], 'accettato il telefono nuovo, l\'iscrizione di quello di prima è tolta'); v = await quanti(R, B, B2, C); atteso(v == [0, 0, 1, 1], f'non suona nessuno dei due: {v}')
+        await pronto(B2); await attiva(B2); await B.evaluate(TORNA); await allinea(B, R); v = await quanti(R, B, B2); atteso(v[:2] == [0, 1], f'suona solo il nuovo, anche se quello di prima è ancora aperto: {v}')
+
+        # 6. dati rovinati nel file di una persona: gli altri suonano lo stesso, e non si chiama nessun altro indirizzo
+        buona = await C.evaluate("() => JSON.stringify(FM.mio().push)"); CF['viste'].clear()
+        await C.evaluate("""async () => { const P = FM.mio().push, b = { ...Object.values(P).find(x => x.e) }; Object.assign(P, { uno: { ...b, e: 'https://male.example/x' }, due: { ...b, e: 'http://web.push.apple.com/x' }, tre: { ...b, e: 'https://web.push.apple.com.male.example/x' }, quattro: { ...b, p: 'corta' }, cinque: null, sei: 7, sette: 'x', otto: { e: 5, t: 'mai' }, nove: { ...b, e: b.e + '\\n<b>' } }); FM.profilo({}); await FM.sync(); }""")
+        await allinea(R, B2); v = await quanti(R, B2, C); atteso(v[:2] == [1, 1] and v[2] == 2, f'suonano i telefoni buoni, e solo quelli: {v}'); atteso(all(re.match(r'^https://web\.push\.apple\.com/Q', x[0]) for q in CF['viste'] for x in json.loads(q['corpo'])['b']), 'nessun altro indirizzo')
+        for brutto in ('[]', '"x"', '7'): await C.evaluate("async x => { FM.mio().push = JSON.parse(x); FM.profilo({}); await FM.sync(); }", brutto); await allinea(R); atteso(await R.evaluate("() => FM.stato.fase") == 'ok' and await R.evaluate(SPAZIO, 'c') == [], f'un campo fatto male ({brutto}) non ferma niente')
+        await C.evaluate("async x => { FM.mio().push = JSON.parse(x); FM.profilo({}); await FM.sync(); }", buona)
+
+        # 7. «Riparti da zero» per Carlo: il suo telefono non riceve più, nemmeno se l'app di prima resta aperta; riconsegnata l'app, decide di nuovo
+        await allinea(C, R); await R.evaluate("() => FM.azzeraIngresso('c')"); await allinea(R, C, B2); atteso(await R.evaluate(SPAZIO, 'c') == [] and await telefono(C) is None, 'ripartito da zero: niente iscrizione, né nello spazio né sul telefono'); v = await quanti(R, B2, C); atteso(v == [1, 0, 1], f'non suona: {v}')
+
+        # 8. lo spazio di famiglia rinnovato (telefono perso): il campanello di prima non vale più per nessuno; ricollegati, ricomincia senza chiedere di nuovo il permesso
+        chiave = await R.evaluate("() => FM.mio().campanello.k"); await suonate(); CF['viste'].clear(); await pagina(R, 'collega'); g0 = await R.evaluate("() => FM.cfg().gist")
+        await R.evaluate("() => { window.confirm = () => true; window.prompt = () => 'ghp_test'; document.querySelector('#fmCorpo [data-a=rinnova]').click(); }"); atteso(await finche(R, "g => FM.cfg().gist !== g", g0, 8000), 'spazio rinnovato'); await R.wait_for_timeout(500)
+        atteso(not await R.evaluate("() => FM.campanello.collegato()") and not await R.evaluate("() => (FM.mio().campanello || {}).d"), 'la chiave di prima non c\'è più'); await manda(R, 'Spazio nuovo'); await B2.evaluate("() => FM.sync()"); atteso(not CF['viste'], 'e non suona nessuno')
+        await collega(b, R); nuova = await R.evaluate("() => FM.mio().campanello.k"); atteso(nuova != chiave and await finche(R, "() => FM.campanello.acceso()", None, 6000), 'ricollegato con una chiave nuova: il telefono di Marco si iscrive di nuovo da solo')
+        await B2.evaluate("c => FM.collega(c, 'b')", await R.evaluate("() => FM.linkInstallazione('b')")); await B2.wait_for_timeout(600); await allinea(B2, R, B2); atteso(await finche(B2, "k => FM.campanello.acceso() && JSON.parse(localStorage._push).k === k", nuova, 6000) and await B2.evaluate("() => _push.chieste") == 1, f'e anche quello di Bice, appena ricollegato: {await B2.evaluate("() => [FM.campanello.possibile(), FM.campanello.acceso(), _push]")}')
+        await allinea(R, B2, R); v = await quanti(R, B2); atteso(v == [1, 1], f'suona con la firma nuova: {v}'); atteso([x['k'] == nuova for x in (json.loads(CF['viste'][-1]['corpo']),)] == [True], 'e con la chiave nuova')
+        print('errori', eR, eB, eC, eI, eB2); await b.close()
+asyncio.run(main())
