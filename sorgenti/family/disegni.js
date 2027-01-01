@@ -258,9 +258,12 @@
   const gdAlto = (t, x) => `<div class="gd-fi">📌<span>${t}</span>${x || ""}</div>`, gdFila = (cls, b) => `<div class="${cls}">${b.join("")}</div>`;
   const gdCasella = (t, ok) => `<div class="gd-ca">${gdT("casella", t || "Scrivi a tutti…", "gd-tx" + (t ? "" : " vuota"))}${gdT("invia", ok || "➤", "gd-vi", ` aria-label="${ok ? "Salva la modifica" : "Invia"}"`)}</div>`;
   const gdAzioni = mio => `<div class="gd-az">${gdFila("gd-rz", ["❤️", "👍", "😂", "😮", "🙏", "✅"].map((e, i) => gdT("z" + i, e)))}${gdFila("gd-tt", [gdT("rispondi", "↩︎ Rispondi"), gdT("fissa", "📌 In alto")].concat(mio ? [gdT("modifica", "✏️ Modifica"), gdT("elimina", "🗑 Elimina")] : []))}</div>`;
+  /* col 🔔 campanello collegato da Regia (1/1/2027) un avviso c'è, e il numero sull'icona cambia anche ad app chiusa */
+  const suona = () => !!(window.FM && FM.campanello && FM.campanello.collegato());
   /* «Limiti»: il riquadro (segno, nome) e la frase; i 300 sono MAXMSG del motore (lo confronta messaggi_guida_t), il pallino è quello delle Impostazioni */
-  const LIMITI = [["✍️", "Solo testo", "Qui si scrive soltanto: niente foto, video o vocali."], ["300", "messaggi a testa", "Di ognuno restano gli ultimi 300: i più vecchi spariscono per tutti."],
-    ["🔕", "Nessun avviso", "Con l'app chiusa non arriva niente: i messaggi nuovi si vedono aprendola."], ['<span class="gd-ic"><s>2</s></span>', "Pallino sull'icona", "Si attiva da Impostazioni. Ad app chiusa il numero non cambia da solo."]];
+  const limiti = () => [["✍️", "Solo testo", "Qui si scrive soltanto: niente foto, video o vocali."], ["300", "messaggi a testa", "Di ognuno restano gli ultimi 300: i più vecchi spariscono per tutti."],
+    suona() ? ["🔔", "Avviso senza nomi", "Dice solo «Nuovo messaggio in famiglia»: chi scrive e che cosa si vede aprendo."] : ["🔕", "Nessun avviso", "Con l'app chiusa non arriva niente: i messaggi nuovi si vedono aprendola."],
+    ['<span class="gd-ic"><s>2</s></span>', "Pallino sull'icona", suona() ? "Si attiva da Impostazioni, insieme all'avviso: cambia anche ad app chiusa." : "Si attiva da Impostazioni. Ad app chiusa il numero non cambia da solo."]];
   const PROPOSTE = { anna: ["Anna propone", "🍝 Cena", "sabato, ore 20", [0, 1]], mia: ["Proponi tu", "🎉 Festa", "domenica, ore 16", [0, 2]], sond: ["Chiedi tu", "📊 Mare o montagna?", "", [1, 0]] };
   const SCENE = {
     scrivi: { n: "Scrivi",
@@ -307,12 +310,12 @@
         return (s.p ? "" : `<div class="gd-og" aria-hidden="true"><span>🚋<br>4 minuti</span><span>💬<br>3 da leggere</span><span>🗓️<br>domenica</span><span>☀️<br>18 gradi</span></div>`) + (s.p === 1 ? gdB({ da: "Carlo", x: "Buongiorno!", o: "9:10" }) + `<div class="gd-nu"><span>Nuovi messaggi</span></div>` : "") + (s.p ? gdB({ da: "Bice", x: "Domenica venite da noi?", o: "12:30" }) : "") +
           (s.p > 1 ? gdB({ da: "Anna", x: "Sì! Porto io il dolce", o: "12:34" }) + gdB({ da: "Carlo", x: "Ci sono anch'io", o: "12:41" }) : "") + (s.p === 1 ? gdT("giu", "↓ 2 nuovi", "gd-gi") : "") +
           gdFila("gd-na", [`<span${s.p ? "" : ' class="on"'}><em>🏠</em>Oggi</span><span><em>🚋</em>Muoviti</span>`, s.p ? `<span class="on"><em>💬</em>Messaggi${num}</span>` : gdT("msg", `<em>💬</em>Messaggi${num}`), `<span><em>🗓️</em>Calendario</span>`]); },
-      su: s => [["msg", "Il numero dice quanti messaggi non hai ancora letto. <b>Tocca 💬 Messaggi.</b>"], ["giu", "Si apre dal primo che non hai letto, sotto «Nuovi messaggi». <b>Tocca ↓</b> per gli altri."], ["", "Letti tutti: il numero sparisce. Con l'app chiusa non arrivano avvisi."]][s.p],
+      su: s => [["msg", "Il numero dice quanti messaggi non hai ancora letto. <b>Tocca 💬 Messaggi.</b>"], ["giu", "Si apre dal primo che non hai letto, sotto «Nuovi messaggi». <b>Tocca ↓</b> per gli altri."], ["", "Letti tutti: il numero sparisce. " + (suona() ? "Ad app chiusa arriva un avviso, se l'hai attivato." : "Con l'app chiusa non arrivano avvisi.")]][s.p],
       tocca: s => { s.p++; } },
     limiti: { n: "Limiti",
       via: () => ({ v: [], u: -1 }),
-      tel: s => gdFila("gd-li", LIMITI.map(([e, t], i) => gdT("f" + i, `<em aria-hidden="true">${e}</em>${t}`, s.v.includes(i) ? "on" : "", /^\d+$/.test(e) ? ` aria-label="${e} ${t}"` : ""))), /* il segno è un disegno e non si legge ad alta voce; il 300 invece fa parte del nome */
-      su: s => { const i = LIMITI.findIndex((_, x) => !s.v.includes(x)); return [i < 0 ? "" : "f" + i, s.u < 0 ? "Quattro cose da sapere su questa chat. <b>Tocca la prima.</b>" : LIMITI[s.u][2]]; },
+      tel: s => gdFila("gd-li", limiti().map(([e, t], i) => gdT("f" + i, `<em aria-hidden="true">${e}</em>${t}`, s.v.includes(i) ? "on" : "", /^\d+$/.test(e) ? ` aria-label="${e} ${t}"` : ""))), /* il segno è un disegno e non si legge ad alta voce; il 300 invece fa parte del nome */
+      su: s => { const L = limiti(), i = L.findIndex((_, x) => !s.v.includes(x)); return [i < 0 ? "" : "f" + i, s.u < 0 ? "Quattro cose da sapere su questa chat. <b>Tocca la prima.</b>" : L[s.u][2]]; },
       tocca: (s, a) => { s.u = +a[1]; if (!s.v.includes(s.u)) s.v.push(s.u); } }
   };
   function stileGuida() { if (document.getElementById("fmGuida")) return; const st = document.createElement("style"), scuro = "--gs:#1c1c1e;--gb:#2f2f32;--gl:#3d3d41"; st.id = "fmGuida"; st.textContent = `
