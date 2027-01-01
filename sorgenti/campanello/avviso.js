@@ -37,7 +37,7 @@
     if (!d.p && (!(n || invito) || app.some(c => c.visibilityState === "visible"))) (await avvisi()).forEach(a => a.close());
     const tot = n + x + j.length; await prova(() => tot ? navigator.setAppBadge(tot) : navigator.clearAppBadge());
     await scrivi("campana-stato", JSON.stringify(Object.assign({ f, v: visti, m, x }, chiamata && { c: chiamata }, conta && { i: suoi }, j.length && { j })));
-    app.forEach(c => c.postMessage("campana"));
+    if (!d.p) app.forEach(c => c.postMessage("campana")); /* una prova non porta niente da leggere: l'app aperta non ha niente da fare, e l'avviso resta in vista */
   };
   let fila = Promise.resolve(); /* una busta alla volta: due insieme leggerebbero lo stesso conto */
   addEventListener("push", e => { fila = fila.then(() => avvisa(e.data)).catch(() => {}); e.waitUntil(fila); });
