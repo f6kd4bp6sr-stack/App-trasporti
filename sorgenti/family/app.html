@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Family">
 <meta name="theme-color" content="__COLORE__">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://site.api.espn.com wss://mapi.5t.torino.it; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; media-src 'self' blob:; connect-src 'self' https://api.github.com https://gist.githubusercontent.com https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://site.api.espn.com https://*.workers.dev wss://mapi.5t.torino.it; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Family</title>
@@ -40,7 +40,7 @@ nav button:not(.on){color:color-mix(in srgb,var(--fm-mut) 70%,var(--fm-ink))}
 @keyframes fmSalto{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){nav button.on span{animation:none}}
 nav.c5 button{min-width:0}nav.c5 button span{padding:2px 9px}
 @media (max-width:340px){nav.c5 button{font-size:10px}nav.c5 button span{font-size:26px;padding:2px 6px}}
-nav button em{position:absolute;top:0;left:55%;min-width:18px;height:18px;border-radius:var(--r-s,10px);background:#ff3b30;color:#fff;font:700 11px/18px -apple-system,system-ui,sans-serif;font-style:normal;padding:0 5px}
+nav button em{position:absolute;top:0;left:55%;min-width:18px;height:18px;border-radius:var(--r-s,10px);background:#dc2418;color:#fff;font:700 11px/18px -apple-system,system-ui,sans-serif;font-style:normal;padding:0 5px}
 nav[hidden]{display:none}
 .big{font:700 28px/1.15 -apple-system,system-ui,sans-serif;margin:6px 4px 5px}
 .passi{display:flex;gap:6px;margin:8px 4px}.passi i{flex:1;height:4px;border-radius:2px;background:var(--fm-line)}.passi i.on{background:var(--c)}
@@ -109,7 +109,7 @@ html:is(.con-sfondo,.con-tinta) .fm :is(.chat-t,.compose2){margin-inline:-8px;pa
 #menu h2{margin:4px 10px 10px;font-size:22px}#menu .pann button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--fm-ink);font:500 17px -apple-system,system-ui,sans-serif;padding:10px;border-radius:var(--r-m,14px);text-align:left}
 /* la ✕ è un quadrato da 44 punti a destra: senza questa regola prendeva quella delle voci (larga quanto il menu) e il segno finiva sopra il titolo */
 #menu .mtesta .mchiudi{display:block;width:44px;margin-left:auto;padding:0;background:color-mix(in srgb,currentColor 12%,transparent);font-size:18px;line-height:44px;text-align:center}
-#menu .pann button.on{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-weight:700}#menu .pann button span{font-size:22px;width:28px;text-align:center}
+#menu .pann button.on{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-weight:700}#menu .pann button span{font-size:22px;width:28px;text-align:center}#menu .pann .mnum{margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:#dc2418;color:#fff;font:700 12px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;padding:0 6px}
 #menu hr{border:0;border-top:1px solid var(--fm-line);margin:8px 10px}
 html.locked body>*:not(#lockScr){visibility:hidden!important}
 #lockScr{position:fixed;inset:0;z-index:99;display:none;place-items:center;background:var(--fm-bg);padding:24px}
@@ -482,7 +482,7 @@ const PAGNOMI = { casa: "Oggi", messaggi: "Messaggi", trasporti: "Muoviti", cale
 const EVID = { mezzi: "Prossimo mezzo", messaggi: "Messaggi", cena: "Calendario e cene", idee: "Le mie idee" };
 /* che cosa vede Regia: lo stesso testo nel benvenuto e in «Come funziona», dove lo ritrova anche chi l'app l'ha già (25/12/2026: le
    statistiche contano, settimana per settimana, anche le pagine e i moduli aperti; mai l'ora) */
-const COSA_VEDE_REGIA = () => `<div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, ${FM.chatAttiva() ? "legge come tutti la chat di famiglia (è una sola) e " : ""}vede tutto il calendario, linee, preferenze, idee e le statistiche d'uso: quante volte al giorno si apre l'app e quante volte, settimana per settimana, si aprono le sue pagine e i suoi moduli (sono solo numeri: non dicono a che ora). Vede anche quando ogni telefono si è collegato l'ultima volta. Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili. Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>`;
+const COSA_VEDE_REGIA = () => `<div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, ${FM.chatAttiva() ? "legge come tutti la chat di famiglia (è una sola) e " : ""}vede tutto il calendario, linee, preferenze, idee e le statistiche d'uso: quante volte al giorno si apre l'app e quante volte, settimana per settimana, si aprono le sue pagine e i suoi moduli (sono solo numeri: non dicono a che ora). Vede anche quando ogni telefono si è collegato l'ultima volta${FM.campanello.collegato() && FM.chatAttiva() ? " e se riceve gli avvisi dei messaggi" : ""}. Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili.${FM.campanello.collegato() && FM.chatAttiva() ? " Gli avvisi passano da Cloudflare e da Apple: vedono quando ne parte uno, da quale connessione, da quale sito e verso quale telefono, mai nomi né testi." : ""} Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>`;
 function wizard(el) {
   const p = L.get("passo", 0), passo = PASSI[p];
   const barra = p < 2 ? `<div class="passi">${[0, 1].map(i => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>` : ""; /* alla consegna i passi sono due; dalle Impostazioni (foto, aspetto) niente barra */
@@ -634,7 +634,7 @@ function uiImpostazioni(el) {
   el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${ESC(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
     <div class="card"><h3>Aspetto</h3><p>Lo sfondo: bianco, un colore tenue o una tua foto. Resta solo su questo telefono.</p>${sceltaTinta()}<div style="display:flex;gap:8px;margin:5px 0"><label class="btn mini file">🖼️ ${L.get("sfondo", "") ? "Cambia la foto di sfondo" : "Foto di sfondo"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button class="mini alt" data-a="sfvia">Togli</button>` : ""}</div><button class="w alt" data-a="aspetto">Cambia colore, testo e pagina iniziale</button></div>
     <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
-    ${FM.puoPallino() ? `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk() ? "Attivo: sull'icona compare il numero delle novità (" + (FM.chatAttiva() ? "messaggi da leggere, " : "") + "cene a cui rispondere). Si aggiorna quando apri o metti via Family: ad app chiusa non cambia da solo, e non arrivano notifiche." : "Mostra sull'icona di Family il numero delle novità. L'iPhone chiede il permesso per le notifiche: serve solo al numero, Family non manda notifiche. Ad app chiusa il numero non cambia da solo: si aggiorna quando apri Family."}</p>${FM.badgeOk() ? "" : `<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>` : ""}
+    ${FM.schedaPallino("Family", "cene a cui rispondere")}
     ${FM.sfondi.scheda()}
     ${FM.suoni.scheda()}
     <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
@@ -646,7 +646,7 @@ function uiImpostazioni(el) {
     if (a.dataset.a === "off") { Lock.off(); uiImpostazioni(el); }
     if (FM.suoni.azione(a.dataset.a)) { uiImpostazioni(el); return; }
     if (FM.sfondi.azione(a)) { const y = window.scrollY; uiImpostazioni(el); window.scrollTo(0, y); return; }
-    if (a.dataset.a === "pallino") { try { await FM.attivaPallino(); aggiornaPallino(); uiImpostazioni(el); } catch (x) { el.querySelector("#err") ? el.querySelector("#err").textContent = x.message : alert(x.message); } }
+    if (a.dataset.a === "pallino" || a.dataset.a === "campanavia") { await FM.tastoPallino(a); aggiornaPallino(); if (pagina === "imp") uiImpostazioni(el); }
     if (a.dataset.a === "nome") { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); a.textContent = "Salvato ✓"; }
     if (a.dataset.a === "idee") apri("idee");
     if (a.dataset.a === "aspetto") { L.set("passo", PASSI.indexOf("aspetto")); L.set("rifai", 1); render(); }
@@ -680,7 +680,7 @@ const GUIDA = () => [
 function uiGuida(el) { const prima = !L.get("guida", 0);
   el.innerHTML = `<p class="big" style="margin:8px 4px 2px">Come funziona la tua app</p><p class="mut" style="margin:0 4px 6px">Tocca una voce per aprirla. In basso trovi sempre Oggi, Muoviti${FM.chatAttiva() ? ", Messaggi" : ""} e Calendario; il resto è nel menu ☰ in alto. Per aggiornare una pagina trascinala in basso.</p>` +
     GUIDA().map(v => `<button type="button" class="card g-voce" data-g="${ESC(v[0])}"><span class="g-i">${ESC(v[1])}</span><span class="g-t"><b>${ESC(v[2])}</b><small>${ESC(v[3])}</small></span><i>›</i></button>`).join("") +
-    `<div class="card"><h3>📡 Che cosa si aggiorna da solo</h3><p>Finché l'app è aperta: la famiglia, gli orari dei tuoi mezzi, gli avvisi GTT, il calcio e le novità, se la tua app li ha. I mezzi in movimento solo mentre guardi la mappa. Ad app chiusa, niente. A questi siti non arrivano né il tuo nome né la tua posizione.</p></div>` +
+    `<div class="card"><h3>📡 Che cosa si aggiorna da solo</h3><p>Finché l'app è aperta: la famiglia, gli orari dei tuoi mezzi, gli avvisi GTT, il calcio e le novità, se la tua app li ha. I mezzi in movimento solo mentre guardi la mappa. Ad app chiusa, ${FM.campanello.collegato() && FM.chatAttiva() ? "solo l'avviso di un messaggio nuovo, se l'hai attivato" : "niente"}. A questi siti non arrivano né il tuo nome né la tua posizione.</p></div>` +
     `<div class="card"><h3>🔒 Solo nostra</h3><p>Quello che scriviamo viaggia cifrato: fuori dalla famiglia non lo legge nessuno. Niente pubblicità, niente estranei.</p></div>` + COSA_VEDE_REGIA() +
     `<button type="button" class="w" data-g="casa">${prima ? "Ho capito, entro" : "Vai a Oggi"}</button>`;
   el.onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; mappaPrima(b.dataset.g); apri(b.dataset.g); }; }
@@ -787,7 +787,7 @@ function apriMenu() { if (L.get("passo", 0) < PASSI.length || !FM.cfg()) return;
   const ev = inEvidenza();
   /* una sezione i cui ampliamenti hanno tutti la loro voce (Turni e Calcio in «Per me») non ha bisogno della propria */
   const tuttaFuori = k => FM.SEZIONI[k] && FM.idsSezione(k).every(id => ev.some(x => x.k === k && x.id === id));
-  $("menuV").innerHTML = ks.map((k, i) => (k === "idee" ? "<hr>" : "") + (tuttaFuori(k) ? "" : `<button data-k="${k}" class="${k === pagina && !ev.some(x => x.k === k && FM.sezioneAperta() === x.id) ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? ` (${n})` : ""}</button>`) +
+  $("menuV").innerHTML = ks.map((k, i) => (k === "idee" ? "<hr>" : "") + (tuttaFuori(k) ? "" : `<button data-k="${k}"${k === "messaggi" && n ? ` aria-label="Messaggi, ${n} da leggere"` : ""} class="${k === pagina && !ev.some(x => x.k === k && FM.sezioneAperta() === x.id) ? "on" : ""}"><span>${ESC(V[k].i)}</span>${ESC(V[k].n)}${k === "messaggi" && n ? `<em class="mnum" aria-hidden="true">${n > 99 ? "99+" : n}</em>` : ""}</button>`) +
     ev.filter(x => x.k === k).map(x => `<button data-m="${ESC(x.k + ":" + x.id)}" class="${pagina === x.k && FM.sezioneAperta() === x.id ? "on" : ""}"><span>${ESC(x.c.icona)}</span>${ESC(x.c.breve || x.c.nome)}</button>`).join("")).join("");
   $("menuV").dataset.n = String(n); $("menu").classList.add("aperto"); $("menu").setAttribute("aria-hidden", "false"); $("menuBtn").setAttribute("aria-expanded", "true"); }
 function chiudiMenu() { $("menu").classList.remove("aperto"); $("menu").setAttribute("aria-hidden", "true"); $("menuBtn").setAttribute("aria-expanded", "false"); }
@@ -853,6 +853,7 @@ $("main").addEventListener("input", e => { const x = e.target; if (x && x.matche
 function novita() { const io = P.code, c = FM.cene().filter(x => { const r = (FM.mio().rsvp || {})[x.id]; return new Date(x.q).getTime() > Date.now() && x.da !== io && (!r || (x.m && (r.t || 0) < x.m)); }).length; /* anche un invito cambiato dopo la mia risposta */ return FM.nonLetti() + c + (FM.risposteNuove ? FM.risposteNuove() : 0); }
 function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
 window.addEventListener("fm-sync", aggiornaPallino);
+window.addEventListener("fm-campana", () => { if (L.get("passo", 0) >= PASSI.length && FM.chatAttiva()) apri("messaggi"); }); /* toccato l'avviso di un messaggio */
 document.addEventListener("visibilitychange", aggiornaPallino);
 let ricollego = false;
 window.addEventListener("fm-sync", () => { /* telefono sostituito che ha aperto un link nuovo di Regia: si ricollega da solo con quello */

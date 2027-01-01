@@ -29,7 +29,7 @@ Le sezioni con una data raccontano com'era quel giorno: se dicono altro, vale qu
 - **Album**: un secondo gist segreto creato da Regia; una foto per file (`<lettera>-<id>.fmf`), ridotta a 1280 px e cifrata sul telefono; copia decifrata in IndexedDB (`family` → `foto`). Si scarica solo aprendo la pagina Foto.
 - **Un file per telefono**: ognuno scrive solo `<lettera>.fm` (Regia `r.fm`) e legge gli altri, quindi niente conflitti.
 - **Cifratura**: AES-GCM 256 bit, dati compressi prima; la chiave di famiglia viaggia solo nel codice di collegamento (`FM1:…`), che arriva all'ingresso attraverso un invito monouso (`FM2:…`, link o QR letto con jsQR, o incollato).
-- **Sincronizzazione**: all'apertura, al ritorno in primo piano, ogni 60 s ad app aperta, subito dopo ogni invio. Niente notifiche ad app chiusa.
+- **Sincronizzazione**: all'apertura, al ritorno in primo piano, ogni 60 s ad app aperta, subito dopo ogni invio. Ad app chiusa niente, tranne l'avviso dei messaggi nuovi se Regia ha collegato 🔔 Campanello (vedi «Pallino sull'icona»).
 - **Nomi e foto**: li assegna Regia in «Collegamenti» per ogni lettera (cifrati nel suo file); ciascuno può poi cambiarli (primo avvio o Impostazioni) e vale la sua scelta. Nel codice ci sono solo le lettere.
 - **Regia vede tutto** (anche le conversazioni tra membri, in sola lettura) e il benvenuto di ogni ingresso lo dichiara; il primo avvio chiede il consenso.
 - **Telefono nuovo**: dopo il collegamento l'ingresso riprende i propri dati dal suo file.
@@ -150,8 +150,9 @@ e `storie-raccontami` (da tenere).
 - Barra in basso: la pagina aperta sta su una pastiglia nel colore dell'app e fa un piccolo salto.
 
 ## Pallino sull'icona
-Si attiva solo dalle Impostazioni (dal 20/12/2026 non viene più proposto all'apertura): su iPhone il numero sull'icona richiede il permesso notifiche, che iOS non permette di saltare. L'app non manda notifiche: il permesso serve solo al numero, e la scheda lo dice (26/12/2026).
+Si attiva solo dalle Impostazioni (dal 20/12/2026 non viene più proposto all'apertura): su iPhone il numero sull'icona richiede il permesso notifiche, che iOS non permette di saltare. Finché Regia non collega 🔔 Campanello l'app non manda notifiche: il permesso serve solo al numero, e la scheda lo dice (26/12/2026).
 Impostazioni (ingressi) e home di Marco (Muoviti) → «Attiva il pallino»: con il permesso notifiche l'icona mostra il numero delle novità (messaggi da leggere, cene senza risposta; per Marco anche le richieste nuove). Si aggiorna quando l'app viene aperta o chiusa: senza un servizio di notifiche push non cambia ad app chiusa.
+Col campanello (1/1/2027) il numero cambia anche ad app chiusa quando arriva un messaggio, insieme a un avviso: come funziona sta nel `README.md` principale, «Campanello». La scheda è una sola per le due app (`FM.schedaPallino` e `FM.tastoPallino` in `motore.js`).
 
 ## Più dispositivi con la stessa lettera
 Ogni scrittura porta l'identificativo del dispositivo; se il file su GitHub è stato scritto da un altro dispositivo (es. Regia su iPhone e iPad) i dati si uniscono prima dell'invio (liste per id, cancellazioni ricordate in «via»).

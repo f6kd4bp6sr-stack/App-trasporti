@@ -24,12 +24,14 @@ for da, a in (("sorgenti/family/motore.js", "family-motore.js"), ("licenze/qrcod
     (OUT/a).write_text(comprimi((R/da).read_text(encoding="utf-8"), a), encoding="utf-8")
 shutil.copyfile(R/"licenze/LICENSE-qrcode.txt", OUT/"LICENSE-qrcode.txt")
 icons += (OUT/"family-motore.js").read_bytes() + (OUT/"family-qr.js").read_bytes() + (OUT/"vicino.js").read_bytes() + (OUT/"mappa.js").read_bytes() + (OUT/"percorso.js").read_bytes() + (OUT/"mezzi.js").read_bytes() + (OUT/"disegni.js").read_bytes() + (OUT/"festa.js").read_bytes() + (OUT/"avvisi.js").read_bytes()
+campana = (R/"sorgenti/campanello/avviso.js").read_text(encoding="utf-8")  # 🔔 il campanello: l'avviso e il numero ad app chiusa, in fondo al service worker (lo stesso delle app di Family)
 cat = [x for x in json.loads((R/"sorgenti/family/moduli/catalogo.json").read_text(encoding="utf-8")) if not x["id"].startswith("_")]
-icons += json.dumps(cat).encode()
+servizio = (R/"sorgenti/campanello/servizio.js").read_text(encoding="utf-8")  # il codice da incollare su Cloudflare: si copia da Regia → Campanello
+icons += json.dumps(cat).encode() + campana.encode() + servizio.encode()
 icons += b"".join(f.read_bytes() for f in sorted((R/"sorgenti/family/moduli").rglob("*.js")) if f.is_file())  # i moduli (Turni…) sono caricati con ?v=versione
 ver = hashlib.sha1(html.encode() + icons + pathlib.Path(__file__).read_bytes() + LOCK.read_bytes() + (R/"sorgenti/comprimi.py").read_bytes()).hexdigest()[:10]
 # gli script scritti dentro index.html restano interi: compressi, la pagina Carte in scuro perdeva contrasto (contrasto_t); valgono 26 KB
-(OUT/"index.html").write_text(html.replace("__VER__", ver).replace("__CATALOGO__", json.dumps(cat, ensure_ascii=False).replace("</", "<\\/")), encoding="utf-8")
+(OUT/"index.html").write_text(html.replace("__VER__", ver).replace("__CATALOGO__", json.dumps(cat, ensure_ascii=False).replace("</", "<\\/")).replace("__SERVIZIO__", json.dumps(servizio, ensure_ascii=False).replace("</", "<\\/")), encoding="utf-8")
 (OUT/"version.json").write_text(json.dumps({"v": ver}), encoding="utf-8")
 (OUT/"manifest.webmanifest").write_text(json.dumps({
   "name": "Muoviti", "short_name": "Muoviti",
@@ -63,7 +65,7 @@ self.addEventListener('fetch', e => {{
     return; }}
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {{ if (r.ok) {{ const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }} return r; }}).catch(() => caches.open(CACHE).then(c => c.match(e.request, {{ ignoreSearch: true }})).then(h => h || Response.error()))));  // senza rete: la copia installata (es. family-motore.js senza ?v=)
 }});
-""", encoding="utf-8")
+""" + comprimi(campana, "avviso.js"), encoding="utf-8")
 import re, shutil, subprocess, tempfile
 js = re.search(r"<script>(\{.*\})</script></body>", (OUT/"index.html").read_text(encoding="utf-8"), re.S)
 if js and shutil.which("node"):

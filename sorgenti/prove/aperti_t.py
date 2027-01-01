@@ -114,7 +114,7 @@ async def main():
         print('turni:', r)
         atteso(r['uguale'] == 0 and r['normale'] == 360 and 'uguali' in r['avv'], 'un turno 07:00–07:00 non conta 24 ore e ha il suo avviso: ' + r['avv'])
         atteso(r['marzo'] == 420 and r['ottobre'] == 540 and r['solita'] == 480 and r['leg'] == [-1, 1, 0, 0] and r['vera'] == [420, 540], 'notte del cambio dell\'ora: 7 ore a marzo, 9 a ottobre, 8 le altre notti')
-        await D.evaluate("document.querySelector('[data-g=\"2026-12-14\"]').click()"); await D.wait_for_timeout(500)
+        await D.evaluate(AL_MESE, '2026-12-14'); await D.evaluate("document.querySelector('[data-g=\"2026-12-14\"]').click()"); await D.wait_for_timeout(500)
         atteso('uguali' in await D.inner_text('.tu-giorno') and '24 h' not in await D.inner_text('.tu-giorno'), 'nel giorno c\'è l\'avviso «inizio e fine uguali» e niente 24 h')
         await D.click('.tu-tabs [data-pag="1"]'); await D.wait_for_timeout(500); mese = await D.evaluate("document.querySelectorAll('.tu-pag .calpg')[1].innerText.replace(/\\n/g,' | ')")
         atteso('Permesso: 1 giorno' in mese and 'Malattia: 2 giorni' in mese and 'circa 12 h' in mese and '⏱ Ore | 6 h' in mese, 'nel riepilogo del mese permesso e malattia (giorni e ore), non sommati alle 6 ore lavorate: ' + mese[:260])
@@ -123,8 +123,7 @@ async def main():
         for _ in range(2):
             await D.evaluate("document.querySelector('.tu-imp2').open=true"); await D.fill('#evX', 'Dentista'); await D.evaluate("document.querySelector('[data-a=evento]').click()"); await D.wait_for_timeout(400)
         atteso(await D.evaluate("FM.datiModulo('turni').eventi.filter(e=>e.x==='Dentista').length") == 1 and 'già' in await D.inner_text('.tu-imp2'), 'lo stesso impegno nello stesso giorno non si ripete, con un avviso gentile')
-        await D.evaluate("(()=>{const k='2027-03-27'; const d=new Date(k+'T12:00'); document.querySelector('[data-a=dopo]').click(); document.querySelector('[data-a=dopo]').click(); document.querySelector('[data-a=dopo]').click()})()"); await D.wait_for_timeout(300)
-        await D.evaluate("document.querySelector('[data-g=\"2027-03-27\"]').click()"); await D.wait_for_timeout(500); gi = await D.inner_text('.tu-giorno')
+        await D.evaluate(AL_MESE, '2027-03-27'); await D.evaluate("document.querySelector('[data-g=\"2027-03-27\"]').click()"); await D.wait_for_timeout(500); gi = await D.inner_text('.tu-giorno')
         atteso('7 h' in gi and 'ora legale' in gi, 'la notte del 27 marzo 2027: 7 ore vere, con la spiegazione: ' + gi.replace('\n', ' | ')[-160:])
         print('errori', eR + eA + eC + eD)
         atteso(not (eR + eA + eC + eD), 'nessun errore di pagina')

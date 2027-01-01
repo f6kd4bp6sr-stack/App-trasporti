@@ -21,7 +21,7 @@
  window.mvTema={scelta:scelta,scuro:scuro,applica:applica,imposta:function(t){try{if(t==="chiaro"||t==="scuro")localStorage.setItem("mv-tema",t);else localStorage.removeItem("mv-tema")}catch(e){}applica()}};
  applica();try{mq.addEventListener("change",applica)}catch(e){try{mq.addListener(applica)}catch(x){}}
 })()</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; connect-src 'self' https://site.api.espn.com wss://mapi.5t.torino.it https://percorsieorari.gtt.to.it https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://a.espncdn.com; connect-src 'self' https://site.api.espn.com https://*.workers.dev wss://mapi.5t.torino.it https://percorsieorari.gtt.to.it https://www.gtt.to.it https://gpa.madbob.org https://r.jina.ai https://api.github.com https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <style>
 /* Muoviti · nero, arancio per l'orario che conta, Avenir Next Condensed per gli orari */
 :root{color-scheme:dark;--bg:#000;--ink:#f5f5f7;--mut:#b8b8bd;--line:#2c2c2e;--card:#1c1c1e;--or:#ff7a33;--or2:#ff8c4d;--ok:#4cd88a;--cn:"Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;--ui:-apple-system,system-ui,sans-serif}
@@ -112,7 +112,7 @@ html.mv-chiaro #pcBox,html.mv-chiaro #metroBox,html.mv-chiaro #mvTesta,html.mv-c
 .sfp{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.sfp button{width:58px;height:58px;min-height:58px;padding:0 0 5px;border-radius:14px;border:2px solid var(--line);background-size:cover!important;display:flex;align-items:flex-end;justify-content:center;font:600 12px var(--ui);color:#5f5f66}
 .sfp button.on{border-color:var(--or);box-shadow:0 0 0 2px var(--or)}.sfbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px var(--ui);cursor:pointer}
 #fmTab button.on{color:var(--or)}#fmTab button.on.regia{color:#f5b700}
-#fmTab em{position:absolute;top:0;left:56%;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
+#fmTab em{position:absolute;top:0;left:56%;min-width:18px;height:18px;border-radius:9px;background:#dc2418;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
 #fmRegia{position:fixed;inset:0;z-index:12;background:#000;overflow-y:auto;-webkit-overflow-scrolling:touch;--fm-bg:#000;--fm-card:#1c1c1e;--fm-ink:#f5f5f7;--fm-mut:#b8b8bd;--fm-line:#2c2c2e;--fm-acc:#ff7a33}
 #fmRegia.regia{--fm-acc:#f5b700}#fmRegia[hidden]{display:none}html.fm-aperta body{overflow:hidden}
 @keyframes fmEntra{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
@@ -123,7 +123,7 @@ html.mv-chiaro #pcBox,html.mv-chiaro #metroBox,html.mv-chiaro #mvTesta,html.mv-c
 #fmChips{max-width:960px;margin:8px auto 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#fmChips:empty{display:none}#fmChips::-webkit-scrollbar{display:none}
 #fmChips button{position:relative;flex:none;min-height:38px;padding:0 13px;border-radius:19px;border:1px solid var(--line);background:none;color:var(--mut);font:600 14px var(--ui);cursor:pointer}
 #fmChips button.on{background:var(--or);border-color:var(--or);color:#000}#fmRegia.regia #fmChips button.on{background:#f5b700;border-color:#f5b700}
-#fmChips em{position:absolute;top:-5px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#ff3b30;color:#fff;font:700 10px/17px var(--ui);font-style:normal;padding:0 4px}
+#fmChips em{position:absolute;top:-5px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#dc2418;color:#fff;font:700 10px/17px var(--ui);font-style:normal;padding:0 4px}
 #fmRegia .fb{max-width:960px;margin:0 auto;padding:12px max(3vw,12px) calc(104px + env(safe-area-inset-bottom));animation:fmEntra .22s ease-out}
 #fmRegia .tile{font-weight:400;text-decoration:none}
 #fmRegia .oggi-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}@media (max-width:527px){#fmRegia .oggi-griglia>.tile:last-child:nth-child(odd){grid-column:1/-1}}/* due colonne: l'ultimo riquadro da solo prende tutta la riga */
@@ -142,7 +142,7 @@ html.mv-chiaro #pcBox,html.mv-chiaro #metroBox,html.mv-chiaro #mvTesta,html.mv-c
 #fmRegia .fh .in{justify-content:flex-start}#fmRegia .fh h1,#fmRegia.regia .fh h1{flex:1;color:#1c1c1e;font:700 24px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 #fmRegia .dot{flex:none;width:32px;height:32px;border-radius:10px;background:var(--fm-acc-p,var(--fm-acc));color:#fff;display:grid;place-items:center;font:700 16px -apple-system,system-ui,sans-serif}
 #mvMenuBtn{border:0;background:none;font-size:24px;line-height:1;padding:4px 2px 4px 10px;min-width:44px;min-height:44px;color:inherit;cursor:pointer}#mvMenuBtn[hidden]{display:none}
-#fmMenuBtn{position:relative;border:0;background:none;font-size:24px;padding:4px 6px;min-width:44px;min-height:44px;color:#1c1c1e;cursor:pointer}#fmMenuBtn em{position:absolute;top:-2px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
+#fmMenuBtn{position:relative;border:0;background:none;font-size:24px;padding:4px 6px;min-width:44px;min-height:44px;color:#1c1c1e;cursor:pointer}#fmMenuBtn em{position:absolute;top:-2px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#dc2418;color:#fff;font:700 11px/18px var(--ui);font-style:normal;padding:0 5px}
 #fmChips button{color:#6e6e73;border-color:#e3e3e8}#fmChips button.on,#fmRegia.regia #fmChips button.on{background:var(--fm-acc-p,var(--fm-acc));border-color:var(--fm-acc-p,var(--fm-acc));color:#fff}
 #fmRegia .tile .gr{color:var(--fm-acc-t,var(--fm-acc))}#fmRegia .tile.nuovo{border-color:var(--fm-acc)}#fmRegia .tile.regia{border-color:#e8c25a}
 html.fm-aperta #fmTab{background:rgba(255,255,255,.95);border-top-color:#e3e3e8}html.fm-aperta #fmTab button{color:#6e6e73}html.fm-aperta #fmTab button.on{color:var(--fm-acc-p,var(--fm-acc-m,#ff7a33))}html.fm-aperta #fmTab button.on.regia{color:#986c00}
@@ -207,13 +207,13 @@ html[data-tema=scuro] .pgt [data-g=m]{--tf:#a5c0fb}html[data-tema=scuro] .pgt [d
 html[data-tema=scuro] .pgt button[aria-selected=true]{background:var(--tb);border-color:color-mix(in srgb,var(--td) 60%,#1c1c1e);color:var(--tf);font-weight:800}
 html[data-tema=scuro] .top{background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .pgt i{font-style:normal}
-#fmRegia small.ricoll{color:#b3470a;font-weight:700}html[data-tema=scuro] #fmRegia small.ricoll{color:#ffb86b}#fmRegia #mvRicoll{border:1px solid #ff9f0a}#fmRegia #mvRicoll p{margin:0;color:inherit}
+#fmRegia small.ricoll{color:#b3470a;font-weight:700}html[data-tema=scuro] #fmRegia small.ricoll{color:#ffb86b}#fmRegia #mvRicoll{border:1px solid #ff9f0a}#fmRegia #mvRicoll p{margin:0;color:inherit}#fmRegia .passi{margin:8px 0 0;padding-left:22px}#fmRegia .passi li{margin:0 0 10px;padding-left:2px}#fmRegia .passi li:last-child{margin-bottom:0}#fmRegia .passi li::marker{font-weight:700}#fmRegia details[data-k=passi]>summary::after{line-height:1}#fmRegia [role=status]:empty{margin:0}
 html[data-tema=scuro] main>.note a:not([class]){color:var(--or2)}
 html[data-tema=scuro] .natale-c b{color:#ff6b5e}
 /* col tema chiaro le scritte piccole arancioni su fondo chiaro si leggevano poco (contrasto 2): un arancio più scuro, solo per il testo */
 html.mv-chiaro #fmMenu .pann button.on:not(.regia){color:#c2500f}
 .mtesta{display:flex;align-items:center;justify-content:space-between;gap:8px}.mtesta h2{margin:0}.mchiudi{flex:none;width:44px;height:44px;border:0;border-radius:22px;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font-size:18px;line-height:44px;padding:0;cursor:pointer}
-#fmMenu .pann button .mnum{margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:#ff3b30;color:#fff;font:700 12px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;padding:0 6px}
+#fmMenu .pann button .mnum{margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:#dc2418;color:#fff;font:700 12px/20px -apple-system,system-ui,sans-serif;font-style:normal;text-align:center;padding:0 6px}
 </style></head><body>
 <div id="lockScr" role="dialog" aria-modal="true" aria-label="Muoviti bloccata"><div class="lk">
  <h1>Muoviti</h1><p id="lkMsg">Sblocca con Face ID per continuare.</p>
@@ -497,7 +497,7 @@ setInterval(checkVer,30*60000);
    <div class="card"><h3>Aspetto</h3><p>Tema, colore delle pagine di famiglia e foto di sfondo (restano solo su questo telefono).</p><p style="margin:6px 0 3px;font-weight:600">Tema</p>${window.mvTemaHtml?mvTemaHtml("opz"):""}<p style="margin:8px 0 4px;font-weight:600">Colore</p><div class="rsvp" style="gap:4px">${COL8.map(x=>`<button type="button" data-col="${x}" aria-label="Colore ${x}" style="width:40px;height:40px;border-radius:50%;padding:0;background:${x};${x===col?"outline:3px solid var(--fm-ink);outline-offset:1px":""}"></button>`).join("")}</div>
     <div style="display:flex;gap:8px;margin-top:7px"><label class="btn mini file">🖼️ ${sf?"Cambia la foto di sfondo":"Foto di sfondo"}<input type="file" accept="image/*" id="impSf"></label>${sf?`<button class="mini alt" data-a="sfvia">Togli</button>`:""}</div></div>
    <div class="card"><h3>Apertura con Face ID</h3><p>${lk&&lk.on?"Attiva: Muoviti si apre con Face ID e si riblocca dopo 5 minuti fuori dall'app.":"Protegge l'apertura dell'app, Family compresa. Serve anche un codice di riserva."}</p>${lk&&lk.on?`<button class="w alt" data-a="lkoff">Disattiva</button>`:`<input id="impPin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="lkon">Attiva Face ID</button>`}<p class="mut" id="impErr"></p></div>
-   ${FM.puoPallino()?`<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${FM.badgeOk()?"Attivo: sull'icona di Muoviti compare il numero delle novità di Family ("+(FM.chatAttiva()?"messaggi da leggere e ":"")+"richieste nuove). Si aggiorna quando apri o metti via Muoviti: ad app chiusa non cambia da solo, e non arrivano notifiche.":"Mostra sull'icona di Muoviti il numero delle novità di Family. L'iPhone chiede il permesso per le notifiche: serve solo al numero, Family non manda notifiche. Ad app chiusa il numero non cambia da solo: si aggiorna quando apri Muoviti."}</p>${FM.badgeOk()?"":`<button class="w" data-a="pallino">Attiva il pallino</button>`}</div>`:""}
+   ${FM.schedaPallino("Muoviti","richieste nuove")}
    ${FM.sfondi.scheda(true)}
    ${FM.suoni.scheda()}
    <p class="mut" style="text-align:center;font-size:13px;margin:8px 0">Versione ${E(String(window.FM_VER||"").slice(0,6))}</p>`;
@@ -511,7 +511,7 @@ setInterval(checkVer,30*60000);
    if(a.dataset.a==="sfvia"){localStorage.removeItem("fm-r-sfondo");aspetto();impostazioni(el)}
    if(a.dataset.a==="lkon"){if(!L||!(await L.available())){er.textContent="Face ID non disponibile qui: apri Muoviti dall'icona sulla Home dell'iPhone.";return}try{await L.enable(el.querySelector("#impPin").value.trim());impostazioni(el)}catch(x){er.textContent=x&&x.name==="NotAllowedError"?"Attivazione annullata.":(x&&x.message)||"Attivazione non riuscita."}}
    if(a.dataset.a==="lkoff"){L&&L.disable();impostazioni(el)}
-   if(a.dataset.a==="pallino"){try{await FM.attivaPallino();badge();impostazioni(el)}catch(x){er?er.textContent=x.message:alert(x.message)}}
+   if(a.dataset.a==="pallino"||a.dataset.a==="campanavia"){await FM.tastoPallino(a);badge();if(tab==="oggi"&&sub==="imp")impostazioni(el)}
    if(a.dataset.a==="collega"){vaiTab("regia");vaiSub("collega")}}}
  aspetto();
  addEventListener("mv-tema",aspetto);/* cambio di tema (scelto, o l'iPhone passa a scuro): la foto di sfondo si schiarisce o si scurisce; il resto sono colori del foglio di stile, la pagina aperta non si rifà */
@@ -550,7 +550,7 @@ setInterval(checkVer,30*60000);
   messaggi:{messaggi:["💬 Famiglia",el=>FM.ui.messaggi(el)]},/* una sola chat, quella di famiglia */
   calendario:{calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)]},
   regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{el.classList.add("fm");el.onclick=null;el.onchange=null;const g=el.dataset.giro;FM.caricaModuli(["turni"]).then(()=>{if(el.dataset.giro!==g)return;const m=FM.moduli.turni;if(!m){el.innerHTML='<div class="card"><p>Non riesco a caricare il modulo dei turni: controlla la connessione e riprova.</p></div>';return}el.innerHTML='<div id="fmMod"></div>';try{m.pagina(el.querySelector("#fmMod"))}catch(e){el.innerHTML='<div class="card"><p>Il modulo dei turni ha dati che non riesce a leggere.</p></div>'}disFam()})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>{verIngressi();FM.ui.statistiche(el,{pubblicata:verIng,vai:vaiSub})}],ampliamenti:["🧩 Moduli",el=>{/* il catalogo si scarica una volta per apertura dell'app; a ogni ridisegno si usa quello già letto (niente «Carico…» né salto in cima); se nel frattempo si è cambiata pagina non si disegna */
-   const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",collegamenti],festa:["🎂 Compleanni",provaFesta]}};
+   const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",collegamenti],campanello:["🔔 Campanello",campanello],festa:["🎂 Compleanni",provaFesta]}};
  /* 🔗 Collegamenti (12/12/2026). Due difetti del beta test, corretti qui senza toccare il motore:
     1. la pagina aperta non si aggiornava quando un membro si collegava (i nomi scritti a mano contavano come «sta scrivendo» e fermavano il ridisegno):
        a ogni «fm-sync» si aggiornano sul posto lo stato di ogni ingresso, gli avvisi e le versioni (aggiornaColl), senza rifare la pagina:
@@ -600,6 +600,32 @@ setInterval(checkVer,30*60000);
    if(e0.map(y=>y.outerHTML).join("")!==e1.map(y=>y.outerHTML).join("")){e0.forEach(y=>y.remove());const q=L.querySelector("[data-qr]");e1.forEach(y=>L.insertBefore(y,q))}});
   const v0=el.querySelector("#fmVer"),v1=n.querySelector("#fmVer");if(v0&&v1&&v0.innerHTML!==v1.innerHTML)v0.innerHTML=v1.innerHTML;
   ritocca(el);return true}
+ /* 🔔 Campanello (1/1/2027): il numero sull'icona anche ad app chiusa. Da qui Marco collega il servizio che fa suonare i telefoni (motore.js, «il campanello»): basta il suo
+    indirizzo. SERVIZIO è il codice che sta su Cloudflare (sorgenti/campanello/servizio.js), da copiare se il servizio va creato */
+ const SERVIZIO=__SERVIZIO__;let passiCamp=false,copiatoCamp=0,dettoCamp=["",0];/* restano anche se un aggiornamento ridisegna la pagina */
+ function campanello(el){FM.ui.stile();el.classList.add("fm");const C=FM.campanello,g=el.dataset.giro,su=C.collegato(),chi=C.chi();
+  if(!FM.cfg()){el.innerHTML=`<div class="card"><h3>🔔 Campanello</h3><p>Prima crea lo spazio di famiglia, o collegati, da 🔗 Collegamenti.</p></div>`;return}
+  const stato=`<p class="mut" role="status">${E(Date.now()-dettoCamp[1]<60000?dettoCamp[0]:"")}</p>`,cosa="Il servizio è di Cloudflare, gratuito e con un account tuo: vede quando parte un messaggio, da quale connessione, da quale sito e verso quali telefoni, non i nomi né il testo.";
+  el.innerHTML=!su?`<div class="card"><h3>🔔 Il numero anche ad app chiusa</h3><p>Ora il numero rosso sull'icona cambia solo aprendo l'app. Col campanello, quando qualcuno scrive nei Messaggi, agli altri arrivano subito il numero e un avviso «Nuovo messaggio in famiglia», senza nomi né testo.</p><p class="mut">${cosa}</p></div>
+   <div class="card"><h3>Collega il servizio</h3><p>Incolla il suo indirizzo, quello che finisce con <b>workers.dev</b>. Si fa una volta sola.</p>
+    <input id="cpU" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" aria-label="Indirizzo del servizio" placeholder="https://….workers.dev" style="margin-top:6px"><button type="button" class="w" data-a="collega">Collega</button>${stato}</div>
+   <details data-k="passi"${passiCamp?" open":""}><summary>Il servizio non c'è ancora?</summary><div class="body"><p class="mut">Conviene farlo da un computer. Su Cloudflare le parole possono essere un po' diverse.</p><ol class="passi">
+    <li>Apri <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">dash.cloudflare.com</a>, crea un account gratuito e conferma l'e-mail.</li>
+    <li>In <b>Workers &amp; Pages</b> tocca <b>Create application</b>, scegli <b>Hello World</b> e poi <b>Deploy</b>. Se chiede un nome per i tuoi indirizzi, scegline uno che non dica chi sei.</li>
+    <li>Tocca <b>Edit code</b>, cancella tutto quello che c'è, incolla questo codice e tocca <b>Deploy</b>.<div style="display:flex;gap:8px;margin:6px 0"><button type="button" class="alt" style="flex:1" data-a="copia">${Date.now()-copiatoCamp<60000?"Copiato ✓":"Copia il codice"}</button>${navigator.share?`<button type="button" class="alt" style="flex:1" data-a="manda">Manda il codice…</button>`:""}</div></li>
+    <li>Copia l'indirizzo che finisce con <b>workers.dev</b> e incollalo qui sopra.</li></ol></div></details>`
+  :`<div class="card"><h3>🔔 Campanello collegato</h3><p>Quando qualcuno scrive nei Messaggi, agli altri arrivano subito il numero sull'icona e un avviso «Nuovo messaggio in famiglia», senza nomi né testo.</p>${C.acceso()?`<button type="button" class="w" data-a="prova">Prova su questo telefono</button>`:C.possibile()?`<button type="button" class="w" data-a="attiva">Attiva su questo telefono</button>`:chi.length>1?`<p>Per attivarlo qui apri Muoviti dall'icona sulla Home di iPhone o iPad.</p>`:""}${stato}</div>
+   <div class="card"><h3>Chi lo riceve</h3>${chi.length>1?chi.map(([k,n])=>`<div class="row">${FM.avatar(k)}<div class="t">${E(FM.nome(k))}${k==="r"?" (tu)":""}</div><span class="tag ${n?"ok":""}">${n?"✓ attivo"+(n>1?" su "+n:""):"da attivare"}</span></div>`).join("")+`<p class="mut">Ognuno lo attiva una volta dal suo telefono: ☰ → Impostazioni → «🔴 Pallino sull'icona».</p>`:`<p>Nessuno ha ancora i Messaggi: si danno da 🧩 Moduli.</p>`}</div>
+   <div class="card"><h3>Il servizio</h3><p class="code">${E(C.indirizzo())}</p><p class="mut">${cosa}</p><button type="button" class="w alt" data-a="scollega">Scollega</button></div>`;
+  const dire=t=>{dettoCamp=[t,Date.now()];const s=el.querySelector("[role=status]");if(s)s.textContent=t},rifai=()=>{if(el.dataset.giro===g)campanello(el)};/* se intanto si è cambiata pagina non si tocca */
+  const passi=el.querySelector("details");if(passi)passi.ontoggle=()=>{passiCamp=passi.open};
+  el.onclick=async e=>{const b=e.target.closest("button[data-a]"),a=b&&b.dataset.a;if(!a)return;
+   if(a==="copia"){try{await navigator.clipboard.writeText(SERVIZIO);copiatoCamp=Date.now();b.textContent="Copiato ✓"}catch(x){b.textContent="Copia non riuscita"}return}
+   if(a==="manda"){try{await navigator.share({title:"Codice del campanello",text:SERVIZIO})}catch(x){}return}
+   if(a==="scollega"){if(confirm("Scollegare il campanello? Il numero sull'icona tornerà a cambiare solo aprendo l'app. Se lo ricolleghi, i telefoni riprendono da soli.")){C.scollega();dettoCamp=["",0];rifai()}return}
+   b.disabled=true;dire(a==="prova"?"Mando…":"Controllo…");
+   try{if(a==="prova"){await C.prova();dire("Mandato ✓ L'avviso arriva tra qualche secondo. Se non lo vedi guarda nelle Impostazioni dell'iPhone → Notifiche.")}
+    else{if(a==="collega")await C.collega(el.querySelector("#cpU").value);else{await FM.attivaPallino();badge()}dettoCamp=["",0];rifai()}}catch(x){dire("⚠️ "+x.message)}b.disabled=false}}
  const TIT={oggi:"Oggi",messaggi:"Messaggi",calendario:"Calendario",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});
   /* le app personali (Calcio, Carte, Turni…) anche per Marco, con i suoi dati: si usano davvero, non sono più «da verificare» (beta test finale, 12/12/2026) */
@@ -663,13 +689,14 @@ setInterval(checkVer,30*60000);
  /* menu ☰ da destra (anche scorrendo verso sinistra): tutte le pagine, poi quelle di Regia */
  const M=$f("fmMenu");
  function apriMenu(){const voce=(t,k,lab,cls)=>`<button type="button" data-t="${t}" data-k="${k}" class="${cls||""} ${tab===t&&(sub===k||!k)?"on":""}">${lab.replace(/^(\S+)\s/,"<span>$1</span>")}</button>`;
-  FM.setVista("marco");const sez=["noi","angolo","altro"].filter(s=>FM.idsSezione(s).length).map(s=>voce("oggi",s,FM.SEZIONI[s].i+" "+E(FM.nomeSezione(s)))).join("");
+  const conta=(v,n)=>n?v.replace("</button>",`<em class="mnum" aria-hidden="true">${n>99?"99+":n}</em></button>`):v;
+  FM.setVista("marco");const nl=FM.nonLetti(),sez=["noi","angolo","altro"].filter(s=>FM.idsSezione(s).length).map(s=>voce("oggi",s,FM.SEZIONI[s].i+" "+E(FM.nomeSezione(s)))).join("");
   /* gli ampliamenti «in evidenza» delle sezioni che vedo anch'io (per esempio le Barzellette): una voce a parte, che li apre direttamente */
   const evid=["noi","angolo"].flatMap(s=>FM.idsSezione(s).map(id=>[s,FM.catalogo().find(x=>x.id===id)])).filter(x=>x[1]&&x[1].evidenza).map(([s,x])=>voce("oggi",s,x.icona+" "+E(x.breve||x.nome)).replace('data-k="','data-mod="'+E(x.id)+'" data-k="').replace(' on"','"')).join("");FM.setVista(tab==="regia"?"regia":"marco");
   const prove=daVerificare().filter(x=>x.id!=="turni")/* «Turni» c'è già sopra: è lo stesso del quinto tasto in basso */.map(x=>voce("oggi","prova-"+x.id,x.icona+" "+E(x.breve||x.nome))).join("");
-  $f("fmMenuV").innerHTML=voce("oggi","oggi","🏠 Oggi")+voce("muoviti","","🚋 Muoviti")+(FM.chatAttiva()?voce("messaggi","messaggi","💬 Messaggi"):"")+voce("calendario","calendario","🗓️ Calendario")+voce("regia","turni",PAG.regia.turni[0],"regia")/* «Turni» una volta sola, nell'ordine della barra in basso: non più anche in «Le mie app» e in Regia */+
+  $f("fmMenuV").innerHTML=voce("oggi","oggi","🏠 Oggi")+voce("muoviti","","🚋 Muoviti")+(FM.chatAttiva()?conta(voce("messaggi","messaggi","💬 Messaggi"),nl).replace("<button ",nl?`<button aria-label="Messaggi, ${nl} da leggere" `:"<button "):"")+voce("calendario","calendario","🗓️ Calendario")+voce("regia","turni",PAG.regia.turni[0],"regia")/* «Turni» una volta sola, nell'ordine della barra in basso: non più anche in «Le mie app» e in Regia */+
    (sez?`<p>👨‍👩‍👧 Le sezioni</p>`+sez:"")+(evid||prove?`<p>🧩 Le mie app</p>`+evid+prove:"")+`<p>⚙️ La mia app</p>`+voce("oggi","imp","⚙️ Impostazioni")+
-   `<p>🧭 Regia</p>`+Object.keys(PAG.regia).filter(k=>k!=="turni").map(k=>{const v=voce("regia",k,PAG.regia[k][0],"regia"),n=k==="richieste"?FM.richieste().filter(x=>!x.ris).length:0;return n?v.replace("</button>",`<em class="mnum">${n>99?"99+":n}</em></button>`):v}).join("");
+   `<p>🧭 Regia</p>`+Object.keys(PAG.regia).filter(k=>k!=="turni").map(k=>{const v=voce("regia",k,PAG.regia[k][0],"regia"),n=k==="richieste"?FM.richieste().filter(x=>!x.ris).length:0;return conta(v,n)}).join("");
   M.classList.add("aperto");M.setAttribute("aria-hidden","false");$f("fmMenuBtn").setAttribute("aria-expanded","true");const pn=M.querySelector(".pann");if(pn)pn.scrollTop=0/* riaperto, il menu riparte dall'alto */}
  function chiudiMenu(){M.classList.remove("aperto");M.setAttribute("aria-hidden","true");$f("fmMenuBtn").setAttribute("aria-expanded","false")}
  $f("fmMenuBtn").onclick=()=>M.classList.contains("aperto")?chiudiMenu():apriMenu();
@@ -698,6 +725,7 @@ setInterval(checkVer,30*60000);
  function natale(){try{if(localStorage.getItem("fm-r-natale26")||!FM.cfg()||FM.stato.fase!=="ok")return;const v=FM.vista();FM.setVista("regia");const c=FM.eventiDelGiorno("2026-12-24").some(x=>x.k==="cena"||!x.k)||(FM.mio().via||[]).includes("natale26");FM.setVista(v);
   if(!c)FM.nuovoEvento({id:"natale26",k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
  addEventListener("fm-sync",natale);
+ addEventListener("fm-campana",()=>{if(!inv&&FM.chatAttiva()){chiudiMenu();vaiTab("messaggi")}});/* toccato l'avviso di un messaggio */
  spazio();disegna();if(tab!=="muoviti")FM.sync();if(inv&&dallaHome)collegaInvito();
  /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
  /* 🎆 Prova festa (solo qui, in Regia): simulazione accesa = la festa parte subito e a ogni apertura di Muoviti, con la scena e i testi veri

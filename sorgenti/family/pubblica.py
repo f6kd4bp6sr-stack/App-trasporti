@@ -106,9 +106,10 @@ def main():
     controlla_js(avvisi, "avvisi.js")
     festa = (SRC / "festa.js").read_text(encoding="utf-8")  # la piccola festa: 24 dicembre e compleanni, la stessa in Muoviti
     controlla_js(festa, "festa.js")
+    campana = (SRC.parent / "campanello/avviso.js").read_text(encoding="utf-8")  # 🔔 il campanello: l'avviso e il numero ad app chiusa, in fondo al service worker (lo stesso di Muoviti)
     mods = b"".join(f.read_bytes() for f in sorted((SRC / "moduli").rglob("*")) if f.is_file())
     perc = json.loads((SRC / "percorsi.json").read_text(encoding="utf-8"))  # elenchi delle fermate GTT per la simulazione del viaggio
-    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + mappa.encode() + mezzi.encode() + percorso.encode() + disegni.encode() + festa.encode() + avvisi.encode() + mods + JSQR.read_bytes() + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes() + LOCK.read_bytes() + COMPRIMI.read_bytes()).hexdigest()[:10]
+    ver = hashlib.sha1(html.encode() + motore.encode() + vicino.encode() + mappa.encode() + mezzi.encode() + percorso.encode() + disegni.encode() + festa.encode() + avvisi.encode() + campana.encode() + mods + JSQR.read_bytes() + json.dumps(perc).encode() + pathlib.Path(__file__).read_bytes() + LOCK.read_bytes() + COMPRIMI.read_bytes()).hexdigest()[:10]
     html_c = comprimi_html(html, "app.html")
     motore_c, vicino_c, mappa_c, mezzi_c, percorso_c, disegni_c, festa_c, avvisi_c, jsqr_c = (comprimi(x, n) for x, n in ((motore, "motore.js"), (vicino, "vicino.js"), (mappa, "mappa.js"), (mezzi, "mezzi.js"),
         (percorso, "percorso.js"), (disegni, "disegni.js"), (festa, "festa.js"), (avvisi, "avvisi.js"), (JSQR.read_text(encoding="utf-8"), "jsqr.js")))
@@ -142,7 +143,7 @@ def main():
             "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
                       {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]
         }, ensure_ascii=False, indent=1), encoding="utf-8")
-        (d / "sw.js").write_text(sw(f"family-{m['code']}-{ver}"), encoding="utf-8")
+        (d / "sw.js").write_text(sw(f"family-{m['code']}-{ver}") + comprimi(campana, "avviso.js"), encoding="utf-8")
         icone(d, p["colore"])
         controlla_js((d / "sw.js").read_text(), f"family/{m['code']}/sw.js")
         print(f"ok  family/{m['code']}/  ({p['colore']})")

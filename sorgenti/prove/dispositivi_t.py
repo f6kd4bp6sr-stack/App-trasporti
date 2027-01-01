@@ -42,7 +42,7 @@ async def main():
         # Regia: telefono e iPad
         for tel, W, H in REGIA:
             await R.set_viewport_size({'width': W, 'height': H}); await R.wait_for_timeout(400)
-            for v in ('bacheca', 'calendario', 'ampliamenti', 'collega'):
+            for v in ('bacheca', 'calendario', 'ampliamenti', 'collega', 'campanello'):
                 await R.click('#fmMenuBtn'); await R.wait_for_timeout(200)
                 if not await R.locator(f'#fmMenuV [data-k={v}]').count(): await R.keyboard.press('Escape'); continue
                 await R.click(f'#fmMenuV [data-k={v}]'); await R.wait_for_timeout(900)
