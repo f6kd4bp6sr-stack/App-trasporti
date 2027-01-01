@@ -1,7 +1,8 @@
 /* ---------- 🔔 campanello: l'avviso e il numero ad app chiusa (1/1/2027) ----------
    Questo pezzo finisce nel service worker delle app di famiglia e di Muoviti (lo aggiungono i due pubblica.py). Lo sveglia l'iPhone quando arriva una busta, già aperta: dentro ci
    sono ore, { f: fin dove questo telefono ha letto, m: messaggi da leggere, n: quanti sono }, e il nome di chi ha scritto (da); { p: 1 } è la prova di Regia. Il testo dei messaggi non c'è mai.
-   L'app tiene aggiornata in «fm-campana» (memoria che resta quando l'app si aggiorna) la sua parte: campana-stato = { f, v: visti più avanti di f, m: da leggere, x: altre novità }.
+   Se tra i messaggi da leggere c'è una chiamata a tutti, c = [quando, chi, frase]: la frase è sempre una di quelle dell'app.
+   L'app tiene aggiornata in «fm-campana» (memoria che resta quando l'app si aggiorna) la sua parte: campana-stato = { f, v: visti più avanti di f, m: da leggere, x: altre novità, c: l'ultima chiamata da leggere }.
    L'iPhone pretende un avviso per ogni busta, e a chi non lo mostra toglie l'iscrizione: niente di quello che può andare storto deve fermarlo. Per questo ogni passo sta in «prova»:
    se non riesce, o dopo un secondo non ha ancora risposto, si va avanti senza. */
 {
@@ -16,12 +17,17 @@
     const f = Math.max(ore([s.f])[0] || 0, ore([d.f])[0] || 0), visti = ore(s.v), nuovo = t => t > f && !visti.includes(t), m = [...new Set(ore(s.m).concat(ore(d.m)))].filter(nuovo), x = ore([s.x])[0] || 0;
     const n = Math.max(m.length, ore(d.m).length && ore(d.m).every(nuovo) && ore([d.n])[0] || 0);
     /* chi ha scritto (dall'1/1/2027, deciso da Marco: il nome sì, il testo mai). Una busta della versione di prima non lo porta: per quella l'avviso resta senza nome */
-    const da = testo(d.da, 30), titolo = d.p ? "🔔 Il campanello funziona" : da && n ? da + " ha scritto" : n > 1 ? "Nuovi messaggi in famiglia" : "Nuovo messaggio in famiglia";
-    await prova(() => registration.showNotification(titolo, { lang: "it", body: d.p ? "È solo una prova" + (da ? " di " + da : "") + "." : n > 1 ? n + " messaggi da leggere" : n ? "1 messaggio da leggere" : "" }), 0, 5000);
+    const da = testo(d.da, 30), quanti = n > 1 ? n + " messaggi da leggere" : n ? "1 messaggio da leggere" : "";
+    /* 🔔 la chiamata a tutti: [quando, chi, frase]. Per un quarto d'ora, finché non è letta, resta lei in vista anche se intanto qualcuno risponde; vale quella nella busta o quella che
+       questo telefono ricorda (chi risponde subito può non saperne ancora) */
+    const chiamata = [d.c, s.c].map(c => Array.isArray(c) ? [ore([c[0]])[0] || 0, testo(c[1], 30), testo(c[2], 60)] : []).filter(c => c[1] && c[2] && nuovo(c[0])).sort((a, b) => b[0] - a[0])[0], chiama = chiamata && Date.now() - chiamata[0] < 15 * 60000;
+    const titolo = d.p ? "🔔 Il campanello funziona" : chiama ? "🔔 " + chiamata[1] + " chiama tutti" : da && n ? da + " ha scritto" : n > 1 ? "Nuovi messaggi in famiglia" : "Nuovo messaggio in famiglia";
+    const corpo = d.p ? "È solo una prova" + (da ? " di " + da : "") + "." : chiama ? chiamata[2] + (n > 1 ? " · " + quanti : "") : quanti;
+    await prova(() => registration.showNotification(titolo, { lang: "it", body: corpo }), 0, 5000);
     prima.forEach(a => a.close());
     /* già letto tutto, o app davanti agli occhi (il messaggio compare lì): l'avviso non resta */
     if (!d.p && (!n || app.some(c => c.visibilityState === "visible"))) (await avvisi()).forEach(a => a.close());
-    await prova(() => n + x ? navigator.setAppBadge(n + x) : navigator.clearAppBadge()); await scrivi("campana-stato", JSON.stringify({ f, v: visti, m, x }));
+    await prova(() => n + x ? navigator.setAppBadge(n + x) : navigator.clearAppBadge()); await scrivi("campana-stato", JSON.stringify(Object.assign({ f, v: visti, m, x }, chiamata && { c: chiamata })));
     app.forEach(c => c.postMessage("campana"));
   };
   let fila = Promise.resolve(); /* una busta alla volta: due insieme leggerebbero lo stesso conto */

@@ -18,6 +18,9 @@
   const CODICI = ["r", "a", "b", "c", "d", "e", "f"];
   const COLORI = { r: "#ff7a33", a: "#d9534f", b: "#2e86de", c: "#1e9e5a", d: "#8e44ad", e: "#ff5fa2", f: "#0e9aa7" };
   const LUNGO = 2000, MAXMSG = 300, MAXRQ = 100;
+  /* 🔔 la chiamata a tutti (1/1/2027, decisa da Marco): un messaggio della chat con una di queste frasi (ch = quale, da 1). Sull'avviso finisce sempre la frase di qui, mai un testo scritto a mano */
+  const CHIAMATE = ["È pronto in tavola!", "Si parte: tutti pronti!", "Sono qui sotto, scendete", "Venite un momento", "Mi serve una mano", "Richiamatemi appena potete"];
+  const chiamataDi = m => m && Number.isInteger(m.ch) && CHIAMATE[m.ch - 1] || "";
 
   /* ---------- memoria ---------- */
   const jget = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -334,7 +337,8 @@
     o.cene = Array.isArray(d.cene) ? d.cene.filter(x => ok(x) && typeof x.q === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(x.q)) : [];
     o.msgs = o.msgs.filter(x => typeof x.t === "number").map(x => x.t > lim ? Object.assign({}, x, { t: Date.now() }) : x); /* orologio avanti: l'ora non può stare nel futuro */
     /* proposta (ev = id dell'appuntamento) e sondaggio (sd = { q: domanda, o: 2–4 scelte }) dentro un messaggio: solo nella forma attesa */
-    o.msgs = o.msgs.map(x => { if (x.ev === undefined && x.sd === undefined) return x; const y = Object.assign({}, x);
+    o.msgs = o.msgs.map(x => { if (x.ev === undefined && x.sd === undefined && x.ch === undefined) return x; const y = Object.assign({}, x);
+      if (!chiamataDi(y)) delete y.ch;
       if (typeof y.ev !== "string" || y.ev.length > 40) delete y.ev;
       const sd = y.sd, opz = sd && typeof sd === "object" && Array.isArray(sd.o) ? sd.o.filter(v => typeof v === "string" && v.trim()).map(v => v.trim().slice(0, 40)).slice(0, 4) : [];
       if (sd && typeof sd === "object" && typeof sd.q === "string" && opz.length >= 2) y.sd = { q: sd.q.slice(0, 120), o: opz }; else delete y.sd; return y; });
@@ -486,10 +490,12 @@
     const m = { id: id(), t: Date.now(), a: CHAT, x: testo }; if (risp && typeof risp === "string") m.r = risp.slice(0, 40);
     mio.msgs.push(m); mio.msgs = mio.msgs.slice(-MAXMSG); segnaNuovo(m.id); salvaMio(); avvisa(); presto();
   }
+  function chiamaTutti(i) { const x = CHIAMATE[i]; if (!x || !chatAttiva()) return null;
+    const m = { id: id(), t: Date.now(), a: CHAT, x, ch: i + 1 }; mio.msgs.push(m); mio.msgs = mio.msgs.slice(-MAXMSG); segnaNuovo(m.id); salvaMio(); avvisa(); presto(); return m; }
   /* modifica ed eliminazione: ognuno i propri messaggi, quando vuole (ogni telefono scrive solo il proprio file) */
   const modificabile = m => !!m && m.da === io();
   function modificaMsg(mid, testo) { testo = String(testo || "").trim().slice(0, LUNGO); const m = mio.msgs.find(x => x.id === mid && x.a === CHAT);
-    if (!testo || !m) return false; if (m.x !== testo) { m.x = testo; m.ed = oraDopo(m.ed); segnaAttesa(mid); salvaMio(); avvisa(); presto(); } return true; }
+    if (!testo || !m || m.ch) return false; /* una chiamata non si riscrive: la sua frase è quella dell'avviso */ if (m.x !== testo) { m.x = testo; m.ed = oraDopo(m.ed); segnaAttesa(mid); salvaMio(); avvisa(); presto(); } return true; }
   /* reazione (una per persona e messaggio; la stessa di nuovo la toglie) */
   function reagisci(mid, e) { mio.reaz = mio.reaz || {}; const ora = (mio.reaz[mid] || {}).e; mio.reaz[mid] = { e: ora === e ? "" : String(e).slice(0, 8), t: oraDopo((mio.reaz[mid] || {}).t) };
     const ids = new Set(messaggi().map(m => m.id)); Object.keys(mio.reaz).forEach(k => { if (!ids.has(k)) delete mio.reaz[k]; });
@@ -892,6 +898,7 @@
 .fm .arr .ev-s{margin:0 0 8px}.fm .arr .ev-s button{min-height:44px}.fm .arr .arr-a,.fm .arr-n button{min-height:44px;padding:4px 0;border-radius:0;background:none;color:var(--at,var(--a));font-size:14px;font-weight:700;text-align:left}.fm .arr .arr-a{display:block;width:100%;border-top:1px solid var(--fm-line)}
 .fm .arr-n{display:flex;gap:10px}.fm .arr>*+.arr-n{border-top:1px solid var(--fm-line)}.fm .arr-n>span{flex:none;width:24px;font-size:18px;line-height:44px;text-align:center}.fm .arr-n>div{display:flex;flex-wrap:wrap;gap:0 16px}
 .fm .rapidi button.pr{background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--at,var(--a));font-weight:800}
+.fm .prform .ch-fr{grid-template-columns:1fr 1fr}.fm .prform .ch-fr button{min-height:44px;line-height:1.2}.fm .prform .mut{margin:8px 0 0}
 .fm .prform{margin:6px 0 0}.fm .prform input{margin-top:6px}.fm .pr-b{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-top:8px}
 .fm .rapidi button{flex:none;min-height:44px;border:0;border-radius:var(--r-m,14px);padding:8px 12px;background:var(--fm-line);color:var(--fm-ink);font:600 14px -apple-system,system-ui,sans-serif;white-space:nowrap}
 .fm .trova{animation:fmTrova 1.8s}@keyframes fmTrova{0%,60%{box-shadow:0 0 0 3px #ffd166}100%{box-shadow:0 0 0 0 transparent}}
@@ -1009,7 +1016,7 @@
   let daMid = "", nuoviDa = ""; /* il primo messaggio mostrato e il primo messaggio nuovo: restano quelli finché la chat è aperta, così l'elenco non scivola */
   const MOSTRA_MSG = 150; /* la chat mostra gli ultimi 150: con migliaia di messaggi aprirla restava lenta; i precedenti con un tocco */
   /* «🍝 Proponi» e «📊 Sondaggio»: quale modulo è aperto e che cosa c'è scritto (resta se la pagina si ridisegna); decidiDi = sondaggio di cui si sta scegliendo la risposta che vale */
-  let formApri = null, decidiDi = null; const formV = { k: "cena", q: "", d: "", dom: "", o: ["", "", "", ""] };
+  let formApri = null, decidiDi = null; const formV = { k: "cena", q: "", d: "", dom: "", o: ["", "", "", ""], ch: 0 };
   const sabato20 = () => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return iso(d) + "T20:00"; };
   const h32 = x => { let h = 5381; for (let i = 0; i < x.length; i++) h = (h * 33 ^ x.charCodeAt(i)) >>> 0; return h + ":" + x.length; };
   const REAZ = ["❤️", "👍", "😂", "😮", "🙏", "✅"];
@@ -1119,13 +1126,13 @@
       return `<div class="msg${mio_ ? " me" : " p-" + m.da}${capo ? " capo" : ""}${sel}${con}" data-mid="${esc(m.id)}" id="m-${esc(m.id)}"${capo && !mio_ ? ` data-i="${esc(iniziale(m.da))}"` : ""}>` +
         (capo && !mio_ ? `<b>${esc(nome(m.da))}</b>` : "") +
         (m.r ? `<span class="cit" data-vai="${esc(m.r)}">↩ ${cit ? esc(nome(cit.da)) + ": " + esc(corto(cit.x, 70)) : "messaggio eliminato"}</span>` : "") +
-        conLink(m.x) + `<i>${ora_}</i>` + rzH + `</div>`; };
+        (chiamataDi(m) ? `<span class="ch-ca" aria-label="Chiamata a tutti">🔔 </span>` : "") + conLink(m.x) + `<i>${ora_}</i>` + rzH + `</div>`; };
     const azioni = m => { const mio_ = m.da === me, rz = reazioniDi(m.id), mia = (rz.find(x => x.da === me) || {}).e, altri = chi.filter(c => c !== me), letto = altri.filter(c => (((tutti[c] || {}).lett || {})[CHAT] || 0) >= m.t), non = altri.filter(c => !letto.includes(c));
       const chiRz = REAZ.map(e => { const q = rz.filter(x => x.e === e).map(x => x.da); return q.length ? e + " " + esc(nomi(q)) : ""; }).filter(Boolean).join(" · ");
       const chiL = !mio_ || !altri.length ? "" : inAttesa()[m.id] ? "🕓 Non è ancora partito" : (letto.length ? "✓✓ Letto da " + esc(nomi(letto)) : "") + (letto.length && non.length ? "<br>" : "") + (non.length ? "Non ancora: " + esc(nomi(non)) : "");
       return `<div class="azz${mio_ ? " me" : ""}" role="toolbar" aria-label="Azioni sul messaggio"><div class="az-r">${REAZ.map(e => `<button type="button" data-rz="${e}" aria-label="Reazione ${e}" aria-pressed="${mia === e}">${e}</button>`).join("")}</div>` +
         `<div class="az-b"><button type="button" data-a="rispondi">↩︎ Rispondi</button><button type="button" data-a="fissa">${fis && fis.id === m.id ? "📍 Togli dall'alto" : "📌 In alto"}</button>` +
-        (mio_ ? (m.ev || m.sd ? "" : `<button type="button" data-a="modifica">✏️ Modifica</button>`) + `<button type="button" data-a="elimina">🗑 Elimina</button>` : "") + `</div>${chiRz ? `<p>${chiRz}</p>` : ""}${chiL ? `<p>${chiL}</p>` : ""}</div>`; };
+        (mio_ ? (m.ev || m.sd || m.ch ? "" : `<button type="button" data-a="modifica">✏️ Modifica</button>`) + `<button type="button" data-a="elimina">🗑 Elimina</button>` : "") + `</div>${chiRz ? `<p>${chiRz}</p>` : ""}${chiL ? `<p>${chiL}</p>` : ""}</div>`; };
     /* l'elenco: gli ultimi 150, o di più se i nuovi sono di più, e il punto di partenza resta fermo finché la chat è aperta (uno più vecchio arrivato in ritardo sotto i 150 si vede) */
     const iNuovi = nuoviDa ? lista.findIndex(m => m.id === nuoviDa) : -1, da = msgTutti ? 0 : Math.min(...[Math.max(0, lista.length - MOSTRA_MSG), daMid ? lista.findIndex(m => m.id === daMid) : -1, iNuovi].filter(i => i >= 0)); daMid = lista.length ? lista[da].id : "";
     let corpo = da ? `<button type="button" class="pr-d" data-a="precedenti">${da === 1 ? "Mostra il messaggio precedente" : "Mostra i " + da + " messaggi precedenti"}</button>` : "", gg = "", chiPrima = "";
@@ -1138,7 +1145,11 @@
     const formHtml = formApri === "prop" ? `<div class="card prform"><p class="q" style="margin:0">Proponi a tutta la famiglia</p><div class="ev-s" style="grid-template-columns:1fr 1fr">${["cena", "festa"].map(k => `<button type="button" class="${formV.k === k ? "on" : ""}" data-fk="${k}">${TIPI_CAL[k]}</button>`).join("")}</div>` +
         `<input type="datetime-local" id="fmPq" value="${esc(formV.q || sabato20())}" aria-label="Giorno e ora"><input id="fmPd" placeholder="Dove (facoltativo)" maxlength="80" value="${esc(formV.d)}"><div class="pr-b"><button type="button" data-a="proponi">Proponi</button><button type="button" class="alt" data-a="formChiudi">Annulla</button></div></div>`
       : formApri === "sond" ? `<div class="card prform"><p class="q" style="margin:0">Una domanda per tutti</p><input id="fmSq" placeholder="Es. Sabato o domenica?" maxlength="120" value="${esc(formV.dom)}">` +
-        formV.o.map((o, i) => `<input data-so="${i}" placeholder="${["Prima risposta", "Seconda risposta", "Terza (facoltativa)", "Quarta (facoltativa)"][i]}" maxlength="40" value="${esc(o)}">`).join("") + `<div class="pr-b"><button type="button" data-a="chiedi">Chiedi</button><button type="button" class="alt" data-a="formChiudi">Annulla</button></div></div>` : "";
+        formV.o.map((o, i) => `<input data-so="${i}" placeholder="${["Prima risposta", "Seconda risposta", "Terza (facoltativa)", "Quarta (facoltativa)"][i]}" maxlength="40" value="${esc(o)}">`).join("") + `<div class="pr-b"><button type="button" data-a="chiedi">Chiedi</button><button type="button" class="alt" data-a="formChiudi">Annulla</button></div></div>`
+      : formApri === "chiama" ? (() => { const sente = chiSuona().filter(([c, n]) => c !== me && n).map(([c]) => c), altri = chi.filter(c => c !== me && !sente.includes(c)); /* 🔔 una frase pronta per tutti: chi ha gli avvisi attivi la sente subito */
+        return `<div class="card prform"><p class="q" style="margin:0">Chiama tutti</p><div class="ev-s ch-fr">${CHIAMATE.map((t, i) => `<button type="button" class="${formV.ch === i ? "on" : ""}" data-fch="${i}" aria-pressed="${formV.ch === i}">${esc(t)}</button>`).join("")}</div>` +
+          `<p class="mut" role="status">${sente.length ? "La sent" + (sente.length > 1 ? "ono" : "e") + " subito: " + esc(nomi(sente)) + "." + (altri.length ? " Gli altri la trovano aprendo l'app." : "") : "Nessun altro ha ancora gli avvisi attivi: la trovano aprendo l'app."}</p>` +
+          `<div class="pr-b"><button type="button" data-a="chiama">🔔 Chiama</button><button type="button" class="alt" data-a="formChiudi">Annulla</button></div></div>`; })() : "";
     const rete = STATO.fase === "errore" ? (STATO.err === "manca la rete" ? "🕓 Manca la rete: quando torna, apri l'app e parte" : "⚠️ " + esc(STATO.err) + ": quello che scrivi resta qui" + (!/^(chiave GitHub non valida|spazio di famiglia non trovato)$/.test(STATO.err) ? " e riparte da solo" : me === "r" ? ". Si sistema in ☰ → Collegamenti" : ". Chiedi a " + esc(nome("r")) + " un link nuovo")) : STATO.fase === "scollegato" ? "Questo telefono non è collegato alla famiglia" : "";
     const barra = rm ? `<div class="cbar"><span>↩ <b>${esc(nome(rm.da))}:</b> ${esc(corto(rm.x, 60))}</span><button type="button" data-a="annulla" aria-label="Annulla la risposta">✕</button></div>` : inModifica ? `<div class="cbar"><span>✏️ <b>Modifica:</b> ${esc(corto(cm.x, 60))}</span><button type="button" data-a="annulla" aria-label="Annulla la modifica">✕</button></div>`
       : formApri ? "" : campanaPossibile() && !campanaAccesa() && !jget(K("noCampana"), 0) ? `<div class="cbar ch-inv"><span role="status">${esitoPallino ? "⚠️ " + esc(esitoPallino) : "🔴 Avviso e numero sull'icona"}</span><button type="button" data-a="pallino">Attiva</button><button type="button" data-a="noCampana" aria-label="Non proporlo più">✕</button></div>` /* 🔔 il campanello c'è, ma questo telefono non lo riceve */
@@ -1151,8 +1162,8 @@
       parteChat(box, ".chat-h", alto ? "" : altri.length ? `<b class="ch-a" aria-hidden="true">A tutti</b><div class="ch-chi" role="img" aria-label="Scrivi a tutti: ${esc(altri.map(nome).join(", "))}">${altri.map(c => `<span class="fm-av p-${c}">${fotoDi(c) ? "" : esc(iniziale(c))}</span>`).join("")}</div>` : "Per ora ci sei solo tu"), parteChat(box, ".ch-usa", !haGuida() ? "" : chatGuida ? `<b aria-hidden="true">‹</b><span>Torna ai messaggi</span>` : `<b aria-hidden="true">?</b><span>Come si usa</span>`),
       parteChat(box, ".ch-fis", alto ? `<div class="fisso" data-vai="${esc(alto.id)}">📌<span>${fisTesto(alto)}</span><button type="button" data-a="sfissa" aria-label="Togli dall'alto">✕</button></div>` : ""),
       parteChat(box, ".thread", corpo || `<div class="card ch-vuota"><i aria-hidden="true">💬</i><b>Ancora nessun messaggio</b>Scrivi tu il primo: lo leggono tutti.</div>`),
-      parteChat(box, ".ch-rete", rete && `<p>${rete}</p>`), parteChat(box, ".ch-bar", barra), parteChat(box, ".ch-form", formHtml, formApri ? formApri + formV.k : ""),
-      parteChat(box, ".rapidi", `<button type="button" class="pr" data-a="formProp">🍝 Proponi</button><button type="button" class="pr" data-a="formSond">📊 Sondaggio</button>${rapidi().map(t => `<button type="button" data-rapido="${esc(t)}">${esc(t)}</button>`).join("")}`)].some(Boolean);
+      parteChat(box, ".ch-rete", rete && `<p>${rete}</p>`), parteChat(box, ".ch-bar", barra), parteChat(box, ".ch-form", formHtml, formApri === "chiama" ? formHtml : formApri ? formApri + formV.k : ""),
+      parteChat(box, ".rapidi", `<button type="button" class="pr" data-a="formProp">🍝 Proponi</button><button type="button" class="pr" data-a="formSond">📊 Sondaggio</button>${campanello() ? `<button type="button" class="pr" data-a="formChiama">🔔 Chiama tutti</button>` : ""}${rapidi().map(t => `<button type="button" data-rapido="${esc(t)}">${esc(t)}</button>`).join("")}`)].some(Boolean);
     const gd = box.querySelector(".ch-guida"); /* si apre solo dal «?»; resta com'è finché si vede: ha i suoi passi */
     if (chatGuida && !gd.firstChild) FM_DISEGNI.guidaChat(gd, true); else if (!chatGuida && gd.firstChild) gd.innerHTML = ""; gd.classList.toggle("card", chatGuida);
     const bt = box.querySelector('[data-a="invia"]'), sg = inModifica ? "✓" : "➤"; if (bt.textContent !== sg) { bt.textContent = sg; bt.setAttribute("aria-label", inModifica ? "Salva la modifica" : "Invia"); }
@@ -1180,6 +1191,7 @@
     const ri = e.target.closest("[data-riapri]"); if (ri) { decidi(ri.dataset.riapri, -1); ridisegna(); return; }
     const de = e.target.closest("[data-deciso]"); if (de) { const m = lista.find(x => x.id === de.dataset.deciso); if (m && m.sd) decidiDi = decidiDi === m.id ? null : m.id; else if (m) fissa(m.id); ridisegna(); return; }
     const fk = e.target.closest("[data-fk]"); if (fk) { leggiForm(box); formV.k = fk.dataset.fk; ridisegna(); return; }
+    const fch = e.target.closest("[data-fch]"); if (fch) { formV.ch = +fch.dataset.fch; ridisegna(); return; }
     if (Date.now() - inviatoA < 700 && e.target.closest(".rapidi")) return; /* il secondo tocco di un doppio tocco su «Invia» (la casella si è spostata) */
     const rp = e.target.closest("[data-rapido]"); if (rp) { ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + rp.dataset.rapido; bozza(ta.value); ridisegna(); return; }
     if (!a && e.target.closest("a.lnk")) return; /* un indirizzo nel messaggio: si apre, senza far comparire le azioni */
@@ -1190,7 +1202,8 @@
     const x = a.dataset.a, scrivi = () => { ridisegna(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); };
     if (x === "usa") { chatGuida = !chatGuida; azioniDi = null; ridisegna(); if (chatGuida) scorre(box).scrollTop = 0; else { vaiGiu(box, daLeggere()[0]); guardaLetti(); } return; }
     if (x === "giu") { const nl = daLeggere(); if (nl.length) { nuoviDa = nl[0].id; ridisegna(); } vaiGiu(box, nl[0], true); return; }
-    if (x === "formProp" || x === "formSond") { formApri = x === "formProp" ? "prop" : "sond"; azioniDi = null; ridisegna(); return; }
+    if (x === "formProp" || x === "formSond" || x === "formChiama") { formApri = { formProp: "prop", formSond: "sond", formChiama: "chiama" }[x]; azioniDi = null; ridisegna(); return; }
+    if (x === "chiama") { chatGiu = true; inviatoA = Date.now(); /* il secondo tocco di un doppio tocco non manda altro */ chiamaTutti(formV.ch); formApri = null; formV.ch = 0; chatGiu = true; ridisegna(); return; }
     if (x === "formChiudi") { formApri = null; ridisegna(); return; }
     if (x === "proponi") { leggiForm(box); const q = box.querySelector("#fmPq").value; if (!q || isNaN(new Date(q))) return alert("Manca il giorno"); if (new Date(q).getTime() < Date.now() && !confirm("Il giorno scelto è già passato. Proporlo lo stesso?")) return;
       chatGiu = true; proponi({ k: formV.k, q, d: formV.d }); formApri = null; formV.q = formV.d = ""; chatGiu = true; ridisegna(); return; }
@@ -1949,7 +1962,8 @@
     if (!badgeOk()) { if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } return; }
     if (curata !== c.k || !OGG(mio.push[DEV]).e) { if (curata === c.k) return; curata = c.k; iscrivi().catch(e => nota(e, "campanello")); } });
   /* quello che questo telefono ha già letto, per il conto che il service worker fa ad app chiusa (n: il numero sull'icona, che conta anche inviti e richieste). Letto tutto, via anche l'avviso */
-  function statoQui(n) { const l = messaggi(), non = daLeggere(l), visti = new Set(vistiQui()), ore = v => v.map(m => Math.floor(m.t)); return { f: Math.floor(lettoFin(io())), v: ore(l.filter(m => visti.has(m.id))), m: ore(non), x: Math.max(0, n - non.length) }; }
+  function statoQui(n) { const l = messaggi(), non = daLeggere(l), visti = new Set(vistiQui()), ore = v => v.map(m => Math.floor(m.t)); const ch = non.filter(chiamataDi).pop();
+    return Object.assign({ f: Math.floor(lettoFin(io())), v: ore(l.filter(m => visti.has(m.id))), m: ore(non), x: Math.max(0, n - non.length) }, ch && { c: [Math.floor(ch.t), nome(ch.da).slice(0, 30), chiamataDi(ch)] }); }
   function tieniStato(s) { const t = JSON.stringify(s); if (t === scritto) return false; scritto = t; memoriaCampana().then(c => c.put("campana-stato", new Response(t))).catch(() => { scritto = ""; });
     if (!s.m.length) navigator.serviceWorker.getRegistration().then(g => g.getNotifications()).then(a => a.forEach(x => x.close())).catch(() => {}); return true; }
   /* l'app è appena tornata davanti e lo spazio di famiglia non si è ancora riletto (GitHub lento, niente rete): numero e avviso li ha messi il service worker, che può sapere di messaggi non ancora
@@ -1982,10 +1996,10 @@
   async function suona() { const q = daSuonare(), lista = Object.keys(q); if (!lista.length || STATO.altroTelefono && !STATO.sostituito) return; /* telefono non ancora accettato: quello che scrive non è arrivato a nessuno, e se viene accettato suonerà allora */ const c = campanello(), att = inAttesa(), ore = new Map(mio.msgs.map(m => [m.id, m.t])), adesso = Date.now();
     const vivi = c && !STATO.altroTelefono ? lista.filter(i => ore.has(i) && (att[i] || adesso - ore.get(i) < 864e5)) : [], ora = adesso < suonaDa ? [] : vivi.filter(i => !att[i]), resta = vivi.filter(i => !ora.includes(i)), segna = (l, v) => Object.fromEntries(l.map(i => [i, v || q[i]]));
     if (resta.length !== lista.length) jset(K("suona"), segna(resta)); if (!ora.length) return; const a = ora.flatMap(i => q[i]), chi = [], b = []; let mancano = null;
-    try { const l = messaggi().filter(m => !att[m.id]); for (const d of membriChat()) { const non = d === io() ? [] : daLeggere(l, d).map(m => Math.floor(m.t)); if (!non.length) continue;
+    try { const l = messaggi().filter(m => !att[m.id]); for (const d of membriChat()) { const daL = d === io() ? [] : daLeggere(l, d), non = daL.map(m => Math.floor(m.t)), ch = daL.filter(chiamataDi).pop(); if (!non.length) continue;
         /* più di un apparecchio ce l'ha solo Marco, e di un'icona tolta e rimessa resta qui anche l'iscrizione di prima: suonano tutti. Gli altri hanno un telefono solo; in tutto il servizio accetta 20 buste */
         for (const [dev, tel] of Object.entries(OGG(OGG(tutto()[d]).push)).filter(([j, x]) => x.e && (a.includes(1) || a.includes(j))).slice(0, d === "r" ? 10 : 2))
-          try { b.push(await busta(c, tel, { f: Math.floor(lettoFin(d)), m: non.slice(-60), n: non.length, da: nome(io()).slice(0, 30) })); chi.push(dev); } catch (e) { nota(e, "campanello"); } }
+          try { b.push(await busta(c, tel, Object.assign({ f: Math.floor(lettoFin(d)), m: non.slice(-60), n: non.length, da: nome(io()).slice(0, 30) }, ch && { c: [Math.floor(ch.t), nome(ch.da).slice(0, 30), chiamataDi(ch)] }))); chi.push(dev); } catch (e) { nota(e, "campanello"); } }
       if (!b.length) return; const r = await chiama(c.u, c.k, b), e = r.ok ? await r.json() : []; mancano = chi.filter((_, i) => { const n = r.ok ? e[i] : r.status; return !n || n === 429 || n >= 500; }); } catch (e) { nota(e, "campanello"); }
     if (mancano && !mancano.length) suonaN = 0; else { jset(K("suona"), Object.assign(segna(ora, mancano), daSuonare())); suonaDa = adesso + Math.min(60, 2 ** suonaN++ - 1) * 60000; } }
   /* Regia: si collega con l'indirizzo del servizio. La chiave della famiglia nasce qui la prima volta, e resta la stessa anche scollegando */
@@ -2291,7 +2305,7 @@ html.sf-su body{background:transparent!important}html.sf-su header{background:co
     setVista: v => { VISTA = v === "marco" ? "marco" : "regia"; }, vista: () => VISTA,
     uso, osservaPieghe, impostaNome, viaggioHtml, id, iso, giornoLabel, MESI: MESI.slice(), MESI3, caricaModuli: ids => Promise.all((ids || []).map(caricaModulo)), registra, moduli: MODULI, moduliAttivi, assegnaModuli: (k, ids) => { if (io() !== "r" || !CODICI.includes(k) || k === "r") return; const gia = scelteRegia(k); ids = (ids || []).filter(id => gia[id] !== true); mio.moduli[k] = Object.assign({}, gia, Object.fromEntries(ids.map(id => [id, true]))); mio.moduliT[k] = Object.assign({}, mio.moduliT[k] || {}, Object.fromEntries(ids.map(id => [id, oraDopo(OGG(mio.moduliT[k])[id])]))); salvaMio(); presto(); }, setCatalogo, catalogo: () => CATALOGO, SEZIONI, nomeSezione, proprietario, idsSezione, partecipanti, setBaseModuli: b => { BASE_MODULI = b; }, sezioneAperta: () => sezAperta, /* aperture: quante volte un ampliamento è stato aperto (non ridisegnato): serve a chi vuole fare qualcosa solo all'apertura, come il libro delle barzellette che si rimescola */
     apriModulo: (mid, senzaContare) => { if (mid !== sezAperta) { aperture++; if (!senzaContare) uso(mid); } sezAperta = mid; }, aperture: () => aperture, chiudiSezione: () => { sezAperta = null; arrTutte = false; }, datiModulo, salvaModulo, datiModuloTutti, linkInstallazione, invitoRegia, nomeRegia, compleanni, nascite, impostaCompleanno, avatar: av, colore: k => COLORI[k] || "", quadrata,
-    invia, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, quandoBreve, fotoDi,
+    invia, chiamaTutti, eliminaMsg, modificaMsg, modificabile, reagisci, reazioniDi, fissa, fissatoDi, messaggi, chatAttiva, proponi, sondaggio, vota, votiDi, decidi, decisoDi, daRispondere, inSospeso, promemoriaHtml, rispondiCena, richiesta, profilo, rispondi, collega, nonLetti, richieste, risposteNuove, cene, eventi, presenti, prossimaCena, prossimoEvento, eventiDelGiorno, turnoDel, turnoTesto, turnoCorto, inTurno, TURNO, nuovoEvento, modificaEvento, TIPI_CAL, titoloEv, quandoTxt, quandoBreve, fotoDi,
     ui: { arrivo: uiArrivo, statistiche: uiStatistiche, sezione: uiSezione, metro: uiMetro, ampliamenti: uiAmpliamenti, mieiModuli: uiMieiModuli, messaggi: uiMessaggi, calendario: uiCalendario, richieste: uiRichieste, bacheca: uiBacheca, richiesteRegia: uiRichiesteRegia, collegamenti: uiCollegamenti, stile },
     aggiornaOra, riapriTendine, azzeraIngresso, occupato, moduloDaRidisegnare, tieniCampi, svuotaCampi,
     chiudiChat: () => { if (lettiT) partonoLetti(); /* uscendo dalla chat il segno di quello che si è letto non aspetta */ chatAperta = msgTutti = chatGuida = false; daMid = nuoviDa = ""; azioniDi = rispostaA = inModifica = decidiDi = null; clearInterval(pollChat); pollChat = 0; } };
