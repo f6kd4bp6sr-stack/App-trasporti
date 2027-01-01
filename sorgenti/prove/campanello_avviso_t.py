@@ -1,9 +1,10 @@
-"""Campanello · il telefono che riceve (campanello/avviso.js nel service worker, motore.js nella pagina): ad app chiusa arriva un avviso senza nomi né testi e il numero sull'icona
+"""Campanello · il telefono che riceve (campanello/avviso.js nel service worker, motore.js nella pagina): ad app chiusa arriva un avviso col nome di chi ha scritto, mai col testo, e il numero sull'icona
 è quello dei messaggi da leggere; ne resta uno solo; letti i messaggi spariscono; toccandolo si aprono i Messaggi; niente che vada storto può impedire l'avviso (l'iPhone, dopo
 qualche notifica muta, toglie l'iscrizione). Gli avvisi qui sono quelli veri del browser."""
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'campana.py'), encoding='utf-8').read())
-UNO, TANTI = 'Nuovo messaggio in famiglia', 'Nuovi messaggi in famiglia'
+UNO, TANTI = 'Nuovo messaggio in famiglia', 'Nuovi messaggi in famiglia' # così una busta senza nome, come le manda la versione di prima
+MARCO, CARLO, BICE = 'Marco ha scritto', 'Carlo ha scritto', 'Bice ha scritto'
 DOVE_SONO = "() => typeof pagina !== 'undefined' ? pagina : (document.querySelector('#fmTab [aria-selected=true], #fmTab .on') || {dataset: {}}).dataset.t"
 ULTIMO = "() => window._pal.length ? window._pal[window._pal.length - 1] : null"
 async def main():
@@ -14,9 +15,9 @@ async def main():
 
         # 1. app chiusa: arriva un messaggio, poi un altro da un'altra persona. Un avviso solo, col conto giusto, e il numero sull'icona
         await T.chiudi(); await manda(R, 'Stasera pizza da Bice?'); await R.wait_for_timeout(300); d, = await suonate(T.Q); atteso(len(d) == 1, f'una busta per B: {d}'); await T.consegna(*d)
-        atteso(await T.avvisi() == [[UNO, '1 messaggio da leggere']] and await T.numero() == 1, f'app chiusa: avviso e numero: {await T.avvisi()} {await T.numero()}')
+        atteso(await T.avvisi() == [[MARCO, '1 messaggio da leggere']] and await T.numero() == 1, f'app chiusa: avviso e numero: {await T.avvisi()} {await T.numero()}')
         await allinea(C); await manda(C, 'Io porto il dolce'); await C.wait_for_timeout(300); d2, = await suonate(T.Q); await T.consegna(*d2)
-        atteso(await T.avvisi() == [[TANTI, '2 messaggi da leggere']] and await T.numero() == 2, f'il secondo prende il posto del primo: {await T.avvisi()} {await T.numero()}')
+        atteso(await T.avvisi() == [[CARLO, '2 messaggi da leggere']] and await T.numero() == 2, f'il secondo prende il posto del primo: {await T.avvisi()} {await T.numero()}')
 
         # 2. si apre l'app con la rete che non va: i messaggi nuovi non ci sono ancora, ma numero e avviso restano com'erano, anche mettendola via e riprendendola. Tornata la rete, il conto è quello
         guasta = [True]
@@ -54,7 +55,7 @@ async def main():
 
         # 6. il numero è quello dell'app: messaggi da leggere e altre novità (un invito senza risposta)
         await T.apri(); await chat(B); await B.wait_for_timeout(500); await altrove(B); await B.wait_for_timeout(300); await R.evaluate("() => { const d = new Date(Date.now() + 3 * 864e5); FM.nuovoEvento({ k: 'cena', q: FM.iso(d) + 'T20:00', d: 'da noi' }); return FM.sync(); }"); await allinea(B); await B.wait_for_timeout(300); atteso(await B.evaluate(ULTIMO) == 1, f'un invito: {await B.evaluate(ULTIMO)}')
-        await T.chiudi(); await suonate(); await manda(R, 'Rispondete!'); await R.wait_for_timeout(300); d, = await suonate(T.Q); await T.consegna(*d); atteso(await T.numero() == 2 and await T.avvisi() == [[UNO, '1 messaggio da leggere']], f'un messaggio e un invito: {await T.numero()} {await T.avvisi()}')
+        await T.chiudi(); await suonate(); await manda(R, 'Rispondete!'); await R.wait_for_timeout(300); d, = await suonate(T.Q); await T.consegna(*d); atteso(await T.numero() == 2 and await T.avvisi() == [[MARCO, '1 messaggio da leggere']], f'un messaggio e un invito: {await T.numero()} {await T.avvisi()}')
 
         # 7. si tocca l'avviso ad app chiusa: si apre l'app, sui Messaggi. Un tocco di molto prima non c'entra più
         await T.tocca(); atteso(await T.W.evaluate('_aperte') == [T.scope] and await T.avvisi() == [], f'il tocco apre l\'app: {await T.W.evaluate("_aperte")}'); await T.apri(); atteso(await B.evaluate(DOVE_SONO) == 'messaggi', f'aperta dall\'avviso: sui Messaggi: {await B.evaluate(DOVE_SONO)}')
@@ -74,7 +75,7 @@ async def main():
         await stacca(B); await B.evaluate("() => { window._pal.length = 0; document.dispatchEvent(new Event('visibilitychange')); }"); await B.wait_for_timeout(200); atteso(await B.evaluate("() => window._pal") == [], f'ripresa in mano senza rete: il numero resta quello dell\'icona: {await B.evaluate("() => window._pal")}');
         # si legge senza rete: numero e avviso se ne vanno subito, e il messaggio dopo conta per uno anche se chi scrive non sa ancora che gli altri sono letti
         await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letto senza rete'); ok = await finche(B, "() => window._pal[window._pal.length - 1] === novita()"); altre = await B.evaluate("() => novita()"); atteso(ok and await T.avvisi() == [], f'letto senza rete, numero e avviso se ne vanno subito: {await B.evaluate("() => window._pal")} {altre} {await T.avvisi()}')
-        await altrove(B); await suonate(); await manda(R, 'E il vino?'); await R.wait_for_timeout(300); d, = await suonate(T.Q); await T.consegna(*d); atteso(len(d[0]['m']) == 2 and await T.numero() == 1 + altre and await T.avvisi() == [[UNO, '1 messaggio da leggere']], f'quello dopo conta per uno: {d} {await T.numero()} {await T.avvisi()}')
+        await altrove(B); await suonate(); await manda(R, 'E il vino?'); await R.wait_for_timeout(300); d, = await suonate(T.Q); await T.consegna(*d); atteso(len(d[0]['m']) == 2 and await T.numero() == 1 + altre and await T.avvisi() == [[MARCO, '1 messaggio da leggere']], f'quello dopo conta per uno: {d} {await T.numero()} {await T.avvisi()}')
         # uno scaricato e uno che per ora conosce solo l'avviso: letto il primo, il secondo resta nel conto e l'avviso non sparisce
         await riattacca(B); await allinea(B); await B.wait_for_timeout(300); await stacca(B); await suonate(); await manda(R, 'E il pane?'); await R.wait_for_timeout(300); d, = await suonate(T.Q); await T.consegna(*d); atteso(await T.numero() == 2 + altre, f'due da leggere: {await T.numero()}'); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letto il primo')
         ok = await finche(B, "n => window._pal[window._pal.length - 1] === n", 1 + altre); s = await T.stato(); atteso(ok and len(await T.avvisi()) == 1 and len(s['m']) == 1, f'quello non ancora scaricato resta nel conto: {await B.evaluate("() => window._pal")} {altre} {await T.avvisi()} {s}')
@@ -82,7 +83,7 @@ async def main():
 
         # 9. una versione nuova dell'app non fa dimenticare niente; l'app di Marco fa lo stesso
         s = await T.stato(); await T.W.evaluate("async () => { const e = new ExtendableEvent('activate'); self.dispatchEvent(e); await new Promise(r => setTimeout(r, 300)); }"); atteso(s and await T.stato() == s, 'aggiornata l\'app, resta quello che si è letto')
-        await attiva(R); await allinea(B); M = await Telefono().prepara(R, 'muoviti/'); await suonate(); await M.chiudi(); await manda(B, 'Arrivo'); await B.wait_for_timeout(300); d, = await suonate(M.Q); await M.consegna(*d); atteso((await M.avvisi())[0][0] in (UNO, TANTI) and await M.numero() == len(d[0]['m']), f'Marco: avviso e numero: {await M.avvisi()} {await M.numero()} {d}')
+        await attiva(R); await allinea(B); M = await Telefono().prepara(R, 'muoviti/'); await suonate(); await M.chiudi(); await manda(B, 'Arrivo'); await B.wait_for_timeout(300); d, = await suonate(M.Q); await M.consegna(*d); atteso((await M.avvisi())[0][0] == BICE and await M.numero() == len(d[0]['m']), f'Marco: avviso e numero: {await M.avvisi()} {await M.numero()} {d}')
         await M.tocca(); await M.apri(); atteso(await finche(R, "() => !!document.querySelector('#fmRegia .thread')"), 'Marco: toccato l\'avviso, si aprono i Messaggi')
 
         # 10. spenti gli avvisi, o fatto ripartire da zero il telefono, non resta niente: né iscrizione, né ore dei messaggi, né numero

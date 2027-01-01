@@ -1965,9 +1965,10 @@
   /* la busta (RFC 8291 e 8188, «aes128gcm») la può aprire solo quel telefono; sono tutte lunghe uguali. La firma (RFC 8292) dice ad Apple che viene dalla famiglia a cui il telefono si è iscritto */
   const ECDH = { name: "ECDH", namedCurve: "P-256" }, byte = x => new TextEncoder().encode(x), attacca = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let i = 0; p.forEach(x => { o.set(x, i); i += x.length; }); return o; };
   const ricava = async (da, sale, info, n) => new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: sale, info }, await crypto.subtle.importKey("raw", da, "HKDF", false, ["deriveBits"]), n * 8));
+  const LUNGA = 2048; /* dall'1/1/2027 (prima 1024): con le ore viaggiano il nome di chi scrive, la chiamata e gli inviti. Con la sua intestazione resta sotto i 4096 byte che Apple accetta */
   async function imbusta(tel, dati) { const loro = unb64u(tel.p), una = await crypto.subtle.generateKey(ECDH, true, ["deriveBits"]), mia = new Uint8Array(await crypto.subtle.exportKey("raw", una.publicKey)), sale = rnd(16);
     const comune = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: await crypto.subtle.importKey("raw", loro, ECDH, false, []) }, una.privateKey, 256)), base = await ricava(comune, unb64u(tel.a), attacca(byte("WebPush: info\0"), loro, mia), 32);
-    const k = await crypto.subtle.importKey("raw", await ricava(base, sale, byte("Content-Encoding: aes128gcm\0"), 16), "AES-GCM", false, ["encrypt"]), testo = attacca(byte(JSON.stringify(dati)), [2]), pieno = new Uint8Array(1024); pieno.set(testo);
+    const k = await crypto.subtle.importKey("raw", await ricava(base, sale, byte("Content-Encoding: aes128gcm\0"), 16), "AES-GCM", false, ["encrypt"]), testo = attacca(byte(JSON.stringify(dati)), [2]), pieno = new Uint8Array(LUNGA); pieno.set(testo);
     return attacca(sale, [0, 0, 16, 0, 65], mia, new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: await ricava(base, sale, byte("Content-Encoding: nonce\0"), 12) }, k, pieno))); }
   async function gettone(c, dove) { const P = unb64u(c.k), j = x => b64u(byte(JSON.stringify(x))), t = j({ typ: "JWT", alg: "ES256" }) + "." + j({ aud: new URL(dove).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: c.u });
     return t + "." + b64u(await crypto.subtle.sign(FIR, await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: b64u(P.slice(1, 33)), y: b64u(P.slice(33)), d: c.d }, EC, false, ["sign"]), byte(t))); }
@@ -1984,7 +1985,7 @@
     try { const l = messaggi().filter(m => !att[m.id]); for (const d of membriChat()) { const non = d === io() ? [] : daLeggere(l, d).map(m => Math.floor(m.t)); if (!non.length) continue;
         /* più di un apparecchio ce l'ha solo Marco, e di un'icona tolta e rimessa resta qui anche l'iscrizione di prima: suonano tutti. Gli altri hanno un telefono solo; in tutto il servizio accetta 20 buste */
         for (const [dev, tel] of Object.entries(OGG(OGG(tutto()[d]).push)).filter(([j, x]) => x.e && (a.includes(1) || a.includes(j))).slice(0, d === "r" ? 10 : 2))
-          try { b.push(await busta(c, tel, { f: Math.floor(lettoFin(d)), m: non.slice(-60), n: non.length })); chi.push(dev); } catch (e) { nota(e, "campanello"); } }
+          try { b.push(await busta(c, tel, { f: Math.floor(lettoFin(d)), m: non.slice(-60), n: non.length, da: nome(io()).slice(0, 30) })); chi.push(dev); } catch (e) { nota(e, "campanello"); } }
       if (!b.length) return; const r = await chiama(c.u, c.k, b), e = r.ok ? await r.json() : []; mancano = chi.filter((_, i) => { const n = r.ok ? e[i] : r.status; return !n || n === 429 || n >= 500; }); } catch (e) { nota(e, "campanello"); }
     if (mancano && !mancano.length) suonaN = 0; else { jset(K("suona"), Object.assign(segna(ora, mancano), daSuonare())); suonaDa = adesso + Math.min(60, 2 ** suonaN++ - 1) * 60000; } }
   /* Regia: si collega con l'indirizzo del servizio. La chiave della famiglia nasce qui la prima volta, e resta la stessa anche scollegando */

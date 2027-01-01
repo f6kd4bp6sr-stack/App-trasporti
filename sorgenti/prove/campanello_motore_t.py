@@ -1,5 +1,5 @@
 """Campanello · il motore (motore.js): senza campanello tutto resta com'era; Regia lo collega; chi attiva il pallino iscrive il suo telefono; chi manda un messaggio fa
-suonare gli altri, dopo che il messaggio è arrivato nello spazio di famiglia, con dentro solo le ore di quello che ognuno ha da leggere. Se il servizio non risponde
+suonare gli altri, dopo che il messaggio è arrivato nello spazio di famiglia, con dentro le ore di quello che ognuno ha da leggere e il nome di chi ha scritto. Se il servizio non risponde
 il messaggio arriva lo stesso, e si riprova."""
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'campana.py'), encoding='utf-8').read())
@@ -43,7 +43,7 @@ async def main():
         async def segna(route): scritto.setdefault('spazio', impronta(gid)); await route.fallback()
         await R.context.route(re.compile(r'workers\.dev'), segna); await manda(R, 'Stasera pizza da Bice?'); atteso(await finche(R, "() => !Object.keys(JSON.parse(localStorage['fm-r-suona'] || '{}')).length"), 'suonato')
         ore = await R.evaluate(ORE); sa, sb, sc = await suonate(A, B, C); atteso(sa == [] and len(sb) == 1 and len(sc) == 1 and len(suonate.tutte) == 2, f'suonano solo i telefoni che l\'hanno attivato: {sa} {sb} {sc}')
-        atteso(sb[0]['m'] == ore and sb[0]['m'] == sc[0]['m'] and len(ore) == 2, f'dentro ci sono le ore dei messaggi da leggere (anche quello di prima): {sb[0]} {ore}'); atteso(set(sb[0]) == {'f', 'm', 'n'} and sb[0]['n'] == 2, f'nient\'altro: {sb[0]}')
+        atteso(sb[0]['m'] == ore and sb[0]['m'] == sc[0]['m'] and len(ore) == 2, f'dentro ci sono le ore dei messaggi da leggere (anche quello di prima): {sb[0]} {ore}'); atteso(set(sb[0]) == {'f', 'm', 'n', 'da'} and sb[0]['n'] == 2 and sb[0]['da'] == 'Marco', f'e il nome di chi ha scritto, nient\'altro: {sb[0]}')
         atteso(scritto.get('spazio') == impronta(gid), 'si suona quando il messaggio è già arrivato nello spazio')
         q = CF['viste']; atteso(len(q) == 1 and q[0]['metodo'] == 'POST' and q[0]['h'].get('content-type', '').startswith('text/plain') and 'referer' not in q[0]['h'] and 'cookie' not in q[0]['h'] and 'authorization' not in q[0]['h'], f'una richiesta sola e semplice, senza riferimenti: {q[0]["h"] if q else q}')
         corpo = json.loads(q[0]['corpo']); atteso(set(corpo) == {'k', 'b'} and corpo['k'] == chiave and not re.search(r'pizza|Anna|Bice|Carlo|Marco|ghp_', q[0]['corpo']) and segreta not in q[0]['corpo'], 'al servizio non arrivano nomi, testi né chiavi segrete')
