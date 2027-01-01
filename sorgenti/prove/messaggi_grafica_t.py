@@ -83,7 +83,10 @@ async def main():
             for tema in ('light', 'dark'):
                 await P.emulate_media(color_scheme=tema); await P.evaluate(LUNGA); await chat(P); await P.wait_for_timeout(400); n = await P.evaluate(TASTO_GIU)
                 atteso(n and 'nuov' in n['dice'] and n['w'] >= 44 and n['h'] >= 44, f'{nome} {tema}: sotto ci sono messaggi nuovi, il tasto li conta: {n}')
-                await P.evaluate(FONDO); await finche(P, "() => FM.nonLetti() === 0"); await P.evaluate(SU); await P.wait_for_timeout(500); g = await P.evaluate(TASTO_GIU); print(f"{nome:8} {tema:5} nuovi {n and (n['fondo'], n['con'])} · senza {g and (g['dice'], g['fondo'], g['con'])}")
+                for _ in range(4): # se proprio in quell'attimo finisce un controllo, la pagina si ridisegna e torna ai nuovi: si scorre di nuovo, come farebbe chi legge
+                    await P.evaluate(FONDO)
+                    if await finche(P, "() => FM.nonLetti() === 0", None, 1200): break
+                await P.evaluate(SU); await P.wait_for_timeout(500); g = await P.evaluate(TASTO_GIU); print(f"{nome:8} {tema:5} nuovi {n and (n['fondo'], n['con'])} · senza {g and (g['dice'], g['fondo'], g['con'])}")
                 atteso(g and g['dice'] == '↓' and g['w'] >= 44 and g['h'] >= 44, f'{nome} {tema}: letto tutto e tornati su, resta il tasto per andare in fondo: {g}')
                 atteso(g and n and g['fondo'] != n['fondo'] and g['fondo'] != g['mio'] and g['disegno'] == 'none' and g['con'] >= 4.5 and g['ombra'] != 'none', f'{nome} {tema}: senza novità il tasto è chiaro e discreto, e la freccia si legge: {g}')
             await P.emulate_media(color_scheme='light')
