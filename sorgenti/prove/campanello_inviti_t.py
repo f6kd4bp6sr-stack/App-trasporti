@@ -87,6 +87,9 @@ async def main():
         # lo stesso invito annunciato due volte conta una volta; uno che l'app conosceva già non si conta di nuovo
         await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'nc', 'i': ['a1']}, {'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'sc', 'i': ['a1']}); atteso(await T.numero() == 1, f'due buste, un invito: {await T.numero()}')
         await metti_stato(T, {**pulito, 'x': 1, 'i': ['a1']}); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'sc', 'i': ['a1']}); atteso(await T.numero() == 1, f'già contato dall\'app: {await T.numero()}')
+        # chi scrive subito dopo può non sapere ancora dell'invito (o avere la versione di prima): il telefono se lo ricorda
+        await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'nc', 'i': ['a1']}); await T.consegna({'f': ora, 'm': [ora + 5], 'n': 1, 'da': 'Anna'})
+        atteso(await T.avvisi() == [['Anna ha scritto', '1 messaggio da leggere · 1 invito']] and await T.numero() == 2, f'un messaggio di chi non sa dell\'invito: {await T.avvisi()} {await T.numero()}')
         # il telefono con la memoria di prima dell'aggiornamento (senza gli inviti): l'avviso dice dell'invito che la fa partire, e il numero conta quello che sa contare
         await metti_stato(T, {'f': ora, 'v': [], 'm': [], 'x': 1}); await T.consegna({'f': ora, 'm': [ora + 5], 'n': 1, 'da': 'Carlo', 'e': 'nc', 'i': ['a1', 'a2']}); atteso(await T.avvisi() == [['Carlo invita a una cena', 'Apri per rispondere · 1 messaggio da leggere']] and await T.numero() == 2, f'memoria di prima: {await T.avvisi()} {await T.numero()}')
         print('errori', eR, eB, eC); await b.close()
