@@ -19,7 +19,7 @@ async def main():
 
         # 1. non collegato: che cosa cambia, che cosa vede il servizio, e subito il posto per l'indirizzo. Aprire la pagina non cambia niente e non chiama nessuno
         await pagina(R); t = await testo(R)
-        for x in ('ad app chiusa', 'Nuovo messaggio in famiglia', 'senza nomi', 'Cloudflare', 'verso quali telefoni', 'workers.dev'): atteso(x in t, f'la pagina dice «{x}»: {t[:700]}')
+        for x in ('ad app chiusa', 'Nuovo messaggio in famiglia', 'senza nomi', 'Cloudflare', 'da quale sito', 'verso quali telefoni', 'workers.dev'): atteso(x in t, f'la pagina dice «{x}»: {t[:700]}')
         atteso('Hello World' not in t and await R.evaluate("() => { const q = s => document.querySelector('#fmCorpo ' + s), a = q('#cpU'), b = q('details'); return !b.open && !!(a.compareDocumentPosition(b) & 4) && q('[data-a=collega]').getBoundingClientRect().height >= 44; }"), f'prima l\'indirizzo, i passi per creare il servizio stanno chiusi sotto: {t[:600]}')
         await allinea(R); await R.wait_for_timeout(300); atteso(await R.evaluate("() => FM.mio().campanello") is None and not CF['viste'], 'aprire la pagina non salva e non chiama niente')
 
@@ -33,7 +33,7 @@ async def main():
 
         # 3. indirizzi che non vanno: dice che cosa fare, non salva niente e lascia l'indirizzo scritto
         await scrivi(R, 'https://esempio.it'); await dice(R, 'workers.dev', 'un altro indirizzo'); atteso(not CF['viste'], 'un indirizzo che non è di Cloudflare non si chiama')
-        await monta(CF['O'], "export default { async fetch() { return new Response('Hello World!'); } };"); await scrivi(R, CAMPANA); await dice(R, 'non con il codice di Family', 'c\'è ancora il codice d\'esempio'); CF['giù'] = True; await scrivi(R, CAMPANA); await dice(R, 'non risponde', 'il servizio non risponde'); CF['giù'] = False
+        await monta(CF['O'], "export default { async fetch() { return new Response('Hello World!'); } };"); await scrivi(R, CAMPANA); await dice(R, 'non con il codice di Family', 'c\'è ancora il codice d\'esempio'); await dice(R, 'chiamate gratuite', 'o le chiamate della giornata sono finite: da qui non si distinguono'); CF['giù'] = True; await scrivi(R, CAMPANA); await dice(R, 'non risponde', 'il servizio non risponde'); CF['giù'] = False
         atteso(not await R.evaluate("() => FM.campanello.collegato()") and await R.input_value('#cpU') == CAMPANA, 'finché non va non è collegato, e l\'indirizzo resta scritto')
 
         # 4. un aggiornamento a metà non tocca quello che si sta scrivendo; due tocchi sono uno; collegato, la pagina cambia da sola
@@ -57,6 +57,7 @@ async def main():
         k = await R.evaluate("() => FM.mio().campanello.k"); I, eI = await regia(b, cfg=await R.evaluate("() => { const k = Object.keys(localStorage).find(x => x.endsWith('cfg') && /fm-r/.test(x)); return [k, localStorage.getItem(k)]; }"))
         IND = "delete FM.mio().campanello; localStorage.setItem('fm-r-vistoR', '0');" # l'iPad com'è prima di leggere quello che ha scritto l'iPhone
         await stacca(I); await I.evaluate("() => { " + IND + " }"); await pagina(I); atteso(await I.query_selector('#cpU') is not None, 'l\'iPad ancora non lo sa'); await riattacca(I); await allinea(I, R, I); atteso(await R.evaluate("() => [FM.campanello.collegato(), FM.mio().campanello.k]") == [True, k] and await I.evaluate("() => FM.campanello.collegato()"), 'aprire la pagina sull\'iPad non scollega il campanello')
+        await I.route('https://api.github.com/**', lambda r: r.abort('internetdisconnected')); e = await I.evaluate("u => { " + IND + " return FM.campanello.collega(u).then(() => '', x => x.message); }", CAMPANA); atteso('rete' in e and await I.evaluate("() => !FM.mio().campanello"), f'GitHub non risponde: non si sa se è già collegato dall\'altro, e una chiave nuova zittirebbe tutti. Non collega, e lo dice: {e}'); await I.unroute('https://api.github.com/**')
         await I.evaluate("u => { " + IND + " return FM.campanello.collega(u); }", CAMPANA); atteso(await I.evaluate("() => FM.mio().campanello.k") == k, 'e collegando lo stesso servizio dall\'iPad la chiave resta quella: nessuno deve iscriversi di nuovo'); await allinea(R)
         await pagina(I); atteso('Campanello collegato' in await testo(I), f'l\'iPad: {(await testo(I))[:200]}')
         await R.evaluate("() => { const r = [false, true]; window.confirm = () => r.shift(); }"); await R.click('#fmCorpo [data-a=scollega]'); await R.wait_for_timeout(200); atteso('Campanello collegato' in await testo(R), 'ci ha ripensato')

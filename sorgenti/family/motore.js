@@ -341,7 +341,7 @@
     { const numeri = v => { const m = frena(OGG(v), lim, 0), u = {}; Object.keys(m).slice(-300).forEach(j => { const e = m[j]; if (j !== "__proto__" && e && typeof e === "object" && Number.isInteger(e.i) && e.i >= -1 && e.i < 4) u[j] = { i: e.i, t: +e.t || 0 }; }); return u; };
       o.voti = numeri(d.voti); o.decisi = numeri(d.decisi); }
     o.ver = typeof d.ver === "string" ? d.ver.slice(0, 40) : "";
-    { const v = frena(OGG(d.push), lim, 0); o.push = {}; Object.keys(v).slice(-12).forEach(j => { const x = OGG(v[j]), t = +x.t || 0; o.push[j] = telefonoBuono(x) ? { e: x.e, p: x.p, a: x.a, t } : { t }; }); }
+    o.push = telefoni(frena(OGG(d.push), lim, 0));
     { const x = OGG(d.campanello); if (/^[\w-]{87}$/.test(x.k) && /^[\w-]{43}$/.test(x.d)) o.campanello = { u: indirizzoCampana(x.u), k: x.k, d: x.d, t: +x.t > lim ? 0 : +x.t || 0 }; else delete o.campanello; }
     o.via = Array.isArray(d.via) ? d.via.filter(x => typeof x === "string") : [];
     ["prof", "ris", "nomi", "rsvp", "moduli", "moduliT", "fotoIniz", "chiavi", "uso", "reaz", "fiss", "lett", "comp", "tk"].forEach(k => { o[k] = OGG(d[k]); });
@@ -394,7 +394,7 @@
     /* a parità di chiave vince il dato più recente (campo t), così due dispositivi arrivano allo stesso risultato */
     const piuNuovo = (r, l) => (r && l && typeof r === "object" && typeof l === "object" && (r.t || 0) > (l.t || 0)) ? r : l;
     ["ris", "reaz", "fiss", "rsvp", "scelte", "voti", "decisi", "push"].forEach(k => { const R0 = remoto[k] || {}, L0 = locale[k] || {}; out[k] = Object.assign({}, R0, L0);
-      Object.keys(L0).forEach(j => { if (j in R0) out[k][j] = piuNuovo(R0[j], L0[j]); }); });
+      Object.keys(L0).forEach(j => { if (j in R0) out[k][j] = piuNuovo(R0[j], L0[j]); }); }); out.push = telefoni(out.push);
     /* valori semplici (nomi, compleanni, foto iniziali, chiavi): per ogni voce vince l'ultima modifica segnata in tk, anche quando è una
        cancellazione; senza ore (dati di prima) resta quello di questo dispositivo */
     const rK = OGG(remoto.tk), lK = OGG(locale.tk); out.tk = {};
@@ -405,7 +405,7 @@
     { const RM = OGG(remoto.moduli), LM = OGG(locale.moduli), RT = OGG(remoto.moduliT), LT = OGG(locale.moduliT); out.moduli = {}; out.moduliT = {};
       new Set(Object.keys(RM).concat(Object.keys(LM))).forEach(c => { if (c === "__proto__") return; const r = OGG(RM[c]), l = OGG(LM[c]), rt = OGG(RT[c]), lt = OGG(LT[c]); out.moduli[c] = {}; out.moduliT[c] = {};
         new Set(Object.keys(r).concat(Object.keys(l))).forEach(m => { if (m === "__proto__") return; const a = +rt[m] || 0, b = +lt[m] || 0, usaR = a > b || !(m in l); out.moduli[c][m] = usaR ? r[m] : l[m]; if (a || b) out.moduliT[c][m] = Math.max(a, b); }); }); }
-    { const r = remoto.campanello, l = locale.campanello; if (l && !(r && (r.t || 0) > (l.t || 0))) out.campanello = l; } /* il campanello: vale tutta l'ultima modifica */
+    { const r = remoto.campanello, l = locale.campanello; if (l && !(r && (r.t || 0) >= (l.t || 0))) out.campanello = l; } /* il campanello: vale tutta l'ultima modifica; alla pari quello già nello spazio (gli stessi campi in un altro ordine, e i due apparecchi di Marco se lo riscriverebbero per sempre) */
     /* ripartenze: per lettera vale il numero più alto */
     if (remoto.azzera || locale.azzera) { out.azzera = Object.assign({}, OGG(remoto.azzera)); Object.entries(OGG(locale.azzera)).forEach(([j, v]) => { out.azzera[j] = Math.max(+out.azzera[j] || 0, +v || 0); }); }
     /* contatori d'uso: per giorno e per sezione il numero più alto (non si perdono a ogni unione) */
@@ -787,8 +787,9 @@
     mio.at = at; salvaMio(); /* solo adesso: at a 0 vuol dire «mai collegato» (segnaVoci, unisci), e se lo spazio non nasce resta così */
     if (inCorso) { try { await inCorso; } catch (e) {} } /* un controllo già partito finisce nello spazio di prima: le chiavi che valevano lì non entrano in quello nuovo */
     const vecchio = cfg();
-    const casa = OGG(mio.campanello).u; setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() }); mio = senzaChiavi(mio); STATO.nuoveChiavi = {};
-    if (casa) mio.campanello = Object.assign({ u: casa, t: Date.now() }, await chiaveCampana()); /* il servizio resta, la chiave cambia: chi ha un telefono perso non può più suonare gli altri, e Marco non deve ricollegare niente */
+    const campana = OGG(mio.campanello); setCfg({ me: "r", token, gist: g.id, key, account: u.login, dal: Date.now() }); mio = senzaChiavi(mio); STATO.nuoveChiavi = {};
+    soloQuesto(); Object.values(tutti).forEach(d => { OGG(d).push = {}; }); jset(TUTTI, tutti); /* le iscrizioni di prima non valgono più: ognuno si iscrive da solo quando si ricollega */
+    if (campana.u) mio.campanello = Object.assign({ u: campana.u, t: oraDopo(campana.t) }, await chiaveCampana()); /* il servizio resta, la chiave cambia: un telefono perso non può far suonare chi si è ricollegato, e Marco non deve rifare niente */
     await chiaviFirma(); /* la firma di Regia nasce con lo spazio: il collegamento dell'iPad e il codice di riserva la portano con sé anche se il primo controllo non riesce */
     const via = async id => { for (const t of [token, vecchio && vecchio.token]) { if (!t) continue; try { await gh("/gists/" + id, { method: "DELETE" }, t); return; } catch (e) { if (e.status === 404) return; } } };
     if (vecchio && vecchio.gist && vecchio.gist !== g.id) { try { await togliInviti({ token, gist: g.id }, "*"); } catch (e) { nota(e, "inviti vecchi"); } await via(vecchio.gist); if (mio.album) await via(mio.album); }
@@ -1893,8 +1894,8 @@
   }
 
   const badgeOk = () => "setAppBadge" in navigator && typeof Notification !== "undefined" && Notification.permission === "granted";
-  /* col campanello numero e avviso li ha già messi il service worker, che può saperne di più: finché in questa volta non si è riletto lo spazio di famiglia (GitHub lento, niente rete) restano com'erano */
-  function pallino(n) { if (!("setAppBadge" in navigator) || campanaAccesa() && STATO.volta !== volta) return; try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} if (campanaAccesa()) tieniStato(n); }
+  const badge = n => { try { if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) {} };
+  function pallino(n) { if (!("setAppBadge" in navigator)) return; const suona = campanaAccesa(); if (suona && STATO.volta !== volta) { nelDubbio(n); return; } badge(n); if (suona) tieniStato(statoQui(n)); }
   /* una volta per telefono, con un tocco: il permesso e, se Marco ha collegato il campanello, l'iscrizione agli avvisi */
   async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await Notification.requestPermission(); if (r !== "granted") throw new Error("permesso non concesso: si dà nelle Impostazioni dell'iPhone → Notifiche");
     if (campanaPossibile()) try { await iscrivi(); } catch (e) { nota(e, "campanello"); throw new Error(e instanceof DOMException ? "il permesso c'è, ma Apple non risponde: controlla la rete e riprova" : e.message); } return true; }
@@ -1910,6 +1911,8 @@
   const datiRegia = () => OGG(io() === "r" ? mio : tutti.r), campanello = () => { const c = DEMO ? null : datiRegia().campanello; return c && c.u ? c : null; };
   const indirizzoCampana = x => { const m = /([a-z0-9-]+\.[a-z0-9-]+\.workers\.dev)(?![\w-]|\.\w)/i.exec(String(x || "")); return m ? "https://" + m[1].toLowerCase() : ""; };
   const telefonoBuono = x => typeof x.e === "string" && x.e.length < 600 && /^https:\/\/([a-z0-9-]+\.)+push\.apple\.com\/[!-~]+$/.test(x.e) && /^[\w-]{87}$/.test(x.p) && /^[\w-]{22}$/.test(x.a);
+  /* le iscrizioni di una persona: i dieci dispositivi più recenti, sempre in quest'ordine (due apparecchi con la stessa lettera devono arrivare allo stesso file). Chi resta fuori torna aprendo l'app lì */
+  const telefoni = v => Object.fromEntries(Object.entries(OGG(v)).map(([j, x]) => { x = OGG(x); const t = +x.t || 0; return [j, telefonoBuono(x) ? { e: x.e, p: x.p, a: x.a, t } : { t }]; }).sort((x, y) => y[1].t - x[1].t || (x[0] < y[0] ? -1 : 1)).slice(0, 10));
   const puoAvvisi = () => "setAppBadge" in navigator && typeof Notification !== "undefined" && "PushManager" in window && "serviceWorker" in navigator;
   const campanaPossibile = () => !!campanello() && chatAttiva() && puoAvvisi();
   const campanaAccesa = () => { const c = campanello(); return !!c && badgeOk() && jget(K("campana"), "") === c.k && !!OGG(OGG(mio.push)[DEV]).e; }; /* fm-…-campana: la chiave per cui questo telefono è iscritto */
@@ -1946,8 +1949,13 @@
     if (!badgeOk()) { if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } return; }
     if (curata !== c.k || !OGG(mio.push[DEV]).e) { if (curata === c.k) return; curata = c.k; iscrivi().catch(e => nota(e, "campanello")); } });
   /* quello che questo telefono ha già letto, per il conto che il service worker fa ad app chiusa (n: il numero sull'icona, che conta anche inviti e richieste). Letto tutto, via anche l'avviso */
-  function tieniStato(n) { const l = messaggi(), non = daLeggere(l), visti = new Set(vistiQui()), ore = v => v.map(m => Math.floor(m.t)), s = JSON.stringify({ f: Math.floor(lettoFin(io())), v: ore(l.filter(m => visti.has(m.id))), m: ore(non), x: Math.max(0, n - non.length) }); if (s === scritto) return; scritto = s;
-    memoriaCampana().then(c => c.put("campana-stato", new Response(s))).catch(() => { scritto = ""; }); if (!non.length) navigator.serviceWorker.getRegistration().then(g => g.getNotifications()).then(a => a.forEach(x => x.close())).catch(() => {}); }
+  function statoQui(n) { const l = messaggi(), non = daLeggere(l), visti = new Set(vistiQui()), ore = v => v.map(m => Math.floor(m.t)); return { f: Math.floor(lettoFin(io())), v: ore(l.filter(m => visti.has(m.id))), m: ore(non), x: Math.max(0, n - non.length) }; }
+  function tieniStato(s) { const t = JSON.stringify(s); if (t === scritto) return false; scritto = t; memoriaCampana().then(c => c.put("campana-stato", new Response(t))).catch(() => { scritto = ""; });
+    if (!s.m.length) navigator.serviceWorker.getRegistration().then(g => g.getNotifications()).then(a => a.forEach(x => x.close())).catch(() => {}); return true; }
+  /* l'app è appena tornata davanti e lo spazio di famiglia non si è ancora riletto (GitHub lento, niente rete): numero e avviso li ha messi il service worker, che può sapere di messaggi non ancora
+     arrivati qui. Si parte dal suo conto e si toglie quello che intanto si è letto; se non si è letto niente resta tutto com'è */
+  async function nelDubbio(n) { const { x } = statoQui(n); try { const r = await (await memoriaCampana()).match("campana-stato"), t = r ? await r.text() : "{}", suo = JSON.parse(t); if (STATO.volta === volta) return; const s = Object.assign(statoQui(0), { x });
+      s.f = Math.max(s.f, +suo.f || 0); s.m = [...new Set((suo.m || []).concat(s.m))].filter(o => o > s.f && !s.v.includes(o)); scritto = t; if (tieniStato(s)) badge(s.m.length + x); } catch (e) { nota(e, "campanello"); } }
   /* si è toccato l'avviso da meno di un minuto: chi ha le pagine apre i Messaggi (evento «fm-campana») */
   const toccato = async () => { if (!jget(K("campana"), "")) return; try { const c = await memoriaCampana(), r = await c.match("campana-tocco"); if (!r) return; const t = +(await r.text()); await c.delete("campana-tocco"); if (Date.now() - t < 60000) dispatchEvent(new Event("fm-campana")); } catch (e) {} };
   const guardaTocco = () => { toccato(); setTimeout(toccato, 1000); }; /* due volte: l'iPhone può riaprire l'app prima che il service worker abbia scritto il tocco */
@@ -1970,23 +1978,24 @@
      reazioni o i voti. Si riprova ai controlli dopo, sempre più di rado, finché il messaggio ha meno di un giorno; mentre la richiesta è in viaggio il messaggio esce dalla lista, così
      chiudere l'app a metà non fa suonare due volte. Nella busta contano solo i messaggi già arrivati nello spazio di famiglia: gli altri, partendo, cambiano ora */
   let suonaDa = 0, suonaN = 0; const daSuonare = () => OGG(jget(K("suona"), {})), segnaNuovo = mid => { segnaAttesa(mid); if (campanello()) { jset(K("suona"), Object.assign(daSuonare(), { [mid]: 1 })); suonaDa = suonaN = 0; } };
-  async function suona() { const q = daSuonare(), lista = Object.keys(q); if (!lista.length) return; const c = campanello(), att = inAttesa(), ore = new Map(mio.msgs.map(m => [m.id, m.t])), adesso = Date.now();
+  async function suona() { const q = daSuonare(), lista = Object.keys(q); if (!lista.length || STATO.altroTelefono && !STATO.sostituito) return; /* telefono non ancora accettato: quello che scrive non è arrivato a nessuno, e se viene accettato suonerà allora */ const c = campanello(), att = inAttesa(), ore = new Map(mio.msgs.map(m => [m.id, m.t])), adesso = Date.now();
     const vivi = c && !STATO.altroTelefono ? lista.filter(i => ore.has(i) && (att[i] || adesso - ore.get(i) < 864e5)) : [], ora = adesso < suonaDa ? [] : vivi.filter(i => !att[i]), resta = vivi.filter(i => !ora.includes(i)), segna = (l, v) => Object.fromEntries(l.map(i => [i, v || q[i]]));
     if (resta.length !== lista.length) jset(K("suona"), segna(resta)); if (!ora.length) return; const a = ora.flatMap(i => q[i]), chi = [], b = []; let mancano = null;
     try { const l = messaggi().filter(m => !att[m.id]); for (const d of membriChat()) { const non = d === io() ? [] : daLeggere(l, d).map(m => Math.floor(m.t)); if (!non.length) continue;
-        for (const [dev, tel] of Object.entries(OGG(OGG(tutto()[d]).push)).filter(([j, x]) => x.e && (a.includes(1) || a.includes(j))).sort((x, y) => y[1].t - x[1].t).slice(0, 3))
+        /* più di un apparecchio ce l'ha solo Marco, e di un'icona tolta e rimessa resta qui anche l'iscrizione di prima: suonano tutti. Gli altri hanno un telefono solo; in tutto il servizio accetta 20 buste */
+        for (const [dev, tel] of Object.entries(OGG(OGG(tutto()[d]).push)).filter(([j, x]) => x.e && (a.includes(1) || a.includes(j))).slice(0, d === "r" ? 10 : 2))
           try { b.push(await busta(c, tel, { f: Math.floor(lettoFin(d)), m: non.slice(-60), n: non.length })); chi.push(dev); } catch (e) { nota(e, "campanello"); } }
       if (!b.length) return; const r = await chiama(c.u, c.k, b), e = r.ok ? await r.json() : []; mancano = chi.filter((_, i) => { const n = r.ok ? e[i] : r.status; return !n || n === 429 || n >= 500; }); } catch (e) { nota(e, "campanello"); }
     if (mancano && !mancano.length) suonaN = 0; else { jset(K("suona"), Object.assign(segna(ora, mancano), daSuonare())); suonaDa = adesso + Math.min(60, 2 ** suonaN++ - 1) * 60000; } }
   /* Regia: si collega con l'indirizzo del servizio. La chiave della famiglia nasce qui la prima volta, e resta la stessa anche scollegando */
   const soloRegia = () => { if (io() !== "r") throw new Error("solo Regia"); }, segnaCampana = x => { mio.campanello = Object.assign({}, mio.campanello, x, { t: oraDopo(OGG(mio.campanello).t) }); salvaMio(); avvisa(); presto(); };
   const chiaveCampana = async () => { const k = await crypto.subtle.generateKey(EC, true, ["sign", "verify"]); return { k: b64u(await crypto.subtle.exportKey("raw", k.publicKey)), d: (await crypto.subtle.exportKey("jwk", k.privateKey)).d }; };
-  const ALTRO_CODICE = "a quell'indirizzo Cloudflare risponde, ma non con il codice di Family: incollalo al posto di quello che c'è e tocca «Deploy»";
+  const ALTRO_CODICE = "a quell'indirizzo Cloudflare risponde, ma non con il codice di Family: incollalo al posto di quello che c'è e tocca «Deploy» (o per oggi sono finite le chiamate gratuite: in quel caso riprova domani)";
   async function chiediCampana(u, k, b) { let r; try { r = await chiama(u, k, b); } catch (e) { /* un servizio senza il nostro codice non lascia leggere la risposta, ma c'è */
       try { await fetch(u, { mode: "no-cors", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }); } catch (x) { throw new Error("il servizio non risponde: controlla la rete e l'indirizzo"); } throw new Error(ALTRO_CODICE); }
     const l = r.ok ? await r.json().catch(() => 0) : 0; if (!Array.isArray(l)) throw new Error(ALTRO_CODICE); return l; }
   async function collegaCampana(x) { soloRegia(); const u = indirizzoCampana(x); if (!u) throw new Error("l'indirizzo giusto è quello di Cloudflare che finisce con workers.dev");
-    await sync(); /* può averlo già collegato l'altro dispositivo di Regia: con un'altra chiave dovrebbero iscriversi di nuovo tutti */
+    await sync(); if (STATO.fase !== "ok") throw new Error(STATO.err || "lo spazio di famiglia non risponde: riprova tra poco"); /* può averlo già collegato l'altro dispositivo di Regia: con un'altra chiave dovrebbero iscriversi di nuovo tutti */
     const nuova = OGG(mio.campanello).d ? {} : await chiaveCampana(); await chiediCampana(u, nuova.k || mio.campanello.k, []); segnaCampana(Object.assign(nuova, { u })); }
   const scollegaCampana = () => { soloRegia(); if (mio.campanello) segnaCampana({ u: "" }); };
   /* «Prova»: suona solo questo telefono, e se qualcosa non va dice che cosa */

@@ -21,6 +21,22 @@ async def main():
         atteso(await I.evaluate("() => [FM.campanello.possibile(), FM.campanello.acceso()]") == [True, False], 'sull\'iPad il campanello c\'è, ma si attiva a parte'); await attiva(R); await allinea(I); await attiva(I); await allinea(R, B, C)
         atteso(await quanti(B, R, I, C) == [1, 1, 1, 3], 'iPhone e iPad di Marco suonano tutti e due'); await allinea(R, I); v = await quanti(R, I, B, C); atteso(v == [0, 1, 1, 2], f'Marco scrive dall\'iPhone: il suo iPad non suona: {v}')
         await I.evaluate("() => FM.campanello.spegni()"); await allinea(I, B, R, B); v = await quanti(B, R, I); atteso(v == [1, 0, 2], f'spento sull\'iPad, l\'iPhone resta acceso: {v}'); atteso(await R.evaluate("() => FM.campanello.acceso()"), 'e lo sa')
+        # da fermi nessuno dei due riscrive il file all'altro, nemmeno se i campi sono in un altro ordine (il file è passato da una versione di prima) o se i dispositivi nella storia sono tanti
+        n = {'R': 0, 'I': 0}
+        def conta(k): return lambda r: n.__setitem__(k, n[k] + (r.method == 'PATCH' and 'api.github' in r.url))
+        R.on('request', conta('R')); I.on('request', conta('I'))
+        async def fermi(che):
+            await I.evaluate("() => { FM.profilo({}); return FM.sync(); }"); await allinea(R, I); n.update(R=0, I=0)
+            for _ in range(3): await allinea(R, I)
+            atteso(n == {'R': 0, 'I': 0}, f'{che}: nessuno riscrive: {n}')
+        for P in (R, I): await P.evaluate("() => { const { u, k, d, t } = FM.mio().campanello; FM.mio().campanello = { k, d, u, t }; }")
+        await fermi('campi in un altro ordine'); await R.evaluate("() => { for (let i = 0; i < 14; i++) FM.mio().push['spento-' + i] = { t: Date.now() - 1e9 + i }; FM.profilo({}); return FM.sync(); }"); await allinea(I); await fermi('tanti dispositivi')
+        # l'icona tolta e rimessa quattro volte sull'iPhone: nessuno può sapere che quelle iscrizioni non valgono più, ma iPhone e iPad suonano ancora (con Carlo fanno sette buste)
+        FINTE = "([quante, accese]) => { const P = FM.mio().push, x = Object.values(P).find(y => y.e); for (let i = 0; i < quante; i++) P['di prima ' + i] = accese ? { ...x, e: x.e + i, t: Date.now() + i } : { t: Date.now() + i }; FM.profilo({}); return FM.sync(); }"
+        await attiva(I); await I.evaluate(FINTE, [4, True]); await allinea(R, B); v = await quanti(B, R, I); atteso(v == [1, 1, 7], f'tolta e rimessa l\'icona, suonano tutti e due: {v}')
+        # il servizio accetta venti buste in tutto: di Marco suonano al più dieci apparecchi, i più recenti. Uno vero rimasto fuori si rimette da solo riaprendo l'app lì
+        await I.evaluate(FINTE, [14, True]); await allinea(R, B); v = await quanti(B, R, I); atteso(v == [0, 0, 11], f'al più dieci: {v}'); await R.evaluate(TORNA); await R.wait_for_timeout(400); await allinea(R, B); v = await quanti(B, R); atteso(v == [1, 11], f'riaperta l\'app, di nuovo dentro: {v}')
+        await allinea(I); await I.evaluate(FINTE, [14, False]); await I.evaluate("() => FM.campanello.spegni()"); await allinea(R); await R.evaluate(TORNA); await R.wait_for_timeout(400); await allinea(R, I, B); v = await quanti(B, R); atteso(v == [1, 2], f'e poi solo i due buoni: {v}')
 
         # 2. l'iPad ha ancora la versione di prima, che del campanello non sa niente, e riscrive il file di Regia: il collegamento non si perde
         await I.evaluate("async () => { delete FM.mio().campanello; delete FM.mio().push; FM.profilo({}); await FM.sync(); }"); await allinea(R, R, B)
@@ -37,7 +53,8 @@ async def main():
 
         # 5. il telefono di Bice è stato sostituito. Finché Marco non lo accetta vale quello di prima; poi quello di prima smette, e il nuovo suona quando lo attiva lei
         B2, eB2 = await persona(b, R, 'b'); await altrove(B2); await allinea(B2, R, B, C); v = await quanti(R, B, B2, C); atteso(v == [1, 0, 1, 2], f'telefono non ancora accettato: suona quello di prima: {v}')
-        await pagina(R, 'collega'); await R.evaluate("() => document.querySelector('#fmCorpo [data-accchiave=b]').click()"); await R.wait_for_timeout(300); await allinea(R, B2, B, R, C); atteso(await R.evaluate(SPAZIO, 'b') == [], 'accettato il telefono nuovo, l\'iscrizione di quello di prima è tolta'); v = await quanti(R, B, B2, C); atteso(v == [0, 0, 1, 1], f'non suona nessuno dei due: {v}')
+        await manda(B2, 'Ho cambiato telefono'); await B2.wait_for_timeout(300); atteso(await suonate(R, C) == [[], []], 'quello che si scrive dal telefono non accettato gli altri non lo vedono: non suona')
+        await pagina(R, 'collega'); await R.evaluate("() => document.querySelector('#fmCorpo [data-accchiave=b]').click()"); await R.wait_for_timeout(300); await allinea(R, B2, B, R, C); atteso(await R.evaluate(SPAZIO, 'b') == [], 'accettato il telefono nuovo, l\'iscrizione di quello di prima è tolta'); v = [len(x) for x in await suonate(R, C)]; atteso(v == [1, 1], f'e quello che aveva scritto suona adesso: {v}'); v = await quanti(R, B, B2, C); atteso(v == [0, 0, 1, 1], f'non suona nessuno dei due: {v}')
         await pronto(B2); await attiva(B2); await B.evaluate(TORNA); await allinea(B, R); v = await quanti(R, B, B2); atteso(v[:2] == [0, 1], f'suona solo il nuovo, anche se quello di prima è ancora aperto: {v}')
 
         # 6. dati rovinati nel file di una persona (Marco, l'unico che può avere più apparecchi): gli altri suonano lo stesso, e non si chiama nessun altro indirizzo
@@ -57,9 +74,10 @@ async def main():
         chiave = await R.evaluate("() => FM.mio().campanello.k"); await suonate(); CF['viste'].clear(); await pagina(R, 'collega'); g0 = await R.evaluate("() => FM.cfg().gist")
         await R.evaluate("() => { window.confirm = () => true; window.prompt = () => 'ghp_test'; document.querySelector('#fmCorpo [data-a=rinnova]').click(); }"); atteso(await finche(R, "g => FM.cfg().gist !== g", g0, 8000), 'spazio rinnovato'); await R.wait_for_timeout(500)
         nuova, casa = await R.evaluate("() => [FM.mio().campanello.k, FM.campanello.indirizzo()]"); atteso(nuova != chiave and casa == CAMPANA and await R.evaluate("() => FM.campanello.collegato()"), f'chiave nuova, stesso indirizzo: {nuova != chiave} {casa}')
+        chi = dict(await R.evaluate("() => FM.campanello.chi()")); atteso(chi['b'] == 0 and chi['r'] <= 1, f'in Regia nessuno risulta attivo finché non si ricollega: {chi}')
         atteso(await finche(R, "k => FM.campanello.acceso() && JSON.parse(localStorage._push).k === k", nuova, 6000) and await R.evaluate("() => _push.chieste") == 1, 'il telefono di Marco si iscrive di nuovo da solo, con la chiave nuova'); await manda(R, 'Spazio nuovo'); await R.wait_for_timeout(300); atteso(await suonate(B2, C) == [[], []], 'con la chiave nuova le iscrizioni di prima non valgono: a chi non si è ancora ricollegato non arriva niente')
         await B2.evaluate("c => FM.collega(c, 'b')", await R.evaluate("() => FM.linkInstallazione('b')")); await B2.wait_for_timeout(600); await allinea(B2, R, B2); atteso(await finche(B2, "k => FM.campanello.acceso() && JSON.parse(localStorage._push).k === k", nuova, 6000) and await B2.evaluate("() => _push.chieste") == 1, f'e anche quello di Bice, appena ricollegato: {await B2.evaluate("() => [FM.campanello.possibile(), FM.campanello.acceso(), _push]")}')
-        await allinea(R, B2, R); v = await quanti(R, B2); atteso(v == [1, 1], f'suona con la firma nuova: {v}'); atteso([x['k'] == nuova for x in (json.loads(CF['viste'][-1]['corpo']),)] == [True], 'e con la chiave nuova')
+        await allinea(R, B2, R); chi = dict(await R.evaluate("() => FM.campanello.chi()")); atteso(chi['b'] == 1 and chi['r'] == 1, f'ricollegato, risulta attivo: {chi}'); v = await quanti(R, B2); atteso(v == [1, 1], f'suona con la firma nuova: {v}'); atteso([x['k'] == nuova for x in (json.loads(CF['viste'][-1]['corpo']),)] == [True], 'e con la chiave nuova')
         # rinnovato mentre il campanello è scollegato: ricollegandolo la chiave è nuova lo stesso
         await R.evaluate("() => FM.campanello.scollega()"); await allinea(R); g0 = await R.evaluate("() => FM.cfg().gist"); await R.evaluate("() => document.querySelector('#fmCorpo [data-a=rinnova]').click()"); atteso(await finche(R, "g => FM.cfg().gist !== g", g0, 8000) and not await R.evaluate("() => FM.campanello.collegato()"), 'rinnovato da scollegato: resta scollegato')
         await R.wait_for_timeout(500); await collega(b, R); terza = await R.evaluate("() => FM.mio().campanello.k"); atteso(terza not in (nuova, chiave), 'e la chiave di prima non torna')

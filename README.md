@@ -285,22 +285,26 @@ richiesta, gli stessi testi.
   (`sorgenti/campanello/avviso.js`) mostra «Nuovo messaggio in famiglia» e mette il numero: messaggi da leggere, più inviti e richieste come ad app aperta.
   Suonano messaggi, proposte e sondaggi nuovi; non le correzioni, le reazioni, i voti e le cancellazioni. Toccando l'avviso si aprono i Messaggi.
 - **Che cosa si vede da fuori**: dentro la busta ci sono solo ore (fin dove si è letto, quelle dei messaggi da leggere) e quanti sono; la apre solo quel telefono, e
-  sono tutte lunghe uguali. Cloudflare vede quando parte un avviso, da quale connessione, da quale sito (il browser lo dice sempre) e verso quali iscrizioni; Apple quando arriva e a quale telefono. Nessuno dei due vede nomi
+  sono tutte lunghe uguali. Cloudflare vede quando parte un avviso, da quale connessione, da quale sito (il browser lo dice sempre) e verso quali iscrizioni; Apple quando arriva, a quale telefono e l'indirizzo del servizio (sta nella firma: Apple vuole sapere a chi rivolgersi). Nessuno dei due vede nomi
   o testi. Il servizio non salva e non annota niente, e scrive solo ad Apple. Cloudflare può tenere per conto suo un
   registro delle chiamate (ora ed esito): si spegne nelle impostazioni del servizio, alla voce «Observability».
 - **Dati salvati** (solo aggiunte, niente si cancella): nel file di Regia `campanello` = `{ u: indirizzo, k: chiave pubblica, d: chiave segreta, t }`, nel file di ognuno `push` =
   `{ <dispositivo>: { e, p, a, t } }` (l'iscrizione presso Apple; spenta resta `{ t }`). Solo sul telefono: `fm-…-campana`, `-suona`, `-noCampana` e la memoria
   `fm-campana` del service worker (ore, niente nomi). La chiave nasce quando Regia collega il servizio, e resta la stessa scollegandolo.
-  Rinnovando lo spazio di famiglia l'indirizzo resta e la chiave cambia da sola: un telefono perso non può più far suonare gli altri, e chi si ricollega si iscrive da solo.
+  Rinnovando lo spazio di famiglia l'indirizzo resta e la chiave cambia da sola: un telefono perso non può far suonare chi si è già ricollegato, e chi si ricollega si iscrive da solo.
+- **Più apparecchi con la stessa lettera** (iPhone e iPad di Marco): suonano tutti, fino a dieci, i più recenti. Togliendo e rimettendo l'icona l'iscrizione di prima resta scritta (nessuno può
+  sapere che non vale più) ma non toglie il posto a un apparecchio buono; uno rimasto fuori si rimette da solo la prima volta che si riapre l'app lì.
 - **Il numero non torna indietro**: aprendo l'app, numero e avviso restano quelli messi dalla notifica finché non si è riletto lo spazio di famiglia. Con la rete lenta non si
-  azzerano per poi risalire; letti i messaggi senza rete, il numero scende quando la rete torna.
+  azzerano per poi risalire; i messaggi letti intanto, anche senza rete, si tolgono subito dal numero.
 - **Limiti**: con l'app aperta l'avviso può apparire un istante (l'iPhone lo pretende per ogni notifica, e dopo qualcuna non mostrata toglie il permesso); un messaggio
-  eliminato, o letto su un altro dispositivo, corregge il numero solo alla notifica dopo o aprendo l'app; se il servizio o Apple non rispondono i messaggi arrivano lo stesso, e
-  per un giorno si riprova con i soli telefoni rimasti indietro.
+  eliminato corregge il numero solo aprendo l'app, uno letto su un altro dispositivo anche alla notifica dopo; se il servizio o Apple non rispondono i messaggi arrivano lo stesso, e
+  per un giorno si riprova con i soli telefoni rimasti indietro. Se si perde solo la risposta del servizio, chi aveva già ricevuto l'avviso può riceverlo due volte. Chi scrive e chiude l'app in un attimo può
+  far suonare gli altri solo quando la riapre. Un telefono che l'iPhone ha tolto dagli avvisi risulta «✓ attivo» in Regia finché lì non si riapre l'app.
 - **Anche senza campanello**: il numero dei Messaggi nel menu ☰ delle due app, e il rosso dei numeri un po' più scuro perché la cifra bianca si legga (4,9:1, prima 3,6:1).
 - Prove: `campanello_servizio_t`, `campanello_motore_t`, `campanello_avviso_t`, `campanello_regia_t`, `campanello_app_t`, `campanello_casi_t` (pezzi comuni in `campana.py`, con un
   telefono e una Apple finti). Le buste e le firme sono state aperte anche con due programmi fatti da altri, e il servizio provato nel programma vero di Cloudflare
-  (`workerd`, in locale e senza rete). **Da provare su due iPhone veri**: l'arrivo ad app chiusa, il tocco sull'avviso, il solo numero senza striscia (Impostazioni dell'iPhone → Notifiche).
+  (`workerd`, in locale e senza rete). **Da provare su due iPhone veri**: l'arrivo ad app chiusa, il tocco sull'avviso, l'avviso di prima che sparisce quando ne arriva un altro o si legge tutto, il solo
+  numero senza striscia (Impostazioni dell'iPhone → Notifiche), l'iscrizione che si rifà da sola dopo aver rinnovato lo spazio di famiglia.
 - Tornare indietro: Regia → 🔔 Campanello → «Scollega» spegne tutto per tutti, subito; su Cloudflare si può cancellare il servizio.
 
 ## Oggi più compatta (26/12/2026)

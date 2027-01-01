@@ -69,6 +69,6 @@ async def main():
 
         # 9. i testi che cambiano col campanello: «Limiti», la guida (che cosa passa da fuori)
         await chat(B); await B.wait_for_timeout(200); lim = await B.evaluate(LIMITI); atteso(len(lim) == 4 and 'Nessun avviso' not in lim[2][0] and 'quanti messaggi' in lim[2][1] and 'chi scrive' in lim[2][1] and 'non cambia da solo' not in lim[3][1] and all(20 < len(x[1]) < 88 for x in lim), f'i «Limiti» col campanello: {lim}')
-        await B.evaluate("apri('guida')"); await B.wait_for_timeout(300); g = ' '.join((await B.inner_text('#main, main, body')).split()); atteso('Ad app chiusa, niente' not in g and 'Cloudflare' in g and 'Apple' in g, f'la guida dice da dove passa l\'avviso e che Regia vede chi l\'ha attivato: {g[g.find("Cosa vede"):][:700]}')
+        await B.evaluate("apri('guida')"); await B.wait_for_timeout(300); g = ' '.join((await B.inner_text('#main, main, body')).split()); atteso('Ad app chiusa, niente' not in g and 'Cloudflare' in g and 'Apple' in g and 'da quale sito' in g, f'la guida dice da dove passa l\'avviso e che Regia vede chi l\'ha attivato: {g[g.find("Cosa vede"):][:700]}')
         print('errori', eR, eB, eC, eD); await b.close()
 asyncio.run(main())
