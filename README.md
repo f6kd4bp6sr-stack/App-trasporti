@@ -299,8 +299,8 @@ richiesta, gli stessi testi.
   per un giorno si riprova con i soli telefoni rimasti indietro.
 - **Anche senza campanello**: il numero dei Messaggi nel menu ☰ delle due app, e il rosso dei numeri un po' più scuro perché la cifra bianca si legga (4,9:1, prima 3,6:1).
 - Prove: `campanello_servizio_t`, `campanello_motore_t`, `campanello_avviso_t`, `campanello_regia_t`, `campanello_app_t`, `campanello_casi_t` (pezzi comuni in `campana.py`, con un
-  telefono e una Apple finti). Le buste e le firme sono state aperte anche con due programmi fatti da altri. **Da provare su due iPhone veri**: l'arrivo ad app chiusa, il tocco
-  sull'avviso, il solo numero senza striscia (Impostazioni dell'iPhone → Notifiche).
+  telefono e una Apple finti). Le buste e le firme sono state aperte anche con due programmi fatti da altri, e il servizio provato nel programma vero di Cloudflare
+  (`workerd`, in locale e senza rete). **Da provare su due iPhone veri**: l'arrivo ad app chiusa, il tocco sull'avviso, il solo numero senza striscia (Impostazioni dell'iPhone → Notifiche).
 - Tornare indietro: Regia → 🔔 Campanello → «Scollega» spegne tutto per tutti, subito; su Cloudflare si può cancellare il servizio.
 
 ## Oggi più compatta (26/12/2026)
