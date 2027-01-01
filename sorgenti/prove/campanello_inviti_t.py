@@ -57,15 +57,15 @@ async def main():
         await C.evaluate("() => FM.sync()"); await C.wait_for_timeout(400); atteso(await suonate(T.Q) == [[]], 'e poi basta')
 
         # 7. un invito per una persona sola suona solo a lei
-        await suonate(); solo = await C.evaluate(NUOVO, [7, '20:00', {'per': ['r']}]); await C.wait_for_timeout(500); sb, sm = await suonate(T.Q, M.Q); atteso(sb == [] and len(sm) == 1 and sm[0].get('i') == [solo], f'solo all\'invitato: {sb} {sm}')
+        await suonate(); solo = await C.evaluate(NUOVO, [7, '20:00', {'per': ['r']}]); await C.wait_for_timeout(500); sb, sm = await suonate(T.Q, M.Q); atteso(sb == [] and len(sm) == 1 and sm[0].get('i') == [solo, festa], f'solo all\'invitato; nella busta prima l\'invito che la fa partire, poi quello che aspettava già una risposta: {sb} {sm}')
 
         # 8. proposta dai Messaggi (un messaggio e un invito insieme): un avviso solo, che dice tutte e due le cose. Il numero: l'invito di prima, questo e il messaggio
         await suonate(); await C.evaluate("async q => { FM.proponi({ k: 'cena', q, d: 'da noi' }); await FM.sync(); }", await C.evaluate(FRA, [8, '20:00'])); await C.wait_for_timeout(500); sb, = await suonate(T.Q)
-        atteso(len(sb) == 1 and sb[0].get('e') == 'nc' and sb[0]['n'] == 1 and len(sb[0]['i']) == 1, f'proposta: una busta sola: {sb}'); await T.consegna(*sb)
-        atteso(await T.avvisi() == [['Carlo invita a una cena', 'Apri per rispondere · 1 messaggio da leggere']] and await T.numero() == 3, f'proposta: {await T.avvisi()} {await T.numero()}')
+        atteso(len(sb) == 1 and sb[0].get('e') == 'nc' and sb[0]['n'] == 1 and len(sb[0]['i']) == 2 and sb[0]['i'][1] == festa, f'proposta: una busta sola: {sb}'); await T.consegna(*sb)
+        atteso(await T.avvisi() == [['Carlo invita a una cena', 'Apri per rispondere · 1 messaggio da leggere · 1 altro invito']] and await T.numero() == 3, f'proposta: {await T.avvisi()} {await T.numero()}')
         # poi Marco scrive: l'avviso è il suo, e nel numero gli inviti restano
         await M.apri(); await allinea(R); await suonate(); await manda(R, 'Io ci sono'); await R.wait_for_timeout(500); sb, = await suonate(T.Q); atteso(len(sb) == 1 and 'e' not in sb[0], f'un messaggio normale: {sb}'); await T.consegna(*sb)
-        atteso(await T.avvisi() == [['Marco ha scritto', '2 messaggi da leggere']] and await T.numero() == 4, f'messaggio dopo gli inviti: {await T.avvisi()} {await T.numero()}')
+        atteso(await T.avvisi() == [['Marco ha scritto', '2 messaggi da leggere · 2 inviti']] and await T.numero() == 4, f'messaggio dopo gli inviti: {await T.avvisi()} {await T.numero()}')
         await T.apri(); await allinea(B); await B.wait_for_timeout(400); n = await B.evaluate(ULTIMO); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letti'); await B.wait_for_timeout(400)
         atteso(n == 4 and await B.evaluate(ULTIMO) == 2, f'aperta l\'app il conto è lo stesso, e letti i messaggi restano i due inviti: {n} {await B.evaluate(ULTIMO)}'); await altrove(B)
 
@@ -77,15 +77,17 @@ async def main():
         await T.W.evaluate("() => { delete WindowClient.prototype.visibilityState; }")
 
         # 10. buste scritte male: un avviso c'è sempre, uno solo, e niente di strano sullo schermo
-        await T.chiudi(); ora = await T.Q.evaluate("() => Date.now()"); pulito = {'f': ora, 'v': [], 'm': [], 'x': 0, 'i': []}
+        await T.chiudi(); ora = await T.Q.evaluate("() => Date.now()"); pulito = {'f': ora, 'v': [], 'm': [], 'x': 0, 'i': [], 'k': 1}
         for e, i, t in (('nc', ['a1'], 'Carlo invita a una cena'), ('sf', ['a1'], 'Carlo ha spostato una festa'), ('nc', 'a1', 'Carlo invita a una cena'), ('nc', [{}, 5, 'x' * 200], 'Carlo invita a una cena')):
             await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': e, 'i': i}); a = await T.avvisi(); atteso(len(a) == 1 and a[0][0] == t, f'busta {e!r} {i!r}: {a}')
         for e in ('zz', 5, ['n', 'c'], {'n': 1}, '', None):
-            await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [ora + 5], 'n': 1, 'da': 'Carlo', 'e': e, 'i': ['a1']}); a = await T.avvisi(); atteso(a == [['Carlo ha scritto', '1 messaggio da leggere']], f'invito scritto male {e!r}: resta il messaggio: {a}')
+            await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [ora + 5], 'n': 1, 'da': 'Carlo', 'e': e, 'i': ['a1']}); a = await T.avvisi(); atteso(a == [['Carlo ha scritto', '1 messaggio da leggere · 1 invito']] and await T.numero() == 2, f'invito scritto male {e!r}: resta il messaggio, e che c\'è un invito: {a} {await T.numero()}')
         await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [], 'n': 0, 'e': 'nf', 'i': ['a1']}); atteso(await T.avvisi() == [['Invito a una festa', 'Apri per rispondere']], f'senza nome: {await T.avvisi()}')
         await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'nc', 'i': ['a%d' % k for k in range(90)]}); atteso(await T.numero() <= 20, f'il numero non impazzisce: {await T.numero()}')
         # lo stesso invito annunciato due volte conta una volta; uno che l'app conosceva già non si conta di nuovo
         await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'nc', 'i': ['a1']}, {'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'sc', 'i': ['a1']}); atteso(await T.numero() == 1, f'due buste, un invito: {await T.numero()}')
         await metti_stato(T, {**pulito, 'x': 1, 'i': ['a1']}); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'sc', 'i': ['a1']}); atteso(await T.numero() == 1, f'già contato dall\'app: {await T.numero()}')
+        # il telefono con la memoria di prima dell'aggiornamento (senza gli inviti): l'avviso dice dell'invito che la fa partire, e il numero conta quello che sa contare
+        await metti_stato(T, {'f': ora, 'v': [], 'm': [], 'x': 1}); await T.consegna({'f': ora, 'm': [ora + 5], 'n': 1, 'da': 'Carlo', 'e': 'nc', 'i': ['a1', 'a2']}); atteso(await T.avvisi() == [['Carlo invita a una cena', 'Apri per rispondere · 1 messaggio da leggere']] and await T.numero() == 2, f'memoria di prima: {await T.avvisi()} {await T.numero()}')
         print('errori', eR, eB, eC); await b.close()
 asyncio.run(main())

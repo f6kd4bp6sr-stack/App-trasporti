@@ -34,13 +34,15 @@ async def main():
         await T.consegna(*sb2); atteso(await T.avvisi() == [] and await T.numero() == 0, f'già letti: {await T.avvisi()} {await T.numero()}')
 
         # 6. la prova di Regia dice di chi è, se lo sa
-        await T.consegna({'p': 1, 'da': 'Marco'}); atteso(await T.avvisi() == [['🔔 Il campanello funziona', 'È solo una prova di Marco.']], f'prova col nome: {await T.avvisi()}')
-        await T.consegna({'p': 1}); atteso(await T.avvisi() == [['🔔 Il campanello funziona', 'È solo una prova.']], f'prova senza nome: {await T.avvisi()}')
+        await T.consegna({'p': 1, 'da': 'Marco'}); atteso(await T.avvisi() == [['🔔 Il campanello funziona', 'È solo una prova di Marco']], f'prova col nome: {await T.avvisi()}')
+        await T.consegna({'p': 1}); atteso(await T.avvisi() == [['🔔 Il campanello funziona', 'È solo una prova']], f'prova senza nome: {await T.avvisi()}')
 
-        # 7. il caso più pesante: più di sessanta messaggi da leggere e un nome lungo con lettere accentate. La busta parte lo stesso, lunga come le altre
+        # 7. il caso più pesante: più di sessanta messaggi da leggere, un nome lungo con lettere che pesano, una chiamata ancora da leggere e tanti inviti. La busta parte lo stesso, intera e lunga come le altre
         await T.apri(); await B.evaluate("() => { FM.profilo({ nome: 'Elisabétta Mariàngela €€€€€€€€€€' }); return FM.sync(); }"); await allinea(R, C); nomeB = await C.evaluate("() => FM.nome('b')"); atteso(len(nomeB) == 30, f'nome di trenta caratteri: {nomeB!r}')
         await scrive(B, [[f'k{i:03d}', (70 - i) / 60000, f'riga {i}'] for i in range(70)]); await allinea(C, R); await suonate(); CF['viste'].clear()
         await manda(B, 'E questo fa settantuno'); await B.wait_for_timeout(500); sc, sr = await suonate(C, R); atteso(len(sc) == 1 and sc[0]['da'] == nomeB and len(sc[0]['m']) == 60 and sc[0]['n'] > 70, f'busta piena: {[(x.get("da"), len(x["m"]), x["n"]) for x in sc]}')
+        await B.evaluate("async () => { FM.chiamaTutti(5); for (let i = 1; i < 13; i++) FM.nuovoEvento({ k: 'cena', n: 'Cena ' + i, q: FM.iso(new Date(Date.now() + i * 864e5)) + 'T20:00' }); await FM.sync(); }"); await B.wait_for_timeout(700); sc, sr = await suonate(C, R)
+        atteso(len(sc) == 1 and sc[0]['c'][1] == nomeB and sc[0]['e'] == 'nc' and len(sc[0]['i']) == 10 and len(sc[0]['m']) == 60 and sc[0]['da'] == nomeB, f'busta pienissima, con tutto dentro: {[(x.get("c"), x.get("e"), len(x.get("i", [])), len(x["m"])) for x in sc]}')
         atteso({len(x[2]) for v in CF['viste'] for x in json.loads(v['corpo'])['b']} == lunghe, f'lunga come le altre: {[len(x[2]) for v in CF["viste"] for x in json.loads(v["corpo"])["b"]]} {lunghe}')
         atteso(all(len(base64.b64decode(x[2])) <= 4096 for v in CF['viste'] for x in json.loads(v['corpo'])['b']), 'e dentro il limite di Apple (4096)')
         print('errori', eR, eB, eC); await b.close()

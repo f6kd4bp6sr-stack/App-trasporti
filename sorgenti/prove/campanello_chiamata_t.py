@@ -42,11 +42,19 @@ async def main():
         senza = {k: v for k, v in sb2[0].items() if k != 'c'}; senza['m'] = senza['m'] + [max(senza['m']) + 500]; senza['n'] = 3
         await T.consegna(senza); atteso(await T.avvisi() == [['🔔 Carlo chiama tutti', frasi[1] + ' · 3 messaggi da leggere']], f'il telefono se la ricorda: {await T.avvisi()}')
 
+        # il telefono se la ricorda anche quando a dirglielo è stata l'app: aperta (ma non la chat), e poi chiusa
+        await T.apri(); await allinea(B); await B.wait_for_timeout(300); s = await T.stato(); atteso(s.get('c') == [t, 'Carlo', frasi[1]], f'l\'app scrive la chiamata ancora da leggere: {s}'); await T.chiudi()
+        poi = dict(senza); poi['m'] = senza['m'] + [max(senza['m']) + 500]; poi['n'] = 4; await T.consegna(poi); atteso(await T.avvisi() == [['🔔 Carlo chiama tutti', frasi[1] + ' · 4 messaggi da leggere']], f'dopo un\'apertura veloce: {await T.avvisi()}')
+
         # 5. una chiamata di più di un quarto d'ora fa non prende più il posto dei messaggi nuovi; una già letta non torna
         ora = await T.Q.evaluate("() => Date.now()"); vecchio = {'f': ora - 3600000, 'v': [], 'm': [], 'x': 0}
         await metti_stato(T, vecchio); await T.consegna({'f': ora - 3600000, 'm': [ora - 20 * 60000, ora - 1000], 'n': 2, 'da': 'Marco', 'c': [ora - 20 * 60000, 'Carlo', frasi[0]]}); atteso(await T.avvisi() == [['Marco ha scritto', '2 messaggi da leggere']], f'chiamata vecchia: {await T.avvisi()}')
         await metti_stato(T, vecchio); await T.consegna({'f': ora - 3600000, 'm': [ora - 5 * 60000, ora - 1000], 'n': 2, 'da': 'Marco', 'c': [ora - 5 * 60000, 'Carlo', frasi[0]]}); atteso(await T.avvisi() == [['🔔 Carlo chiama tutti', frasi[0] + ' · 2 messaggi da leggere']], f'chiamata di cinque minuti fa: {await T.avvisi()}')
         await metti_stato(T, vecchio); await T.consegna({'f': ora - 60000, 'm': [ora - 1000], 'n': 1, 'da': 'Marco', 'c': [ora - 5 * 60000, 'Carlo', frasi[0]]}); atteso(await T.avvisi() == [['Marco ha scritto', '1 messaggio da leggere']], f'chiamata già letta: {await T.avvisi()}')
+        # due chiamate vicine: vale l'ultima, che la sappia la busta o il telefono
+        una, due = [ora - 6 * 60000, 'Carlo', frasi[0]], [ora - 2 * 60000, 'Dario', frasi[1]]
+        for sa, dice in ((una, due), (due, una)):
+            await metti_stato(T, dict(vecchio, m=[sa[0]], c=sa)); await T.consegna({'f': ora - 3600000, 'm': [una[0], due[0]], 'n': 2, 'da': dice[1], 'c': dice}); atteso(await T.avvisi() == [['🔔 Dario chiama tutti', frasi[1] + ' · 2 messaggi da leggere']], f'due chiamate, il telefono sa {sa[1]}, la busta dice {dice[1]}: {await T.avvisi()}')
 
         # 6. una chiamata scritta male non ferma l'avviso e non mette niente di strano sullo schermo
         for c in ('x', [ora - 1000], [ora - 1000, 5, {}], [ora - 1000, '', frasi[0]], [ora - 1000, 'Carlo', ''], ['ieri', 'Carlo', frasi[0]], {'t': ora}, None):
