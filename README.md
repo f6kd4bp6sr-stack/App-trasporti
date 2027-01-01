@@ -286,7 +286,8 @@ richiesta, gli stessi testi.
   aperta. *(Cambiato lo stesso giorno, vedi la sezione sotto: l'app lo propone da sé all'apertura, e chi aveva già il numero viene iscritto da solo.)*
 - **Che cosa succede** (`motore.js`, «il campanello»): arrivato il messaggio nello spazio di famiglia, il telefono di chi scrive chiude una busta per ogni
   telefono di chi ha qualcosa da leggere (RFC 8291) e la firma (RFC 8292); il servizio la passa ad Apple; sul telefono il service worker
-  (`sorgenti/campanello/avviso.js`) mostra «Nuovo messaggio in famiglia» e mette il numero: messaggi da leggere, più inviti e richieste come ad app aperta.
+  (`sorgenti/campanello/avviso.js`) mostra l'avviso *(«Nuovo messaggio in famiglia»; dalla sezione sotto dice chi scrive)* e mette il numero: messaggi da
+  leggere, più inviti e richieste come ad app aperta.
   Suonano messaggi, proposte e sondaggi nuovi; non le correzioni, le reazioni, i voti e le cancellazioni. Toccando l'avviso si aprono i Messaggi.
 - **Che cosa si vede da fuori**: dentro la busta ci sono solo ore (fin dove si è letto, quelle dei messaggi da leggere) e quanti sono *(dalla sezione sotto
   anche il nome di chi scrive, mai il testo)*; la apre solo quel telefono, e sono tutte lunghe uguali. Cloudflare vede quando parte un avviso, da quale connessione, da quale sito (il browser lo dice sempre) e verso quali
@@ -295,7 +296,7 @@ richiesta, gli stessi testi.
   esito): si spegne nelle impostazioni del servizio, alla voce «Observability».
 - **Dati salvati** (solo aggiunte, niente si cancella): nel file di Regia `campanello` = `{ u: indirizzo, k: chiave pubblica, d: chiave segreta, t }`, nel
   file di ognuno `push` = `{ <dispositivo>: { e, p, a, t } }` (l'iscrizione presso Apple; spenta resta `{ t }`). Solo sul telefono: `fm-…-campana`, `-suona`,
-  `-noCampana` e la memoria `fm-campana` del service worker (ore, niente nomi). La chiave nasce quando Regia collega il servizio, e resta la stessa
+  `-noCampana` e la memoria `fm-campana` del service worker (ore e, dalla sezione sotto, i nomi che l'avviso deve mostrare: mai i testi). La chiave nasce quando Regia collega il servizio, e resta la stessa
   scollegandolo. Rinnovando lo spazio di famiglia l'indirizzo resta e la chiave cambia da sola: un telefono perso non può far suonare chi si è già
   ricollegato, e chi si ricollega si iscrive da solo.
 - **Più apparecchi con la stessa lettera** (iPhone e iPad di Marco): suonano tutti, fino a dieci, i più recenti. Togliendo e rimettendo l'icona l'iscrizione
@@ -321,8 +322,11 @@ richiesta, gli stessi testi.
 Chiesto da Marco lo stesso giorno («Implementa campanella 1 e 2, estendi 5 e 6a anche a telefono bloccato, 7 con scelta di messaggio»): allarga la prima
 versione qui sopra, che diceva «solo per i Messaggi, mai nomi né testo». Tocca le sei app Family e l'app di Marco; **il servizio su Cloudflare non cambia**
 (passa buste chiuse: non sa che cosa c'è dentro). Finché Regia non collega il campanello resta tutto come prima.
-- **Chi scrive (6a)**: nella busta, con le ore, viaggia il nome di chi ha scritto (`da`, al più 30 lettere): l'avviso diventa «… ha scritto» / «n messaggi da
-  leggere», anche a telefono bloccato. Il testo del messaggio non c'è mai. Le buste sono tutte lunghe 2048 byte.
+- **Chi scrive (6a)**: nella busta, con le ore, viaggia il nome di chi ha scritto, quello che si vede in chat (`da`, al più 30 lettere): l'avviso diventa «…
+  ha scritto» / «n messaggi da leggere», anche a telefono bloccato. Il testo del messaggio non c'è mai. Le buste sono tutte lunghe 2048 byte.
+- **Ogni avviso dice tutto quello che aspetta**: ad un telefono spento o senza rete Apple consegna solo l'ultima busta, e gli avvisi si sostituiscono l'uno con
+  l'altro. Perciò ogni busta porta messaggi da leggere, chiamata degli ultimi quindici minuti e inviti senza risposta, e l'avviso li dice insieme («3 messaggi
+  da leggere · 1 invito»): una chiamata non sparisce se arriva un messaggio, né un invito se arriva una prova.
 - **Chiamata a tutti (7)**: nei Messaggi, «🔔 Chiama tutti» fa scegliere una di sei frasi pronte (`CHIAMATE` in `motore.js`) e la manda a tutti: è un
   messaggio della chat con il campo `ch`. L'avviso dice «🔔 … chiama tutti» e la frase, e resta in vista un quarto d'ora anche se intanto qualcuno risponde.
   Sull'avviso finisce solo una frase dell'elenco, mai un testo scritto a mano.
@@ -332,15 +336,26 @@ versione qui sopra, che diceva «solo per i Messaggi, mai nomi né testo». Tocc
   passato, né a chi viene aggiunto dopo a un invito che c'era già.
 - **Controllo da Regia (2)**: in «Chi lo riceve» ogni persona con gli avvisi attivi ha «Prova», che manda un avviso di prova solo ai suoi telefoni («È solo
   una prova di …»). Se Apple risponde che un telefono non è più iscritto (404 o 410) la riga dice «non riceve più»: lo segna chiunque provi a mandargli un
-  avviso, non gli si manda altro, e quel telefono si iscrive da capo da solo la prossima volta che lì si apre l'app (una volta per apertura). Un telefono mai
-  aperto, o con le notifiche spente nelle Impostazioni dell'iPhone, da qui non si può distinguere finché lì non si apre l'app («da attivare»).
-- **Richiesta all'apertura (1)**: l'iPhone dà il permesso solo dopo un tocco, quindi «da sé» vuol dire che l'app lo chiede: una volta, al primo controllo
-  riuscito di una visita, una finestra dice che cosa arriva, con «Attiva» e «No, grazie». «No, grazie» non lo fa chiedere più (resta in Impostazioni); chiusa
-  senza rispondere, con un tocco fuori o uscendo dall'app, torna il giorno dopo. Chi aveva già dato il permesso per il numero semplice viene iscritto senza
-  toccare niente e la finestra glielo dice, con «Spegni»; se l'iPhone vuole comunque un tocco lo si chiede, se Apple non risponde si riprova alla visita dopo.
-  Non interrompe: aspetta una dozzina di secondi che non si stia scrivendo e che non ci siano menu, fogli, feste o blocchi aperti (`window.FM_OCCUPATA` di
-  ogni app dice il resto: prima configurazione, festa del giorno ancora da vedere), poi se ne riparla alla prossima apertura. Appena comparsa, e a ogni
-  cambio, per mezzo secondo non ascolta i tocchi. È l'unica domanda che l'app fa all'apertura (`REGOLE.md`, regola 9).
+  avviso, e finché non si è iscritto da capo non gli si manda altro, tranne «Prova». Si iscrive da solo la prossima volta che lì si apre l'app (un tentativo per
+  visita); se per farlo l'iPhone vuole un tocco, il telefono risulta «da attivare» e quel tocco lo chiede la finestra. Con più apparecchi la riga dice «non
+  riceve più» solo se non ne resta nessuno attivo. Un telefono mai aperto, o con le notifiche spente nelle Impostazioni dell'iPhone, da qui non si può
+  distinguere finché lì non si apre l'app: poi risulta «da attivare».
+- **Richiesta all'apertura (1)**: l'iPhone dà il permesso solo dopo un tocco, quindi «da sé» vuol dire che l'app lo chiede: al primo controllo riuscito di una
+  visita una finestra dice che cosa arriva, con «Attiva» e «No, grazie». «No, grazie» non lo fa chiedere più (resta in Impostazioni, e attivandolo da lì quel no
+  non vale più); chiusa senza rispondere, con un tocco fuori o uscendo dall'app, torna il giorno dopo. Chi aveva già dato il permesso per il numero semplice
+  viene iscritto senza toccare niente e la finestra glielo dice, con «Spegni»; se l'iPhone vuole comunque un tocco lo si chiede, se Apple non risponde si
+  riprova alla visita dopo. A chi risponde «Non consentire» all'iPhone la finestra spiega dove si cambia idea (l'iPhone non lo chiede una seconda volta).
+  È l'unica domanda che l'app fa all'apertura (`REGOLE.md`, regola 9).
+- **La finestra non interrompe**: compare solo nei primi quindici secondi di una visita (che comincia aprendo l'app, o tornandoci dopo più di cinque minuti),
+  quando la pagina è pronta, non si sta scrivendo e non ci sono menu, fogli, feste o blocchi aperti (`window.FM_OCCUPATA` di ogni app dice il resto: prima
+  configurazione, festa del giorno ancora da vedere); dopo una festa aspetta che finisca. Passati quelli, se ne riparla alla visita dopo. Per quattro decimi da
+  quando si vede davvero non ascolta i tocchi, e il secondo tocco di un doppio tocco non passa alla pagina sotto. Finché è aperta l'app non si aggiorna da sola.
+  Con la tastiera: Tab tra i suoi tasti, Esc la chiude.
+- **Precedenza**: il campanello suona appena il messaggio è arrivato nello spazio di famiglia, prima di ogni altra richiesta dell'app, con la priorità alta della
+  rete e anche se chi scrive esce subito dall'app. Se il servizio o Apple non rispondono riprova dopo tre secondi, poi ai controlli dopo, sempre più di rado
+  (fino a un'ora), e subito quando torna la rete o si mette via l'app; con i soli telefoni rimasti indietro, per un giorno (un invito finché è nel futuro). Le
+  attese hanno un limite: venti secondi per Apple, otto per il service worker e per togliere un'iscrizione, sessanta per il permesso dell'iPhone; una risposta
+  arrivata dopo non conta più.
 - **Che cosa si vede da fuori**: come prima. Cloudflare e Apple vedono quando parte un avviso e verso quali telefoni; il nome, la frase della chiamata e il
   tipo di invito stanno dentro la busta, che apre solo il telefono che la riceve. Se a schermo bloccato il testo dell'avviso si legge lo decide ognuno sul
   suo iPhone: Impostazioni → Notifiche → «Mostra anteprime» (Sempre, Quando sbloccato, Mai), anche per la sola app.
@@ -349,9 +364,11 @@ versione qui sopra, che diceva «solo per i Messaggi, mai nomi né testo». Tocc
   telefono: `fm-…-campanaVista` (il giorno dell'ultima richiesta) e `fm-…-campanaDaDire` (iscritto da solo, ancora da dire), oltre a `-noCampana` che c'era.
 - **Limiti**: suono e vibrazione li sceglie l'iPhone, non l'app (uno solo per tutti gli avvisi «di default»: Impostazioni → Suoni e feedback aptico);
   quanto testo si legge e dove compare l'avviso dipendono dall'iPhone e dalle sue impostazioni. Nell'app di Marco il numero sull'icona conta messaggi e
-  richieste, non gli inviti, come prima.
-- Prove: `campanello_chi_t`, `campanello_chiamata_t`, `campanello_inviti_t`, `campanello_controllo_t`, `campanello_da_se_t`, `campanello_da_se_gia_t`, più
-  quelle della sezione sopra adattate. **Da provare su iPhone veri**: la finestra alla prima apertura dopo l'aggiornamento e il permesso chiesto da «Attiva»;
+  richieste, non gli inviti, come prima. Un invito a cui si è risposto senza rete può essere ancora contato finché non si riapre l'app; un invito spostato, se
+  poi arriva un messaggio, resta nell'avviso come invito senza dire che è cambiato. Sui telefoni che non hanno ancora la versione nuova (basta aprire l'app una
+  volta) un invito o una chiamata si vedono come «Nuovo messaggio in famiglia».
+- Prove: `campanello_chi_t`, `campanello_chiamata_t`, `campanello_inviti_t`, `campanello_controllo_t`, `campanello_da_se_t`, `campanello_da_se_gia_t`,
+  `campanello_finestra_t`, `campanello_blindato_t`, più quelle della sezione sopra adattate. **Da provare su iPhone veri**: la finestra alla prima apertura dopo l'aggiornamento e il permesso chiesto da «Attiva»;
   chi aveva già il numero sull'icona (deve trovarsi iscritto senza domande dell'iPhone: se invece serve un tocco, compare la richiesta); il nome nell'avviso a
   telefono bloccato; una chiamata a tutti; un invito nuovo; «Prova» da Regia su un altro telefono.
 - Tornare indietro: come sopra, «Scollega» in Regia spegne tutto per tutti, richiesta all'apertura compresa.

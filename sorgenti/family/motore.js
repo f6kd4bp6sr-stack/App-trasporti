@@ -1929,7 +1929,7 @@
   /* un'attesa non dura per sempre: passati ms si va avanti, con l'errore «perche» */
   const alMassimo = (ms, p, perche) => Promise.race([p, new Promise((_, no) => setTimeout(no, ms, new Error(perche)))]);
   /* una volta per telefono, con un tocco: il permesso e, se Marco ha collegato il campanello, l'iscrizione agli avvisi */
-  async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await alMassimo(60000, Notification.requestPermission(), "l'iPhone aspetta ancora una risposta sul permesso: chiudi l'app, riaprila e riprova"); if (r !== "granted") throw new Error("permesso non concesso: si dà nelle Impostazioni dell'iPhone → Notifiche");
+  async function attivaPallino() { if (!("setAppBadge" in navigator) || typeof Notification === "undefined") throw new Error("su questo telefono serve iOS 16.4 o più recente e l'app aperta dall'icona sulla Home"); const r = await alMassimo(60000, Notification.requestPermission(), "l'iPhone aspetta ancora una risposta sul permesso: chiudi l'app, riaprila e riprova"); if (r !== "granted") throw new Error("permesso non concesso" + (r === "denied" ? ", e l'iPhone non lo chiede più. Se cambi idea: Impostazioni dell'iPhone → Notifiche → il nome dell'app → «Consenti notifiche»" : ": riprova"));
     if (campanaPossibile()) try { await iscrivi(); } catch (e) { nota(e, "campanello"); throw new Error(e instanceof DOMException ? "il permesso c'è, ma Apple non risponde: controlla la rete e riprova" : e.message); } return true; }
   /* ---------- 🔔 il campanello (1/1/2027, scelto da Marco) ----------
      Ad app chiusa il numero sull'icona cambia solo se al telefono arriva una notifica di Apple, e a mandarla dev'essere un servizio in rete: una pagina web con Apple
@@ -1977,10 +1977,10 @@
      collega il campanello dice come stanno le cose senza: nessuna notifica, e ad app chiusa il numero non cambia */
   let esitoPallino = "";
   function schedaPallino(app, altro) { if (!("setAppBadge" in navigator)) return ""; const puo = campanaPossibile(), suona = puo && campanaAccesa(), ok = badgeOk();
-    const num = "il numero delle novità (" + (chatAttiva() ? "messaggi da leggere e " : "") + altro + ")", quando = "quando in famiglia qualcuno scrive, ti invita o chiama tutti", avviso = "un avviso che dice chi scrive, non il messaggio";
-    return `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${suona ? `Attivo anche ad app chiusa: ${quando}, il numero cambia e arriva ${avviso}. Suono e striscia si scelgono nelle Impostazioni dell'iPhone → Notifiche → ${app}.`
-      : puo && ok ? `Attivo, ma il numero cambia solo quando apri l'app. Può cambiare anche ad app chiusa, ${quando}: l'iPhone lo permette solo insieme a ${avviso}.`
-      : puo ? `Mostra sull'icona di ${app} ${num}. Cambia anche ad app chiusa, ${quando}: l'iPhone lo permette solo insieme a ${avviso}.`
+    const num = "il numero delle novità (" + (chatAttiva() ? "messaggi da leggere e " : "") + altro + ")", quando = "quando in famiglia qualcuno scrive, ti invita o chiama tutti", dice = "dice chi scrive, non il messaggio (di una chiamata a tutti, la frase scelta)";
+    return `<div class="card"><h3>🔴 Pallino sull'icona</h3><p>${suona ? `Attivo anche ad app chiusa: ${quando}, il numero cambia e arriva un avviso che ${dice}. Suono e striscia si scelgono nelle Impostazioni dell'iPhone → Notifiche → ${app}.`
+      : puo && ok ? `Attivo, ma il numero cambia solo quando apri l'app. Può cambiare anche ad app chiusa, ${quando}: l'iPhone vuole che insieme arrivi un avviso, che ${dice}.`
+      : puo ? `Mostra sull'icona di ${app} ${num}. Cambia anche ad app chiusa, ${quando}: l'iPhone vuole che insieme arrivi un avviso, che ${dice}.`
       : ok ? `Attivo: sull'icona di ${app} compare ${num}. Si aggiorna quando apri o metti via ${app}: ad app chiusa non cambia da solo, e non arrivano notifiche.`
       : `Mostra sull'icona di ${app} il numero delle novità. L'iPhone chiede il permesso per le notifiche: serve solo al numero, Family non manda notifiche. Ad app chiusa il numero non cambia da solo: si aggiorna quando apri ${app}.`}</p>` +
       (suona ? `<button type="button" class="w alt" data-a="campanavia">Spegni gli avvisi</button>` : ok && !puo ? "" : `<button type="button" class="w" data-a="pallino">${ok ? "Attiva anche ad app chiusa" : "Attiva il pallino"}</button>`) + (esitoPallino ? `<p class="mut" role="status">⚠️ ${esc(esitoPallino)}</p>` : "") + `</div>`; }
@@ -1997,10 +1997,11 @@
   /* l'iPhone può volere un tocco anche per iscriversi di nuovo: allora il telefono risulta spento, anche in Regia, e quel tocco lo chiede la finestra. Se è Apple che non risponde si riprova alla visita dopo */
   const riiscrivi = () => iscrivi().catch(e => { nota(e, "campanello"); if (!e || e.name !== "NotAllowedError") return; jset(K("campana"), ""); if (OGG(mio.push[DEV]).e) { spegniMio(DEV); salvaMio(); presto(); } avvisa(); chiediCampanello(); });
   /* ---------- il campanello si propone da sé (1/1/2027, scelto da Marco) ----------
-     Il permesso per gli avvisi l'iPhone lo dà solo dopo un tocco: perciò, una volta, all'apertura l'app lo chiede con una finestra che dice che cosa arriva. Chi il permesso l'ha
-     già dato (il numero semplice) viene iscritto senza toccare niente, e la finestra glielo dice, con il tasto per spegnere. Si decide una volta per visita, al primo controllo
-     riuscito di quella visita: mai a metà di quello che si sta facendo. La finestra aspetta, per una dozzina di secondi, che non si stia scrivendo e che non ci siano menu, fogli,
-     feste o blocchi aperti (ogni app dice il resto con FM_OCCUPATA); passati quelli se ne riparla alla prossima apertura. Chi esce dall'app con la finestra aperta non la ritrova.
+     Il permesso per gli avvisi l'iPhone lo dà solo dopo un tocco: perciò all'apertura l'app lo chiede, con una finestra che dice che cosa arriva. Chi il permesso l'ha già dato
+     (il numero semplice) viene iscritto senza toccare niente, e la finestra glielo dice, con il tasto per spegnere. Si decide una volta per visita, al primo controllo riuscito:
+     una visita comincia aprendo l'app, o tornandoci dopo più di cinque minuti. La finestra compare solo nei primi quindici secondi, quando non si sta scrivendo e non ci sono menu,
+     fogli, feste o blocchi aperti (ogni app dice il resto con FM_OCCUPATA; prima la festa, poi lei): passati quelli se ne riparla alla visita dopo, mai a metà di quello che si
+     sta facendo. Chi esce dall'app con la finestra aperta non la ritrova.
      Sul telefono: fm-…-noCampana = ha detto di no, non si chiede più; fm-…-campanaVista = il giorno dell'ultima richiesta (senza risposta, torna il giorno dopo);
      fm-…-campanaDaDire = iscritto da solo, ancora da dire */
   const appLibera = () => { try { const d = document, a = d.activeElement, f = d.querySelector(".vc-campo:not(.largo):not([data-foglio=chiuso]) .vc-foglio"), q = f && f.getBoundingClientRect(), su = q && q.height && d.elementFromPoint(q.left + q.width / 2, Math.min(q.top + 10, innerHeight - 1)); /* il foglio delle fermate di «Cerca», se si vede davvero */
@@ -2010,11 +2011,11 @@
     if (Date.now() > fine) return; if (appLibera()) f(); else attesa = setTimeout(t, 500); }; t(); };
   /* le due ragioni si riguardano qui: aspettando che l'app si liberasse si può aver già deciso dalle Impostazioni */
   function finestraCampana(tipo, spegni) { if (finestra || !campanaPossibile() || (tipo === "chiedi" ? campanaAccesa() || jget(K("noCampana"), 0) || jget(K("campanaVista"), "") === iso(new Date()) : !campanaAccesa() || !jget(K("campanaDaDire"), 0))) return; stile();
-    let giro = 0; const o = document.createElement("div"), prima = document.activeElement, cosa = "in famiglia qualcuno scrive, ti invita o chiama tutti, ti arriva un avviso anche ad app chiusa, e sull'icona compare il numero rosso.", legge = "Nell'avviso si legge chi scrive, non il messaggio.";
+    let giro = 0; const o = document.createElement("div"), prima = document.activeElement, cosa = "in famiglia qualcuno scrive, ti invita o chiama tutti, ti arriva un avviso anche ad app chiusa, e sull'icona compare il numero rosso.", legge = "Nell'avviso si legge chi scrive, non il messaggio; di una chiamata a tutti, la frase scelta.";
     const disegna = (t, err) => { o.dataset.t = t; delete o.dataset.da; o.innerHTML = `<div class="fm" role="dialog" aria-modal="true" aria-labelledby="fmCampT" tabindex="-1">` + (
-      t === "chiedi" ? `<h2 id="fmCampT">🔔 Vuoi un avviso quando ti scrivono?</h2><p>Quando ${cosa}</p><p class="mut">${legge} Se dici di no, lo trovi quando vuoi in ☰ → Impostazioni.</p><button type="button" class="w" data-camp="si">Attiva</button><button type="button" class="w alt" data-camp="no">No, grazie</button>`
-      : t === "attivo" ? `<h2 id="fmCampT">🔔 Avvisi attivi</h2><p>Da adesso, quando ${cosa}</p><p class="mut">${legge} Suono e striscia si scelgono nelle Impostazioni dell'iPhone → Notifiche; per spegnerli: ☰ → Impostazioni.</p><button type="button" class="w" data-camp="ok">Va bene</button>` + (spegni ? `<button type="button" class="w alt" data-camp="spegni">Spegni</button>` : "")
-      : `<h2 id="fmCampT">🔔 Avvisi non attivati</h2><p role="alert">⚠️ ${esc(err)}</p><p class="mut">Puoi riprovare quando vuoi da ☰ → Impostazioni.</p><button type="button" class="w" data-camp="chiudi">Chiudi</button>`) + `</div>`;
+      t === "chiedi" ? `<h2 id="fmCampT">🔔 Vuoi un avviso quando ti scrivono?</h2><p>Quando ${cosa}</p><p class="mut">${legge} Se dici di no, puoi attivarlo quando vuoi da ☰ → Impostazioni.</p><button type="button" class="w" data-camp="si">Attiva</button><button type="button" class="w alt" data-camp="no">No, grazie</button>`
+      : t === "attivo" ? `<h2 id="fmCampT">🔔 Avvisi attivi</h2><p>${spegni ? "Il permesso l'avevi già dato: da" : "Da"} adesso, quando ${cosa}</p><p class="mut">${legge} Suono e striscia si scelgono nelle Impostazioni dell'iPhone → Notifiche. Per spegnere gli avvisi: ☰ → Impostazioni → «🔴 Pallino sull'icona».</p><button type="button" class="w" data-camp="ok">Va bene</button>` + (spegni ? `<button type="button" class="w alt" data-camp="spegni">Spegni</button>` : "")
+      : `<h2 id="fmCampT">🔔 Avvisi non attivati</h2><p role="alert">${esc(err[0].toUpperCase() + err.slice(1))}.</p>${Notification.permission === "denied" ? "" : `<p class="mut">Puoi riprovare quando vuoi da ☰ → Impostazioni.</p>`}<button type="button" class="w" data-camp="chiudi">Chiudi</button>`) + `</div>`;
       try { o.firstChild.focus({ preventScroll: true }); } catch (e) {}
       /* data-da: da quando si vede davvero (il secondo fotogramma): un telefono lento può metterci più di quello che sembra */
       const g = ++giro, v = () => { if (g === giro && !o.dataset.da) o.dataset.da = performance.now(); }; requestAnimationFrame(() => requestAnimationFrame(v)); setTimeout(v, 1000); };
@@ -2076,7 +2077,7 @@
   const chiama = (u, k, b) => { const body = JSON.stringify({ k, b }); return fetch(u, { method: "POST", body, priority: "high", keepalive: body.length < 60000 /* di più il browser non la farebbe partire */, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000) }); };
   /* quello che deve ancora far suonare gli altri: { chiave: 1 } = tutti, { chiave: [dispositivi] } = solo quelli per cui il servizio o Apple non hanno risposto. La chiave è l'id di un
      messaggio nuovo, oppure "e:" / "s:" + l'id di un invito messo o spostato. Non le correzioni, le reazioni o i voti. Si riprova (vedi riprovaPresto) finché ha senso: un messaggio per un giorno, un invito finché è nel futuro;
-     mentre la richiesta è in viaggio la chiave esce dalla lista, così chiudere l'app a metà non fa suonare due volte. Nella busta contano solo i messaggi già arrivati nello spazio di
+     la chiave esce dalla lista quando la richiesta parte: chiudere l'app prima, mentre si cifrano le buste, non la perde; chiuderla dopo non fa suonare due volte. Nella busta contano solo i messaggi già arrivati nello spazio di
      famiglia: gli altri, partendo, cambiano ora */
   let suonaDa = 0, suonaN = 0; const daSuonare = () => OGG(jget(K("suona"), {})), segnaNuovo = mid => { segnaAttesa(mid); if (campanello()) { jset(K("suona"), Object.assign(daSuonare(), { [mid]: 1 })); suonaDa = suonaN = 0; urgente = true; } };
   /* il servizio, o Apple, non ha risposto: si riprova una volta dopo tre secondi, poi ai controlli dopo, sempre più di rado (fino a un'ora); e subito quando torna la rete o quando si mette via
@@ -2093,14 +2094,16 @@
   async function suona() { const q = daSuonare(), lista = Object.keys(q); if (!lista.length || STATO.altroTelefono && !STATO.sostituito) return; /* telefono non ancora accettato: quello che scrive non è arrivato a nessuno, e se viene accettato suonerà allora */ const c = campanello(), att = inAttesa(), ore = new Map(mio.msgs.map(m => [m.id, m.t])), adesso = Date.now();
     /* un messaggio suona per un giorno; un invito finché è nel futuro, anche se era un altro appuntamento messo da tempo o è rimasto giorni senza rete. Quello che non c'è più non suona */
     const vivo = i => { const x = invitoDi(i); return x ? invitoFuturo(x) : ore.has(i) && (!!att[i] || adesso - ore.get(i) < 864e5); };
-    const vivi = c && !STATO.altroTelefono ? lista.filter(vivo) : [], ora = adesso < suonaDa ? [] : vivi.filter(i => !att[i]), resta = vivi.filter(i => !ora.includes(i)), segna = (l, v) => Object.fromEntries(l.map(i => [i, v || q[i]]));
-    if (resta.length !== lista.length) jset(K("suona"), segna(resta)); if (!ora.length) return; const inv = ora.filter(invitoDi), msg = ora.filter(i => !invitoDi(i)), chi = [], dove = [], b = []; let mancano = null;
+    const vivi = c && !STATO.altroTelefono ? lista.filter(vivo) : [], ora = adesso < suonaDa ? [] : vivi.filter(i => !att[i]), segna = (l, v) => Object.fromEntries(l.map(i => [i, v || q[i]]));
+    if (vivi.length !== lista.length) jset(K("suona"), segna(vivi)); if (!ora.length) return; const inv = ora.filter(invitoDi), msg = ora.filter(i => !invitoDi(i)), chi = [], dove = [], b = []; let mancano = null;
     try { const l = messaggi().filter(m => !att[m.id]); for (const d of membriChat()) { if (d === io()) continue;
         /* a chi: per un messaggio, chi ne ha da leggere; per un invito, chi deve ancora rispondere. Un telefono riceve una busta sola */
         const aperti = new Set(invitiPer(d).map(x => x.id)), suoi = inv.filter(i => aperti.has(i.slice(2))), dati = perBusta(l, d, suoi), a = (dati.n ? msg : []).concat(suoi).flatMap(i => q[i]); if (!a.length) continue;
         /* più di un apparecchio ce l'ha solo Marco, e di un'icona tolta e rimessa resta qui anche l'iscrizione di prima: suonano tutti. Gli altri hanno un telefono solo; in tutto il servizio accetta 20 buste */
         for (const [dev, tel] of Object.entries(OGG(OGG(tutto()[d]).push)).filter(([j, x]) => x.e && !muto(d, j, x) && (a.includes(1) || a.includes(j))).slice(0, d === "r" ? 10 : 2))
           try { b.push(await busta(c, tel, dati)); chi.push(dev); dove.push([d + "." + dev, tel.e]); } catch (e) { nota(e, "campanello"); } }
+      /* cifrando è passato un attimo: se un altro giro ne ha già fatte suonare si ricomincia con quelle rimaste; una segnata di nuovo (l'invito spostato ancora) resta, e suonerà quando è arrivata */
+      const qui = daSuonare(), poi = inAttesa(); if (ora.some(i => !qui[i])) return suona(); jset(K("suona"), Object.fromEntries(Object.entries(qui).filter(([i]) => !ora.includes(i) || poi[i])));
       if (!b.length) return; const r = await chiama(c.u, c.k, b), e = r.ok ? await r.json() : []; mancano = chi.filter((_, i) => { const n = r.ok ? e[i] : r.status; return !n || n === 429 || n >= 500; });
       if (r.ok) segnaMuti(dove.filter((_, i) => e[i] === 404 || e[i] === 410)); /* per Apple non è più iscritto: non si riprova, e lo si fa sapere */ } catch (e) { nota(e, "campanello"); }
     if (mancano && !mancano.length) suonaN = 0; else { jset(K("suona"), Object.assign(segna(ora, mancano), daSuonare())); suonaDa = adesso + Math.min(60, 2 ** suonaN++ - 1) * 60000; if (suonaN === 1) setTimeout(suona, 3000); } }

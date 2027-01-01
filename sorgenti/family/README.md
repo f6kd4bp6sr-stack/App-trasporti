@@ -150,10 +150,10 @@ e `storie-raccontami` (da tenere).
 - Barra in basso: la pagina aperta sta su una pastiglia nel colore dell'app e fa un piccolo salto.
 
 ## Pallino sull'icona
-Si attiva solo dalle Impostazioni (dal 20/12/2026 non viene più proposto all'apertura): su iPhone il numero sull'icona richiede il permesso notifiche, che iOS non permette di saltare. Finché Regia non collega 🔔 Campanello l'app non manda notifiche: il permesso serve solo al numero, e la scheda lo dice (26/12/2026).
+Senza campanello si attiva solo dalle Impostazioni (dal 20/12/2026 non viene più proposto all'apertura): su iPhone il numero sull'icona richiede il permesso notifiche, che iOS non permette di saltare. Finché Regia non collega 🔔 Campanello l'app non manda notifiche: il permesso serve solo al numero, e la scheda lo dice (26/12/2026).
 Impostazioni (ingressi) e home di Marco (Muoviti) → «Attiva il pallino»: con il permesso notifiche l'icona mostra il numero delle novità (messaggi da leggere, cene senza risposta; per Marco anche le richieste nuove). Si aggiorna quando l'app viene aperta o chiusa: senza un servizio di notifiche push non cambia ad app chiusa.
 Col campanello (1/1/2027) il numero cambia anche ad app chiusa quando arriva un messaggio, un invito o una chiamata a tutti, insieme a un avviso: come funziona sta nel `README.md` principale, «Campanello». La scheda è una sola per le due app (`FM.schedaPallino` e `FM.tastoPallino` in `motore.js`).
-Sempre dall'1/1/2027, per scelta di Marco, col campanello collegato l'app lo propone da sé all'apertura, una volta (è l'unica eccezione a «non viene più proposto all'apertura» qui sopra): la finestra è del motore (`finestraCampana`), uguale nelle due app; ogni app dice quando non va interrotta con `window.FM_OCCUPATA`.
+Sempre dall'1/1/2027, per scelta di Marco, col campanello collegato l'app lo propone da sé all'apertura, al più una volta al giorno finché non si risponde (è l'unica eccezione a «non viene più proposto all'apertura» qui sopra): la finestra è del motore (`finestraCampana`), uguale nelle due app; ogni app dice quando non va interrotta con `window.FM_OCCUPATA`.
 
 ## Più dispositivi con la stessa lettera
 Ogni scrittura porta l'identificativo del dispositivo; se il file su GitHub è stato scritto da un altro dispositivo (es. Regia su iPhone e iPad) i dati si uniscono prima dell'invio (liste per id, cancellazioni ricordate in «via»).

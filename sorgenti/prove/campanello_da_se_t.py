@@ -26,7 +26,7 @@ async def main():
             await schermo(B, *m); await B.wait_for_timeout(150); f = await foglio(B, m[2], m[3])
             atteso(f and f['t'] == 'chiedi' and f['dentro'] and f['intero'] and f['modale'] and f['sopra'] and f['pagina'] and all(h >= 44 and w >= 200 for _, _, w, h in f['tasti']), f'{nome}: la finestra sta nello schermo, intera, coi tasti da dito: {f}')
         await schermo(B, *TELEFONI['telefono b'])
-        atteso([t[:2] for t in f['tasti']] == [['Attiva', 'si'], ['No, grazie', 'no']] and all(x in f['testo'] for x in ('chi scrive', 'non il messaggio', 'numero rosso', 'app chiusa', 'Impostazioni')), f'dice che cosa arriva e che cosa si legge, prima di chiedere: {f}')
+        atteso([t[:2] for t in f['tasti']] == [['Attiva', 'si'], ['No, grazie', 'no']] and all(x in f['testo'] for x in ('chi scrive', 'non il messaggio', 'la frase scelta', 'numero rosso', 'app chiusa', 'Se dici di no, puoi attivarlo quando vuoi', 'Impostazioni')), f'dice che cosa arriva e che cosa si legge, prima di chiedere: {f}')
         atteso(await B.evaluate(PERMESSO) == [0, 0, 0, 0] and len(await B.query_selector_all('.fm-camp')) == 1, 'finché non si tocca «Attiva» all\'iPhone non si chiede niente')
         for tema in ('light', 'dark'):
             await B.emulate_media(color_scheme=tema); await B.wait_for_timeout(150); n, male = await leggibile(B, radici=('.fm-camp',)); atteso(n >= 4 and not male, f'{tema}: le scritte della finestra si leggono ({n}): {male}')
@@ -81,7 +81,7 @@ async def main():
         # «Attiva», ma poi all'iPhone si risponde di no: lo dice, con dove si cambia idea, e non chiede più
         await E.evaluate("() => { localStorage._rispondi = 'denied'; }"); await domani(E, 'e'); await E.evaluate(TORNA); atteso(await compare(E), 'alla visita dopo la richiesta c\'è'); await E.evaluate(SUBITO, ['errore', 'chiudi']); await E.click('.fm-camp [data-camp=si]')
         atteso(await finche(E, "() => (document.querySelector('.fm-camp') || {}).dataset?.t === 'errore'", None, 5000) and await E.evaluate("() => window._subito") == 1 and await compare(E), f'permesso negato: lo dice, e un doppio tocco non lo fa sparire: {await foglio(E)}'); f = await foglio(E)
-        atteso('permesso non concesso' in f['testo'] and 'Impostazioni' in f['testo'] and [t[:2] for t in f['tasti']] == [['Chiudi', 'chiudi']] and f['dentro'] and f['intero'] and await E.evaluate("() => !!document.querySelector('.fm-camp [role=alert]')"), f'dice che cosa è successo e dove si cambia idea: {f}')
+        atteso(all(x in f['testo'].lower() for x in ('permesso non concesso', 'non lo chiede più', 'impostazioni dell\'iphone', 'consenti notifiche')) and not any(x in f['testo'] for x in ('⚠️', 'riprovare')) and [t[:2] for t in f['tasti']] == [['Chiudi', 'chiudi']] and f['dentro'] and f['intero'] and await E.evaluate("() => !!document.querySelector('.fm-camp [role=alert]')"), f'dice che cosa è successo e dove si cambia idea: {f}')
         await E.click('.fm-camp [data-camp=chiudi]'); atteso(await chiusa(E) and await E.evaluate(PERMESSO) == [1, 1, 0, 0], 'chiesto una volta sola'); await domani(E, 'e'); await riapre(E); atteso(await niente(E, 900) and await E.evaluate(PERMESSO) == [0, 0, 0, 0], 'chi ha negato il permesso non viene più disturbato')
         print('errori', eR, eB, eC, eE); await b.close()
 asyncio.run(main())

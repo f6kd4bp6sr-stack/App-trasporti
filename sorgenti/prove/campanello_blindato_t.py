@@ -91,5 +91,16 @@ async def main():
         # 8. «Prova» su una persona la cui iscrizione è rovinata: lo dice con parole chiare, non con un errore del browser
         await C.evaluate("() => { const P = FM.mio().push, k = Object.keys(P).find(x => P[x].e); window._buona = P[k].p; P[k].p = 'B' + 'x'.repeat(86); FM.profilo({}); return FM.sync(); }"); await allinea(R); e = await R.evaluate("() => FM.campanello.prova('c').then(() => 'ok', e => e.message)")
         atteso('Carlo' in e and 'riattiv' in e and not re.search(r'operation|requirements|DataError|curve', e, re.I), f'iscrizione rovinata: {e!r}')
+
+        # 9. l'app si chiude proprio mentre prepara le buste (cifrare prende un attimo): l'avviso non si perde, parte alla riapertura. _ferma: la cifratura aspetta finché non la si lascia andare
+        FERMA = "() => { const s = crypto.subtle, g = s.generateKey.bind(s); window._ferma = []; s.generateKey = (...a) => window._ferma ? new Promise(r => _ferma.push(() => r(g(...a)))) : g(...a); }"
+        LASCIA = "() => { const l = _ferma; window._ferma = null; l.forEach(f => f()); }"
+        await allinea(C); await suonate(); await C.evaluate(FERMA); await C.evaluate("() => { FM.invia('Ultima cosa'); }"); atteso(await finche(C, "() => _ferma.length > 0", None, 4000) and await suonate(T.Q) == [[]], 'sta preparando le buste')
+        await riaperta(C); v = await arriva(T.Q); atteso(len(v) == 1 and v[0]['da'] == 'Carlo', f'chiusa in quel momento: suona alla riapertura: {len(v)}'); await C.evaluate("() => FM.sync()"); await C.wait_for_timeout(500); atteso(await suonate(T.Q) == [[]], 'una volta sola')
+        # un altro controllo intanto che prepara non fa suonare due volte; e un messaggio scritto intanto non resta indietro
+        await C.evaluate(FERMA); await C.evaluate("() => { FM.invia('Prima'); }"); atteso(await finche(C, "() => _ferma.length > 0", None, 4000), 'sta preparando'); n = await C.evaluate("() => _ferma.length"); await C.evaluate("() => FM.sync()"); await C.wait_for_timeout(300); await C.evaluate(LASCIA); await C.wait_for_timeout(900)
+        v, = await suonate(T.Q); atteso(len(v) == 1, f'due giri insieme: suona una volta ({n}): {len(v)}'); quanti = v and v[-1]['n'] or 0
+        await C.evaluate(FERMA); await C.evaluate("() => { FM.invia('Seconda'); }"); atteso(await finche(C, "() => _ferma.length > 0", None, 4000), 'sta preparando'); await C.evaluate("() => { FM.invia('Terza'); }"); await C.wait_for_timeout(1200); await C.evaluate(LASCIA); await C.wait_for_timeout(1200)
+        v, = await suonate(T.Q); atteso(1 <= len(v) <= 2 and v[-1]['n'] == quanti + 2 and await C.evaluate("() => localStorage['fm-c-suona']") in (None, '{}'), f'quello scritto intanto suona anche lui, e non resta niente in sospeso: {[x["n"] for x in v]} {quanti}')
         print('errori', eR, eB, eC); await b.close()
 asyncio.run(main())
