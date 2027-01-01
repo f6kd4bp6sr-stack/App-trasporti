@@ -24,9 +24,9 @@ async def officina(b):
     await p.evaluate("""() => { window.VERSO = []; window.RISPOSTA = 201; window.fetch = async (u, o) => { const h = new Headers(o.headers), corpo = new Uint8Array(await new Response(o.body).arrayBuffer());
       VERSO.push({ u: String(u), metodo: o.method, redirect: o.redirect, h: Object.fromEntries(h), corpo: b64(corpo) }); if (RISPOSTA === 'giù') throw new TypeError('rete'); return new Response(null, { status: typeof RISPOSTA === 'function' ? RISPOSTA(String(u)) : RISPOSTA }); }; }""")
     return p
-async def monta(O, chiave, codice=None):
-    """incolla il codice del servizio, con la chiave della famiglia"""
-    await O.evaluate("async t => { const u = URL.createObjectURL(new Blob([t], { type: 'text/javascript' })); window.SERVIZIO = (await import(u)).default; }", codice or SERVIZIO.replace('__CHIAVE__', chiave))
+async def monta(O, codice=SERVIZIO):
+    """mette in rete il codice del servizio, così com'è"""
+    await O.evaluate("async t => { const u = URL.createObjectURL(new Blob([t], { type: 'text/javascript' })); window.SERVIZIO = (await import(u)).default; }", codice)
 async def chiedi(O, corpo, metodo='POST'):
     """una richiesta al servizio: [stato, testo, chi può leggere la risposta]"""
     return await O.evaluate("async ([c, m]) => { const r = await SERVIZIO.fetch(new Request('https://campana.prova.workers.dev/', m === 'POST' ? { method: m, body: c } : { method: m })); return [r.status, m === 'HEAD' ? '' : await r.text(), r.headers.get('access-control-allow-origin')]; }", [corpo if isinstance(corpo, str) else json.dumps(corpo), metodo])
@@ -56,18 +56,18 @@ _ctx3 = ctx3
 async def ctx3(b, geo=True):
     P, e = await _ctx3(b, geo); await P.context.add_init_script(TELEFONO); await P.context.route(re.compile(r'^https://[^/]*(workers\.dev|push\.apple\.com)'), cloudflare); return P, e
 async def collega(b, R):
-    """Marco: copia il codice, lo incolla su Cloudflare, collega l'indirizzo"""
-    CF['O'] = CF['O'] or await officina(b); codice = await R.evaluate("t => FM.campanello.codice(t)", SERVIZIO); await monta(CF['O'], '', codice)
+    """il servizio è in rete; Marco, in Regia, ne incolla l'indirizzo"""
+    CF['O'] = CF['O'] or await officina(b); await monta(CF['O'])
     await R.evaluate("u => FM.campanello.collega(u)", CAMPANA); await R.evaluate("() => FM.sync()"); CF['viste'].clear()
 async def attiva(P):
     """la persona attiva il pallino sul suo telefono (come col tasto). Il service worker dell'app di Marco si registra da solo solo in https"""
     await P.evaluate("async () => { if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register('sw.js'); await FM.attivaPallino(); await FM.sync(); }")
 async def telefono(P): return json.loads(await P.evaluate("() => localStorage._push || 'null'") or 'null')
 async def suonate(*pp):
-    """che cosa Apple ha portato a ognuno da quando è stato chiesto l'ultima volta: [[quello che c'è nella busta, …], …]"""
+    """che cosa Apple ha portato a ognuno da quando è stato chiesto l'ultima volta: [[quello che c'è nella busta, …], …]. Apple porta solo le buste con la chiave a cui il telefono si è iscritto"""
     V = await CF['O'].evaluate("() => VERSO.splice(0)"); out = []
     for P in pp:
-        t = await telefono(P); out.append([json.loads((await CF['O'].evaluate("([v, t]) => apriBusta(v.corpo, t.p, t.d, t.a)", [v, t]))['testo']) for v in V if t and v['u'] == t['e']])
+        t = await telefono(P); out.append([json.loads((await CF['O'].evaluate("([v, t]) => apriBusta(v.corpo, t.p, t.d, t.a)", [v, t]))['testo']) for v in V if t and v['u'] == t['e'] and v['h']['authorization'].endswith(', k=' + t['k'])])
     suonate.tutte = V; return out
 
 # ---------- gli avvisi veri ----------

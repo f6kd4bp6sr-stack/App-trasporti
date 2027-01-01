@@ -67,9 +67,8 @@ async def main():
         t = await impM(R); atteso('Muoviti' in t[0] and 'Nuovo messaggio in famiglia' in t[0] and t[1] == 'Attiva il pallino', f'Marco: {t}'); await chat(R); await R.wait_for_timeout(300); r = await R.evaluate(RIGA); atteso(r and r['intera'] and r['alta'] <= 52, f'Marco: la riga nei Messaggi: {r}')
         await R.click('.ch-inv [data-a=pallino]'); atteso(await finche(R, "() => FM.campanello.acceso() && !document.querySelector('.ch-inv')", None, 6000), 'Marco: attivato dalla chat'); t = await impM(R); atteso(t[2] == 'Spegni gli avvisi', f'Marco: {t}'); await R.click('#fmCorpo [data-a=campanavia]'); atteso(await finche(R, "() => !FM.campanello.acceso()", None, 4000), 'Marco: spento')
 
-        # 9. i testi che cambiano col campanello: «Limiti», la guida (che cosa passa da fuori), Collegamenti (rinnovato lo spazio si ricollega)
+        # 9. i testi che cambiano col campanello: «Limiti», la guida (che cosa passa da fuori)
         await chat(B); await B.wait_for_timeout(200); lim = await B.evaluate(LIMITI); atteso(len(lim) == 4 and 'Nessun avviso' not in lim[2][0] and 'Nuovo messaggio in famiglia' in lim[2][1] and 'non cambia da solo' not in lim[3][1] and all(20 < len(x[1]) < 88 for x in lim), f'i «Limiti» col campanello: {lim}')
         await B.evaluate("apri('guida')"); await B.wait_for_timeout(300); g = ' '.join((await B.inner_text('#main, main, body')).split()); atteso('Ad app chiusa, niente' not in g and 'Cloudflare' in g and 'Apple' in g, f'la guida dice da dove passa l\'avviso e che Regia vede chi l\'ha attivato: {g[g.find("Cosa vede"):][:700]}')
-        await R.evaluate("() => { document.querySelector('#fmMenuBtn').click(); document.querySelector('#fmMenuV [data-k=collega]').click(); }"); await R.wait_for_timeout(500); atteso('Campanello' in await R.evaluate("() => document.querySelector('#fmCorpo [data-a=rinnova]').parentNode.innerText"), 'Collegamenti: rinnovato lo spazio, il campanello si ricollega')
         print('errori', eR, eB, eC, eD); await b.close()
 asyncio.run(main())

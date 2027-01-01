@@ -19,17 +19,15 @@ async def main():
         await attiva(A); atteso(await A.evaluate("() => FM.badgeOk()") and await telefono(A) is None and await A.evaluate(SUO) == [], 'senza campanello il pallino non iscrive il telefono agli avvisi')
         await manda(R, 'Ciao a tutti'); await allinea(A, B, C); atteso(CF['viste'] == [], f'senza campanello nessuna richiesta: {CF["viste"]}')
 
-        # 2. Regia: il codice da incollare ha la chiave della famiglia, sempre la stessa; l'indirizzo si controlla prima di salvarlo
-        codice = await R.evaluate("t => FM.campanello.codice(t)", SERVIZIO); m = re.search(r'CHIAVE = "([\w-]{87})"', codice); chiave = m and m.group(1)
-        atteso(bool(chiave) and '__CHIAVE__' not in codice and codice == await R.evaluate("t => FM.campanello.codice(t)", SERVIZIO), 'il codice da copiare ha la chiave, sempre la stessa'); atteso(await R.evaluate("() => FM.campanello.collegato()") is False, 'copiato il codice, il campanello non è ancora collegato')
-        segreta = await R.evaluate("() => FM.mio().campanello.d"); atteso(bool(segreta) and segreta not in codice, 'la chiave segreta non va su Cloudflare')
+        # 2. Regia: l'indirizzo si controlla prima di salvarlo, e finché non va non si salva niente; la chiave della famiglia nasce quando si collega
         CF['O'] = await officina(b)
         for ind, parola in (('ciao', 'workers.dev'), ('https://campana.example.com', 'workers.dev'), ('http://127.0.0.1/', 'workers.dev')):
             e = await errore(R, "u => FM.campanello.collega(u)", ind); atteso(parola in e and CF['viste'] == [], f'indirizzo «{ind}» rifiutato senza chiamare nessuno: {e}')
         CF['giù'] = True; e = await errore(R, "u => FM.campanello.collega(u)", CAMPANA); atteso('non risponde' in e and not await R.evaluate("() => FM.campanello.collegato()"), f'servizio che non risponde: {e}'); CF['giù'] = False
         await CF['O'].evaluate("() => { window.SERVIZIO = { fetch: async () => new Response('Hello World!') }; }"); e = await errore(R, "u => FM.campanello.collega(u)", CAMPANA); atteso('codice' in e and not await R.evaluate("() => FM.campanello.collegato()"), f'servizio senza il nostro codice: {e}')
-        await monta(CF['O'], 'B' + 'x' * 86); e = await errore(R, "u => FM.campanello.collega(u)", CAMPANA); atteso('codice' in e and 'di nuovo' in e and not await R.evaluate("() => FM.campanello.collegato()"), f'servizio con un codice di prima: {e}')
-        await monta(CF['O'], '', codice); await R.evaluate("u => FM.campanello.collega(u)", 'campana.Prova.workers.dev/ '); await allinea(R, A, B, C)
+        atteso(await R.evaluate("() => FM.mio().campanello") is None, 'finché non si collega non si salva niente'); CF['viste'].clear()
+        await monta(CF['O']); await R.evaluate("u => FM.campanello.collega(u)", 'campana.Prova.workers.dev/ '); chiave, segreta = await R.evaluate("() => [FM.mio().campanello.k, FM.mio().campanello.d]"); await allinea(R, A, B, C)
+        atteso(re.fullmatch(r'[\w-]{87}', chiave) is not None and re.fullmatch(r'[\w-]{43}', segreta) is not None and [json.loads(x['corpo']) for x in CF['viste']] == [{'k': chiave, 'b': []}], f'collegando nasce la chiave; al servizio si chiede solo «ci sei?», e la chiave segreta non esce: {[x["corpo"][:60] for x in CF["viste"]]}')
         atteso([await P.evaluate("() => FM.campanello.collegato()") for P in (R, A, B, C)] == [True] * 4 and await R.evaluate("() => FM.mio().campanello.u") == CAMPANA, 'collegato: lo sanno tutti, e l\'indirizzo è scritto per bene anche se incollato a metà')
         atteso([await P.evaluate("() => [FM.campanello.possibile(), FM.campanello.acceso()]") for P in (A, B)] == [[True, False]] * 2, 'collegato, ma ognuno deve ancora attivarlo sul suo telefono (anche chi aveva già il pallino)')
         atteso(await telefono(A) is None and await B.evaluate("() => _push.chieste") == 0, 'nessun telefono si iscrive da solo'); CF['viste'].clear()
@@ -87,6 +85,6 @@ async def main():
 
         # 9. scollegato da Regia: nessuno suona più, e si torna a com'era; ricollegato, riparte senza riattivare
         await R.evaluate("() => FM.campanello.scollega()"); await allinea(R, B, C); CF['viste'].clear(); await manda(B, 'Silenzio'); await B.wait_for_timeout(400); atteso(CF['viste'] == [] and [await P.evaluate("() => [FM.campanello.collegato(), FM.campanello.possibile(), FM.campanello.acceso()]") for P in (R, B)] == [[False] * 3] * 2, 'scollegato: non suona più nessuno')
-        atteso(codice == await R.evaluate("t => FM.campanello.codice(t)", SERVIZIO), 'scollegando il codice incollato resta buono'); await R.evaluate("u => FM.campanello.collega(u)", CAMPANA); await allinea(R, B, C); await suonate(); await manda(B, 'Di nuovo'); await B.wait_for_timeout(500); atteso([len(x) for x in await suonate(R, C)] == [1, 1] and await C.evaluate("() => [FM.campanello.acceso(), _push.iscritte]") == [True, 1], 'ricollegato: suona di nuovo, senza riattivare niente')
+        await R.evaluate("u => FM.campanello.collega(u)", CAMPANA); atteso(await R.evaluate("() => FM.mio().campanello.k") == chiave, 'ricollegando la chiave è la stessa'); await allinea(R, B, C); await suonate(); await manda(B, 'Di nuovo'); await B.wait_for_timeout(500); atteso([len(x) for x in await suonate(R, C)] == [1, 1] and await C.evaluate("() => [FM.campanello.acceso(), _push.iscritte]") == [True, 1], 'ricollegato: suona di nuovo, senza riattivare niente')
         print('errori', eR, eA, eB, eC); await b.close()
 asyncio.run(main())

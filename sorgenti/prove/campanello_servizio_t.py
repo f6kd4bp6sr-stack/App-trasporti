@@ -1,5 +1,5 @@
-"""Campanello · il codice che si incolla su Cloudflare (sorgenti/campanello/servizio.js): passa le buste ad Apple e solo ad Apple, riconosce la famiglia dalla sua
-chiave pubblica, non segue rinvii, non salva e non annota niente."""
+"""Campanello · il codice che sta su Cloudflare (sorgenti/campanello/servizio.js): passa le buste ad Apple e solo ad Apple, con la chiave pubblica che gli arriva insieme, non
+segue rinvii, non salva e non annota niente. È uguale per chiunque: non c'è niente da riempire, e da solo non dice di chi è."""
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'campana.py'), encoding='utf-8').read())
 CHIAVE = 'B' + 'c' * 86; A = 'https://web.push.apple.com/'
@@ -8,7 +8,7 @@ async def main():
         b = await pw.chromium.launch(); O = await officina(b); errori = []; O.on('pageerror', lambda e: errori.append(str(e))); righe = []; O.on('console', lambda m: righe.append(m.text))
         # chi riceve, per le prove che vengono dopo: apre l'esempio ufficiale
         r = await O.evaluate("x => apriBusta(x.busta, x.pub, x.priv, x.auth)", RFC); atteso(r['testo'] == RFC['testo'] and r['rs'] == 4096, f'chi riceve nelle prove non apre l\'esempio della RFC 8291: {r}')
-        atteso(SERVIZIO.count('__CHIAVE__') == 1, 'nel codice del servizio c\'è un posto solo per la chiave'); await monta(O, CHIAVE)
+        atteso('__' not in SERVIZIO and not re.search(r'[\w-]{40,}', SERVIZIO), 'nel codice del servizio non c\'è niente da riempire, e nessuna chiave'); await monta(O)
         # una busta: arriva ad Apple com'è, con le intestazioni giuste
         busta = await O.evaluate("() => btoa(String.fromCharCode(...Array.from({ length: 300 }, (_, i) => i % 256)))")
         st, t, chi = await chiedi(O, {'k': CHIAVE, 'b': [[A + 'uno', 'firma.uno.x', busta], [A + 'due', 'firma.due.x', busta]]}); V = await O.evaluate('VERSO')
@@ -18,11 +18,14 @@ async def main():
         h = V[0]['h']; atteso(h.get('content-encoding') == 'aes128gcm' and h.get('content-type') == 'application/octet-stream' and h.get('urgency') == 'high' and int(h.get('ttl', 0)) == 7 * 86400 and re.fullmatch(r'[A-Za-z0-9_-]{1,32}', h.get('topic', '')) is not None, f'intestazioni per Apple: {h}')
         atteso(set(h) == {'authorization', 'content-encoding', 'content-type', 'ttl', 'urgency', 'topic'}, f'ad Apple non va nient\'altro: {sorted(h)}')
         atteso(await O.evaluate("x => da64(x).length === 300 && da64(x).every((v, i) => v === i % 256)", V[0]['corpo']), 'la busta arriva identica')
+        # la chiave è quella che arriva: se la famiglia la cambia il servizio resta com'è
+        await O.evaluate('VERSO.length = 0'); ALTRA = 'B' + 'd' * 86; st, t, chi = await chiedi(O, {'k': ALTRA, 'b': [[A + 'uno', 'firma.uno.x', busta]]}); atteso(st == 200 and await O.evaluate("VERSO.map(x => x.h.authorization)") == [f'vapid t=firma.uno.x, k={ALTRA}'], f'una chiave nuova: {st} {t}')
         # «ci sei?»: nessuna busta, nessuna richiesta ad Apple
         await O.evaluate('VERSO.length = 0'); st, t, chi = await chiedi(O, {'k': CHIAVE, 'b': []}); atteso((st, t, chi) == (200, '[]', '*') and await O.evaluate('VERSO.length') == 0, f'«ci sei?»: {st} {t}')
-        # chi non è della famiglia, o chiede altro: niente parte
-        for nome, corpo, metodo, atteso_st in (('chiave diversa', {'k': CHIAVE[:-1] + 'd', 'b': [[A + 'x', 'f', busta]]}, 'POST', 403), ('senza chiave', {'b': [[A + 'x', 'f', busta]]}, 'POST', 403), ('troppe buste', {'k': CHIAVE, 'b': [[A + 'x', 'f', busta]] * 21}, 'POST', 403),
-                ('buste che non sono un elenco', {'k': CHIAVE, 'b': 'x'}, 'POST', 403), ('niente', 'null', 'POST', 403), ('non leggibile', 'ciao', 'POST', 400), ('troppo lunga', json.dumps({'k': CHIAVE, 'b': [], 'z': 'x' * 200000}), 'POST', 400), ('una visita col browser', '', 'GET', 405)):
+        # richieste fatte male: niente parte
+        una = [[A + 'x', 'f', busta]]
+        for nome, corpo, metodo, atteso_st in (('chiave corta', {'k': CHIAVE[:-1], 'b': una}, 'POST', 400), ('chiave con un a capo', {'k': CHIAVE[:-1] + '\n', 'b': una}, 'POST', 400), ('chiave che non è un testo', {'k': 5, 'b': una}, 'POST', 400), ('senza chiave', {'b': una}, 'POST', 400), ('troppe buste', {'k': CHIAVE, 'b': una * 21}, 'POST', 400),
+                ('buste che non sono un elenco', {'k': CHIAVE, 'b': 'x'}, 'POST', 400), ('niente', 'null', 'POST', 400), ('non leggibile', 'ciao', 'POST', 400), ('troppo lunga', json.dumps({'k': CHIAVE, 'b': [], 'z': 'x' * 200000}), 'POST', 400), ('una visita col browser', '', 'GET', 405)):
             st, t, chi = await chiedi(O, corpo, metodo); atteso(st == atteso_st and chi == '*' and await O.evaluate('VERSO.length') == 0, f'{nome}: {st} {t[:60]} {await O.evaluate("VERSO.length")}'); atteso(CHIAVE not in t, f'{nome}: la risposta ripete la chiave')
         # solo ad Apple, una per una: un indirizzo sbagliato non ferma gli altri
         cattivi = ['https://evil.example/x', 'http://web.push.apple.com/x', 'https://push.apple.com.evil.example/x', 'https://evilpush.apple.com/x', 'non un indirizzo', 'https://web.push.apple.com@evil.example/x', None]
