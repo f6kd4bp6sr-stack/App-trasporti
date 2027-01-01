@@ -849,6 +849,8 @@ const scrive = () => { const a = document.activeElement; if (a && /TEXTAREA|INPU
      Impostazioni, «Scendo a») non ferma più gli aggiornamenti */
   return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.dataset.sp && x.value.trim() !== "" && !x.matches("#fmTxt, #fmCerca, #vcQ, [data-porto]")); };
 $("main").addEventListener("input", e => { const x = e.target; if (x && x.matches && x.matches("textarea, input")) { if (x.value.trim() !== "") x.dataset.sp = "1"; else delete x.dataset.sp; } }, true);
+/* il motore lo chiede prima di proporre il campanello, che è una finestra sopra tutto: non si interrompe la prima configurazione né un testo lasciato a metà, e la festa del giorno viene prima (menu, fogli e tavolo delle Carte li vede da sé) */
+window.FM_OCCUPATA = () => L.get("passo", 0) < PASSI.length || !FM.cfg() || !!festaDaVedere() || scrive();
 /* pallino sull'icona: messaggi da leggere + cene future senza la mia risposta */
 function novita() { return FM.nonLetti() + FM.invitiAperti().length /* anche un invito cambiato dopo la mia risposta */ + (FM.risposteNuove ? FM.risposteNuove() : 0); }
 function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita(), true); }
@@ -879,10 +881,11 @@ const primaApertura = () => { if (ultimaApertura) { window.removeEventListener("
 let nascostaDa = 0;
 /* la piccola festa (festa.js): il 24 dicembre e nei compleanni, alla prima apertura del giorno */
 function festaDiOggi() { try { return window.FM_FESTA ? FM_FESTA.oggi(FM, P.code) : null; } catch (e) { return null; } } /* funzione (non const): Oggi la usa già al primo disegno della pagina, più in alto */
+function festaDaVedere() { const fe = festaDiOggi(); return fe && L.get("festa", "") !== fe.k ? fe : null; } /* la festa di oggi, finché non è stata vista */
 function benvenutoApertura(poi) {
   if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".fm-festa")) return poi && poi();
   if (document.documentElement.classList.contains("locked")) { setTimeout(() => benvenutoApertura(poi), 1500); return; } // prima Face ID, poi la festa
-  const fe = festaDiOggi(); if (fe && L.get("festa", "") !== fe.k) { FM_FESTA.mostra(fe, () => { L.set("festa", fe.k); if (poi) poi(); }); return; }
+  const fe = festaDaVedere(); if (fe) { FM_FESTA.mostra(fe, () => { L.set("festa", fe.k); if (poi) poi(); }); return; }
   return poi && poi();
 }
 setTimeout(() => benvenutoApertura(), 300);

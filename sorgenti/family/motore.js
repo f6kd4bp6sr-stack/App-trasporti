@@ -885,6 +885,13 @@
 .fm .ch-rete p{margin:4px 0 0;padding:7px 10px;border-radius:var(--r-s,10px);background:color-mix(in srgb,#b45309 14%,var(--fm-bg,#fff));color:#7c3a06;font-size:14px}:root[data-tema=scuro] .fm .ch-rete p{color:#fdba74}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm .ch-rete p{color:#fdba74}}
 .fm .mhint{margin:5px 0 0;font-size:14px;color:var(--fm-mut);text-align:center}.fm .conta{margin:0 4px 6px;font-size:14px;color:var(--fm-mut)}.fm .conta b{color:#b3261e}:root[data-tema=scuro] .fm .conta b{color:#ff9d94}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm .conta b{color:#ff9d94}}
 .fm .cbar{display:flex;align-items:center;gap:8px;min-height:40px;margin-top:4px;padding:0 10px;border-radius:var(--r-m,14px);background:color-mix(in srgb,var(--a) 13%,transparent);font-size:15px}.fm .cbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm .ch-inv{padding:2px 10px}.fm .ch-inv span{white-space:normal;line-height:1.25}.fm .ch-inv [data-a=pallino]{margin:0;padding:0 14px;min-height:40px;border-radius:var(--r-s,10px);background:var(--a);color:#fff;font-weight:600;font-size:15px}
+/* la finestra con cui il campanello si propone da sé (più sotto: finestraCampana). Sta sopra tutto tranne la festa e il blocco; i suoi colori non dipendono dalla pagina che ha sotto, perché nell'app di Marco quelli di Family valgono solo dentro il suo pannello */
+.fm-camp{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s ease-out;touch-action:none;-webkit-tap-highlight-color:transparent;--fm-bg:#fff;--fm-card:#f5f5f7;--fm-ink:#1c1c1e;--fm-mut:#5a5a60;--fm-line:#e3e3e8}
+.fm-camp.su{opacity:1}
+.fm-camp>.fm{box-sizing:border-box;width:100%;max-width:400px;max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:var(--fm-bg);border-radius:var(--r-l,20px);padding:18px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.4);transform:scale(.96);transition:transform .2s ease-out;font:400 16px/1.4 -apple-system,system-ui,sans-serif;outline:0}
+.fm-camp.su>.fm{transform:none}.fm-camp h2{margin:0 0 8px;font:700 20px/1.2 -apple-system,system-ui,sans-serif;text-transform:none;letter-spacing:0;color:var(--fm-ink);text-wrap:balance}.fm-camp p{margin:0 0 10px}.fm-camp p.mut{font-size:14px;color:var(--fm-mut)}.fm-camp button.w{min-height:48px;font-size:17px}
+:root[data-tema=scuro] .fm-camp{--fm-bg:#1c1c1e;--fm-card:#2c2c2e;--fm-ink:#f2f2f7;--fm-mut:#aeaeb2;--fm-line:#3a3a3c}@media (prefers-color-scheme:dark){:root:not([data-tema=chiaro]) .fm-camp{--fm-bg:#1c1c1e;--fm-card:#2c2c2e;--fm-ink:#f2f2f7;--fm-mut:#aeaeb2;--fm-line:#3a3a3c}}
+@media (prefers-reduced-motion:reduce){.fm-camp,.fm-camp>.fm{transition:none}.fm-camp>.fm{transform:none}}
 .fm .rapidi{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}.fm .rapidi::after{content:"";flex:0 0 18px}.fm .rapidi::-webkit-scrollbar{display:none}
 .fm :is(.conform :is(.rapidi,.compose,.conta),.corregge .rapidi,.conguida>:not(.chat-t,.ch-guida)){display:none}
 /* telefono piccolo: in alto resta solo il messaggio fissato. Di traverso: niente resta in alto e i tasti rapidi stanno accanto alla casella */
@@ -1978,6 +1985,41 @@
     /* qualcuno ha saputo da Apple che questo telefono non è più iscritto: l'iscrizione si butta e si rifà, con un indirizzo nuovo. Una volta per visita: se Apple dice di no anche a quella non si insiste */
     const mia = OGG(mio.push[DEV]); if (mia.e && !rifatta && muto(io(), DEV, mia)) { rifatta = true; curata = c.k; disiscrivi().then(iscrivi).catch(e => nota(e, "campanello")); return; }
     if (curata !== c.k || !mia.e) { if (curata === c.k) return; curata = c.k; iscrivi().catch(e => nota(e, "campanello")); } });
+  /* ---------- il campanello si propone da sé (1/1/2027, scelto da Marco) ----------
+     Il permesso per gli avvisi l'iPhone lo dà solo dopo un tocco: perciò, una volta, all'apertura l'app lo chiede con una finestra che dice che cosa arriva. Chi il permesso l'ha
+     già dato (il numero semplice) viene iscritto senza toccare niente, e la finestra glielo dice, con il tasto per spegnere. Si decide una volta per visita, al primo controllo
+     riuscito di quella visita: mai a metà di quello che si sta facendo. La finestra aspetta, per una dozzina di secondi, che non si stia scrivendo e che non ci siano menu, fogli,
+     feste o blocchi aperti (ogni app dice il resto con FM_OCCUPATA); passati quelli se ne riparla alla prossima apertura. Chi esce dall'app con la finestra aperta non la ritrova.
+     Sul telefono: fm-…-noCampana = ha detto di no, non si chiede più; fm-…-campanaVista = il giorno dell'ultima richiesta (senza risposta, torna il giorno dopo);
+     fm-…-campanaDaDire = iscritto da solo, ancora da dire */
+  const appLibera = () => { try { const d = document, a = d.activeElement; return !d.hidden && !d.documentElement.classList.contains("locked") && !d.querySelector(".fm-camp,.fm-festa,.fm-lettura,.cg,.vista,.foglio,#menu.aperto,#fmMenu.aperto,#mvMenu.aperto")
+    && !(a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)) && !occupato() && !(typeof window.FM_OCCUPATA === "function" && window.FM_OCCUPATA()); } catch (e) { return false; } };
+  const quandoLibera = f => { const v = volta, fine = Date.now() + 12000, t = () => { if (v !== volta || document.hidden || Date.now() > fine) return; if (appLibera()) f(); else setTimeout(t, 500); }; t(); };
+  let decisa = -1, finestra = null;
+  function finestraCampana(tipo, spegni) { if (finestra || !campanaPossibile() || (tipo === "chiedi" ? campanaAccesa() || jget(K("noCampana"), 0) : !campanaAccesa())) return; stile();
+    const o = document.createElement("div"), cosa = "in famiglia qualcuno scrive, ti invita o chiama tutti, ti arriva un avviso anche ad app chiusa, e sull'icona compare il numero rosso.", legge = "Nell'avviso si legge chi scrive, non il messaggio.";
+    const disegna = (t, err) => { o.dataset.t = t; o.dataset.da = Date.now(); o.innerHTML = `<div class="fm" role="dialog" aria-modal="true" aria-labelledby="fmCampT" tabindex="-1">` + (
+      t === "chiedi" ? `<h2 id="fmCampT">🔔 Vuoi un avviso quando ti scrivono?</h2><p>Quando ${cosa}</p><p class="mut">${legge} Se dici di no, lo trovi quando vuoi in ☰ → Impostazioni.</p><button type="button" class="w" data-camp="si">Attiva</button><button type="button" class="w alt" data-camp="no">No, grazie</button>`
+      : t === "attivo" ? `<h2 id="fmCampT">🔔 Avvisi attivi</h2><p>Da adesso, quando ${cosa}</p><p class="mut">${legge} Suono e striscia si scelgono nelle Impostazioni dell'iPhone → Notifiche; per spegnerli: ☰ → Impostazioni.</p><button type="button" class="w" data-camp="ok">Va bene</button>` + (spegni ? `<button type="button" class="w alt" data-camp="spegni">Spegni</button>` : "")
+      : `<h2 id="fmCampT">🔔 Avvisi non attivati</h2><p role="alert">⚠️ ${esc(err)}</p><p class="mut">Puoi riprovare quando vuoi da ☰ → Impostazioni.</p><button type="button" class="w" data-camp="chiudi">Chiudi</button>`) + `</div>`;
+      try { o.firstChild.focus({ preventScroll: true }); } catch (e) {} };
+    /* togli = via dallo schermo e basta (chi esce dall'app); chiudi = l'ha vista e chiusa. fermo = sta aspettando la risposta dell'iPhone o di Apple: non si toglie */
+    const togli = () => { if (finestra !== qui) return; finestra = null; o.classList.remove("su"); setTimeout(() => o.remove(), 220); }, chiudi = () => { if (finestra !== qui) return; if (o.dataset.t === "attivo") jset(K("campanaDaDire"), 0); togli(); }, qui = { o, chiudi, togli, fermo: false };
+    /* appena comparsa, e a ogni cambio, per mezzo secondo non ascolta i tocchi: chi stava per toccare altro, o tocca due volte, non risponde per sbaglio. Il permesso si chiede subito, dentro il tocco: dopo un'attesa l'iPhone non lo chiederebbe */
+    o.addEventListener("click", async e => { e.stopPropagation(); if (finestra !== qui || qui.fermo || Date.now() - o.dataset.da < 500) return; const b = e.target.closest("button[data-camp]"), a = b && b.dataset.camp; if (!b) { if (e.target === o) chiudi(); return; }
+      if (a === "si") { b.disabled = qui.fermo = true; try { await attivaPallino(); qui.fermo = false; if (campanaAccesa()) { spegni = false; disegna("attivo"); } else chiudi(); } catch (x) { qui.fermo = false; disegna("errore", x.message); } return; }
+      if (a === "no") { jset(K("noCampana"), 1); avvisa(); } if (a === "spegni") { b.disabled = qui.fermo = true; try { await spegniCampana(); } catch (x) { nota(x, "campanello"); } qui.fermo = false; }
+      chiudi(); });
+    ["touchstart", "touchmove"].forEach(n => o.addEventListener(n, e => e.stopPropagation(), { passive: true })); /* la pagina sotto non si accorge del dito (tirare giù per aggiornare, scorrere di lato) */
+    o.className = "fm-camp"; finestra = qui; document.body.appendChild(o); disegna(tipo); void o.offsetWidth; o.classList.add("su"); if (tipo === "chiedi") jset(K("campanaVista"), iso(new Date())); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && finestra && !finestra.fermo) finestra.togli(); });
+  const chiediCampanello = () => { if (jget(K("campanaVista"), "") !== iso(new Date())) quandoLibera(() => finestraCampana("chiedi")); };
+  addEventListener("fm-sync", () => { if (finestra && finestra.o.dataset.t === "chiedi" && !campanaPossibile()) finestra.chiudi(); /* Marco l'ha scollegato intanto */
+    if (decisa === volta || STATO.fase !== "ok" || STATO.volta !== volta || STATO.altroTelefono) return; decisa = volta; if (!campanaPossibile() || jget(K("noCampana"), 0)) return;
+    if (campanaAccesa()) { if (jget(K("campanaDaDire"), 0)) quandoLibera(() => finestraCampana("attivo", true)); return; }
+    const p = Notification.permission; /* mai iscritto, ma il permesso c'è: ci si iscrive da soli. Se l'iPhone vuole comunque un tocco lo si chiede; se Apple non risponde si riprova alla visita dopo */
+    if (p === "granted" && !jget(K("campana"), "")) iscrivi().then(() => { if (!campanaAccesa()) return; jset(K("campanaDaDire"), 1); quandoLibera(() => finestraCampana("attivo", true)); }, e => { nota(e, "campanello"); if (e && e.name === "NotAllowedError") chiediCampanello(); });
+    else if (p === "default") chiediCampanello(); });
   /* quello che questo telefono ha già letto, per il conto che il service worker fa ad app chiusa (n: il numero sull'icona, che conta anche inviti e richieste). Letto tutto, via anche l'avviso */
   function statoQui(n, inv) { const l = messaggi(), non = daLeggere(l), visti = new Set(vistiQui()), ore = v => v.map(m => Math.floor(m.t)); const ch = non.filter(chiamataDi).pop();
     return Object.assign({ f: Math.floor(lettoFin(io())), v: ore(l.filter(m => visti.has(m.id))), m: ore(non), x: Math.max(0, n - non.length) }, ch && { c: [Math.floor(ch.t), nome(ch.da).slice(0, 30), chiamataDi(ch)] },
