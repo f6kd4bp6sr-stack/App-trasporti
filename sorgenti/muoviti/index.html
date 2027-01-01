@@ -207,7 +207,7 @@ html[data-tema=scuro] .pgt [data-g=m]{--tf:#a5c0fb}html[data-tema=scuro] .pgt [d
 html[data-tema=scuro] .pgt button[aria-selected=true]{background:var(--tb);border-color:color-mix(in srgb,var(--td) 60%,#1c1c1e);color:var(--tf);font-weight:800}
 html[data-tema=scuro] .top{background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .pgt i{font-style:normal}
-#fmRegia small.ricoll{color:#b3470a;font-weight:700}html[data-tema=scuro] #fmRegia small.ricoll{color:#ffb86b}#fmRegia #mvRicoll{border:1px solid #ff9f0a}#fmRegia #mvRicoll p{margin:0;color:inherit}
+#fmRegia small.ricoll{color:#b3470a;font-weight:700}html[data-tema=scuro] #fmRegia small.ricoll{color:#ffb86b}#fmRegia #mvRicoll{border:1px solid #ff9f0a}#fmRegia #mvRicoll p{margin:0;color:inherit}#fmRegia .passi{margin:0;padding-left:22px}#fmRegia .passi li{margin:0 0 10px;padding-left:2px}#fmRegia .passi li:last-child{margin-bottom:0}#fmRegia .passi li::marker{font-weight:700}
 html[data-tema=scuro] main>.note a:not([class]){color:var(--or2)}
 html[data-tema=scuro] .natale-c b{color:#ff6b5e}
 /* col tema chiaro le scritte piccole arancioni su fondo chiaro si leggevano poco (contrasto 2): un arancio più scuro, solo per il testo */
@@ -550,7 +550,7 @@ setInterval(checkVer,30*60000);
   messaggi:{messaggi:["💬 Famiglia",el=>FM.ui.messaggi(el)]},/* una sola chat, quella di famiglia */
   calendario:{calendario:["🗓️ Calendario",el=>FM.ui.calendario(el)]},
   regia:{bacheca:["🏠 Bacheca",el=>FM.ui.bacheca(el)],calendario:["🗓️ Calendario di tutti",el=>FM.ui.calendario(el)],turni:["💼 Turni",el=>{el.classList.add("fm");el.onclick=null;el.onchange=null;const g=el.dataset.giro;FM.caricaModuli(["turni"]).then(()=>{if(el.dataset.giro!==g)return;const m=FM.moduli.turni;if(!m){el.innerHTML='<div class="card"><p>Non riesco a caricare il modulo dei turni: controlla la connessione e riprova.</p></div>';return}el.innerHTML='<div id="fmMod"></div>';try{m.pagina(el.querySelector("#fmMod"))}catch(e){el.innerHTML='<div class="card"><p>Il modulo dei turni ha dati che non riesce a leggere.</p></div>'}disFam()})}],richieste:["📥 Richieste",el=>FM.ui.richiesteRegia(el)],stat:["📊 Statistiche",el=>{verIngressi();FM.ui.statistiche(el,{pubblicata:verIng,vai:vaiSub})}],ampliamenti:["🧩 Moduli",el=>{/* il catalogo si scarica una volta per apertura dell'app; a ogni ridisegno si usa quello già letto (niente «Carico…» né salto in cima); se nel frattempo si è cambiata pagina non si disegna */
-   const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",collegamenti],festa:["🎂 Compleanni",provaFesta]}};
+   const g=el.dataset.giro;if(catMem){FM.ui.ampliamenti(el,catMem);return}el.innerHTML='<p style="color:var(--mut)">Carico il catalogo…</p>';catalogo().then(c=>{catMem=c;if(el.dataset.giro===g)FM.ui.ampliamenti(el,c)}).catch(()=>{if(el.dataset.giro===g)FM.ui.ampliamenti(el,[])})}],collega:["🔗 Collegamenti",collegamenti],campanello:["🔔 Campanello",campanello],festa:["🎂 Compleanni",provaFesta]}};
  /* 🔗 Collegamenti (12/12/2026). Due difetti del beta test, corretti qui senza toccare il motore:
     1. la pagina aperta non si aggiornava quando un membro si collegava (i nomi scritti a mano contavano come «sta scrivendo» e fermavano il ridisegno):
        a ogni «fm-sync» si aggiornano sul posto lo stato di ogni ingresso, gli avvisi e le versioni (aggiornaColl), senza rifare la pagina:
@@ -600,6 +600,31 @@ setInterval(checkVer,30*60000);
    if(e0.map(y=>y.outerHTML).join("")!==e1.map(y=>y.outerHTML).join("")){e0.forEach(y=>y.remove());const q=L.querySelector("[data-qr]");e1.forEach(y=>L.insertBefore(y,q))}});
   const v0=el.querySelector("#fmVer"),v1=n.querySelector("#fmVer");if(v0&&v1&&v0.innerHTML!==v1.innerHTML)v0.innerHTML=v1.innerHTML;
   ritocca(el);return true}
+ /* 🔔 Campanello (1/1/2027): il numero sull'icona anche ad app chiusa. Da qui Marco collega il servizio che fa suonare i telefoni (motore.js, «il campanello»). SERVIZIO è il suo
+    codice (sorgenti/campanello/servizio.js), da incollare su Cloudflare; la chiave della famiglia ce la mette FM.campanello.codice, e dev'essere già pronta quando si tocca «Copia» */
+ const SERVIZIO=__SERVIZIO__;let codCamp="",copiatoCamp=0,dettoCamp=["",0];/* restano anche se un aggiornamento ridisegna la pagina */
+ function campanello(el){FM.ui.stile();el.classList.add("fm");const C=FM.campanello,g=el.dataset.giro,su=C.collegato(),chi=C.chi();
+  if(!FM.cfg()){el.innerHTML=`<div class="card"><h3>🔔 Campanello</h3><p>Prima crea lo spazio di famiglia, o collegati, da 🔗 Collegamenti.</p></div>`;return}
+  C.codice(SERVIZIO).then(t=>{codCamp=t}).catch(()=>{});
+  const stato=`<p class="mut" role="status">${E(Date.now()-dettoCamp[1]<60000?dettoCamp[0]:"")}</p>`,cosa="Il servizio è di Cloudflare, gratuito e con un account tuo: vede quando parte un messaggio e da quale connessione, non i nomi né il testo.",
+   codice=`<div style="display:flex;gap:8px;margin:6px 0"><button type="button" class="alt" style="flex:1" data-a="copia">${Date.now()-copiatoCamp<60000?"Copiato ✓":"Copia il codice"}</button>${navigator.share?`<button type="button" class="alt" style="flex:1" data-a="manda">Manda il codice…</button>`:""}</div>`;
+  el.innerHTML=!su?`<div class="card"><h3>🔔 Il numero anche ad app chiusa</h3><p>Ora il numero rosso sull'icona cambia solo aprendo l'app. Col campanello, quando qualcuno scrive nei Messaggi, agli altri arrivano subito il numero e un avviso «Nuovo messaggio in famiglia», senza nomi né testo.</p><p class="mut">${cosa}</p></div>
+   <div class="card"><h3>Si collega una volta sola</h3><p class="mut">Conviene farlo da un computer. Su Cloudflare le parole possono essere un po' diverse.</p><ol class="passi">
+    <li>Apri <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">dash.cloudflare.com</a>, crea un account gratuito e conferma l'e-mail.</li>
+    <li>In <b>Workers &amp; Pages</b> tocca <b>Create application</b>, scegli <b>Hello World</b> e poi <b>Deploy</b>. Se chiede un nome per i tuoi indirizzi, scegline uno che non dica chi sei.</li>
+    <li>Tocca <b>Edit code</b>, cancella tutto quello che c'è, incolla questo codice e tocca <b>Deploy</b>.${codice}</li>
+    <li>Copia l'indirizzo che finisce con <b>workers.dev</b> e incollalo qui.<input id="cpU" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" aria-label="Indirizzo del servizio" placeholder="https://….workers.dev" style="margin-top:6px"><button type="button" class="w" data-a="collega">Collega</button>${stato}</li></ol></div>`
+  :`<div class="card"><h3>🔔 Campanello collegato</h3><p>Quando qualcuno scrive nei Messaggi, agli altri arrivano subito il numero sull'icona e un avviso «Nuovo messaggio in famiglia», senza nomi né testo.</p>${C.acceso()?`<button type="button" class="w" data-a="prova">Prova su questo telefono</button>`:C.possibile()?`<button type="button" class="w" data-a="attiva">Attiva su questo telefono</button>`:chi.length>1?`<p>Per attivarlo qui apri Muoviti dall'icona sulla Home di iPhone o iPad.</p>`:""}${stato}</div>
+   <div class="card"><h3>Chi lo riceve</h3>${chi.length>1?chi.map(([k,n])=>`<div class="row">${FM.avatar(k)}<div class="t">${E(FM.nome(k))}${k==="r"?" (tu)":""}</div><span class="tag ${n?"ok":""}">${n?"✓ attivo"+(n>1?" su "+n:""):"da attivare"}</span></div>`).join("")+`<p class="mut">Ognuno lo attiva una volta dal suo telefono: ☰ → Impostazioni → «🔴 Pallino sull'icona».</p>`:`<p>Nessuno ha ancora i Messaggi: si danno da 🧩 Moduli.</p>`}</div>
+   <div class="card"><h3>Il servizio</h3><p class="code">${E(C.indirizzo())}</p><p class="mut">${cosa}</p>${codice}<button type="button" class="w alt" data-a="scollega">Scollega</button></div>`;
+  const dire=t=>{dettoCamp=[t,Date.now()];const s=el.querySelector("[role=status]");if(s)s.textContent=t},rifai=()=>{if(el.dataset.giro===g)campanello(el)};/* se intanto si è cambiata pagina non si tocca */
+  el.onclick=async e=>{const b=e.target.closest("button[data-a]"),a=b&&b.dataset.a;if(!a)return;
+   if(a==="copia"){try{if(!codCamp)throw 0;await navigator.clipboard.writeText(codCamp);copiatoCamp=Date.now();b.textContent="Copiato ✓"}catch(x){b.textContent="Copia non riuscita"}return}
+   if(a==="manda"){try{await navigator.share({title:"Codice del campanello",text:codCamp})}catch(x){}return}
+   if(a==="scollega"){if(confirm("Scollegare il campanello? Il numero sull'icona tornerà a cambiare solo aprendo l'app. Se lo ricolleghi, i telefoni riprendono da soli.")){C.scollega();dettoCamp=["",0];rifai()}return}
+   b.disabled=true;dire(a==="prova"?"Mando…":"Controllo…");
+   try{if(a==="prova"){await C.prova();dire("Mandato ✓ L'avviso arriva tra qualche secondo. Se non lo vedi guarda nelle Impostazioni dell'iPhone → Notifiche.")}
+    else{if(a==="collega")await C.collega(el.querySelector("#cpU").value);else{await FM.attivaPallino();badge()}dettoCamp=["",0];rifai()}}catch(x){dire("⚠️ "+x.message)}b.disabled=false}}
  const TIT={oggi:"Oggi",messaggi:"Messaggi",calendario:"Calendario",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});
   /* le app personali (Calcio, Carte, Turni…) anche per Marco, con i suoi dati: si usano davvero, non sono più «da verificare» (beta test finale, 12/12/2026) */
