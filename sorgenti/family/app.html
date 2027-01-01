@@ -850,8 +850,8 @@ const scrive = () => { const a = document.activeElement; if (a && /TEXTAREA|INPU
   return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.dataset.sp && x.value.trim() !== "" && !x.matches("#fmTxt, #fmCerca, #vcQ, [data-porto]")); };
 $("main").addEventListener("input", e => { const x = e.target; if (x && x.matches && x.matches("textarea, input")) { if (x.value.trim() !== "") x.dataset.sp = "1"; else delete x.dataset.sp; } }, true);
 /* pallino sull'icona: messaggi da leggere + cene future senza la mia risposta */
-function novita() { const io = P.code, c = FM.cene().filter(x => { const r = (FM.mio().rsvp || {})[x.id]; return new Date(x.q).getTime() > Date.now() && x.da !== io && (!r || (x.m && (r.t || 0) < x.m)); }).length; /* anche un invito cambiato dopo la mia risposta */ return FM.nonLetti() + c + (FM.risposteNuove ? FM.risposteNuove() : 0); }
-function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
+function novita() { return FM.nonLetti() + FM.invitiAperti().length /* anche un invito cambiato dopo la mia risposta */ + (FM.risposteNuove ? FM.risposteNuove() : 0); }
+function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita(), true); }
 window.addEventListener("fm-sync", aggiornaPallino);
 window.addEventListener("fm-campana", () => { if (L.get("passo", 0) >= PASSI.length && FM.chatAttiva()) apri("messaggi"); }); /* toccato l'avviso di un messaggio */
 document.addEventListener("visibilitychange", aggiornaPallino);

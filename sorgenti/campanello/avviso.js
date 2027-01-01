@@ -2,7 +2,9 @@
    Questo pezzo finisce nel service worker delle app di famiglia e di Muoviti (lo aggiungono i due pubblica.py). Lo sveglia l'iPhone quando arriva una busta, già aperta: dentro ci
    sono ore, { f: fin dove questo telefono ha letto, m: messaggi da leggere, n: quanti sono }, e il nome di chi ha scritto (da); { p: 1 } è la prova di Regia. Il testo dei messaggi non c'è mai.
    Se tra i messaggi da leggere c'è una chiamata a tutti, c = [quando, chi, frase]: la frase è sempre una di quelle dell'app.
-   L'app tiene aggiornata in «fm-campana» (memoria che resta quando l'app si aggiorna) la sua parte: campana-stato = { f, v: visti più avanti di f, m: da leggere, x: altre novità, c: l'ultima chiamata da leggere }.
+   Per un invito (cena o festa) messo o spostato: e = che cosa è successo e a che cosa, i = quali inviti. Titolo, luogo e data non ci sono mai.
+   L'app tiene aggiornata in «fm-campana» (memoria che resta quando l'app si aggiorna) la sua parte: campana-stato = { f, v: visti più avanti di f, m: da leggere, x: altre novità, c: l'ultima chiamata
+   da leggere, i: gli inviti già contati in x }; qui si aggiunge j = gli inviti annunciati da una busta che l'app non ha ancora contato.
    L'iPhone pretende un avviso per ogni busta, e a chi non lo mostra toglie l'iscrizione: niente di quello che può andare storto deve fermarlo. Per questo ogni passo sta in «prova»:
    se non riesce, o dopo un secondo non ha ancora risposto, si va avanti senza. */
 {
@@ -21,13 +23,20 @@
     /* 🔔 la chiamata a tutti: [quando, chi, frase]. Per un quarto d'ora, finché non è letta, resta lei in vista anche se intanto qualcuno risponde; vale quella nella busta o quella che
        questo telefono ricorda (chi risponde subito può non saperne ancora) */
     const chiamata = [d.c, s.c].map(c => Array.isArray(c) ? [ore([c[0]])[0] || 0, testo(c[1], 30), testo(c[2], 60)] : []).filter(c => c[1] && c[2] && nuovo(c[0])).sort((a, b) => b[0] - a[0])[0], chiama = chiamata && Date.now() - chiamata[0] < 15 * 60000;
-    const titolo = d.p ? "🔔 Il campanello funziona" : chiama ? "🔔 " + chiamata[1] + " chiama tutti" : da && n ? da + " ha scritto" : n > 1 ? "Nuovi messaggi in famiglia" : "Nuovo messaggio in famiglia";
-    const corpo = d.p ? "È solo una prova" + (da ? " di " + da : "") + "." : chiama ? chiamata[2] + (n > 1 ? " · " + quanti : "") : quanti;
+    /* 📅 un invito (cena o festa) messo o spostato: e = "n" nuovo | "s" spostato, poi "c" cena | "f" festa; i = quali. Di un invito l'avviso dice chi e che cos'è, mai titolo, luogo o data.
+       Nel numero entra una volta sola, e solo se l'app non lo aveva già contato (s.i: gli inviti che l'app conosce; chi non li conta nel numero, come l'app di Marco, non lo scrive) */
+    const ids = v => Array.isArray(v) ? [...new Set(v.filter(k => typeof k === "string" && k && k.length <= 40))].slice(0, 20) : [];
+    const invito = typeof d.e === "string" && /^[ns][cf]$/.test(d.e) ? d.e : "", cosa = invito[1] === "f" ? "una festa" : "una cena", conta = Array.isArray(s.i), suoi = conta ? ids(s.i) : [];
+    const j = conta ? ids(ids(s.j).concat(invito ? ids(d.i) : [])).filter(k => !suoi.includes(k)) : [];
+    const titolo = d.p ? "🔔 Il campanello funziona" : chiama ? "🔔 " + chiamata[1] + " chiama tutti" : invito ? (invito[0] === "n" ? (da ? da + " invita a " : "Invito a ") + cosa : da ? da + " ha spostato " + cosa : "Un invito ha cambiato data")
+      : da && n ? da + " ha scritto" : n > 1 ? "Nuovi messaggi in famiglia" : "Nuovo messaggio in famiglia";
+    const corpo = d.p ? "È solo una prova" + (da ? " di " + da : "") + "." : chiama ? chiamata[2] + (n > 1 ? " · " + quanti : "") : invito ? (invito[0] === "n" ? "Apri per rispondere" : "Apri per vedere quando") + (n ? " · " + quanti : "") : quanti;
     await prova(() => registration.showNotification(titolo, { lang: "it", body: corpo }), 0, 5000);
     prima.forEach(a => a.close());
-    /* già letto tutto, o app davanti agli occhi (il messaggio compare lì): l'avviso non resta */
-    if (!d.p && (!n || app.some(c => c.visibilityState === "visible"))) (await avvisi()).forEach(a => a.close());
-    await prova(() => n + x ? navigator.setAppBadge(n + x) : navigator.clearAppBadge()); await scrivi("campana-stato", JSON.stringify(Object.assign({ f, v: visti, m, x }, chiamata && { c: chiamata })));
+    /* già letto tutto e nessun invito, o app davanti agli occhi (quello che è arrivato compare lì): l'avviso non resta */
+    if (!d.p && (!(n || invito) || app.some(c => c.visibilityState === "visible"))) (await avvisi()).forEach(a => a.close());
+    const tot = n + x + j.length; await prova(() => tot ? navigator.setAppBadge(tot) : navigator.clearAppBadge());
+    await scrivi("campana-stato", JSON.stringify(Object.assign({ f, v: visti, m, x }, chiamata && { c: chiamata }, conta && { i: suoi }, j.length && { j })));
     app.forEach(c => c.postMessage("campana"));
   };
   let fila = Promise.resolve(); /* una busta alla volta: due insieme leggerebbero lo stesso conto */
