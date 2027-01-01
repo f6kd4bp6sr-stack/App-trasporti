@@ -107,6 +107,8 @@ async def entra_vuota(b, R, k, guida=False):
     if not guida: await M.evaluate("typeof pagina !== 'undefined' && pagina === 'guida' && apri('casa')"); await M.wait_for_timeout(300)
     return M,e
 
+# il calendario dei Turni si apre sul mese di oggi: con ‹ e › si va al mese della data, qualunque sia il giorno in cui gira la prova
+AL_MESE = """k => { for (let i = 0; i < 60 && !document.querySelector(`[data-g="${k}"]`); i++) document.querySelector(`[data-a=${document.querySelector('[data-g]').dataset.g < k ? 'dopo' : 'prima'}]`).click(); }"""
 def hm(k): return (datetime.datetime.now()+datetime.timedelta(minutes=k)).strftime('%H:%M')
 CH=[]
 async def gtt3(route):
