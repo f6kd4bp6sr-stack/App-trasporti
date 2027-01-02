@@ -1,7 +1,7 @@
 """Primo collegamento con la rete che manca (2/1/2027). Letto l'invito il telefono è già collegato: se la prima lettura dei dati non riesce il motore riprova da solo, ma la pagina restava su «Non riuscito»; l'invito, ormai
 usato, non valeva più, e si entrava solo riaprendo l'app. Adesso la pagina segue il collegamento vero: aspetta la rete e poi entra da sola, anche se intanto l'app è stata chiusa. «Non riuscito» resta per i codici sbagliati,
 e «Ricollega con un nuovo codice» non si chiude da sé per il collegamento che c'era già."""
-import os
+import os, json, base64
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
 ICONA = "Object.defineProperty(navigator,'standalone',{get:()=>true,configurable:true})"
 # tutto quello che la pagina del collegamento dice, in ordine
@@ -17,12 +17,14 @@ VIA = "([v, ms]) => { Object.defineProperty(document, 'hidden', { get: () => v, 
 CAMERA = "q => { navigator.mediaDevices.getUserMedia = async () => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 300; setInterval(() => x.fillRect(Math.random() * 90, 0, 9, 9), 50); return c.captureStream(20); }; window.jsQR = () => ({ data: q }); }"
 NASCOSTA = "Object.defineProperty(document, 'hidden', { get: () => true, configurable: true })"
 # la memoria dell'app non accetta più una certa voce
-PIENA = "r => { const s = Storage.prototype.setItem, v = new RegExp(r); window._no = 0; Storage.prototype.setItem = function (k, x) { if (v.test(k + '=' + x)) { _no++; throw new DOMException('pieno', 'QuotaExceededError'); } return s.call(this, k, x); }; }"
+PIENA = "r => { const s = Storage.prototype.setItem, v = new RegExp(r); window._no = 0; Storage.prototype.setItem = function (k, x) { if (!window._libera && v.test(k + '=' + x)) { _no++; throw new DOMException('pieno', 'QuotaExceededError'); } return s.call(this, k, x); }; }"
+def invito(link): return json.loads(base64.urlsafe_b64decode(link.split('FM2:')[1] + '==='))['g']
 class Rete:
     """la rete di un telefono: conta le letture dell'invito e dello spazio, e quelle dello spazio (o tutto) le fa mancare"""
-    def __init__(self, gid): self.gid, self.spazio, self.inviti, self.cade, self.tutto, self.stato, self.lento, self.male, self.appeso, self.ferme = gid, 0, 0, 0, False, 0, 0, 0, False, []
+    def __init__(self, gid): self.gid, self.spazio, self.inviti, self.cade, self.tutto, self.stato, self.lento, self.male, self.appeso, self.ferme, self.letti = gid, 0, 0, 0, False, 0, 0, 0, False, [], []
     async def rotta(self, route):
         r = route.request; lettura = r.method == 'GET' and '/gists/' in r.url; qui = lettura and r.url.split('?')[0].endswith('/gists/' + self.gid); self.spazio += qui; self.inviti += lettura and not qui
+        if lettura and not qui: self.letti.append(r.url.split('?')[0].split('/')[-1])
         if self.tutto or qui and self.cade > 0: self.cade -= qui; return await route.abort('internetdisconnected')
         if qui and self.stato: return await route.fulfill(status=self.stato, json={'message': 'API rate limit exceeded'} if self.stato == 429 else {})
         if lettura and not qui and self.male: return await route.fulfill(status=self.male, json={})
@@ -84,9 +86,15 @@ async def main():
             await R.evaluate("() => FM.linkInstallazione('r')"); prima = N.inviti; N.cade = 0
             if await P.query_selector('#fmCorpo [data-a=riprova]'): await P.click('#fmCorpo [data-a=riprova]')
             atteso(await finche(P, "() => /Muoviti è collegata/.test(document.querySelector('#fmCorpo').innerText)", ms=2500) and N.inviti == prima, f'iPad: «Riprova» rilegge i dati, non l\'invito (che intanto è stato sostituito): {N.inviti - prima} {await P.evaluate(DICE)!r}')
+        async def ipad_pieno(): # ---- la memoria dell'iPad non accetta il collegamento: lo dice, coi due tasti, e liberata la memoria si riprova ----
+            P, e = await ctx(b); errori.append(e); N = Rete(gid); await P.context.route('https://api.github.com/**', N.rotta); await P.add_init_script(ICONA + ';(' + PIENA + ")('^fm-r-cfg=')"); await P.goto(await R.evaluate("() => FM.linkInstallazione('r')")); await finche(P, "() => _no > 0"); await P.wait_for_timeout(900)
+            x = await P.evaluate("() => [document.querySelector('#fmCorpo [role=status]').textContent, ...[...document.querySelectorAll('#fmCorpo button')].map(b => b.innerText.trim())]"); atteso(x == ['Non riuscito: il dispositivo non riesce a salvare il collegamento', 'Riprova', 'Incolla un altro collegamento'], f'iPad con la memoria piena: lo dice: {x}')
+            await P.evaluate("() => { _libera = true; }"); await P.click('#fmCorpo [data-a=riprova]'); atteso(await finche(P, "() => /Muoviti è collegata/.test(document.querySelector('#fmCorpo').innerText)", ms=4000), f'iPad, liberata la memoria «Riprova» collega: {await P.inner_text("#fmCorpo")!r}')
         async def qr(): # ---- 6h. l'icona porta un link sostituito e si inquadra il QR di quello nuovo, ma la rete manca: il tasto poi riprova quello del QR (la casella resta vuota) ----
-            P, N, _ = await telefono('e', apri=False); nuovo = await R.evaluate("() => FM.linkInstallazione('e')"); await accetta(P); await finche(P, "() => /già stato usato/.test(document.getElementById('err').textContent)"); await P.evaluate(CAMERA, nuovo); N.tutto = True; await P.click('[data-a=scan]')
-            atteso(await finche(P, "t => document.getElementById('err').textContent === t", INTERNET), f'QR senza rete: lo dice: {await P.evaluate("() => _detto")}'); N.tutto, N.male = False, 500; await P.click('[data-a=inc]'); atteso(await finche(P, "() => document.getElementById('err').textContent === 'Non riuscito: errore 500'"), f'QR, GitHub risponde male: lo dice: {await P.evaluate("() => _detto")}'); N.male, N.cade = 0, 99; prima = N.inviti; await P.click('[data-a=inc]'); atteso(await finche(P, "t => document.getElementById('err').textContent === t", ASPETTA) and N.inviti == prima + 1, f'QR senza rete: tornata la rete il tasto riprova quello: {N.inviti - prima} {await P.evaluate("() => _detto")}')
+            P, N, _ = await telefono('e', apri=False); nuovo = await R.evaluate("() => FM.linkInstallazione('e')"); N.appeso = True; await accetta(P); await finche(P, "t => document.getElementById('err').textContent === t", MIO); await P.evaluate(CAMERA, nuovo); await P.click('[data-a=scan]'); await finche(P, "() => !!document.querySelector('#cam video')"); await finche(P, "() => !document.querySelector('#cam video')")
+            await P.click('[data-a=inc]'); await P.wait_for_timeout(150); N.appeso, N.tutto = False, True; await N.ferme[0].fulfill(status=404, json={}) # col riquadro vuoto il tocco vuol dire «riprova»: mentre sta già provando non conta, e non toglie il posto al QR
+            atteso(await finche(P, "t => document.getElementById('err').textContent === t", INTERNET), f'QR senza rete: lo dice: {await P.evaluate("() => _detto")}'); atteso(N.letti[-1] == invito(nuovo), 'inquadrato mentre provava il codice dell\'icona, e toccato il tasto a vuoto: il QR si prova lo stesso'); N.tutto, N.male = False, 500; await P.evaluate("() => render()") # la pagina si ridisegna da sola quando arriva l'elenco dei moduli
+            atteso(await finche(P, "() => document.getElementById('err').textContent === 'Non riuscito: errore 500'") and N.letti[-1] == invito(nuovo), f'ridisegnata, la pagina riprova il QR e non il codice dell\'icona; se GitHub risponde male lo dice: {await P.evaluate("() => _detto")}'); N.male, N.cade = 0, 99; prima = N.inviti; await P.click('[data-a=inc]'); atteso(await finche(P, "t => document.getElementById('err').textContent === t", ASPETTA) and N.inviti == prima + 1 and N.letti[-1] == invito(nuovo), f'QR senza rete: tornata la rete il tasto riprova quello: {N.inviti - prima} {await P.evaluate("() => _detto")}')
             N.cade = 0; await P.click('[data-a=inc]'); atteso(await finche(P, DENTRO, ms=2500) and N.inviti == prima + 1, f'QR letto, mancano i dati: il tasto rilegge quelli e non il codice dell\'icona: {N.inviti - prima} {await P.evaluate("() => _detto")}')
         async def appeso(): # ---- 6a. l'invito non risponde mai: la pagina non resta ferma, e il tasto riprova ----
             P, N, _ = await telefono('a', apri=False, prima=SVELTO); N.appeso = True; await accetta(P); ok = await finche(P, "t => document.getElementById('err').textContent === t", INTERNET); atteso(ok and N.inviti == 1, f'invito appeso: dopo un po\' lo dice, senza aspettare un altro giro: {N.inviti} {await P.evaluate("() => _detto")}')
@@ -123,7 +131,7 @@ async def main():
             await P.evaluate(VIA, [True, ms]); N.appeso = False
             if come == 'troncata': N.lento = .6; await N.ferme[0].abort('connectionreset'); await P.wait_for_timeout(250)
             await P.evaluate(VIA, [False, 0]); await entrato(P, f'app messa via e ripresa, richiesta {come}', ms=3000); atteso(N.inviti == volte + 1, f'app messa via e ripresa {volte} volte, richiesta {come}: l\'invito si richiede una volta per uscita: {N.inviti}')
-        await asyncio.gather(appeso(), secondo_codice(), annullata(), rovinato(), piena()); await asyncio.gather(usato(), messa_via('b', 7000, 'rimasta a metà'), messa_via('c', 1000, 'troncata'), messa_via('d', 7000, 'troncata'), messa_via('f', 7000, 'rimasta a metà', 3), qr(), ipad_via())
+        await asyncio.gather(appeso(), secondo_codice(), annullata(), rovinato(), piena(), ipad_pieno()); await asyncio.gather(usato(), messa_via('b', 7000, 'rimasta a metà'), messa_via('c', 1000, 'troncata'), messa_via('d', 7000, 'troncata'), messa_via('f', 7000, 'rimasta a metà', 3), qr(), ipad_via())
         # ---- 7. «Ricollega con un nuovo codice»: il collegamento di prima continua a funzionare e non chiude la pagina; quello nuovo sì, anche se la rete manca un attimo ----
         P, e = await persona(b, R, 'b'); errori.append(e); N = Rete(gid); await P.context.route('https://api.github.com/**', N.rotta); await P.evaluate("() => document.querySelectorAll('.benv,.fm-festa').forEach(x => x.remove())")
         async def ricollega(): # il tasto c'è quando Family non riesce a sincronizzarsi; poi la rete torna
