@@ -65,6 +65,8 @@ async def main():
         # l'iPhone può segnare il tocco quando l'app è già aperta da un po': vale lo stesso. Se intanto si è già toccato altro no
         await altrove(B); await T.chiudi(); await T.apri(); await B.wait_for_timeout(300); await segna_tocco(T); atteso(await finche(B, "() => pagina === 'messaggi'", None, 5000), 'tocco segnato dopo quasi due secondi'); await altrove(B)
         await T.chiudi(); await T.apri(); await B.mouse.click(200, 500); await segna_tocco(T, '', 2000); await B.wait_for_timeout(3800); atteso(await B.evaluate('() => pagina') != 'messaggi', 'chi sta già usando l\'app non viene spostato')
+        # un tocco di un minuto e mezzo fa, rimasto lì senza che l'app lo leggesse: chi la apre adesso la apre per conto suo
+        await T.chiudi(); await T.apri(); await segna_tocco(T, '', 90000); await B.wait_for_timeout(1600); atteso(await B.evaluate('() => pagina') != 'messaggi', 'un tocco vecchio non vale più')
 
         # 3. GitHub dà ancora la copia di un attimo prima: numero e avviso restano, e dopo qualche secondo arriva il messaggio
         await tutto_letto(B); await allinea(R, C, B); gid = await B.evaluate('() => FM.cfg().gist'); indietro = {'copia': None, 'lette': 0}
