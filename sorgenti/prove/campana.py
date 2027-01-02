@@ -3,6 +3,13 @@ Niente esce dal computer: Cloudflare è il codice vero di sorgenti/campanello/se
 del telefono e risponde come Apple), e l'avviso arriva al service worker vero dell'app con lo strumento di prova del browser."""
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
+# quando una pagina si chiude con una richiesta in volo (keepalive) il browser la porta avanti da solo, fuori dalla prova: con un proxy che non c'è non va da nessuna parte
+from playwright.async_api import BrowserType as _Tipo
+if not getattr(_Tipo, '_senza_rete', False):
+    _prima_di_me = _Tipo.launch
+    async def _isolato(self, *a, **k):
+        k['args'] = list(k.get('args') or []) + ['--proxy-server=http://127.0.0.1:9']; return await _prima_di_me(self, *a, **k)
+    _Tipo.launch, _Tipo._senza_rete = _isolato, True
 SERVIZIO = open(os.path.join(QUI, '..', 'campanello', 'servizio.js'), encoding='utf-8').read() if os.path.exists(os.path.join(QUI, '..', 'campanello', 'servizio.js')) else ''
 # chi riceve: apre una busta «aes128gcm» come fa il telefono (RFC 8291), scritto a parte dal motore per non ripeterne gli errori. Lo controlla l'esempio ufficiale della RFC
 APRI = """window.b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
@@ -115,7 +122,7 @@ async def suonate(*pp):
 # l'icona sulla Home (si segna il numero chiesto) e l'apertura dell'app da un avviso
 SPIA = """() => { if (self._pal) return; self._pal = []; self._mostrati = []; self._aperte = []; const d = (o, k, value) => Object.defineProperty(o, k, { configurable: true, writable: true, value });
   d(navigator, 'setAppBadge', async n => { _pal.push(n); }); d(navigator, 'clearAppBadge', async () => { _pal.push(0); }); d(clients, 'openWindow', async u => { _aperte.push(new URL(u, location).href); return null; });
-  const m = ServiceWorkerRegistration.prototype.showNotification; ServiceWorkerRegistration.prototype.showNotification = function (t, o) { _mostrati.push([t, (o || {}).body]); return m.call(this, t, o); }; }"""
+  const m = ServiceWorkerRegistration.prototype.showNotification; ServiceWorkerRegistration.prototype.showNotification = function (t, o) { const x = o || {}; _mostrati.push([t, x.body, !!x.silent, x.data === undefined ? null : x.data]); return m.call(this, t, o); }; }"""
 class Telefono:
     """il telefono su cui gira l'app P, anche quando l'app è chiusa"""
     async def prepara(t, P, dove):

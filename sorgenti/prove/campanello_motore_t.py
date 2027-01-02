@@ -45,7 +45,7 @@ async def main():
         ore = await R.evaluate(ORE); sa, sb, sc = await suonate(A, B, C); atteso(sa == [] and len(sb) == 1 and len(sc) == 1 and len(suonate.tutte) == 2, f'suonano solo i telefoni che l\'hanno attivato: {sa} {sb} {sc}')
         atteso(sb[0]['m'] == ore and sb[0]['m'] == sc[0]['m'] and len(ore) == 2, f'dentro ci sono le ore dei messaggi da leggere (anche quello di prima): {sb[0]} {ore}'); atteso(set(sb[0]) == {'f', 'm', 'n', 'da'} and sb[0]['n'] == 2 and sb[0]['da'] == 'Marco', f'e il nome di chi ha scritto, nient\'altro: {sb[0]}')
         atteso(scritto.get('spazio') == impronta(gid), 'si suona quando il messaggio è già arrivato nello spazio')
-        q = CF['viste']; atteso(len(q) == 1 and q[0]['metodo'] == 'POST' and q[0]['h'].get('content-type', '').startswith('text/plain') and 'referer' not in q[0]['h'] and 'cookie' not in q[0]['h'] and 'authorization' not in q[0]['h'], f'una richiesta sola e semplice, senza riferimenti: {q[0]["h"] if q else q}')
+        q = CF['viste']; atteso([len(json.loads(x['corpo'])['b']) for x in q] == [1, 1] and all(x['metodo'] == 'POST' and x['h'].get('content-type', '').startswith('text/plain') and 'referer' not in x['h'] and 'cookie' not in x['h'] and 'authorization' not in x['h'] for x in q), f'una richiesta per telefono, semplice e senza riferimenti: {q[0]["h"] if q else q}')
         corpo = json.loads(q[0]['corpo']); atteso(set(corpo) == {'k', 'b'} and corpo['k'] == chiave and not re.search(r'pizza|Anna|Bice|Carlo|Marco|ghp_', q[0]['corpo']) and segreta not in q[0]['corpo'], 'al servizio non arrivano nomi, testi né chiavi segrete')
         atteso(len({len(x[2]) for x in corpo['b']}) == 1, 'le buste sono lunghe uguali: dalla lunghezza non si capisce niente'); lunga = len(corpo['b'][0][2])
         h, p, buona, n = await CF['O'].evaluate(GETTONE, [corpo['b'][0][1], chiave, 'x']); ora_ = datetime.datetime.now().timestamp()
@@ -54,7 +54,7 @@ async def main():
         # 5. ognuno il suo conto: C legge, poi arriva un altro messaggio
         await chat(C); await C.wait_for_timeout(700); await altrove(C); await C.wait_for_timeout(300); await allinea(C); await suonate(); CF['viste'].clear()
         await manda(R, 'Alle otto'); await R.wait_for_timeout(500); ore = await R.evaluate(ORE); sb, sc = await suonate(B, C)
-        atteso(len(sb) == 1 and sb[0]['m'] == ore[-3:] and len(sc) == 1 and sc[0]['m'] == ore[-1:] and sc[0]['f'] == ore[-2], f'B ne ha tre da leggere, C uno: {sb} {sc}'); atteso({len(x[2]) for x in json.loads(CF['viste'][0]['corpo'])['b']} == {lunga}, 'la busta è lunga uguale anche con più messaggi')
+        atteso(len(sb) == 1 and sb[0]['m'] == ore[-3:] and len(sc) == 1 and sc[0]['m'] == ore[-1:] and sc[0]['f'] == ore[-2], f'B ne ha tre da leggere, C uno: {sb} {sc}'); atteso([len(x[2]) for v in CF['viste'] for x in json.loads(v['corpo'])['b']] == [lunga] * 2, 'la busta è lunga uguale anche con più messaggi')
         # B risponde: suona C; a sé stesso mai, a Marco no finché non l'attiva
         await allinea(B); await manda(B, 'Ci sono'); await B.wait_for_timeout(500); sb, sc, sr = await suonate(B, C, R); atteso((len(sb), len(sc), len(sr)) == (0, 1, 0), f'B scrive: suona solo C: {len(sb)} {len(sc)} {len(sr)}')
         await attiva(R); await allinea(B, C); await manda(B, 'Porto il dolce'); await B.wait_for_timeout(500); sb, sc, sr = await suonate(B, C, R); atteso((len(sb), len(sc), len(sr)) == (0, 1, 1) and len(sr[0]['m']) == 2, f'attivato anche da Marco, suona anche lui: {len(sb)} {len(sc)} {sr}')
@@ -62,9 +62,9 @@ async def main():
         # 6. che cosa fa suonare: messaggi, proposte e sondaggi nuovi. Non le correzioni, le reazioni, i voti, l'«in alto», le decisioni, quello che si elimina
         await allinea(R, B, C); CF['viste'].clear(); mid = await B.evaluate("() => FM.messaggi().filter(m => m.da === 'b').pop().id")
         await B.evaluate("async mid => { FM.modificaMsg(mid, 'Porto la torta'); FM.reagisci(mid, '❤️'); FM.fissa(mid); await FM.sync(); }", mid); await B.wait_for_timeout(900); atteso(CF['viste'] == [], f'correzioni, reazioni e «in alto» non fanno suonare: {len(CF["viste"])}')
-        await B.evaluate("() => FM.sondaggio('Dolce?', ['Torta', 'Gelato'])"); await B.evaluate("() => FM.sync()"); await B.wait_for_timeout(500); atteso(len(CF['viste']) == 1, f'un sondaggio nuovo fa suonare: {len(CF["viste"])}'); CF['viste'].clear()
+        await B.evaluate("() => FM.sondaggio('Dolce?', ['Torta', 'Gelato'])"); await B.evaluate("() => FM.sync()"); await B.wait_for_timeout(500); atteso(len(CF['viste']) == 2, f'un sondaggio nuovo fa suonare i due telefoni: {len(CF["viste"])}'); CF['viste'].clear()
         await B.evaluate("async () => { const m = FM.messaggi().find(x => x.sd); FM.vota(m.id, 0); FM.decidi(m.id, 0); await FM.sync(); }"); await B.wait_for_timeout(900); atteso(CF['viste'] == [], 'voti e decisioni no')
-        await B.evaluate("() => { const d = new Date(Date.now() + 3 * 864e5); FM.proponi({ k: 'cena', q: FM.iso(d) + 'T20:00', d: 'da noi' }); return FM.sync(); }"); await B.wait_for_timeout(500); atteso(len(CF['viste']) == 1, 'una proposta nuova fa suonare'); CF['viste'].clear()
+        await B.evaluate("() => { const d = new Date(Date.now() + 3 * 864e5); FM.proponi({ k: 'cena', q: FM.iso(d) + 'T20:00', d: 'da noi' }); return FM.sync(); }"); await B.wait_for_timeout(500); atteso(len(CF['viste']) == 2, 'una proposta nuova fa suonare i due telefoni'); CF['viste'].clear()
         await B.evaluate("mid => { FM.eliminaMsg(mid); return FM.sync(); }", mid); await B.wait_for_timeout(900); atteso(CF['viste'] == [], 'eliminare un messaggio non fa suonare'); await suonate()
 
         # 7. senza rete non suona niente; quando il messaggio parte davvero, sì
@@ -77,7 +77,7 @@ async def main():
         CF['giù'] = True; await manda(B, 'Notizia vecchia'); await B.wait_for_timeout(300); CF['giù'] = False; await B.evaluate("() => { const m = FM.mio().msgs.slice(-1)[0]; m.t -= 25 * 3600000; }"); await B.evaluate("() => FM.sync()"); await B.wait_for_timeout(500)
         atteso((await suonate(C)) == [[]] and await B.evaluate("() => localStorage['fm-b-suona']") == '{}', 'passato un giorno non si suona più, e non resta in lista')
         # Apple ha un guasto: si riprova; se invece dice no a uno solo, pazienza
-        await CF['O'].evaluate("() => { window.RISPOSTA = 503; }"); await manda(B, 'Prova uno'); await B.wait_for_timeout(400); await suonate(); await CF['O'].evaluate("() => { window.RISPOSTA = 201; }"); await B.evaluate("() => FM.sync()"); await B.wait_for_timeout(400); atteso(len((await suonate(C))[0]) == 1, 'Apple non risponde bene: si riprova')
+        await CF['O'].evaluate("() => { window.RISPOSTA = 503; }"); await manda(B, 'Prova uno'); await B.wait_for_timeout(400); await suonate(); await CF['O'].evaluate("() => { window.RISPOSTA = 201; }"); await B.evaluate("() => FM.sync()"); await B.wait_for_timeout(3400); atteso(len((await suonate(C))[0]) == 1, 'Apple non risponde bene: si riprova dopo tre secondi')
         e = (await telefono(C))['e']; await CF['O'].evaluate("e => { window.RISPOSTA = u => u === e ? 410 : 201; }", e); await manda(B, 'Prova due'); await B.wait_for_timeout(400); await suonate(); await B.evaluate("() => FM.sync()"); await B.wait_for_timeout(400); atteso((await suonate(R, C)) == [[], []], 'un telefono che non c\'è più non fa suonare gli altri due volte')
         # chi scrive segna che quel telefono non riceve più, e non gli manda altro finché non si è iscritto da capo: lo fa da solo appena lì si apre l'app (campanello_controllo_t)
         await manda(B, 'Prova due e mezza'); await B.wait_for_timeout(400); atteso([len(x) for x in await suonate(R, C)] == [1, 0], 'a un telefono che per Apple non c\'è più non si manda altro')
@@ -94,7 +94,7 @@ async def main():
         uno, due = [next(m for m in await B.evaluate("() => FM.messaggi().map(m => [m.x, m.t])") if m[0] == x)[1] for x in ('Primo', 'Secondo')]; sc, = await suonate(C); atteso([x['m'][-1] for x in sc] == [uno, due] and [x['n'] for x in sc] == [sc[0]['n'], sc[0]['n'] + 1], f'due buste, ognuna con quello che c\'è già: {[(x["n"], x["m"][-2:]) for x in sc]} {uno} {due}')
 
         # 8. tre messaggi di fila: una richiesta sola, col conto giusto
-        CF['viste'].clear(); await manda(B, 'uno', 'due', 'tre'); await B.wait_for_timeout(500); atteso(len(CF['viste']) == 1, f'tre messaggi partiti insieme suonano una volta: {len(CF["viste"])}'); await suonate()
+        CF['viste'].clear(); await manda(B, 'uno', 'due', 'tre'); await B.wait_for_timeout(500); s = await suonate(R, C); atteso([len(x) for x in s] == [1, 1], f'tre messaggi partiti insieme suonano una volta: {[len(x) for x in s]}')
 
         # 9. scollegato da Regia: nessuno suona più, e si torna a com'era; ricollegato, riparte senza riattivare
         n0 = await C.evaluate("() => _push.iscritte"); await R.evaluate("() => FM.campanello.scollega()"); await allinea(R, B, C); CF['viste'].clear(); await manda(B, 'Silenzio'); await B.wait_for_timeout(400); atteso(CF['viste'] == [] and [await P.evaluate("() => [FM.campanello.collegato(), FM.campanello.possibile(), FM.campanello.acceso()]") for P in (R, B)] == [[False] * 3] * 2, 'scollegato: non suona più nessuno')

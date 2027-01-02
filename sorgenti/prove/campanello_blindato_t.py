@@ -55,7 +55,7 @@ async def main():
 
         # 5. viene prima del resto: il messaggio parte subito, anche quello scritto mentre un altro controllo è in corso; e la richiesta al servizio passa davanti alle altre e va avanti anche se l'app si chiude
         await C.evaluate(TEMPI); await C.wait_for_timeout(1500); await C.evaluate("() => { _tempi.length = 0; window._t0 = performance.now(); FM.invia('Subito'); }"); await C.wait_for_timeout(1500); V = await C.evaluate("() => _tempi.map(x => ({ ...x, t: x.t - _t0 }))")
-        g, s = [x for x in V if 'api.github' in x['u']], [x for x in V if 'workers.dev' in x['u']]; atteso(g and g[0]['t'] < 300, f'il messaggio parte subito, non dopo sei decimi: {g and round(g[0]["t"])} ms'); atteso(len(s) == 1 and s[0]['p'] == 'high' and s[0]['k'] is True, f'la chiamata al servizio va per prima e non si ferma se l\'app si chiude: {s}')
+        g, s = [x for x in V if 'api.github' in x['u']], [x for x in V if 'workers.dev' in x['u']]; atteso(g and g[0]['t'] < 300, f'il messaggio parte subito, non dopo sei decimi: {g and round(g[0]["t"])} ms'); atteso(len(s) == 2 and all(x['p'] == 'high' and x['k'] is True for x in s), f'le chiamate al servizio, una per telefono, vanno per prime e non si fermano se l\'app si chiude: {s}')
         async def lenta(r): await asyncio.sleep(0.6 if r.request.method == 'PATCH' else 0); await r.fallback()
         await C.route('https://api.github.com/**', lenta); await C.evaluate("() => { _tempi.length = 0; FM.invia('Uno'); setTimeout(() => FM.invia('Due'), 350); }"); await C.wait_for_timeout(2600); await C.unroute('https://api.github.com/**'); V = await C.evaluate("() => _tempi.map(x => [x.m, Math.round(x.t), /workers/.test(x.u)])")
         p = [x for x in V if x[0] == 'PATCH']; dopo = [x for x in V if x[0] == 'GET' and p and x[1] > p[0][1]]; atteso(len(p) == 2 and dopo and dopo[0][1] - p[0][1] < 950, f'quello scritto durante un invio parte appena l\'invio è finito (600 ms di rete, non 1200): {V}')
@@ -73,11 +73,12 @@ async def main():
         v = await arriva(T.Q, 7000); atteso(len(v) == 1 and v[0]['da'] == 'Carlo', f'riprovato da solo: {v}'); await C.wait_for_timeout(3500); atteso(await suonate(T.Q) == [[]], 'e non suona due volte')
         # non risponde nemmeno la seconda volta: riprova appena torna la rete, o quando si mette via l'app
         for cosa, fai in (('torna la rete', "() => dispatchEvent(new Event('online'))"), ('si mette via l\'app', ESCE)):
+            # la seconda volta, non sapendo com'è andata la prima, chiede solo «ci sei?», una volta per tutti: niente risposta, niente buste
             CF['giù'] = True; n0 = len(CF['viste']); await manda(C, 'Ci sei? ' + cosa)
             for _ in range(40):
-                if len(CF['viste']) >= n0 + 2: break
+                if len(CF['viste']) >= n0 + 3: break
                 await C.wait_for_timeout(200)
-            await C.wait_for_timeout(300); CF['giù'] = False; await C.evaluate("() => FM.sync()"); await C.wait_for_timeout(700); atteso(len(CF['viste']) == n0 + 2 and await suonate(T.Q) == [[]], f'{cosa}: dopo due volte aspetta un minuto: {len(CF["viste"]) - n0}')
+            await C.wait_for_timeout(300); CF['giù'] = False; await C.evaluate("() => FM.sync()"); await C.wait_for_timeout(700); q = [len(json.loads(x['corpo'])['b']) for x in CF['viste'][n0:]]; atteso(q == [1, 1, 0] and await suonate(T.Q) == [[]], f'{cosa}: dopo due volte aspetta un minuto: {q}')
             await C.evaluate(fai); v = await arriva(T.Q, 3000); atteso(len(v) == 1, f'{cosa}: suona subito: {len(v)}')
         await C.evaluate("() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); }")
 
@@ -102,9 +103,9 @@ async def main():
         v, = await suonate(T.Q); atteso(len(v) == 1, f'due giri insieme: suona una volta ({n}): {len(v)}'); quanti = v and v[-1]['n'] or 0
         await C.evaluate(FERMA); await C.evaluate("() => { FM.invia('Seconda'); }"); atteso(await finche(C, "() => _ferma.length > 0", None, 4000), 'sta preparando'); await C.evaluate("() => { FM.invia('Terza'); }"); await C.wait_for_timeout(1200); await C.evaluate(LASCIA); await C.wait_for_timeout(1200)
         v, = await suonate(T.Q); atteso(1 <= len(v) <= 2 and v[-1]['n'] == quanti + 2 and await C.evaluate("() => localStorage['fm-c-suona']") in (None, '{}'), f'quello scritto intanto suona anche lui, e non resta niente in sospeso: {[x["n"] for x in v]} {quanti}')
-        # un invito spostato di nuovo mentre preparava l'avviso del primo spostamento: il secondo suona anche lui, appena è arrivato
+        # un invito spostato di nuovo mentre preparava l'avviso del primo spostamento: suona una volta sola, quando è arrivato il secondo
         SPOSTA = "([id, g]) => { const v = FM.eventi().find(x => x.id === id), d = new Date(Date.now() + g * 864e5); FM.modificaEvento(id, { k: v.k, q: FM.iso(d) + 'T20:00', per: 'tutti' }); }"
         ev = await C.evaluate(NUOVO, [8, '20:00', {}]); await C.wait_for_timeout(700); await suonate(); await C.evaluate(FERMA); await C.evaluate(SPOSTA, [ev, 9]); atteso(await finche(C, "() => _ferma.length > 0", None, 4000), 'sta preparando'); await C.evaluate(SPOSTA, [ev, 10]); await C.evaluate(LASCIA); await C.wait_for_timeout(1800)
-        v, = await suonate(T.Q); atteso(len(v) == 2 and [x.get('e') for x in v] == ['sc', 'sc'] and await C.evaluate("() => localStorage['fm-c-suona']") in (None, '{}'), f'spostato due volte di fila: {[x.get("e") for x in v]}')
+        v, = await suonate(T.Q); atteso([x.get('e') for x in v] == ['sc'] and await C.evaluate("() => localStorage['fm-c-suona']") in (None, '{}'), f'spostato due volte di fila: {[x.get("e") for x in v]}')
         print('errori', eR, eB, eC); await b.close()
 asyncio.run(main())

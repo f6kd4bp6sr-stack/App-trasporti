@@ -318,7 +318,7 @@
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
         const ipad = +jget(K("ipad"), 0) || 0, ipadVia = ipad && ipad < Date.now();
         if (c.me === "r" && (ipadVia || jget(K("invitiG"), "") !== iso(new Date()))) togliInviti(c, "").then(() => { jset(K("invitiG"), iso(new Date())); if (ipadVia && jget(K("ipad"), 0) === ipad) jset(K("ipad"), 0); }).catch(e => nota(e, "inviti scaduti")); /* una volta al giorno: via gli inviti scaduti; quello dell'iPad appena è passata la sua ora */
-      } catch (e) { STATO.fase = "errore"; STATO.err = /failed to fetch|networkerror|load failed/i.test(e.message || String(e)) ? "manca la rete" : e.message || String(e); }
+      } catch (e) { STATO.fase = "errore"; STATO.err = /failed to fetch|networkerror|load failed/i.test(e.message || String(e)) ? "manca la rete" : e.message || String(e); suona(); /* quello che è già arrivato suona lo stesso */ }
       avvisa();
     })().finally(() => { inCorso = null; if (ancora) { ancora = false; presto(); } });
     return inCorso;
@@ -2073,16 +2073,24 @@
   async function gettone(c, dove) { const P = unb64u(c.k), j = x => b64u(byte(JSON.stringify(x))), t = j({ typ: "JWT", alg: "ES256" }) + "." + j({ aud: new URL(dove).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: c.u });
     return t + "." + b64u(await crypto.subtle.sign(FIR, await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: b64u(P.slice(1, 33)), y: b64u(P.slice(33)), d: c.d }, EC, false, ["sign"]), byte(t))); }
   const busta = async (c, tel, dati) => [tel.e, await gettone(c, tel.e), btoa(String.fromCharCode(...await imbusta(tel, dati)))];
-  /* al servizio si parla con una richiesta semplice: del mittente vede solo l'indirizzo del sito, che il browser mette sempre, non la pagina; parte anche se intanto l'app si chiude (keepalive) */
-  const chiama = (u, k, b) => { const body = JSON.stringify({ k, b }); return fetch(u, { method: "POST", body, priority: "high", keepalive: body.length < 60000 /* di più il browser non la farebbe partire */, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000) }); };
-  /* quello che deve ancora far suonare gli altri: { chiave: 1 } = tutti, { chiave: [dispositivi] } = solo quelli per cui il servizio o Apple non hanno risposto. La chiave è l'id di un
-     messaggio nuovo, oppure "e:" / "s:" + l'id di un invito messo o spostato. Non le correzioni, le reazioni o i voti. Si riprova (vedi riprovaPresto) finché ha senso: un messaggio per un giorno, un invito finché è nel futuro;
-     la chiave esce dalla lista quando la richiesta parte: chiudere l'app prima, mentre si cifrano le buste, non la perde; chiuderla dopo non fa suonare due volte. Nella busta contano solo i messaggi già arrivati nello spazio di
-     famiglia: gli altri, partendo, cambiano ora */
-  let suonaDa = 0, suonaN = 0; const daSuonare = () => OGG(jget(K("suona"), {})), segnaNuovo = mid => { segnaAttesa(mid); if (campanello()) { jset(K("suona"), Object.assign(daSuonare(), { [mid]: 1 })); suonaDa = suonaN = 0; urgente = true; } };
-  /* il servizio, o Apple, non ha risposto: si riprova una volta dopo tre secondi, poi ai controlli dopo, sempre più di rado (fino a un'ora); e subito quando torna la rete o quando si mette via
-     l'app, che magari non si riapre fino a domani */
-  const riprovaPresto = () => { suonaDa = 0; if (document.hidden && Object.keys(daSuonare()).length) sync(); };
+  /* al servizio si parla con una richiesta semplice: del mittente vede solo l'indirizzo del sito, che il browser mette sempre, non la pagina. Parte anche se intanto l'app si chiude (keepalive:
+     di queste il browser ne tiene in volo 64 KB in tutto, e una di troppo la rifiuterebbe) */
+  let peso = 0; const chiama = async (u, k, b) => { const body = JSON.stringify({ k, b }), n = peso + body.length < 60000 ? body.length : 0; peso += n;
+    try { return await fetch(u, { method: "POST", body, priority: "high", keepalive: !!n, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000) }); } finally { peso -= n; } };
+  /* quello che deve ancora far suonare gli altri, salvato sul telefono: { chiave: 1 } = tutti, non è ancora partito; { chiave: { dispositivo: n } } = i telefoni che mancano, e quante volte per
+     ognuno la busta è partita senza che si sia saputo com'è andata (la versione di prima: { chiave: [dispositivi] }). La chiave è l'id di un messaggio nuovo, oppure "e:" / "s:" + l'id di un invito
+     messo o spostato; non le correzioni, le reazioni o i voti. Nella busta contano solo i messaggi già arrivati nello spazio di famiglia: gli altri, partendo, cambiano ora.
+     Ogni telefono ha la sua richiesta: il servizio risponde quando Apple ha risposto per tutte le buste che ha ricevuto insieme, e uno che tarda terrebbe fermi gli altri. Consegnata: tolto.
+     Rifiutata: si riprova. Nessuna risposta: può essere arrivata o no; prima di rimandarla si chiede al servizio se c'è (una lista vuota), così lo stesso avviso non si ripete ogni volta che la rete
+     perde la risposta, e dopo sei partenze senza notizie si smette. La partenza si segna prima di chiamare: chiudere l'app in quel momento non perde l'avviso.
+     Si riprova dopo tre secondi, poi ai controlli dopo, per ogni telefono sempre più di rado (fino a un'ora); subito quando torna la rete o si mette via l'app, che magari non si riapre fino a
+     domani. Finché ha senso: un messaggio per un giorno, un invito finché è nel futuro, e solo a chi deve ancora leggere o rispondere */
+  const PARTENZE = 6, inVolo = new Set(); let freni = {};
+  const daSuonare = () => OGG(jget(K("suona"), {})), manca = (v, j) => v === 1 || (Array.isArray(v) ? v.includes(j) : OGG(v)[j] !== undefined);
+  const segnaNuovo = mid => { segnaAttesa(mid); if (!campanello()) return; inVolo.forEach(v => v.chiavi.delete(mid)); jset(K("suona"), Object.assign(daSuonare(), { [mid]: 1 })); freni = {}; urgente = true; };
+  /* il conto di un telefono: una partenza in più (1) o una da non contare (-1); senza numero, con quel telefono si è finito */
+  const conta = (j, chiavi, di) => { const q = daSuonare(); chiavi.forEach(i => { const v = OGG(q[i]); if (v[j] === undefined) return; if (di) v[j] += di; else delete v[j]; if (!Object.keys(v).length) delete q[i]; }); jset(K("suona"), q); };
+  const riprovaPresto = () => { freni = {}; suona(); const a = inAttesa(); if (document.hidden && Object.keys(daSuonare()).some(i => a[i])) sync(); };
   addEventListener("online", riprovaPresto); document.addEventListener("visibilitychange", () => { if (document.hidden) riprovaPresto(); });
   const invitoDi = i => /^[es]:/.test(i) ? mio.cene.find(x => x.id === i.slice(2)) : null, nomeCorto = c => nome(c).slice(0, 30).replace(/\p{Cs}/gu, ""); /* senza mezze faccine in fondo */
   /* che cosa c'è nella busta per d: tutto quello che là aspetta, non solo la cosa che la fa partire (suoi: gli inviti appena messi o spostati, se ce ne sono). Di quelle che un telefono spento
@@ -2091,22 +2099,29 @@
     const i = [...new Set((primo ? [primo] : []).concat(suoi).map(x => x.slice(2)).concat(invitiPer(d).map(x => x.id)))].filter(k => k.length <= 40).slice(0, 10);
     return Object.assign({ f: Math.floor(lettoFin(d)), m: daL.slice(-60).map(m => Math.floor(m.t)), n: daL.length, da: nomeCorto(io()) }, ch && { c: [Math.floor(ch.t), nomeCorto(ch.da), chiamataDi(ch)] },
       i.length && { i }, primo && { e: (primo[0] === "e" ? "n" : "s") + (tipoDi(invitoDi(primo)) === "festa" ? "f" : "c") }); };
-  async function suona() { const q = daSuonare(), lista = Object.keys(q); if (!lista.length || STATO.altroTelefono && !STATO.sostituito) return; /* telefono non ancora accettato: quello che scrive non è arrivato a nessuno, e se viene accettato suonerà allora */ const c = campanello(), att = inAttesa(), ore = new Map(mio.msgs.map(m => [m.id, m.t])), adesso = Date.now();
+  async function suona() { const q = daSuonare(), lista = Object.keys(q); if (!lista.length || STATO.altroTelefono && !STATO.sostituito) return; /* telefono non ancora accettato: quello che scrive non è arrivato a nessuno, e se viene accettato suonerà allora */
+    const c = campanello(), att = inAttesa(), ore = new Map(mio.msgs.map(m => [m.id, m.t])), adesso = Date.now();
     /* un messaggio suona per un giorno; un invito finché è nel futuro, anche se era un altro appuntamento messo da tempo o è rimasto giorni senza rete. Quello che non c'è più non suona */
     const vivo = i => { const x = invitoDi(i); return x ? invitoFuturo(x) : ore.has(i) && (!!att[i] || adesso - ore.get(i) < 864e5); };
-    const vivi = c && !STATO.altroTelefono ? lista.filter(vivo) : [], ora = adesso < suonaDa ? [] : vivi.filter(i => !att[i]), segna = (l, v) => Object.fromEntries(l.map(i => [i, v || q[i]]));
-    if (vivi.length !== lista.length) jset(K("suona"), segna(vivi)); if (!ora.length) return; const inv = ora.filter(invitoDi), msg = ora.filter(i => !invitoDi(i)), chi = [], dove = [], b = []; let mancano = null;
-    try { const l = messaggi().filter(m => !att[m.id]); for (const d of membriChat()) { if (d === io()) continue;
-        /* a chi: per un messaggio, chi ne ha da leggere; per un invito, chi deve ancora rispondere. Un telefono riceve una busta sola */
-        const aperti = new Set(invitiPer(d).map(x => x.id)), suoi = inv.filter(i => aperti.has(i.slice(2))), dati = perBusta(l, d, suoi), a = (dati.n ? msg : []).concat(suoi).flatMap(i => q[i]); if (!a.length) continue;
-        /* più di un apparecchio ce l'ha solo Marco, e di un'icona tolta e rimessa resta qui anche l'iscrizione di prima: suonano tutti. Gli altri hanno un telefono solo; in tutto il servizio accetta 20 buste */
-        for (const [dev, tel] of Object.entries(OGG(OGG(tutto()[d]).push)).filter(([j, x]) => x.e && !muto(d, j, x) && (a.includes(1) || a.includes(j))).slice(0, d === "r" ? 10 : 2))
-          try { b.push(await busta(c, tel, dati)); chi.push(dev); dove.push([d + "." + dev, tel.e]); } catch (e) { nota(e, "campanello"); } }
-      /* cifrando è passato un attimo: se un altro giro ne ha già fatte suonare si ricomincia con quelle rimaste; una segnata di nuovo (l'invito spostato ancora) resta, e suonerà quando è arrivata */
-      const qui = daSuonare(), poi = inAttesa(); if (ora.some(i => !qui[i])) return suona(); jset(K("suona"), Object.fromEntries(Object.entries(qui).filter(([i]) => !ora.includes(i) || poi[i])));
-      if (!b.length) return; const r = await chiama(c.u, c.k, b), e = r.ok ? await r.json() : []; mancano = chi.filter((_, i) => { const n = r.ok ? e[i] : r.status; return !n || n === 429 || n >= 500; });
-      if (r.ok) segnaMuti(dove.filter((_, i) => e[i] === 404 || e[i] === 410)); /* per Apple non è più iscritto: non si riprova, e lo si fa sapere */ } catch (e) { nota(e, "campanello"); }
-    if (mancano && !mancano.length) suonaN = 0; else { jset(K("suona"), Object.assign(segna(ora, mancano), daSuonare())); suonaDa = adesso + Math.min(60, 2 ** suonaN++ - 1) * 60000; if (suonaN === 1) setTimeout(suona, 3000); } }
+    const vivi = c && !STATO.altroTelefono ? lista.filter(vivo) : [], ora = vivi.filter(i => !att[i]), resta = Object.fromEntries(vivi.map(i => [i, att[i] ? q[i] : {}])), partono = [], l = ora.length ? messaggi().filter(m => !att[m.id]) : [];
+    if (ora.length) for (const d of membriChat()) { if (d === io()) continue;
+      /* a chi: per un messaggio, chi non l'ha ancora letto; per un invito, chi deve ancora rispondere */
+      const nuovi = new Set(daLeggere(l, d).map(m => m.id)), aperti = new Set(invitiPer(d).map(x => x.id)), suoi = ora.filter(i => invitoDi(i) ? aperti.has(i.slice(2)) : nuovi.has(i));
+      /* più di un apparecchio ce l'ha solo Marco, e di un'icona tolta e rimessa resta qui anche l'iscrizione di prima: suonano tutti. Gli altri hanno un telefono solo */
+      for (const [dev, tel] of iscritti(d).filter(([j, x]) => !muto(d, j, x) && suoi.some(i => manca(q[i], j))).slice(0, d === "r" ? 10 : 2)) {
+        const n = i => +OGG(q[i])[dev] || 0, vola = i => [...inVolo].some(v => v.dev === dev && v.chiavi.has(i)), sue = suoi.filter(i => manca(q[i], dev) && (n(i) < PARTENZE || vola(i))), chiavi = sue.filter(i => !vola(i));
+        sue.forEach(i => { resta[i][dev] = n(i); }); if (!chiavi.length || adesso < OGG(freni[dev]).da) continue;
+        partono.push({ dev, tel, chi: d + "." + dev, chiavi: new Set(chiavi), dette: suoi.filter(i => !invitoDi(i)), dubbia: chiavi.every(n), dati: perBusta(l, d, chiavi.filter(invitoDi)) }); } }
+    ora.forEach(i => { if (!Object.keys(resta[i]).length) delete resta[i]; }); jset(K("suona"), resta);
+    let eco; const cè = () => eco = eco || chiama(c.u, c.k, []).then(r => r.ok, () => false);
+    partono.forEach(v => { inVolo.add(v); consegna(c, v, cè); }); }
+  /* una busta per un telefono. n è la risposta di Apple: 0 o un rifiuto = di certo non è arrivata, NaN = non si sa */
+  async function consegna(c, v, cè) { let b = null, n = 0; try { b = await busta(c, v.tel, v.dati); } catch (e) { nota(e, "campanello"); } /* un'iscrizione rovinata non suonerà mai */
+    if (b && v.chiavi.size && (!v.dubbia || await cè())) { conta(v.dev, v.chiavi, 1); n = NaN; try { const r = await chiama(c.u, c.k, [b]); if (r.ok) n = +(await r.json())[0]; } catch (e) { nota(e, "campanello"); } if (n >= 0) conta(v.dev, v.chiavi, -1); }
+    inVolo.delete(v); if (!v.chiavi.size) return; /* intanto sono state segnate di nuovo (l'invito spostato ancora): suoneranno quando sono arrivate */
+    const via = n === 404 || n === 410, sì = n >= 200 && n < 300; /* 404 o 410: per Apple non è più iscritto, non si riprova e lo si fa sapere. Consegnata: diceva anche dei messaggi partiti con un'altra busta, che non serve più rimandare */
+    if (!b || via || sì) { conta(v.dev, sì ? [...v.chiavi, ...v.dette] : v.chiavi); delete freni[v.dev]; if (via) segnaMuti([[v.chi, v.tel.e]]); return; }
+    const f = +OGG(freni[v.dev]).n || 0; freni[v.dev] = { da: Date.now() + (f ? Math.min(60, 2 ** f - 1) * 60000 : 2900), n: f + 1 }; if (!f) setTimeout(suona, 3000); }
   /* Regia: si collega con l'indirizzo del servizio. La chiave della famiglia nasce qui la prima volta, e resta la stessa anche scollegando */
   const soloRegia = () => { if (io() !== "r") throw new Error("solo Regia"); }, segnaCampana = x => { mio.campanello = Object.assign({}, mio.campanello, x, { t: oraDopo(OGG(mio.campanello).t) }); salvaMio(); avvisa(); presto(); };
   const chiaveCampana = async () => { const k = await crypto.subtle.generateKey(EC, true, ["sign", "verify"]); return { k: b64u(await crypto.subtle.exportKey("raw", k.publicKey)), d: (await crypto.subtle.exportKey("jwk", k.privateKey)).d }; };
