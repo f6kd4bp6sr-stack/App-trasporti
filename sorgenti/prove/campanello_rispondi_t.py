@@ -4,7 +4,7 @@
 - in Oggi la risposta data viene prima del luogo, che può essere lungo: si legge sempre, anche su uno schermo piccolo;
 - chi cambia una cena sa che a chi ha già risposto si chiede di nuovo."""
 import os
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'campana.py'), encoding='utf-8').read())
+for f in ('campana.py', 'leggibile.py'): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f), encoding='utf-8').read())
 FRA = "([g, o]) => FM.iso(new Date(Date.now() + g * 864e5)) + 'T' + o"
 NUOVO = "async ([g, o, altro]) => { const d = new Date(Date.now() + g * 864e5), e = FM.nuovoEvento(Object.assign({ k: 'cena', q: FM.iso(d) + 'T' + o }, altro)); await FM.sync(); return e.id; }"
 CAMBIA = "([k, altro]) => { const x = FM.mio().cene.find(x => x.id === k); FM.modificaEvento(k, Object.assign({}, x, altro)); return FM.sync(); }"
@@ -17,6 +17,10 @@ AVVISO = 'L\'invito è cambiato'
 # la riga di Oggi: il pezzo di testo t sta tutto nelle righe che si vedono
 LEGGIBILE = """([k, t]) => { const s = [...document.querySelectorAll('#fmArr .arr-r small')].find(x => x.textContent.includes(k)); if (!s) return null; const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), R = s.getBoundingClientRect(); let n;
   while ((n = w.nextNode())) { const i = n.data.indexOf(t); if (i < 0) continue; const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + t.length); return [...r.getClientRects()].every(q => q.top >= R.top - 1 && q.bottom <= R.bottom + 1 && q.right <= R.right + 1); } return 'non c\\'è'; }"""
+async def contrasto_vero(P, sel):
+    """il contrasto di una scritta col fondo che ha davvero sotto, fotografato senza la scritta (i riquadri sono sfumati: il misuratore comune non ne vede il colore)"""
+    r, c = await P.evaluate("s => { const e = document.querySelector(s); e.scrollIntoView({ block: 'center' }); const q = e.getBoundingClientRect(), c = getComputedStyle(e).color.match(/\\d+/g).map(Number); e.style.visibility = 'hidden'; return [{ x: q.x, y: q.y, width: q.width, height: q.height }, c]; }", sel)
+    im = _I.open(io.BytesIO(await P.screenshot(clip=r))).convert('RGB'); await P.evaluate("s => { document.querySelector(s).style.visibility = ''; }", sel); return min(contrasto(c, x) for x in set(im.getdata()))
 async def calendario(P): await P.evaluate("() => { if (typeof apri === 'function') { apri('casa'); apri('calendario'); } else { document.querySelector('#fmTab [data-t=oggi]').click(); document.querySelector('#fmTab [data-t=calendario]').click(); } }"); await P.wait_for_timeout(350)
 async def oggi(P): await P.evaluate("() => { if (typeof apri === 'function') { apri('imp'); apri('casa'); } else { document.querySelector('#fmTab [data-t=calendario]').click(); document.querySelector('#fmTab [data-t=oggi]').click(); } }"); await P.wait_for_timeout(350); await P.evaluate(TOGLI)
 async def main():
@@ -37,6 +41,9 @@ async def main():
             for chi, P, s, detto, porto in DUE:
                 for dv, vv in (('Messaggi', chat), ('Calendario', calendario)):
                     await vv(P); v = await P.evaluate(SCHEDA, cena); atteso(v and v['accesi'] == [] and AVVISO in v['testo'] and f'avevi detto «{detto}»' in v['testo'], f'{chi}, {dv}, cambiata dopo la risposta: {v}'); atteso(dv == 'Messaggi' or s != 'si' or v['porto'] == porto, f'{chi}, {dv}: «Porto io…» è ancora scritto: {v}')
+                    for tema, scuro in (('light', 'chiaro'), ('dark', 'scuro')) if dove == 'Messaggi' else (): # la riga che dice che cosa fare si legge anche al buio
+                        await P.emulate_media(color_scheme=tema); await P.evaluate("t => document.documentElement.setAttribute('data-tema', t)", scuro); await P.wait_for_timeout(150); x = await contrasto_vero(P, '.pr-r.manca' if dv == 'Messaggi' else '.ev-tu'); atteso(x >= 4.5, f'{chi}, {dv}, tema {scuro}: la riga si legge: {x:.2f}')
+                    await P.emulate_media(color_scheme='light')
                 atteso(await P.evaluate(APERTI) == 1, f'{chi}: aspetta una risposta')
                 # si risponde, una volta di qua e una di là: il tasto si accende, la frase se ne va, non aspetta più niente e quello che si porta resta
                 await va(P); await P.evaluate(TOCCA_SI, [cena, s]); await P.wait_for_timeout(250); v = await P.evaluate(SCHEDA, cena); p = await P.evaluate("k => FM.mio().rsvp[k].p", cena)
