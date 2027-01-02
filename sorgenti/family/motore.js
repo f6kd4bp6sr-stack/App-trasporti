@@ -1363,7 +1363,7 @@
   let calMese = null, calGiorno = null, calPag = 0;
   /* quello che si sta scrivendo in un appuntamento, su questo telefono (fino al 2/1/2027 bastava cambiare pagina, o toccare un giorno, e si perdeva): solo i campi toccati a mano, per quello nuovo e per
      ognuno di quelli che si stanno cambiando. Senza niente lo legge, con dei campi li aggiunge, con null lo butta via. g è il giorno in cui si è scritto: se da allora la data messa a mano è
-     passata non serve più a niente e se ne va. Se era già passata mentre la si scriveva no: può essere uno sbaglio da correggere. da è la data che il modulo proponeva (il giorno toccato), e passa allo stesso modo: è di quello che si sta scrivendo, e resta anche riaprendo l'app, salvando un altro appuntamento o arrivando da una riga di Oggi. La cambia solo un giorno toccato nel mese */
+     passata non serve più a niente e se ne va. Se era già passata mentre la si scriveva no: può essere uno sbaglio da correggere. da è la data che il modulo proponeva (il giorno toccato), e passa allo stesso modo (p: era già passata quando il modulo si è aperto, cioè scelta apposta): è di quello che si sta scrivendo, e resta anche riaprendo l'app, salvando un altro appuntamento o arrivando da una riga di Oggi. La cambia solo un giorno toccato nel mese */
   const bozzaCal = (o, k = calMod || "nuovo") => { const g = iso(new Date()), b = o === undefined ? bozze() : bozze(b => { const c = b.cal = OGG(b.cal); if (o) c[k] = Object.assign(OGG(c[k]), o, { g }); else delete c[k];
     Object.keys(c).forEach(j => { if (j !== "nuovo" && !mio.cene.some(x => x.id === j)) delete c[j]; }); }), c = OGG(OGG(b.cal)[k]), q = String(c.q || "").slice(0, 10);
     return q && c.g <= q && q < g ? bozzaCal(null, k) : c; };
@@ -1395,11 +1395,11 @@
     const evMod = calMod ? (mio.cene || []).find(x => x.id === calMod) : null; if (calMod && !evMod) calMod = null;
     /* i campi del modulo: com'è l'appuntamento adesso (o uno nuovo, nel giorno scelto), con sopra quello che si è già scritto */
     let scritto = bozzaCal(); const campi = x => ({ k: tipoDi(x), n: x.n || "", q: x.q, d: x.d || "", x: x.x || "", per: perDi(x) });
-    const com = evMod ? campi(evMod) : { k: "cena", n: "", q: !tocco && (scritto.da >= ok || scritto.da < scritto.g) ? scritto.da : calGiorno ? calGiorno + "T19:00" : iso(new Date(Date.now() + 864e5)) + "T20:00", d: "", x: "", per: "tutti" };
+    const com = evMod ? campi(evMod) : { k: "cena", n: "", q: !tocco && (scritto.da >= ok || scritto.p) ? scritto.da : calGiorno ? calGiorno + "T19:00" : iso(new Date(Date.now() + 864e5)) + "T20:00", d: "", x: "", per: "tutti" };
     const diverso = o => Object.keys(com).some(j => o[j] !== undefined && String(o[j]) !== String(com[j]));
-    const perChiQuando = f => `${quandoBreve(f.q)} · ${esc(perTxt({ da: io(), per: f.per }))}`;
-    const scrivi = o => { if (!diverso(bozzaCal(Object.assign({ da: com.q }, o)))) bozzaCal(null); /* scritto e cancellato: non resta niente */
-      const r = ("q" in o || "per" in o) && el.querySelector("#fmBoz"); if (r) { r.style.minHeight = r.offsetHeight + "px"; r.innerHTML = perChiQuando(Object.assign({}, com, bozzaCal(), { q: el.querySelector("#fmCq").value || "manca la data" })); } }; /* la riga in cima segue quello che si corregge; accorciandosi non fa salire i tasti sotto il dito */
+    const perChiQuando = f => { const d = new Date(f.q); return `${isNaN(d) ? "manca la data" : dataBreve(d) + ", " + oraTxt(f.q)} · ${esc(perTxt({ da: io(), per: f.per }))}`; }; /* mai «domani»: col modulo davanti la pagina non si ridisegna, e il giorno dopo sarebbe sbagliato */
+    const scrivi = o => { if (!diverso(bozzaCal(Object.assign({ da: com.q, p: com.q < ok }, o)))) bozzaCal(null); /* scritto e cancellato: non resta niente */
+      const r = ("q" in o || "per" in o) && el.querySelector("#fmBoz"); if (r) { r.style.minHeight = r.offsetHeight + "px"; r.innerHTML = perChiQuando(Object.assign({}, com, bozzaCal(), { q: el.querySelector("#fmCq").value })); } }; /* la riga in cima segue quello che si corregge; accorciandosi non fa salire i tasti sotto il dito */
     if (tocco && !evMod && scritto.da) { scrivi({ q: scritto.n || scritto.d || scritto.x || String(scritto.q).startsWith(tocco) ? scritto.q : undefined }); scritto = bozzaCal(); } /* la data messa a mano resta se c'è un testo; se no vale il giorno toccato adesso */
     const f = Object.assign({}, com, scritto), ripreso = diverso(scritto);
     el.innerHTML = statoHtml() + `<div class="card cal"><div class="row" style="border:0;padding-bottom:6px"><button class="mini alt" data-mese="-1" aria-label="Mese prima">‹</button><div class="t" style="text-align:center;font-weight:700">${MESI[m0.getMonth()]} ${m0.getFullYear()}</div><button class="mini alt" data-mese="1" aria-label="Mese dopo">›</button></div>

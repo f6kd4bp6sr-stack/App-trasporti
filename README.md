@@ -434,7 +434,7 @@ Visti durante il lavoro sul campanello e corretti insieme su richiesta di Marco.
 - **Calendario, tutte le app**: quello che si scrive in «＋ Nuovo» o «✏️ Modifica» non si perde più cambiando pagina o giorno, aprendo un avviso o chiudendo l'app. Resta
   su quel telefono (`bozze`, voce `cal`) finché si salva, si toglie l'appuntamento o si butta via col tasto della riga in cima al modulo: «L'avevi iniziato e non salvato» con
   «Ricomincia da capo», che chiede conferma; «Ci sono modifiche non salvate» con «Lascia com'era». La riga dice anche giorno, ora e persone, che se no si salverebbero senza
-  averli riguardati, e segue quello che si corregge. Si ricordano solo i campi toccati a mano: gli altri seguono l'appuntamento com'è adesso, anche salvando, così non si disfa
+  averli riguardati, e segue quello che si corregge (il giorno per nome, mai «domani»: col modulo lasciato davanti la notte sarebbe sbagliato). Si ricordano solo i campi toccati a mano: gli altri seguono l'appuntamento com'è adesso, anche salvando, così non si disfa
   quello che intanto ha cambiato un altro dispositivo. Il giorno per cui si sta scrivendo (anche uno già passato, per segnare una visita di ieri) lo cambia solo un altro giorno
   toccato nel mese, non uno passato, che si tocca per guardare; una data messa a mano, se c'è un testo, nemmeno quello. Se la data scritta è passata da allora, la bozza si butta
   via da sé. Con un testo lasciato a metà l'elenco degli appuntamenti continua ad aggiornarsi (non mentre il dito scorre verso il modulo: il gesto tornava indietro), e di un

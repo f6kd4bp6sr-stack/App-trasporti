@@ -12,7 +12,7 @@ TASTO = "a => { const b = document.querySelector('.calp [data-a=' + a + ']'); re
 CIMA = "() => { const c = document.querySelectorAll('.calp .calpg')[1], r = c.querySelector('.card > .row:first-child'), b = r && r.querySelector('[data-a=nomod]'); return r ? [r.querySelector('.t').firstChild.textContent.trim(), b ? b.innerText.trim() : '', c.querySelectorAll('[data-a=nomod]').length] : []; }"
 SOTTO = "() => { const s = document.querySelectorAll('.calp .calpg')[1].querySelector('.card > .row:first-child #fmBoz'); return s && s.scrollWidth <= s.clientWidth ? s.innerText.trim() : ''; }" # tutta intera, senza puntini
 GG, MM = 'lun mar mer gio ven sab dom'.split(), 'gen feb mar apr mag giu lug ago set ott nov dic'.split()
-def quando(q): d = datetime.datetime.fromisoformat(q); n = (d.date() - datetime.date.today()).days; return ({0: 'oggi', 1: 'domani'}.get(n) or f'{GG[d.weekday()]} {d.day} {MM[d.month - 1]}') + d.strftime(', %H:%M')
+def quando(q): d = datetime.datetime.fromisoformat(q); return f'{GG[d.weekday()]} {d.day} {MM[d.month - 1]}' + d.strftime(', %H:%M') # mai «domani»: col modulo davanti la pagina non si ridisegna, e il giorno dopo sarebbe sbagliato
 GIA, MODIFICHE = ["✍️ L'avevi iniziato e non salvato", 'Ricomincia da capo', 1], ["✍️ Ci sono modifiche non salvate", "Lascia com'era", 2]
 async def scorre(P, intanto):
     """un dito vero che scorre dall'elenco al modulo e a metà strada indugia: intanto succede qualcosa. Torna se sotto il dito c'è sempre la stessa pagina"""
@@ -158,7 +158,9 @@ async def main():
         async def date_passate():
             # ---- 7. una data sbagliata, già passata mentre la si scrive, non fa perdere il testo; una che passa dopo sì: di un appuntamento di giorni fa non resta niente, e il modulo è quello del giorno toccato ----
             await C.evaluate("() => apri('calendario')"); await C.click('[data-pag="1"]'); await C.wait_for_timeout(650); await C.fill('#fmEn', 'Regalo'); await C.evaluate("() => apri('casa')"); await C.evaluate(DOPO % 3); await C.evaluate("() => apri('calendario')"); await C.wait_for_timeout(300); v = await C.evaluate(MODULO)
-            atteso(v[:2] == ['Regalo', TRA(4, '20:00')] and await C.evaluate(CIMA) == GIA, f'la data proposta dal modulo è passata: resta il testo, con una data nuova: {v} {await C.evaluate(CIMA)}'); await C.fill('#fmEn', ''); await C.reload(); await C.wait_for_timeout(1300); await C.evaluate(TOGLI); await C.evaluate("() => apri('calendario')"); await C.click('[data-pag="1"]'); await C.wait_for_timeout(650)
+            atteso(v[:2] == ['Regalo', TRA(4, '20:00')] and await C.evaluate(CIMA) == GIA, f'la data proposta dal modulo è passata: resta il testo, con una data nuova: {v} {await C.evaluate(CIMA)}')
+            await C.evaluate(DOPO % 3); await C.fill('#fmEn', 'Regalo grande'); await C.evaluate("() => apri('casa')"); await C.evaluate("() => apri('calendario')"); await C.wait_for_timeout(300); v = await C.evaluate(MODULO)
+            atteso(v[:2] == ['Regalo grande', TRA(7, '20:00')], f'e anche se è passata col modulo lasciato davanti, e si scrive dopo: {v}'); await C.fill('#fmEn', ''); await C.reload(); await C.wait_for_timeout(1300); await C.evaluate(TOGLI); await C.evaluate("() => apri('calendario')"); await C.click('[data-pag="1"]'); await C.wait_for_timeout(650)
             await C.fill('#fmEn', 'Cinema'); await C.fill('#fmCq', TRA(-400, '18:30')); await C.click('.persone[data-gruppo="cal"] [data-pers=b]')
             await C.evaluate("() => apri('casa')"); await C.evaluate("() => apri('calendario')"); await C.wait_for_timeout(300); v = await C.evaluate(MODULO); atteso(v[:2] == ['Cinema', TRA(-400, '18:30')], f'una data già passata scritta adesso resta, col testo: {v}')
             await C.fill('#fmCq', TRA(5, '18:30')); await C.add_init_script(DOPO % 12); await C.reload(); await C.wait_for_timeout(1300); await C.evaluate(TOGLI); await C.evaluate("() => apri('calendario')"); await C.wait_for_timeout(300)
