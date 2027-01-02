@@ -50,7 +50,7 @@ async def giro(P, chi, marco):
 
     # ---- 3. un avviso toccato, l'app chiusa e riaperta ----
     await P.evaluate("() => dispatchEvent(new CustomEvent('fm-campana', { detail: 'messaggi' }))"); await P.wait_for_timeout(300); await vai('calendario'); await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [q] + scritto[2:], f'{chi}: toccando un avviso il testo resta: {v}')
-    await riapri(); await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [q] + scritto[2:], f'{chi}: chiusa e riaperta l\'app il testo c\'è ancora: {v}')
+    await riapri(); await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [q] + scritto[2:], f'{chi}: chiusa e riaperta l\'app il testo c\'è ancora: {v}'); x = await P.evaluate(SOTTO); atteso(x == f'{quando(q)} · 👥 {io}, Carlo', f'{chi}: e in cima c\'è la data messa a mano: {x!r}')
     # il giorno toccato sul calendario, senza scrivere la data: anche quello si ritrova, e non diventa «domani»
     await P.fill('#fmCq', ''); await P.click('[data-mese="1"]'); await P.wait_for_timeout(250); d = (await P.evaluate("() => [...document.querySelectorAll('.cal-g [data-g]')].map(x => x.dataset.g)"))[11]; await P.click(f'.cal-g [data-g="{d}"]'); await P.wait_for_timeout(250); await linguetta(1); await P.fill('#fmCx', 'portare i giochi, tutti'); await P.fill('#fmCx', 'portare i giochi')
     await riapri(); await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [d + 'T19:00'] + scritto[2:], f'{chi}: riaperta l\'app l\'appuntamento è ancora nel giorno che si era toccato: {v}')
@@ -66,7 +66,9 @@ async def giro(P, chi, marco):
     await P.fill('#fmEn', 'Festa rifatta'); await P.fill('#fmCx', ''); await vai('oggi'); await vai('calendario'); v = await P.evaluate(MODULO)
     atteso(v == ['Festa rifatta', TRA(3, '20:00'), 'a casa', '', 'festa', 'c'] and await P.evaluate(APERTO) == '✏️ Modifica', f'{chi}: cambiando pagina resta anche la modifica a metà, con quello che si è cancellato: {v}'); x = await P.evaluate(CIMA); atteso(x == MODIFICHE, f'{chi}: in cima dice che ci sono modifiche non salvate: {x}'); x = await P.evaluate(SOTTO); atteso(x == f"{quando(TRA(3, '20:00'))} · 👥 {io}, Carlo", f'{chi}: col giorno, l\'ora e le persone: {x!r}')
     if await P.evaluate(TASTO, 'nomod'): await P.click('[data-a=nomod]'); await P.wait_for_timeout(300)
-    await P.click(f'[data-modev="{eid}"]'); await P.wait_for_timeout(650); await P.fill('#fmCq', TRA(3, '22:30')); g = [x for x in await mese() if x > TRA(3, '')[:10]] or await mese(); await P.click(f'.cal-g [data-g="{g[-1]}"]'); await P.wait_for_timeout(250); await linguetta(1); v = await P.evaluate(MODULO)
+    await P.click(f'[data-modev="{eid}"]'); await P.wait_for_timeout(650); await P.fill('#fmCq', TRA(3, '22:30')); 
+    while (await mese())[-1] <= TRA(3, '')[:10]: await P.click('[data-mese="1"]'); await P.wait_for_timeout(200)
+    await P.click(f'.cal-g [data-g="{(await mese())[-1]}"]'); await P.wait_for_timeout(250); await linguetta(1); v = await P.evaluate(MODULO)
     atteso(v == ['Festa vecchia', TRA(3, '22:30'), 'a casa', 'nota', 'festa', 'c'] and await P.evaluate(APERTO) == '✏️ Modifica', f'{chi}: cambiata solo la data, un altro giorno guardato non la tocca: {v}'); await P.fill('#fmCq', TRA(3, '20:00')); await P.fill('#fmEn', 'Festa rifatta'); await P.fill('#fmCx', ''); await linguetta(0); await P.click('[data-a="tutti-ev"]'); await P.wait_for_timeout(250)
     # intanto l'altro dispositivo di Marco (o un'altra strada) cambia il posto: quello che non si è toccato qui è quello di adesso
     await P.evaluate("([id, q]) => { const x = FM.mio().cene.find(y => y.id === id); FM.modificaEvento(id, { k: x.k, n: x.n, q, d: 'in giardino', x: x.x, per: x.per }); }", [eid, TRA(4, '21:00')]); await vai('oggi'); await vai('calendario'); v = await P.evaluate(MODULO)
