@@ -238,7 +238,7 @@ html.mv-chiaro #fmMenu .pann button.on:not(.regia){color:#c2500f}
  async function verify(pk,ad,cj,sig){try{var key=await crypto.subtle.importKey("spki",unb64(pk),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
   var ch=new Uint8Array(await crypto.subtle.digest("SHA-256",cj)),a=new Uint8Array(ad),data=new Uint8Array(a.length+ch.length);data.set(a,0);data.set(ch,a.length);
   return await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,der2raw(new Uint8Array(sig)),data)}catch(e){return null}}
- function done(){mark();root.classList.remove("locked");document.getElementById("lkPin").blur();dispatchEvent(new Event("fm-sync"))}/* sbloccata si rifà la pagina: quello che si ha davanti è letto adesso, senza dover scorrere */
+ function done(){mark();root.classList.remove("locked");dispatchEvent(new Event("fm-sync"))}/* sbloccata si rifà la pagina: quello che si ha davanti è letto adesso, senza dover scorrere */
  function msg(t){var e=document.getElementById("lkMsg");if(e)e.textContent=t}
  var busy=false;
  async function faceId(){C=cfg();if(!C||!C.id){showPin();return}if(busy)return;busy=true;msg("Guarda l'iPhone…");

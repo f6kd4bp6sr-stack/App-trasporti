@@ -2147,7 +2147,7 @@
   let bustaVista = 0; const arrivataBusta = () => { volta++; scritto = ""; riletture = 0; toccato(); return sync(); };
   if (navigator.serviceWorker && !DEMO) { navigator.serviceWorker.addEventListener("message", e => { if (e.data === "campana") arrivataBusta(); });
     orologio("campana", 10000, async () => { if (!campanaAccesa()) return; toccato(); const { b } = await statoSuo(); if (b <= bustaVista) return; bustaVista = b; if (STATO.volta !== volta) return; if (ignara(b)) return arrivataBusta();
-      scritto = ""; arrivata = true; avvisa(); /* quello che annunciava l'app lo sa già (o sa che non c'è più): conto e avviso li rimette a posto lei */ }); }
+      scritto = ""; avvisa(); /* quello che annunciava l'app lo sa già (o sa che non c'è più): conto e avviso li rimette a posto lei */ }); }
   /* 🔔 una chiamata a tutti ancora da leggere si vede anche con l'app aperta, su ogni pagina: una fascia in alto con chi chiama e la frase. L'avviso da solo non basta: con l'app davanti passa in
      fretta, e toccandolo l'iPhone può solo lasciare l'app dov'è. Un tocco apre i Messaggi proprio lì; se ne va quando è letta, con la ✕ o dopo un quarto d'ora. Nei Messaggi c'è solo se lì la
      chiamata non si vede (si guardano quelli di prima, o «Come si usa»): per questo con la chat aperta si aspetta un attimo, che quello che si vede risulti letto. Solo quando l'app ha le sue pagine
