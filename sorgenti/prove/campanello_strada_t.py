@@ -53,6 +53,10 @@ async def main():
         CF['giù'] = True; await B.evaluate("() => { Date.now = _ora; _piu = 0; }"); await manda(B, 'Servizio spento'); await B.wait_for_timeout(3600)
         for m in [61] * 9: await B.evaluate(AVANTI, m); await B.wait_for_timeout(120)
         CF['giù'] = False; await suonate(); await B.evaluate(AVANTI, 61); await B.wait_for_timeout(700); s = await suonate(*altri); atteso([len(x) for x in s] == [1] * 6 and await B.evaluate(RESTA, 'b') == {}, f'tornato il servizio dopo mezza giornata: {[len(x) for x in s]} {await B.evaluate(RESTA, "b")}')
+        # e non le consuma Apple che dice di no per ore: quelle buste, di certo, non sono arrivate
+        await O.evaluate("() => { RISPOSTA = 503; }"); await B.evaluate("() => { Date.now = _ora; _piu = 0; }"); await manda(B, 'Apple dice di no'); await B.wait_for_timeout(3600)
+        for m in [61] * 9: await B.evaluate(AVANTI, m); await B.wait_for_timeout(120)
+        await O.evaluate("() => { RISPOSTA = 201; }"); await suonate(); await B.evaluate(AVANTI, 61); await B.wait_for_timeout(700); s = await suonate(*altri); atteso([len(x) for x in s] == [1] * 6 and await B.evaluate(RESTA, 'b') == {}, f'tornata Apple dopo mezza giornata: {[len(x) for x in s]} {await B.evaluate(RESTA, "b")}')
         await B.evaluate("() => { Date.now = _ora; _piu = 0; }")
 
         # 5. la prima richiesta resta appesa e poi cade; intanto ne è partita una seconda, che diceva già tutto: nessun avviso uguale
@@ -85,5 +89,15 @@ async def main():
         # la lista com'era nella versione di prima (1, oppure un elenco di telefoni) si legge ancora
         await allinea(R); await suonate(); d = await B.evaluate("() => Object.keys(FM.mio().push)[0]"); chi = await B.evaluate("async () => { const m = FM.mio().msgs.slice(-1)[0], a = Object.entries(JSON.parse(localStorage['fm-b-tutti']).a.push)[0][0]; localStorage['fm-b-suona'] = JSON.stringify({ [m.id]: [a] }); await FM.sync(); return a; }"); await B.wait_for_timeout(600); s = await suonate(*altri)
         atteso([len(x) for x in s] == [0, 1, 0, 0, 0, 0], f'un elenco della versione di prima: suona solo quel telefono: {[len(x) for x in s]} {chi} {d}')
+
+        # 8. quattro messaggi di fila mentre Apple tarda: il browser tiene in volo al più 64 KB di richieste capaci di andare avanti ad app chiusa, e rifiuta quelle di troppo. Le ultime partono senza quel permesso, e suonano anche loro
+        await O.evaluate("() => { window._vera = window.fetch; window._appese = []; window.fetch = async (u, o) => { const r = await _vera(u, o); await new Promise(ok => _appese.push(ok)); return r; }; }")
+        await B.evaluate("() => { const f = window.fetch; window._volo = []; window.fetch = function (u, o) { if (/workers\\.dev/.test(u)) _volo.push([o.body.length, !!o.keepalive]); return f.apply(this, arguments); }; }")
+        for n in range(1, 5): await manda(B, f'Di fila {n}'); await finche(B, "n => _volo.length >= n", 6 * n, 4000)
+        await B.wait_for_timeout(500); v = await B.evaluate('() => _volo'); con, senza = [n for n, k in v if k], [n for n, k in v if not k]; s = await suonate(*altri)
+        atteso(len(v) == 24 and [len(x) for x in s] == [4] * 6, f'quattro messaggi a sei telefoni: {len(v)} richieste, arrivate {[len(x) for x in s]}'); atteso(sum(con) < 64000 and len(con) >= 15 and senza, f'in volo con quel permesso meno di 64 KB: {len(con)} per {sum(con)} byte, le altre {len(senza)} senza')
+        await O.evaluate("() => { window.fetch = _vera; _appese.forEach(f => f()); }"); await B.wait_for_timeout(900); s = await suonate(*altri); atteso(await B.evaluate(RESTA, 'b') == {} and [len(x) for x in s] == [0] * 6, f'arrivate tutte, una volta: {[len(x) for x in s]} {await B.evaluate(RESTA, "b")}')
+        # tornate le risposte il posto è di nuovo libero
+        await B.evaluate("() => { _volo.length = 0; }"); await manda(B, 'E ancora'); await finche(B, "() => _volo.length >= 6", None, 4000); atteso(await B.evaluate('() => _volo.length === 6 && _volo.every(x => x[1])'), 'finite quelle di prima, le nuove hanno di nuovo il permesso')
         print('errori', eR, *E); await b.close()
 asyncio.run(main())

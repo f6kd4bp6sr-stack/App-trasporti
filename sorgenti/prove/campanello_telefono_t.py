@@ -44,6 +44,9 @@ async def main():
         await T.consegna({'f': 0, 'm': [ora + 21000], 'n': 1, 'da': 'Carlo', 'w': ['c', ora]}); prima = await T.stato(); await T.consegna({'p': 1, 'da': 'Marco'}); dopo = await T.stato(); atteso(prima.get('w') == [['c', ora]] and dopo == prima, f'la prova non cambia lo stato: {prima} {dopo}')
         # una memoria rovinata non zittisce
         await T.Q.evaluate("async k => (await caches.open('fm-campana')).put(k + 'campana-detti', new Response('{rotto'))", T.scope); await T.consegna({'f': 0, 'm': [ora + 20000], 'n': 1, 'da': 'Carlo'}); atteso((await ultimi(T))[0][2] is False, 'memoria rovinata: suona')
+        # dopo mesi di avvisi la memoria non cresce: restano gli ultimi trecento, e quello appena dato c'è
+        await T.Q.evaluate("async k => (await caches.open('fm-campana')).put(k + 'campana-detti', new Response(JSON.stringify([...Array(700)].map((_, i) => String(i + 1)))))", T.scope); await T.consegna({'f': 0, 'm': [ora + 22000], 'n': 1, 'da': 'Carlo'})
+        memo = await T.Q.evaluate("async k => (await (await caches.open('fm-campana')).match(k + 'campana-detti')).json()", T.scope); atteso(len(memo) == 300 and str(ora + 22000) in memo and '1' not in memo, f'memoria degli avvisi dati: {len(memo)} {memo[-2:]}')
         # spento il campanello quel ricordo se ne va
         ric = "async k => { const r = await (await caches.open('fm-campana')).match(k + 'campana-detti'); return r ? (await r.text()).length : 0; }"; atteso(await T.Q.evaluate(ric, T.scope) > 0, 'gli avvisi già dati sono sul telefono'); await T.apri(); await B.evaluate("() => FM.campanello.spegni()"); await B.wait_for_timeout(300); atteso(await T.Q.evaluate(ric, T.scope) == 0, 'spento: via anche quelli'); await attiva(B); await allinea(B, R, C); await tutto_letto(R, B, C); await suonate()
 

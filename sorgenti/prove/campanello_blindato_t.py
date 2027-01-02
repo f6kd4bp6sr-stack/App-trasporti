@@ -107,5 +107,11 @@ async def main():
         SPOSTA = "([id, g]) => { const v = FM.eventi().find(x => x.id === id), d = new Date(Date.now() + g * 864e5); FM.modificaEvento(id, { k: v.k, q: FM.iso(d) + 'T20:00', per: 'tutti' }); }"
         ev = await C.evaluate(NUOVO, [8, '20:00', {}]); await C.wait_for_timeout(700); await suonate(); await C.evaluate(FERMA); await C.evaluate(SPOSTA, [ev, 9]); atteso(await finche(C, "() => _ferma.length > 0", None, 4000), 'sta preparando'); await C.evaluate(SPOSTA, [ev, 10]); await C.evaluate(LASCIA); await C.wait_for_timeout(1800)
         v, = await suonate(T.Q); atteso([x.get('e') for x in v] == ['sc'] and await C.evaluate("() => localStorage['fm-c-suona']") in (None, '{}'), f'spostato due volte di fila: {[x.get("e") for x in v]}')
+        QUANDO = "id => { const x = FM.mio().cene.find(x => x.id === id); return Math.floor(x.m || x.t); }"; parla = lambda v, q: len(v) == 1 and v[0].get('e') == 'sc' and dict(zip(v[0]['i'], v[0]['o'])).get(ev) == q
+        q = await C.evaluate(QUANDO, ev); atteso(parla(v, q), f'la busta parla del secondo spostamento: {v} {q}')
+        # e se il secondo ci mette a partire, l'avviso lo aspetta: chi aprisse l'app per il primo troverebbe un giorno che non vale più, e del secondo non saprebbe niente
+        async def adagio(r): await asyncio.sleep(1.2 if r.request.method == 'PATCH' else 0); await r.fallback()
+        await C.evaluate(FERMA); await C.evaluate(SPOSTA, [ev, 11]); atteso(await finche(C, "() => _ferma.length > 0", None, 4000), 'sta preparando'); await C.route('https://api.github.com/**', adagio); await C.evaluate(SPOSTA, [ev, 12]); await C.evaluate(LASCIA); await C.wait_for_timeout(600)
+        atteso(await suonate(T.Q) == [[]], 'il secondo non è ancora arrivato: non suona niente'); await C.wait_for_timeout(2200); await C.unroute('https://api.github.com/**'); v, = await suonate(T.Q); q = await C.evaluate(QUANDO, ev); atteso(parla(v, q), f'arrivato il secondo suona, una volta: {v} {q}')
         print('errori', eR, eB, eC); await b.close()
 asyncio.run(main())
