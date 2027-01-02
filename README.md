@@ -434,17 +434,20 @@ Visti durante il lavoro sul campanello e corretti insieme su richiesta di Marco.
 - **Calendario, tutte le app**: quello che si scrive in «＋ Nuovo» o «✏️ Modifica» non si perde più cambiando pagina o giorno, aprendo un avviso o chiudendo l'app. Resta
   su quel telefono (`bozze`, voce `cal`) finché si salva, si toglie l'appuntamento o si butta via col tasto della riga in cima al modulo: «L'avevi iniziato e non salvato» con
   «Ricomincia da capo», che chiede conferma; «Ci sono modifiche non salvate» con «Lascia com'era». La riga dice anche giorno, ora e persone, che se no si salverebbero senza
-  averli riguardati. Si ricordano solo i campi toccati a mano: gli altri seguono l'appuntamento com'è adesso, anche salvando, così non si disfa quello che intanto ha cambiato un
-  altro dispositivo. Il giorno per cui si sta scrivendo lo cambia solo un altro giorno toccato nel mese (non uno passato, che si tocca per guardare); una data messa a mano, se c'è
-  un testo, nemmeno quello. Se la data scritta è passata da allora, la bozza si butta via da sé. Con un testo lasciato a metà l'elenco degli appuntamenti continua ad aggiornarsi,
-  e di un doppio tocco su «Aggiungi al calendario» vale solo il primo: il secondo rispondeva all'appuntamento appena nato. Prova: `calendario_bozza_t`.
+  averli riguardati, e segue quello che si corregge. Si ricordano solo i campi toccati a mano: gli altri seguono l'appuntamento com'è adesso, anche salvando, così non si disfa
+  quello che intanto ha cambiato un altro dispositivo. Il giorno per cui si sta scrivendo (anche uno già passato, per segnare una visita di ieri) lo cambia solo un altro giorno
+  toccato nel mese, non uno passato, che si tocca per guardare; una data messa a mano, se c'è un testo, nemmeno quello. Se la data scritta è passata da allora, la bozza si butta
+  via da sé. Con un testo lasciato a metà l'elenco degli appuntamenti continua ad aggiornarsi (non mentre il dito scorre verso il modulo: il gesto tornava indietro), e di un
+  doppio tocco su «Aggiungi al calendario» vale solo il primo: il secondo rispondeva all'appuntamento appena nato. Prova: `calendario_bozza_t`.
 - **Primo collegamento, le sei app e l'iPad di Marco**: letto l'invito il telefono è già collegato. Se la prima lettura dei dati non riesce, la pagina non dice più «Non
   riuscito»: dice che cosa manca («Manca la rete: appena torna mi collego da sola», `FM.esitoCollega`) ed entra da sé quando i dati arrivano, anche riaprendo l'app (l'invito
   risulta usato solo allora). «Non riuscito» resta per quello che da solo non passa: un codice sbagliato o già usato, la chiave non valida, lo spazio che non c'è, il proprio
   file che non si legge, il telefono che non riesce a salvare; e se la rete manca prima ancora di leggere l'invito, dove basta riprovare (un invito che non risponde si lascia
-  dopo dodici secondi; passando a un'altra app e tornando si rilegge da solo). Vale l'ultimo codice dato, anche mentre se ne prova un altro. La casella vuota vuol dire «riprova»;
-  un link già usato non ci resta, così quello nuovo si incolla in un colpo. «Ricollega con un nuovo codice» segna sul telefono quale collegamento c'era (`rilego`), così la
-  pagina non si chiude per quello vecchio. Chi si ritrova la memoria dell'app svuotata dal sistema, dopo il benvenuto rientra da solo. Prova: `primo_collegamento_t`.
+  dopo dodici secondi, dal secondo tentativo dopo quarantotto, perché una linea lenta deve farcela; passando a un'altra app e tornando si rilegge da solo, ogni volta). Vale
+  l'ultimo codice dato, anche mentre se ne prova un altro. La casella vuota vuol dire «riprova»: l'ultimo codice che la rete non ha lasciato leggere (per esempio un QR
+  inquadrato), se no quello dell'icona; se l'app è già collegata si rileggono solo i dati, e lo stesso fa «Riprova» sull'iPad. Un link già usato nella casella non ci resta, così
+  quello nuovo si incolla in un colpo. «Ricollega con un nuovo codice» segna sul telefono quale collegamento c'era (`rilego`), così la pagina non si chiude per quello vecchio.
+  Chi si ritrova la memoria dell'app svuotata dal sistema, dopo il benvenuto rientra da solo. Prova: `primo_collegamento_t`.
 - **Cena di Natale, app di Marco**: non mette più da sola in calendario la cena del 24 dicembre (la data è passata). Su un suo dispositivo nuovo, se quella cena era stata spostata,
   ne aggiungeva decine di copie nei dati; il Calendario ne mostrava una sola. La cena che c'è resta com'è; le copie con lo stesso numero spariscono da sole aprendo l'app. Prova:
   `cena_natale_t`.

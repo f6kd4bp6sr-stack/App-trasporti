@@ -780,8 +780,10 @@
   }
   /* legge e apre un file di invito dal suo gist (senza chiave GitHub): lo usano la consegna vera e quella di prova */
   async function leggiInvito(g, file, ik) {
-    const da = Date.now(), chiedi = () => conTempo(API, 12000, signal => fetch(API + "/gists/" + g, { cache: "no-store", headers: { Accept: "application/vnd.github+json" }, signal }), async r => [r, r.ok ? await r.json() : {}], "invito");
-    let r, j; try { [r, j] = await chiedi().catch(async e => { if (viaDa <= da) throw e; if (document.hidden) await new Promise(ok => document.addEventListener("visibilitychange", ok, { once: true })); return chiedi(); }); /* passando a un'altra app la richiesta resta a metà o si tronca: tornando si rifà, una volta */ } catch (e) { throw new Error("serve internet per collegarsi: riprova tra poco"); }
+    const chiedi = () => conTempo(API, 12000, signal => fetch(API + "/gists/" + g, { cache: "no-store", headers: { Accept: "application/vnd.github+json" }, signal }), async r => [r, r.ok ? await r.json() : {}], "invito");
+    let r, j; for (let n = 1; !r; n++) { const da = document.hidden ? -1 : Date.now(); /* già nascosta: lasciata prima che il motore ci fosse, non l'ha vista andar via */
+      try { [r, j] = await chiedi(); } catch (e) { if (viaDa <= da || n > 5) throw new Error("serve internet per collegarsi: riprova tra poco"); /* passando a un'altra app la richiesta resta a metà o si tronca: tornando si rifà */
+        if (document.hidden) await new Promise(ok => document.addEventListener("visibilitychange", ok, { once: true })); } }
     if (r.status === 404) throw new Error(USATO);
     if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub chiede di aspettare un po': riprova tra qualche minuto" : "errore " + r.status);
     const f = (j.files || {})[file]; if (!f) throw new Error(USATO);
@@ -1361,7 +1363,7 @@
   let calMese = null, calGiorno = null, calPag = 0;
   /* quello che si sta scrivendo in un appuntamento, su questo telefono (fino al 2/1/2027 bastava cambiare pagina, o toccare un giorno, e si perdeva): solo i campi toccati a mano, per quello nuovo e per
      ognuno di quelli che si stanno cambiando. Senza niente lo legge, con dei campi li aggiunge, con null lo butta via. g è il giorno in cui si è scritto: se da allora la data messa a mano è
-     passata non serve più a niente e se ne va. Se era già passata mentre la si scriveva no: può essere uno sbaglio da correggere. da è la data che il modulo proponeva (il giorno toccato): è di quello che si sta scrivendo, e resta anche riaprendo l'app, salvando un altro appuntamento o arrivando da una riga di Oggi. La cambia solo un giorno toccato nel mese */
+     passata non serve più a niente e se ne va. Se era già passata mentre la si scriveva no: può essere uno sbaglio da correggere. da è la data che il modulo proponeva (il giorno toccato), e passa allo stesso modo: è di quello che si sta scrivendo, e resta anche riaprendo l'app, salvando un altro appuntamento o arrivando da una riga di Oggi. La cambia solo un giorno toccato nel mese */
   const bozzaCal = (o, k = calMod || "nuovo") => { const g = iso(new Date()), b = o === undefined ? bozze() : bozze(b => { const c = b.cal = OGG(b.cal); if (o) c[k] = Object.assign(OGG(c[k]), o, { g }); else delete c[k];
     Object.keys(c).forEach(j => { if (j !== "nuovo" && !mio.cene.some(x => x.id === j)) delete c[j]; }); }), c = OGG(OGG(b.cal)[k]), q = String(c.q || "").slice(0, 10);
     return q && c.g <= q && q < g ? bozzaCal(null, k) : c; };
@@ -1393,9 +1395,11 @@
     const evMod = calMod ? (mio.cene || []).find(x => x.id === calMod) : null; if (calMod && !evMod) calMod = null;
     /* i campi del modulo: com'è l'appuntamento adesso (o uno nuovo, nel giorno scelto), con sopra quello che si è già scritto */
     let scritto = bozzaCal(); const campi = x => ({ k: tipoDi(x), n: x.n || "", q: x.q, d: x.d || "", x: x.x || "", per: perDi(x) });
-    const com = evMod ? campi(evMod) : { k: "cena", n: "", q: !tocco && scritto.da >= ok ? scritto.da : calGiorno ? calGiorno + "T19:00" : iso(new Date(Date.now() + 864e5)) + "T20:00", d: "", x: "", per: "tutti" };
+    const com = evMod ? campi(evMod) : { k: "cena", n: "", q: !tocco && (scritto.da >= ok || scritto.da < scritto.g) ? scritto.da : calGiorno ? calGiorno + "T19:00" : iso(new Date(Date.now() + 864e5)) + "T20:00", d: "", x: "", per: "tutti" };
     const diverso = o => Object.keys(com).some(j => o[j] !== undefined && String(o[j]) !== String(com[j]));
-    const scrivi = o => { if (!diverso(bozzaCal(Object.assign({ da: com.q }, o)))) bozzaCal(null); }; /* scritto e cancellato: non resta niente */
+    const perChiQuando = f => `${quandoBreve(f.q)} · ${esc(perTxt({ da: io(), per: f.per }))}`;
+    const scrivi = o => { if (!diverso(bozzaCal(Object.assign({ da: com.q }, o)))) bozzaCal(null); /* scritto e cancellato: non resta niente */
+      const r = ("q" in o || "per" in o) && el.querySelector("#fmBoz"); if (r) { r.style.minHeight = r.offsetHeight + "px"; r.innerHTML = perChiQuando(Object.assign({}, com, bozzaCal())); } }; /* la riga in cima segue quello che si corregge; accorciandosi non fa salire i tasti sotto il dito */
     if (tocco && !evMod && scritto.da) { scrivi({ q: scritto.n || scritto.d || scritto.x || String(scritto.q).startsWith(tocco) ? scritto.q : undefined }); scritto = bozzaCal(); } /* la data messa a mano resta se c'è un testo; se no vale il giorno toccato adesso */
     const f = Object.assign({}, com, scritto), ripreso = diverso(scritto);
     el.innerHTML = statoHtml() + `<div class="card cal"><div class="row" style="border:0;padding-bottom:6px"><button class="mini alt" data-mese="-1" aria-label="Mese prima">‹</button><div class="t" style="text-align:center;font-weight:700">${MESI[m0.getMonth()]} ${m0.getFullYear()}</div><button class="mini alt" data-mese="1" aria-label="Mese dopo">›</button></div>
@@ -1406,7 +1410,7 @@
       (calGiorno && turnoDel(calGiorno) ? `<p class="tu-riga">${esc(turnoTesto(turnoDel(calGiorno)))}${turnoDel(calGiorno).n ? " · " + esc(turnoDel(calGiorno).n) : ""}</p>` : "") +
       (Object.keys(giorniLista).length ? Object.keys(giorniLista).map(g => (calGiorno ? "" : `<p class="giorno-ev">${esc(giornoLabel(g))}${turnoDel(g) ? ` <span class="tu-gi">· ${esc(turnoTesto(turnoDel(g)))}</span>` : ""}</p>`) + giorniLista[g].map(x => schedaEvento(x, new Date(x.q).getTime() < limite, ridire.get(x.id))).join("")).join("") : `<p class="mut" style="margin:6px 4px">${calGiorno ? "Niente in questo giorno." : "Nessun appuntamento in programma."}</p>`) +
       (passati.length ? `<p class="giorno-ev">Passati</p>` + passati.map(x => schedaEvento(x, true)).join("") : "") +
-      `</div><div class="calpg"><div class="card">${ripreso ? `<div class="row"><div class="t">✍️ ${evMod ? "Ci sono modifiche non salvate" : "L'avevi iniziato e non salvato"}<small style="white-space:normal">${quandoBreve(f.q)} · ${esc(perTxt({ da: io(), per: f.per }))}</small></div><button class="mini alt" data-a="nomod">${evMod ? "Lascia com'era" : "Ricomincia da capo"}</button></div>` : ""}<div class="opz tipi">${Object.keys(TIPI_CAL).map(k => `<button type="button" data-tipo="${k}" aria-pressed="${k === f.k}">${esc(TIPI_CAL[k])}</button>`).join("")}</div>
+      `</div><div class="calpg"><div class="card">${ripreso ? `<div class="row" style="flex-wrap:wrap;gap:3px 10px"><div class="t">✍️ ${evMod ? "Ci sono modifiche non salvate" : "L'avevi iniziato e non salvato"}</div><button class="mini alt" data-a="nomod">${evMod ? "Lascia com'era" : "Ricomincia da capo"}</button><p id="fmBoz" style="flex:0 0 100%;margin:0;font-size:13px">${perChiQuando(f)}</p></div>` : ""}<div class="opz tipi">${Object.keys(TIPI_CAL).map(k => `<button type="button" data-tipo="${k}" aria-pressed="${k === f.k}">${esc(TIPI_CAL[k])}</button>`).join("")}</div>
         ${evMod ? `<p class="q" style="margin:0 0 5px">✏️ Stai cambiando «${esc(titoloEv(evMod))}»${CON_RISPOSTA.includes(tipoDi(evMod)) ? ": le risposte già date restano, ma a chi ha già risposto si chiede di nuovo" : ""}.</p>` : ""}<input id="fmEn" placeholder="Titolo (es. Cena di Natale)" maxlength="80" style="margin-top:6px" value="${esc(f.n)}"><input type="datetime-local" id="fmCq" value="${esc(f.q)}" style="margin-top:6px"><p class="ev-tu" id="fmCqTu" ${inTurno(f.q) ? "" : "hidden"}>⚠️ A quell'ora sei di turno</p>
         <input id="fmCd" placeholder="Dove (facoltativo)" maxlength="80" style="margin-top:6px" value="${esc(f.d)}"><p class="q" style="margin:6px 0 3px">Lo vedono</p>${scegliPersone("cal", f.per)}
         <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:6px" value="${esc(f.x)}"><button class="w" data-a="nuovo">${evMod ? "Salva le modifiche" : "Aggiungi al calendario"}</button>${evMod ? `<button class="w alt" data-a="nomod" style="margin-top:6px">Lascia com'era</button>` : ""}</div></div></div>`;
@@ -1650,7 +1654,7 @@
   const rinfrescaDisegno = () => { try { if (typeof window.FM_DIS_RINFRESCA === "function") window.FM_DIS_RINFRESCA(); } catch (e) {} }; /* il disegno in alto dipende dall'ampliamento aperto */
   const moduloDaRidisegnare = () => !!(sezAperta && MODULI[sezAperta] && (!idsSezione(sezioneDi(sezAperta)).includes(sezAperta) /* Regia l'ha spento mentre era aperto */ || (firmaModulo && firmaModulo !== firmaDelModulo(sezAperta))));
   /* pagine con cose scritte e non ancora salvate che un ridisegno farebbe perdere: il modulo «＋ Nuovo» del calendario */
-  const occupato = () => { try { return (calPag === 1 && !!document.getElementById("fmEn")) || (!!formApri && !!document.querySelector(".prform")); } catch (e) { return false; } };
+  const occupato = () => { try { const c = document.getElementById("fmCalp"); return (!!c && (calPag === 1 || c.scrollLeft > 4)) /* il modulo davanti, o il dito che ci sta arrivando */ || (!!formApri && !!document.querySelector(".prform")); } catch (e) { return false; } };
   /* tendine (details con data-k) dei moduli: restano aperte anche quando l'app ridisegna la pagina (catalogo arrivato, dati nuovi
      da un altro telefono, «trascina per aggiornare»). Prima un ridisegno le richiudeva: «Prima di cominciare» delle Carte sembrava
      a volte non aprirsi. Si ricordano per modulo, solo finché l'app resta aperta. */
