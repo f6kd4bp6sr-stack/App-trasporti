@@ -141,6 +141,10 @@ class Telefono:
     async def avvisi(t): return await t.Q.evaluate("async s => { const r = (await navigator.serviceWorker.getRegistrations()).find(x => x.scope === s); return (await r.getNotifications()).map(n => [n.title, n.body]); }", t.scope)
     async def numero(t): return await t.W.evaluate("() => _pal.length ? _pal[_pal.length - 1] : null")
     async def stato(t): return await t.Q.evaluate("async s => { const c = await caches.open('fm-campana'), r = await c.match(s + 'campana-stato'); return r ? r.json() : null; }", t.scope)
+    async def dopo(t):
+        """passano più di tre minuti dall'ultima busta: da lì per l'app vale quello che trova nello spazio. Prima, un avviso di cui non trova traccia vuol dire che GitHub è indietro (campanello_telefono_t):
+        serve dopo le buste inventate, che parlano di messaggi che non esistono"""
+        await t.Q.evaluate("async s => { const c = await caches.open('fm-campana'), r = await c.match(s + 'campana-stato'); if (r) await c.put(s + 'campana-stato', new Response(JSON.stringify(Object.assign(await r.json(), { b: Date.now() - 200000 })))); }", t.scope)
     async def tocca(t):
         """un tocco sull'avviso"""
         await t.W.evaluate("async () => { const [n] = await registration.getNotifications(); self.dispatchEvent(new NotificationEvent('notificationclick', { notification: n })); }"); await t.Q.wait_for_timeout(400)

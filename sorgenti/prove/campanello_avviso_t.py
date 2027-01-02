@@ -54,7 +54,7 @@ async def main():
         await T.consegna({'p': 1}); atteso('funziona' in str((await T.avvisi())[-1:]), f'la prova si riconosce: {await T.avvisi()}')
 
         # 6. il numero è quello dell'app: messaggi da leggere e altre novità (un invito senza risposta)
-        await T.apri(); await chat(B); await B.wait_for_timeout(500); await altrove(B); await B.wait_for_timeout(300); await R.evaluate("() => { const d = new Date(Date.now() + 3 * 864e5); FM.nuovoEvento({ k: 'cena', q: FM.iso(d) + 'T20:00', d: 'da noi' }); return FM.sync(); }"); await allinea(B); await B.wait_for_timeout(300); atteso(await B.evaluate(ULTIMO) == 1, f'un invito: {await B.evaluate(ULTIMO)}')
+        await T.dopo(); await T.apri(); await chat(B); await B.wait_for_timeout(500); await altrove(B); await B.wait_for_timeout(300); await R.evaluate("() => { const d = new Date(Date.now() + 3 * 864e5); FM.nuovoEvento({ k: 'cena', q: FM.iso(d) + 'T20:00', d: 'da noi' }); return FM.sync(); }"); await allinea(B); await B.wait_for_timeout(300); atteso(await B.evaluate(ULTIMO) == 1, f'un invito: {await B.evaluate(ULTIMO)}')
         await T.chiudi(); await suonate(); await manda(R, 'Rispondete!'); await R.wait_for_timeout(300); d, = await suonate(T.Q); await T.consegna(*d); atteso(await T.numero() == 2 and await T.avvisi() == [[MARCO, '1 messaggio da leggere']], f'un messaggio e un invito: {await T.numero()} {await T.avvisi()}')
 
         # 7. si tocca l'avviso ad app chiusa: si apre l'app, sui Messaggi. Un tocco di molto prima non c'entra più

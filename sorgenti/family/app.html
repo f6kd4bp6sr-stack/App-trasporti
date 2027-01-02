@@ -855,7 +855,7 @@ window.FM_OCCUPATA = () => L.get("passo", 0) < PASSI.length || !FM.cfg() || !!fe
 function novita() { return FM.nonLetti() + FM.invitiAperti().length /* anche un invito cambiato dopo la mia risposta */ + (FM.risposteNuove ? FM.risposteNuove() : 0); }
 function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita(), true); }
 window.addEventListener("fm-sync", aggiornaPallino);
-window.addEventListener("fm-campana", () => { if (L.get("passo", 0) >= PASSI.length && FM.chatAttiva()) apri("messaggi"); }); /* toccato l'avviso di un messaggio */
+window.addEventListener("fm-campana", e => { if (L.get("passo", 0) >= PASSI.length && FM.chatAttiva()) apri(e.detail === "oggi" ? "casa" : e.detail); }); /* toccato un avviso (o la fascia di una chiamata): la pagina dove quella cosa si legge */
 document.addEventListener("visibilitychange", aggiornaPallino);
 let ricollego = false;
 window.addEventListener("fm-sync", () => { /* telefono sostituito che ha aperto un link nuovo di Regia: si ricollega da solo con quello */

@@ -30,7 +30,7 @@ async def main():
         atteso(len(await T.avvisi()) == 1, f'sempre un avviso solo: {await T.avvisi()}')
 
         # 5. tutto già letto: la busta arriva lo stesso (l'iPhone vuole il suo avviso) ma non resta niente, nemmeno col nome
-        await T.apri(); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letti'); await B.wait_for_timeout(400); await altrove(B); await T.chiudi()
+        await T.dopo(); await T.apri(); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letti'); await B.wait_for_timeout(400); await altrove(B); await T.chiudi()
         await T.consegna(*sb2); atteso(await T.avvisi() == [] and await T.numero() == 0, f'già letti: {await T.avvisi()} {await T.numero()}')
 
         # 6. la prova di Regia dice di chi è, se lo sa

@@ -16,7 +16,7 @@ async def main():
         # 1. C mette una cena nel calendario, per tutti: suona a B e a Marco, non a C. Nella busta: chi invita, che è una cena nuova, quale. Non il titolo, non il luogo, non la data
         await T.chiudi(); await M.chiudi(); await suonate(); CF['viste'].clear(); cena = await C.evaluate(NUOVO, [3, '20:00', {'n': 'Polenta dalla nonna', 'd': 'in collina'}]); await C.wait_for_timeout(500)
         sb, sm, sc = await suonate(T.Q, M.Q, C); atteso(len(sb) == 1 and len(sm) == 1 and sc == [], f'suona agli invitati, non a chi invita: {sb} {sm} {sc}')
-        atteso(sb and sb[0].get('e') == 'nc' and sb[0].get('i') == [cena] and sb[0]['da'] == 'Carlo' and sb[0]['n'] == 0 and sb[0]['m'] == [] and set(sb[0]) == {'f', 'm', 'n', 'da', 'e', 'i'}, f'nella busta: {sb}')
+        atteso(sb and sb[0].get('e') == 'nc' and sb[0].get('i') == [cena] and sb[0]['da'] == 'Carlo' and sb[0]['n'] == 0 and sb[0]['m'] == [] and set(sb[0]) == {'f', 'm', 'n', 'da', 'e', 'i', 'o'} and len(sb[0]['o']) == 1 and sb[0]['o'][0] == await C.evaluate("k => { const x = FM.eventi().find(x => x.id === k); return Math.floor(x.m || x.t); }", cena), f'nella busta: {sb}')
         atteso(not any(x in json.dumps(sb) for x in ('Polenta', 'collina', '20:00')), f'niente titolo, luogo o ora: {sb}')
         await T.consegna(*sb); atteso(await T.avvisi() == [['Carlo invita a una cena', 'Apri per rispondere']] and await T.numero() == 1, f'B: avviso e numero: {await T.avvisi()} {await T.numero()}')
         # l'app di Marco: l'avviso arriva; il suo numero conta messaggi e richieste, come prima

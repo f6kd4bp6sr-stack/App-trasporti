@@ -62,7 +62,7 @@ async def main():
         await metti_stato(T, vecchio); await T.consegna({'f': ora - 60000, 'm': [ora - 1000], 'n': 1, 'da': 'Marco', 'c': [ora - 1000, 'C' * 80, 'x\n' * 200]}); a = await T.avvisi(); atteso(len(a) == 1 and len(a[0][0]) <= 50 and len(a[0][1]) <= 60 and '\n' not in a[0][1], f'nome e frase troppo lunghi si tagliano: {a}')
 
         # 7. letta la chiamata nell'app, avviso e numero se ne vanno; il messaggio dopo è un messaggio normale
-        await T.apri(); await allinea(B); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letti'); await B.wait_for_timeout(400); atteso(await T.avvisi() == [], f'letta, via l\'avviso: {await T.avvisi()}')
+        await T.dopo(); await T.apri(); await allinea(B); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letti'); await B.wait_for_timeout(400); atteso(await T.avvisi() == [], f'letta, via l\'avviso: {await T.avvisi()}')
         await altrove(B); await T.chiudi(); await suonate(); await manda(R, 'A dopo'); await R.wait_for_timeout(500); sb3, = await suonate(T.Q); atteso(len(sb3) == 1 and 'c' not in sb3[0], f'chiamata letta: non viaggia più: {sb3}')
         await T.consegna(*sb3); atteso(await T.avvisi() == [['Marco ha scritto', '1 messaggio da leggere']], f'un messaggio normale: {await T.avvisi()}')
 
