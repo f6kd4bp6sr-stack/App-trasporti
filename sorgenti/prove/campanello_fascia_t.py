@@ -60,5 +60,7 @@ async def main():
         await allinea(R); await suonate(); cena = await R.evaluate(NUOVO, [2, '20:00', {'n': 'Cena con tutti', 'per': 'tutti'}]); await R.wait_for_timeout(500); sb, = await suonate(T.Q); await T.consegna(*sb); atteso(await T.avvisi() == [['🔔 Carlo chiama tutti', 'Venite un momento · una cena nuova']] and sb[0].get('i') == [cena] and len(sb[0].get('o', [])) == 1, f'chiamata e invito: {await T.avvisi()} {sb}')
         # un invito per la sola Bice: Carlo non lo vede, ma se è lui a scrivere la sua busta lo porta (quella di Marco può essersi persa: di più buste Apple tiene l'ultima)
         solo = await R.evaluate(NUOVO, [3, '20:00', {'n': 'Per la sola Bice', 'per': ['b']}]); await R.wait_for_timeout(400); await suonate(); await allinea(C); await manda(C, 'Ciao'); await C.wait_for_timeout(500); sb, = await suonate(T.Q); atteso(solo in sb[0].get('i', []) and not await C.evaluate("k => FM.eventi().some(x => x.id === k)", solo) and await C.evaluate("k => !document.body.innerText.includes('Per la sola Bice')", solo), f'l\'invito riservato viaggia nella busta di chi lo riceve: {sb}')
+        # la chiamata è ancora in vista e la busta parte per altro: sotto si contano anche gli inviti che aspettano
+        await T.consegna(*sb); atteso(await T.avvisi() == [['🔔 Carlo chiama tutti', 'Venite un momento · 2 messaggi da leggere · 2 inviti']], f'durante la chiamata si contano anche gli inviti: {await T.avvisi()}')
         print('errori', eR, eB, eC); await b.close()
 asyncio.run(main())
