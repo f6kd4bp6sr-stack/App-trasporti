@@ -1391,10 +1391,12 @@
     const giorniLista = {}; lista.forEach(x => { const g = x.q.slice(0, 10); (giorniLista[g] = giorniLista[g] || []).push(x); });
     const evMod = calMod ? (mio.cene || []).find(x => x.id === calMod) : null; if (calMod && !evMod) calMod = null;
     /* i campi del modulo: com'è l'appuntamento adesso (o uno nuovo, nel giorno scelto), con sopra quello che si è già scritto */
-    const scritto = bozzaCal(), campi = x => ({ k: tipoDi(x), n: x.n || "", q: x.q, d: x.d || "", x: x.x || "", per: perDi(x) });
+    let scritto = bozzaCal(); const campi = x => ({ k: tipoDi(x), n: x.n || "", q: x.q, d: x.d || "", x: x.x || "", per: perDi(x) });
     const com = evMod ? campi(evMod) : { k: "cena", n: "", q: calGiorno ? calGiorno + "T19:00" : scritto.da >= ok ? scritto.da : iso(new Date(Date.now() + 864e5)) + "T20:00", d: "", x: "", per: "tutti" };
-    const diverso = o => Object.keys(com).some(j => o[j] !== undefined && String(o[j]) !== String(com[j])), f = Object.assign({}, com, scritto), ripreso = diverso(scritto);
+    const diverso = o => Object.keys(com).some(j => o[j] !== undefined && String(o[j]) !== String(com[j]));
     const scrivi = o => { if (!diverso(bozzaCal(Object.assign({ da: com.q }, o)))) bozzaCal(null); }; /* scritto e cancellato: non resta niente */
+    if (!evMod && calGiorno && scritto.q && scritto.da !== com.q && !scritto.q.startsWith(calGiorno) && !(scritto.n || scritto.d || scritto.x)) { scrivi({ q: undefined }); scritto = bozzaCal(); } /* scelta solo la data, e poi toccato un altro giorno: vale quello */
+    const f = Object.assign({}, com, scritto), ripreso = diverso(scritto);
     el.innerHTML = statoHtml() + `<div class="card cal"><div class="row" style="border:0;padding-bottom:6px"><button class="mini alt" data-mese="-1" aria-label="Mese prima">‹</button><div class="t" style="text-align:center;font-weight:700">${MESI[m0.getMonth()]} ${m0.getFullYear()}</div><button class="mini alt" data-mese="1" aria-label="Mese dopo">›</button></div>
       <div class="cal-g">${["L", "M", "M", "G", "V", "S", "D"].map(d => `<b>${d}</b>`).join("")}${celle}</div></div>` +
       `<div class="cal-tab" role="tablist"><button type="button" data-pag="0" class="${calPag ? "" : "on"}">📅 ${calGiorno ? esc(giornoCorto(calGiorno)) : "Appuntamenti"}</button><button type="button" data-pag="1" class="${calPag ? "on" : ""}">${evMod ? "✏️ Modifica" : "＋ Nuovo"}</button></div>
