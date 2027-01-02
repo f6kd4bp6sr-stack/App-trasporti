@@ -20,11 +20,12 @@ NASCOSTA = "Object.defineProperty(document, 'hidden', { get: () => true, configu
 PIENA = "r => { const s = Storage.prototype.setItem, v = new RegExp(r); window._no = 0; Storage.prototype.setItem = function (k, x) { if (v.test(k + '=' + x)) { _no++; throw new DOMException('pieno', 'QuotaExceededError'); } return s.call(this, k, x); }; }"
 class Rete:
     """la rete di un telefono: conta le letture dell'invito e dello spazio, e quelle dello spazio (o tutto) le fa mancare"""
-    def __init__(self, gid): self.gid, self.spazio, self.inviti, self.cade, self.tutto, self.stato, self.lento, self.appeso, self.ferme = gid, 0, 0, 0, False, 0, 0, False, []
+    def __init__(self, gid): self.gid, self.spazio, self.inviti, self.cade, self.tutto, self.stato, self.lento, self.male, self.appeso, self.ferme = gid, 0, 0, 0, False, 0, 0, 0, False, []
     async def rotta(self, route):
         r = route.request; lettura = r.method == 'GET' and '/gists/' in r.url; qui = lettura and r.url.split('?')[0].endswith('/gists/' + self.gid); self.spazio += qui; self.inviti += lettura and not qui
         if self.tutto or qui and self.cade > 0: self.cade -= qui; return await route.abort('internetdisconnected')
         if qui and self.stato: return await route.fulfill(status=self.stato, json={'message': 'API rate limit exceeded'} if self.stato == 429 else {})
+        if lettura and not qui and self.male: return await route.fulfill(status=self.male, json={})
         if lettura and not qui and self.appeso: self.ferme.append(route); return # nessuna risposta, mai
         if lettura and not qui and self.lento: await asyncio.sleep(self.lento)
         await route.fallback()
@@ -85,7 +86,7 @@ async def main():
             atteso(await finche(P, "() => /Muoviti è collegata/.test(document.querySelector('#fmCorpo').innerText)", ms=2500) and N.inviti == prima, f'iPad: «Riprova» rilegge i dati, non l\'invito (che intanto è stato sostituito): {N.inviti - prima} {await P.evaluate(DICE)!r}')
         async def qr(): # ---- 6h. l'icona porta un link sostituito e si inquadra il QR di quello nuovo, ma la rete manca: il tasto poi riprova quello del QR (la casella resta vuota) ----
             P, N, _ = await telefono('e', apri=False); nuovo = await R.evaluate("() => FM.linkInstallazione('e')"); await accetta(P); await finche(P, "() => /già stato usato/.test(document.getElementById('err').textContent)"); await P.evaluate(CAMERA, nuovo); N.tutto = True; await P.click('[data-a=scan]')
-            atteso(await finche(P, "t => document.getElementById('err').textContent === t", INTERNET), f'QR senza rete: lo dice: {await P.evaluate("() => _detto")}'); N.tutto, N.cade = False, 99; prima = N.inviti; await P.click('[data-a=inc]'); atteso(await finche(P, "t => document.getElementById('err').textContent === t", ASPETTA) and N.inviti == prima + 1, f'QR senza rete: tornata la rete il tasto riprova quello: {N.inviti - prima} {await P.evaluate("() => _detto")}')
+            atteso(await finche(P, "t => document.getElementById('err').textContent === t", INTERNET), f'QR senza rete: lo dice: {await P.evaluate("() => _detto")}'); N.tutto, N.male = False, 500; await P.click('[data-a=inc]'); atteso(await finche(P, "() => document.getElementById('err').textContent === 'Non riuscito: errore 500'"), f'QR, GitHub risponde male: lo dice: {await P.evaluate("() => _detto")}'); N.male, N.cade = 0, 99; prima = N.inviti; await P.click('[data-a=inc]'); atteso(await finche(P, "t => document.getElementById('err').textContent === t", ASPETTA) and N.inviti == prima + 1, f'QR senza rete: tornata la rete il tasto riprova quello: {N.inviti - prima} {await P.evaluate("() => _detto")}')
             N.cade = 0; await P.click('[data-a=inc]'); atteso(await finche(P, DENTRO, ms=2500) and N.inviti == prima + 1, f'QR letto, mancano i dati: il tasto rilegge quelli e non il codice dell\'icona: {N.inviti - prima} {await P.evaluate("() => _detto")}')
         async def appeso(): # ---- 6a. l'invito non risponde mai: la pagina non resta ferma, e il tasto riprova ----
             P, N, _ = await telefono('a', apri=False, prima=SVELTO); N.appeso = True; await accetta(P); ok = await finche(P, "t => document.getElementById('err').textContent === t", INTERNET); atteso(ok and N.inviti == 1, f'invito appeso: dopo un po\' lo dice, senza aspettare un altro giro: {N.inviti} {await P.evaluate("() => _detto")}')

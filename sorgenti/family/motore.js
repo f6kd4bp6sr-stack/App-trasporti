@@ -1399,7 +1399,7 @@
     const diverso = o => Object.keys(com).some(j => o[j] !== undefined && String(o[j]) !== String(com[j]));
     const perChiQuando = f => `${quandoBreve(f.q)} · ${esc(perTxt({ da: io(), per: f.per }))}`;
     const scrivi = o => { if (!diverso(bozzaCal(Object.assign({ da: com.q }, o)))) bozzaCal(null); /* scritto e cancellato: non resta niente */
-      const r = ("q" in o || "per" in o) && el.querySelector("#fmBoz"); if (r) { r.style.minHeight = r.offsetHeight + "px"; r.innerHTML = perChiQuando(Object.assign({}, com, bozzaCal())); } }; /* la riga in cima segue quello che si corregge; accorciandosi non fa salire i tasti sotto il dito */
+      const r = ("q" in o || "per" in o) && el.querySelector("#fmBoz"); if (r) { r.style.minHeight = r.offsetHeight + "px"; r.innerHTML = perChiQuando(Object.assign({}, com, bozzaCal(), { q: el.querySelector("#fmCq").value || "manca la data" })); } }; /* la riga in cima segue quello che si corregge; accorciandosi non fa salire i tasti sotto il dito */
     if (tocco && !evMod && scritto.da) { scrivi({ q: scritto.n || scritto.d || scritto.x || String(scritto.q).startsWith(tocco) ? scritto.q : undefined }); scritto = bozzaCal(); } /* la data messa a mano resta se c'è un testo; se no vale il giorno toccato adesso */
     const f = Object.assign({}, com, scritto), ripreso = diverso(scritto);
     el.innerHTML = statoHtml() + `<div class="card cal"><div class="row" style="border:0;padding-bottom:6px"><button class="mini alt" data-mese="-1" aria-label="Mese prima">‹</button><div class="t" style="text-align:center;font-weight:700">${MESI[m0.getMonth()]} ${m0.getFullYear()}</div><button class="mini alt" data-mese="1" aria-label="Mese dopo">›</button></div>
