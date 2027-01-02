@@ -643,8 +643,8 @@ setInterval(checkVer,30*60000);
  /* l'app parte sempre da Oggi (e ci torna dopo 5 minuti in background) */
  let tab="oggi",sub="oggi";
  const scrive=()=>{const a=document.activeElement;if(a&&R.contains(a)&&/TEXTAREA|INPUT|SELECT/.test(a.tagName))return true;
-  if(FM.occupato&&FM.occupato())return true;/* la casella dei messaggi (bozza salvata), la ricerca e «Porto io…» non bloccano il ridisegno */
-  return [...R.querySelectorAll("textarea,input:not([type]),input[type=text],input[type=search]")].some(x=>x.dataset.sp&&x.value.trim()!==""&&!x.matches("#fmTxt,#fmCerca,[data-porto]"))};/* solo il testo scritto a mano (data-sp): i campi già compilati, come i nomi in Collegamenti, non fermano gli aggiornamenti */
+  if(FM.occupato&&FM.occupato())return true;/* la casella dei messaggi e il modulo del calendario lasciato di lato (bozze salvate), la ricerca e «Porto io…» non bloccano il ridisegno */
+  return [...R.querySelectorAll("textarea,input:not([type]),input[type=text],input[type=search]")].some(x=>x.dataset.sp&&x.value.trim()!==""&&!x.matches("#fmTxt,#fmCerca,[data-porto],#fmEn,#fmCd,#fmCx"))};/* solo il testo scritto a mano (data-sp): i campi già compilati, come i nomi in Collegamenti, non fermano gli aggiornamenti */
  R.addEventListener("input",e=>{const x=e.target;if(x&&x.matches&&x.matches("textarea,input")){if(x.value.trim()!=="")x.dataset.sp="1";else delete x.dataset.sp}},true);
  window.FM_SCRIVE=()=>!R.hidden&&scrive();window.FM_TAB=()=>tab;let provaVista=false;window.FM_OCCUPATA=()=>window.FM_SCRIVE()||!!(window.FM_FESTA&&FM.cfg()&&(prova().on?!provaVista:festaDaVedere()));/* il motore lo chiede prima di proporre il campanello: non si interrompe chi sta scrivendo, e la festa del giorno viene prima (quella di prova finché non è partita: lasciata accesa, lo nasconderebbe per sempre) */
  function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);T.querySelector('[data-t="messaggi"]').hidden=!FM.chatAttiva();/* i Messaggi sono un modulo: il tasto c'è solo se Regia li ha dati a qualcuno */const r=FM.richieste().filter(x=>!x.ris).length;

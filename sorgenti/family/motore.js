@@ -630,7 +630,7 @@
       if (nv) { vai(nv); versoNovita(nv); } else if (k === "altre") { arrTutte = true; disegnaArrivo(); } else if (k.startsWith("sd:")) { chatMira = k.slice(3); vai("messaggi"); chatMira = ""; } else if (k.startsWith("g:")) { const d = new Date(k.slice(2) + "T12:00"); calGiorno = k.slice(2); calMese = new Date(d.getFullYear(), d.getMonth(), 1); calPag = 0; vai("calendario"); } /* un invito cambiato: il suo giorno */
       else { if (k === "calendario") { calGiorno = null; calPag = 0; } vai(k); } }; /* il Calendario sull'elenco, non sul giorno che si era scelto */
     aggiornaArrivo(); orologio("arrivo", 60000, aggiornaArrivo, { alRitorno: true }); }
-  guardiaTocchi(window, "[data-prs],#fmArr button,[data-apre],[data-modev],[data-a=nomod]"); /* prima di chi risponde: dopo un tocco le righe salgono, e sotto il dito c'è già un altro invito; data-apre: i tasti che aprono un'altra pagina o il tavolo; gli ultimi due entrano ed escono dal modulo di un appuntamento */
+  guardiaTocchi(window, "[data-prs],#fmArr button,[data-apre],[data-modev],[data-a=nomod],[data-a=nuovo]"); /* prima di chi risponde: dopo un tocco le righe salgono, e sotto il dito c'è già un altro invito; data-apre: i tasti che aprono un'altra pagina o il tavolo; gli ultimi tre entrano ed escono dal modulo di un appuntamento */
   document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-prs]"); if (b && io()) { e.stopPropagation(); rispondiCena(b.dataset.c, b.dataset.prs, ""); } }, true);
   function eliminaMsg(mid) { if (!mio.msgs.some(m => m.id === mid)) return; mio.msgs = mio.msgs.filter(m => m.id !== mid); mio.via = (Array.isArray(mio.via) ? mio.via : []).concat([mid]); salvaMio(); avvisa(); presto(); }
   function richiesta(x) { x = String(x || "").trim().slice(0, 1500); if (!x) return; mio.rq.push({ id: id(), t: Date.now(), x }); mio.rq = mio.rq.slice(-MAXRQ); salvaMio(); avvisa(); presto(); }
@@ -1361,7 +1361,7 @@
   let calMese = null, calGiorno = null, calPag = 0;
   /* quello che si sta scrivendo in un appuntamento, su questo telefono (fino al 2/1/2027 bastava cambiare pagina, o toccare un giorno, e si perdeva): solo i campi toccati a mano, per quello nuovo e per
      ognuno di quelli che si stanno cambiando. Senza niente lo legge, con dei campi li aggiunge, con null lo butta via. g è il giorno in cui si è scritto: se da allora la data messa a mano è
-     passata non serve più a niente e se ne va. Se era già passata mentre la si scriveva no: può essere uno sbaglio da correggere. da è la data che il modulo proponeva (il giorno toccato): si ritrova anche riaprendo l'app */
+     passata non serve più a niente e se ne va. Se era già passata mentre la si scriveva no: può essere uno sbaglio da correggere. da è la data che il modulo proponeva (il giorno toccato): è di quello che si sta scrivendo, e resta anche riaprendo l'app, salvando un altro appuntamento o arrivando da una riga di Oggi. La cambia solo un giorno toccato nel mese */
   const bozzaCal = (o, k = calMod || "nuovo") => { const g = iso(new Date()), b = o === undefined ? bozze() : bozze(b => { const c = b.cal = OGG(b.cal); if (o) c[k] = Object.assign(OGG(c[k]), o, { g }); else delete c[k];
     Object.keys(c).forEach(j => { if (j !== "nuovo" && !mio.cene.some(x => x.id === j)) delete c[j]; }); }), c = OGG(OGG(b.cal)[k]), q = String(c.q || "").slice(0, 10);
     return q && c.g <= q && q < g ? bozzaCal(null, k) : c; };
@@ -1377,7 +1377,7 @@
   /* etichetta corta per la linguetta del giorno scelto (quella lunga veniva tagliata) */
   const giornoCorto = g => { const d = new Date(g + "T12:00"), n = d.getDate() + " " + MESI3[d.getMonth()];
     return g === iso(new Date()) ? "Oggi · " + n : g === iso(new Date(Date.now() + 864e5)) ? "Domani · " + n : GIORNI[d.getDay()].slice(0, 3) + " " + n; };
-  function uiCalendario(el) {
+  function uiCalendario(el, tocco) { /* tocco: il giorno appena scelto nel mese (uno passato no: si tocca per guardare) */
     stile(); el.classList.add("fm");
     const tutte = eventi(), ridire = daRidire(), oggi = new Date(), ok = iso(oggi), limite = Date.now() - 6 * 3600000;
     if (!calMese) calMese = new Date(oggi.getFullYear(), oggi.getMonth(), 1);
@@ -1393,10 +1393,10 @@
     const evMod = calMod ? (mio.cene || []).find(x => x.id === calMod) : null; if (calMod && !evMod) calMod = null;
     /* i campi del modulo: com'è l'appuntamento adesso (o uno nuovo, nel giorno scelto), con sopra quello che si è già scritto */
     let scritto = bozzaCal(); const campi = x => ({ k: tipoDi(x), n: x.n || "", q: x.q, d: x.d || "", x: x.x || "", per: perDi(x) });
-    const com = evMod ? campi(evMod) : { k: "cena", n: "", q: calGiorno ? calGiorno + "T19:00" : scritto.da >= ok ? scritto.da : iso(new Date(Date.now() + 864e5)) + "T20:00", d: "", x: "", per: "tutti" };
+    const com = evMod ? campi(evMod) : { k: "cena", n: "", q: !tocco && scritto.da >= ok ? scritto.da : calGiorno ? calGiorno + "T19:00" : iso(new Date(Date.now() + 864e5)) + "T20:00", d: "", x: "", per: "tutti" };
     const diverso = o => Object.keys(com).some(j => o[j] !== undefined && String(o[j]) !== String(com[j]));
     const scrivi = o => { if (!diverso(bozzaCal(Object.assign({ da: com.q }, o)))) bozzaCal(null); }; /* scritto e cancellato: non resta niente */
-    if (!evMod && calGiorno && scritto.q && scritto.da !== com.q && !scritto.q.startsWith(calGiorno) && !(scritto.n || scritto.d || scritto.x)) { scrivi({ q: undefined }); scritto = bozzaCal(); } /* scelta solo la data, e poi toccato un altro giorno: vale quello */
+    if (tocco && !evMod && scritto.da) { scrivi({ q: scritto.n || scritto.d || scritto.x || String(scritto.q).startsWith(tocco) ? scritto.q : undefined }); scritto = bozzaCal(); } /* la data messa a mano resta se c'è un testo; se no vale il giorno toccato adesso */
     const f = Object.assign({}, com, scritto), ripreso = diverso(scritto);
     el.innerHTML = statoHtml() + `<div class="card cal"><div class="row" style="border:0;padding-bottom:6px"><button class="mini alt" data-mese="-1" aria-label="Mese prima">‹</button><div class="t" style="text-align:center;font-weight:700">${MESI[m0.getMonth()]} ${m0.getFullYear()}</div><button class="mini alt" data-mese="1" aria-label="Mese dopo">›</button></div>
       <div class="cal-g">${["L", "M", "M", "G", "V", "S", "D"].map(d => `<b>${d}</b>`).join("")}${celle}</div></div>` +
@@ -1406,7 +1406,7 @@
       (calGiorno && turnoDel(calGiorno) ? `<p class="tu-riga">${esc(turnoTesto(turnoDel(calGiorno)))}${turnoDel(calGiorno).n ? " · " + esc(turnoDel(calGiorno).n) : ""}</p>` : "") +
       (Object.keys(giorniLista).length ? Object.keys(giorniLista).map(g => (calGiorno ? "" : `<p class="giorno-ev">${esc(giornoLabel(g))}${turnoDel(g) ? ` <span class="tu-gi">· ${esc(turnoTesto(turnoDel(g)))}</span>` : ""}</p>`) + giorniLista[g].map(x => schedaEvento(x, new Date(x.q).getTime() < limite, ridire.get(x.id))).join("")).join("") : `<p class="mut" style="margin:6px 4px">${calGiorno ? "Niente in questo giorno." : "Nessun appuntamento in programma."}</p>`) +
       (passati.length ? `<p class="giorno-ev">Passati</p>` + passati.map(x => schedaEvento(x, true)).join("") : "") +
-      `</div><div class="calpg"><div class="card">${ripreso ? `<div class="row"><div class="t">✍️ ${evMod ? "Ci sono modifiche non salvate" : "L'avevi iniziato e non salvato"}</div><button class="mini alt" data-a="nomod">${evMod ? "Lascia com'era" : "Ricomincia da capo"}</button></div>` : ""}<div class="opz tipi">${Object.keys(TIPI_CAL).map(k => `<button type="button" data-tipo="${k}" aria-pressed="${k === f.k}">${esc(TIPI_CAL[k])}</button>`).join("")}</div>
+      `</div><div class="calpg"><div class="card">${ripreso ? `<div class="row"><div class="t">✍️ ${evMod ? "Ci sono modifiche non salvate" : "L'avevi iniziato e non salvato"}<small style="white-space:normal">${quandoBreve(f.q)} · ${esc(perTxt({ da: io(), per: f.per }))}</small></div><button class="mini alt" data-a="nomod">${evMod ? "Lascia com'era" : "Ricomincia da capo"}</button></div>` : ""}<div class="opz tipi">${Object.keys(TIPI_CAL).map(k => `<button type="button" data-tipo="${k}" aria-pressed="${k === f.k}">${esc(TIPI_CAL[k])}</button>`).join("")}</div>
         ${evMod ? `<p class="q" style="margin:0 0 5px">✏️ Stai cambiando «${esc(titoloEv(evMod))}»${CON_RISPOSTA.includes(tipoDi(evMod)) ? ": le risposte già date restano, ma a chi ha già risposto si chiede di nuovo" : ""}.</p>` : ""}<input id="fmEn" placeholder="Titolo (es. Cena di Natale)" maxlength="80" style="margin-top:6px" value="${esc(f.n)}"><input type="datetime-local" id="fmCq" value="${esc(f.q)}" style="margin-top:6px"><p class="ev-tu" id="fmCqTu" ${inTurno(f.q) ? "" : "hidden"}>⚠️ A quell'ora sei di turno</p>
         <input id="fmCd" placeholder="Dove (facoltativo)" maxlength="80" style="margin-top:6px" value="${esc(f.d)}"><p class="q" style="margin:6px 0 3px">Lo vedono</p>${scegliPersone("cal", f.per)}
         <input id="fmCx" placeholder="Nota (facoltativa)" maxlength="300" style="margin-top:6px" value="${esc(f.x)}"><button class="w" data-a="nuovo">${evMod ? "Salva le modifiche" : "Aggiungi al calendario"}</button>${evMod ? `<button class="w alt" data-a="nomod" style="margin-top:6px">Lascia com'era</button>` : ""}</div></div></div>`;
@@ -1420,7 +1420,7 @@
       const pg = e.target.closest("[data-pag]"); if (pg) { vai(+pg.dataset.pag, true); return; }
       const tp = e.target.closest("[data-tipo]"); if (tp) { el.querySelectorAll("[data-tipo]").forEach(b => b.setAttribute("aria-pressed", b === tp)); scrivi({ k: tp.dataset.tipo }); return; }
       const mm = e.target.closest("[data-mese]"); if (mm) { calMese = new Date(calMese.getFullYear(), calMese.getMonth() + +mm.dataset.mese, 1); calGiorno = null; uiCalendario(el); return; }
-      const g = e.target.closest("[data-g]"); if (g) { calGiorno = calGiorno === g.dataset.g ? null : g.dataset.g; calPag = 0; uiCalendario(el); return; }
+      const g = e.target.closest("[data-g]"); if (g) { calGiorno = calGiorno === g.dataset.g ? null : g.dataset.g; calPag = 0; uiCalendario(el, calGiorno >= ok ? calGiorno : null); return; }
       if (e.target.closest('[data-a="tutti-ev"]')) { calGiorno = null; uiCalendario(el); return; }
       const b = e.target.closest("[data-rs]"); if (b) { const inp = el.querySelector(`[data-porto="${CSS.escape(b.dataset.c)}"]`); rispondiCena(b.dataset.c, b.dataset.rs, inp ? inp.value : ""); uiCalendario(el); return; }
       const a = e.target.closest("[data-ann]"); if (a) { if (confirm("Annullare questo appuntamento per tutti?")) { if (calMod === a.dataset.ann) calMod = null; annullaCena(a.dataset.ann); bozzaCal(null, a.dataset.ann); uiCalendario(el); } return; }
