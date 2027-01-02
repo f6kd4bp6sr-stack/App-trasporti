@@ -115,7 +115,7 @@ async def giro(P, chi, marco):
 async def main():
     DOPO = "(() => { const D = Date, d = %d * 864e5; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + d); } static now() { return D.now() + d; } }; })()"
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(); R, eR = await regia(b); B, eB = await persona(b, R, 'b'); C, eC = await persona(b, R, 'c'); await allinea(R, B, C, R)
+        b = await pw.chromium.launch(); R, eR = await regia(b); B, eB = await persona(b, R, 'b'); C, eC = await persona(b, R, 'c'); D, eD = await persona(b, R, 'd'); await allinea(R, B, C, D, R)
         async def torna(): await C.evaluate("() => apri('casa')"); await C.evaluate("() => apri('calendario')"); await C.wait_for_timeout(300); return await C.evaluate(MODULO)
         async def tocca(g): await C.click(f'.cal-g [data-g="{g}"]'); await C.wait_for_timeout(250); await C.click('[data-pag="1"]'); await C.wait_for_timeout(650); return await C.evaluate(MODULO)
         async def scelta_la_data():
@@ -173,7 +173,21 @@ async def main():
             # e anche se in quel momento qualcuno sta scrivendo: fra lo svuotamento e la ricarica della pagina passa quasi mezzo secondo
             await B.evaluate("() => apri('calendario')"); await B.wait_for_timeout(300); await B.click('[data-pag="1"]'); await B.wait_for_timeout(650); await B.click('#fmEn'); await B.keyboard.type('Regalo per '); await R.evaluate("async () => { await FM.azzeraIngresso('b'); await FM.sync(); }"); await B.evaluate("() => { FM.sync(); }")
             await B.keyboard.type('chi so io, la cosa rossa', delay=40); atteso(await finche(B, "() => !!window.FM && !FM.cfg()"), 'ripartito da zero, il telefono non è più collegato'); await B.wait_for_timeout(1200); resta = await B.evaluate(RESTA, 'Regalo per'); atteso(not resta, f'scrivendo proprio mentre si svuota non torna niente in memoria: {resta}')
-        await asyncio.gather(date_passate(), da_zero())
-        atteso(not eR and not eB and not eC, f'nessun errore: {eR} {eB} {eC}'); await b.close()
+        async def giorno_passato():
+            # ---- 9. il giorno scelto nel mese passa mentre l'app è aperta, e si tocca un giorno passato per guardare: quello che si scrive non ci finisce dentro. D sta senza rete, col suo orologio: il 10 del mese prossimo ----
+            await D.route('https://api.github.com/**', lambda r: r.abort('internetdisconnected')); oggi = datetime.date.today(); dieci = (oggi.replace(day=1) + datetime.timedelta(days=32)).replace(day=10); G = lambda g, ora='': str(dieci.replace(day=g)) + ora
+            await D.add_init_script("(() => { const D = Date, d = () => (+localStorage._giorni || 0) * 864e5; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + d()); } static now() { return D.now() + d(); } }; })()")
+            async def il(g, chiusa=True): # è il giorno g; l'app era stata chiusa, oppure era rimasta aperta su un'altra pagina
+                await D.evaluate("g => { localStorage._giorni = g; }", (dieci - oggi).days + g - 10)
+                if chiusa: await D.reload(); await D.wait_for_timeout(1300); await D.evaluate(TOGLI)
+                await D.evaluate("() => apri('casa')"); await D.evaluate("() => apri('calendario')"); await D.wait_for_timeout(300); return await modulo()
+            async def modulo(): await D.click('[data-pag="1"]'); await D.wait_for_timeout(650); return (await D.evaluate(MODULO))[:2]
+            async def tocca(g): await D.click(f'.cal-g [data-g="{G(g)}"]'); await D.wait_for_timeout(250); return await modulo()
+            await il(10); await tocca(12); await D.fill('#fmEn', 'Gita'); v = await il(14, False); atteso(v == ['Gita', G(15, 'T20:00')], f'passato il giorno toccato, con l\'app aperta: resta il testo, con una data nuova: {v}')
+            await D.fill('#fmEn', 'Gita al lago'); v = await il(18); atteso(v == ['Gita al lago', G(19, 'T20:00')], f'e anche dopo averci scritto ancora, e riaperta l\'app: {v}'); v = await tocca(12); atteso(v == ['Gita al lago', G(19, 'T20:00')], f'toccato un giorno passato per guardare, il testo non ci si sposta: {v}')
+            await D.click('[data-a=nomod]'); await D.wait_for_timeout(300); await tocca(20); v = await il(22, False); atteso(v == ['', G(23, 'T20:00')], f'passato il giorno scelto, senza niente di scritto: il modulo propone domani: {v}')
+            await tocca(12); await D.fill('#fmEn', 'Visita'); v = await il(23, False); atteso(v == ['Visita', G(12, 'T19:00')], f'un giorno già passato toccato per scriverci invece resta, anche il giorno dopo: {v}')
+        await asyncio.gather(date_passate(), da_zero(), giorno_passato())
+        atteso(not eR and not eB and not eC and not eD, f'nessun errore: {eR} {eB} {eC} {eD}'); await b.close()
     print('fatta: calendario, il testo non si perde')
 asyncio.run(main())

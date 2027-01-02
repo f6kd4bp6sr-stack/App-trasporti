@@ -1360,7 +1360,7 @@
     return (n === 0 ? "oggi" : n === 1 ? "domani" : dataBreve(d)) + ", " + oraTxt(q); };
   const perTxt = x => { const p = perDi(x); return p === "tutti" ? "👪 tutti" : "👥 " + [x.da].concat(p).filter((c, i, a) => a.indexOf(c) === i).map(nome).join(", "); };
   let calMod = null; /* id dell'appuntamento che si sta modificando (17/12/2026): prima si poteva solo annullare e rifare, perdendo le risposte */
-  let calMese = null, calGiorno = null, calPag = 0;
+  let calMese = null, calGiorno = null, calPag = 0, calOk = ""; /* calOk: che giorno era quando il Calendario si è disegnato l'ultima volta */
   /* quello che si sta scrivendo in un appuntamento, su questo telefono (fino al 2/1/2027 bastava cambiare pagina, o toccare un giorno, e si perdeva): solo i campi toccati a mano, per quello nuovo e per
      ognuno di quelli che si stanno cambiando. Senza niente lo legge, con dei campi li aggiunge, con null lo butta via. g è il giorno in cui si è scritto: se da allora la data messa a mano è
      passata non serve più a niente e se ne va. Se era già passata mentre la si scriveva no: può essere uno sbaglio da correggere. da è la data che il modulo proponeva (il giorno toccato), e passa allo stesso modo (p: era già passata quando il modulo si è aperto, cioè scelta apposta): è di quello che si sta scrivendo, e resta anche riaprendo l'app, salvando un altro appuntamento o arrivando da una riga di Oggi. La cambia solo un giorno toccato nel mese */
@@ -1383,6 +1383,7 @@
     stile(); el.classList.add("fm");
     const tutte = eventi(), ridire = daRidire(), oggi = new Date(), ok = iso(oggi), limite = Date.now() - 6 * 3600000;
     if (!calMese) calMese = new Date(oggi.getFullYear(), oggi.getMonth(), 1);
+    if (!tocco && calGiorno >= calOk && calGiorno < ok) calGiorno = null; calOk = ok; /* il giorno scelto è passato con l'app aperta: non si scrive più per quello. Uno già passato quando lo si tocca resta scelto */
     const m0 = calMese, primo = (m0.getDay() + 6) % 7, nGiorni = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
     const perGiorno = {}; tutte.forEach(x => { const g = x.q.slice(0, 10); (perGiorno[g] = perGiorno[g] || []).push(x); });
     let celle = ""; for (let i = 0; i < primo; i++) celle += `<span></span>`;
@@ -1395,7 +1396,7 @@
     const evMod = calMod ? (mio.cene || []).find(x => x.id === calMod) : null; if (calMod && !evMod) calMod = null;
     /* i campi del modulo: com'è l'appuntamento adesso (o uno nuovo, nel giorno scelto), con sopra quello che si è già scritto */
     let scritto = bozzaCal(); const campi = x => ({ k: tipoDi(x), n: x.n || "", q: x.q, d: x.d || "", x: x.x || "", per: perDi(x) });
-    const com = evMod ? campi(evMod) : { k: "cena", n: "", q: !tocco && (scritto.da >= ok || scritto.p) ? scritto.da : calGiorno ? calGiorno + "T19:00" : iso(new Date(Date.now() + 864e5)) + "T20:00", d: "", x: "", per: "tutti" };
+    const com = evMod ? campi(evMod) : { k: "cena", n: "", q: !tocco && (scritto.da >= ok || scritto.p) ? scritto.da : calGiorno && (tocco || !scritto.da) ? calGiorno + "T19:00" : iso(new Date(Date.now() + 864e5)) + "T20:00", d: "", x: "", per: "tutti" };
     const diverso = o => Object.keys(com).some(j => o[j] !== undefined && String(o[j]) !== String(com[j]));
     const perChiQuando = f => { const d = new Date(f.q); return `${isNaN(d) ? "manca la data" : dataBreve(d) + ", " + oraTxt(f.q)} · ${esc(perTxt({ da: io(), per: f.per }))}`; }; /* mai «domani»: col modulo davanti la pagina non si ridisegna, e il giorno dopo sarebbe sbagliato */
     const scrivi = o => { if (!diverso(bozzaCal(Object.assign({ da: com.q, p: com.q < ok }, o)))) bozzaCal(null); /* scritto e cancellato: non resta niente */

@@ -437,7 +437,8 @@ Visti durante il lavoro sul campanello e corretti insieme su richiesta di Marco.
   averli riguardati, e segue quello che si corregge (il giorno per nome, mai «domani»: col modulo lasciato davanti la notte sarebbe sbagliato). Si ricordano solo i campi toccati a mano: gli altri seguono l'appuntamento com'è adesso, anche salvando, così non si disfa
   quello che intanto ha cambiato un altro dispositivo. Il giorno per cui si sta scrivendo (anche uno già passato, per segnare una visita di ieri) lo cambia solo un altro giorno
   toccato nel mese, non uno passato, che si tocca per guardare; una data messa a mano, se c'è un testo, nemmeno quello. Se la data scritta è passata da allora, la bozza si butta
-  via da sé; se è passato solo il giorno proposto dal modulo il testo resta, e il modulo ripropone domani. Con un testo lasciato a metà l'elenco degli appuntamenti continua ad aggiornarsi (non mentre il dito scorre verso il modulo: il gesto tornava indietro), e di un
+  via da sé; se è passato solo il giorno proposto dal modulo il testo resta, e il modulo ripropone domani (lo stesso se
+  passa il giorno scelto nel mese mentre l'app è aperta). Con un testo lasciato a metà l'elenco degli appuntamenti continua ad aggiornarsi (non mentre il dito scorre verso il modulo: il gesto tornava indietro), e di un
   doppio tocco su «Aggiungi al calendario» vale solo il primo: il secondo rispondeva all'appuntamento appena nato. Prova: `calendario_bozza_t`.
 - **Primo collegamento, le sei app e l'iPad di Marco**: letto l'invito il telefono è già collegato. Se la prima lettura dei dati non riesce, la pagina non dice più «Non
   riuscito»: dice che cosa manca («Manca la rete: appena torna mi collego da sola», `FM.esitoCollega`) ed entra da sé quando i dati arrivano, anche riaprendo l'app (l'invito
