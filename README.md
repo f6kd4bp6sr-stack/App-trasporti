@@ -432,16 +432,22 @@ versione qui sopra, che diceva «solo per i Messaggi, mai nomi né testo». Tocc
 ## Calendario, primo collegamento e cena di Natale: tre difetti corretti (2/1/2027)
 Visti durante il lavoro sul campanello e corretti insieme su richiesta di Marco. Nello spazio di famiglia non cambia la forma di nessun dato.
 - **Calendario, tutte le app**: quello che si scrive in «＋ Nuovo» o «✏️ Modifica» non si perde più cambiando pagina o giorno, aprendo un avviso o chiudendo l'app. Resta
-  su quel telefono (`bozze`, voce `cal`) finché si salva, si tocca «Lascia com'era» o, per quello nuovo, «Ricomincia da capo», che chiede conferma. Si ricordano solo i campi
-  toccati a mano: gli altri seguono il giorno scelto e l'appuntamento com'è adesso. Prova: `calendario_bozza_t`.
-- **Primo collegamento, le sei app e l'iPad di Marco**: letto l'invito il telefono è già collegato e l'invito è usato. Se la prima lettura dei dati non riesce, la pagina non dice
-  più «Non riuscito»: dice che cosa manca («Manca la rete: appena torna mi collego da sola», `FM.esitoCollega`) ed entra da sé quando i dati arrivano, anche riaprendo
-  l'app. «Non riuscito» resta per quello che da solo non passa: un codice sbagliato o già usato, la chiave non valida, lo spazio che non c'è. «Ricollega con un nuovo codice» segna
-  sul telefono quale collegamento c'era (`rilego`), così la pagina non si chiude per quello vecchio. Chi si ritrova la memoria dell'app svuotata dal sistema, dopo il benvenuto
-  rientra da solo. Prova: `primo_collegamento_t`.
+  su quel telefono (`bozze`, voce `cal`) finché si salva, si toglie l'appuntamento o si butta via col tasto della riga in cima al modulo: «L'avevi iniziato e non salvato» con
+  «Ricomincia da capo», che chiede conferma; «Ci sono modifiche non salvate» con «Lascia com'era». Si ricordano solo i campi toccati a mano, e il giorno toccato nel mese: gli
+  altri seguono l'appuntamento com'è adesso, anche salvando, così non si disfa quello che intanto ha cambiato un altro dispositivo. Scelta solo la data, un altro giorno toccato
+  dopo vale di più. Se la data scritta è passata da allora, la bozza si butta via da sé. Prova: `calendario_bozza_t`.
+- **Primo collegamento, le sei app e l'iPad di Marco**: letto l'invito il telefono è già collegato. Se la prima lettura dei dati non riesce, la pagina non dice più «Non
+  riuscito»: dice che cosa manca («Manca la rete: appena torna mi collego da sola», `FM.esitoCollega`) ed entra da sé quando i dati arrivano, anche riaprendo l'app (l'invito
+  risulta usato solo allora). «Non riuscito» resta per quello che da solo non passa: un codice sbagliato o già usato, la chiave non valida, lo spazio che non c'è, il proprio
+  file che non si legge, il telefono che non riesce a salvare; e se la rete manca prima ancora di leggere l'invito, dove basta riprovare (un invito che non risponde si lascia
+  dopo dodici secondi; passando a un'altra app e tornando si rilegge da solo). Vale l'ultimo codice dato, anche mentre se ne prova un altro. La casella vuota vuol dire «riprova»;
+  un link già usato non ci resta, così quello nuovo si incolla in un colpo. «Ricollega con un nuovo codice» segna sul telefono quale collegamento c'era (`rilego`), così la
+  pagina non si chiude per quello vecchio. Chi si ritrova la memoria dell'app svuotata dal sistema, dopo il benvenuto rientra da solo. Prova: `primo_collegamento_t`.
 - **Cena di Natale, app di Marco**: non mette più da sola in calendario la cena del 24 dicembre (la data è passata). Su un suo dispositivo nuovo, se quella cena era stata spostata,
-  ne aggiungeva decine di copie nei dati; il Calendario ne mostrava una sola. La cena che c'è resta com'è, e le copie spariscono al primo scambio con l'altro dispositivo. Prova: `cena_natale_t`.
-- Tornare indietro: rimettendo in rete la versione di prima si perdono solo le bozze degli appuntamenti lasciate a metà.
+  ne aggiungeva decine di copie nei dati; il Calendario ne mostrava una sola. La cena che c'è resta com'è; le copie con lo stesso numero spariscono da sole aprendo l'app. Prova:
+  `cena_natale_t`.
+- Tornare indietro: rimettendo in rete la versione di prima le bozze degli appuntamenti lasciati a metà non si vedono finché c'è quella; e su un dispositivo di Marco collegato nel
+  frattempo la cena di Natale può ricomparire, con le copie che non si vedono. Nient'altro si perde.
 
 ## Oggi più compatta (26/12/2026)
 Vale per l'app di Marco e per le sei di famiglia; nessun dato salvato cambia. Prova: `oggi_compatta_t`.

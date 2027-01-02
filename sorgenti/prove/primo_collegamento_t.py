@@ -11,18 +11,18 @@ DENTRO = "() => { const n = document.getElementById('nav'); return !!n && !n.hid
 TORNA = "() => dispatchEvent(new Event('online'))"
 SVELTO = "(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms >= 12000 && ms < 60000 ? ms / 20 : ms, ...a); })()" # le attese lunghe (dodici secondi e più) passano venti volte più in fretta
 INTERNET = 'Non riuscito: serve internet per collegarsi: riprova tra poco'
-# si passa a un'altra app per qualche secondo, e si torna
-VIA = "v => { Object.defineProperty(document, 'hidden', { get: () => v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); if (v) { const D = Date.now.bind(Date); Date.now = () => D() + 7000; } }"
+# si passa a un'altra app, e si torna dopo ms
+VIA = "([v, ms]) => { Object.defineProperty(document, 'hidden', { get: () => v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); if (v) { const D = Date.now.bind(Date); Date.now = () => D() + ms; } }"
 # la memoria dell'app non accetta più una certa voce
 PIENA = "r => { const s = Storage.prototype.setItem, v = new RegExp(r); window._no = 0; Storage.prototype.setItem = function (k, x) { if (v.test(k + '=' + x)) { _no++; throw new DOMException('pieno', 'QuotaExceededError'); } return s.call(this, k, x); }; }"
 class Rete:
     """la rete di un telefono: conta le letture dell'invito e dello spazio, e quelle dello spazio (o tutto) le fa mancare"""
-    def __init__(self, gid): self.gid, self.spazio, self.inviti, self.cade, self.tutto, self.stato, self.lento, self.appeso = gid, 0, 0, 0, False, 0, 0, False
+    def __init__(self, gid): self.gid, self.spazio, self.inviti, self.cade, self.tutto, self.stato, self.lento, self.appeso, self.ferme = gid, 0, 0, 0, False, 0, 0, False, []
     async def rotta(self, route):
         r = route.request; lettura = r.method == 'GET' and '/gists/' in r.url; qui = lettura and r.url.split('?')[0].endswith('/gists/' + self.gid); self.spazio += qui; self.inviti += lettura and not qui
         if self.tutto or qui and self.cade > 0: self.cade -= qui; return await route.abort('internetdisconnected')
         if qui and self.stato: return await route.fulfill(status=self.stato, json={'message': 'API rate limit exceeded'} if self.stato == 429 else {})
-        if lettura and not qui and self.appeso: return # nessuna risposta, mai
+        if lettura and not qui and self.appeso: self.ferme.append(route); return # nessuna risposta, mai
         if lettura and not qui and self.lento: await asyncio.sleep(self.lento)
         await route.fallback()
 async def main():
@@ -102,9 +102,11 @@ async def main():
             async def incolla(x): r = await P.locator('#cod').bounding_box(); await P.mouse.click(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); await P.keyboard.insert_text(x); await P.click('[data-a=inc]'); await P.wait_for_timeout(600)
             await incolla(vecchio); t = await P.input_value('#cod'); atteso(await P.evaluate(CHIEDE) and not t, f'link sostituito: incollato a mano, quello vecchio non resta nella casella: {t[:12]!r} {await P.evaluate("() => _detto")}')
             await incolla(nuovo); atteso(await finche(P, DENTRO), f'link sostituito: quello nuovo incollato si legge al primo tocco: {await P.evaluate("() => _detto")}')
-        async def messa_via(): # ---- 6g. mentre si legge l'invito si passa a un'altra app: la richiesta rimasta a metà si rifà da sola tornando ----
-            P, N, _ = await telefono('b', apri=False); N.appeso = True; await accetta(P); await P.wait_for_timeout(300); await P.evaluate(VIA, True); N.appeso = False; await P.evaluate(VIA, False); await entrato(P, 'app messa via e ripresa', ms=3000); atteso(N.inviti == 2, f'app messa via e ripresa: l\'invito si richiede una volta: {N.inviti}')
-        await asyncio.gather(appeso(), secondo_codice(), annullata(), rovinato(), piena()); await asyncio.gather(usato(), messa_via())
+        async def messa_via(k, ms, come): # ---- 6g. mentre si legge l'invito si passa a un'altra app: la richiesta rimasta a metà, o troncata dal telefono, si rifà da sola tornando ----
+            P, N, _ = await telefono(k, apri=False); N.appeso = True; await accetta(P); await P.wait_for_timeout(300); await P.evaluate(VIA, [True, ms]); N.appeso = False
+            if come == 'troncata': N.lento = .6; await N.ferme[0].abort('connectionreset'); await P.wait_for_timeout(250)
+            await P.evaluate(VIA, [False, 0]); await entrato(P, f'app messa via e ripresa, richiesta {come}', ms=3000); atteso(N.inviti == 2, f'app messa via e ripresa, richiesta {come}: l\'invito si richiede una volta: {N.inviti}')
+        await asyncio.gather(appeso(), secondo_codice(), annullata(), rovinato(), piena()); await asyncio.gather(usato(), messa_via('b', 7000, 'rimasta a metà'), messa_via('c', 1000, 'troncata'), messa_via('d', 7000, 'troncata'))
         # ---- 7. «Ricollega con un nuovo codice»: il collegamento di prima continua a funzionare e non chiude la pagina; quello nuovo sì, anche se la rete manca un attimo ----
         P, e = await persona(b, R, 'b'); errori.append(e); N = Rete(gid); await P.context.route('https://api.github.com/**', N.rotta); await P.evaluate("() => document.querySelectorAll('.benv,.fm-festa').forEach(x => x.remove())")
         async def ricollega(): # il tasto c'è quando Family non riesce a sincronizzarsi; poi la rete torna
