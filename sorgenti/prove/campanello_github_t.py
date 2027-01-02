@@ -27,6 +27,7 @@ class Inciampo:
             if cosa[1] == 'appesa': await t.libera.wait(); return await route.abort()
             if cosa[1] == 'cade': return await route.abort('connectionreset')
             if cosa[1] == 'lenta': await asyncio.sleep(2); return await route.fallback()
+            if cosa[1] == 'pagina': return await route.fulfill(status=200, content_type='text/html', body='<!doctype html><title>Accedi alla rete</title>')
             await route.fulfill(status=cosa[1], json={'message': 'Gist cannot be updated.'})
         except Exception: pass # l'app l'ha già lasciata perdere
     def quante(t, m, da=0): return [x for x, y in t.viste if y == m][da:]
@@ -40,18 +41,21 @@ async def main():
 
         # 1. insieme: a Bice il controllo resta appeso (a Elena due volte di fila), a Carlo GitHub dice sempre «occupato», a Dario «non hai il permesso»; a Marco cade la rete una volta, e poi GitHub ha un guasto
         I[B].fai, I[H].fai, I[C].fai, I[D].fai, I[R].fai = [['GET', 'appesa', 1]], [['GET', 'appesa', 2]], [['PATCH', 409, 99]], [['PATCH', 403, 99]], [['PATCH', 'cade', 1], ['PATCH', 502, 1]]
+        await C.evaluate("() => { const st = window.setTimeout; window._attese = []; window.setTimeout = function (f, ms) { if (f === FM.sync && ms > 1300) _attese.push(Math.round(ms)); return st.apply(this, arguments); }; }")
         t0 = time.monotonic(); [await P.evaluate("x => { _fasi.length = 0; FM.invia(x); }", x) for P, x in ((H, 'da Elena'), (B, 'da Bice'), (C, 'da Carlo'), (D, 'da Dario'), (R, 'da Marco'))]; quando = {}
         while time.monotonic() - t0 < 18:
             s, = await suonate(C); u, = await suonate(B); [quando.setdefault(x['da'], round(time.monotonic() - t0, 1)) for x in s + u]; await R.wait_for_timeout(250)
         atteso(12 <= quando.get('Bice', 99) < 15, f'un controllo appeso non ferma il messaggio: suona dopo {quando.get("Bice")} s'); atteso(3.5 < quando.get('Marco', 99) < 11, f'rete caduta e poi un guasto: due nuovi tentativi, suona dopo {quando.get("Marco")} s')
         f = await B.evaluate('() => _fasi'); atteso(f and all(x == 'ok' for x in f), f'la prima attesa andata a vuoto non è ancora «manca la rete»: {f}')
         q = I[C].quante('PATCH'); g = [round(y - x, 1) for x, y in zip(q, q[1:])]; atteso(len(q) == 4 and 1.3 < g[0] < 3.4 and 2.7 < g[1] < 6 and 5.5 < g[2] < 11.5 if len(q) == 4 else False, f'GitHub occupato: si riprova dopo due, quattro e otto secondi circa, e poi si aspetta il controllo di sempre: {g}')
+        a = await C.evaluate('() => _attese'); atteso(len(a) == 3, f'tre tentativi di corsa, e nessun altro già in programma: {a}')
         atteso(len(I[D].quante('PATCH')) == 1, f'un no vero non si riprova subito: {len(I[D].quante("PATCH"))}'); atteso('Carlo' not in quando and 'Dario' not in quando, f'chi non è arrivato non suona: {quando}')
         # passato l'inciampo suona; un messaggio nuovo ha di nuovo i suoi tentativi
         I[C].fai, I[D].fai = [], []; await allinea(C, D); await C.wait_for_timeout(400); s, = await suonate(B); atteso(sorted(x['da'] for x in s) == ['Carlo', 'Dario'], f'GitHub torna a posto: {[x["da"] for x in s]}')
-        I[C].fai = [['PATCH', 409, 1]]; t1 = time.monotonic(); await C.evaluate("() => { FM.invia('Ancora io'); }"); ok = False
-        while not ok and time.monotonic() - t1 < 5: await C.wait_for_timeout(200); s, = await suonate(B); ok = bool(s)
-        atteso(ok and time.monotonic() - t1 < 4, f'occupato una volta: suona dopo {round(time.monotonic() - t1, 1)} s')
+        for guaio in (['PATCH', 409, 1], ['GET', 'pagina', 1]): # occupato, o una pagina qualunque al posto dei dati
+            I[C].fai = [guaio]; t1 = time.monotonic(); await C.evaluate("() => { FM.invia('Ancora io'); }"); ok = False
+            while not ok and time.monotonic() - t1 < 5: await C.wait_for_timeout(200); s, = await suonate(B); ok = bool(s)
+            atteso(ok and 1 < time.monotonic() - t1 < 4, f'{guaio[1]} una volta: suona dopo {round(time.monotonic() - t1, 1)} s')
         # quello che non aspetta nessuno (una lettura) non si riprova di corsa: i numeri sul telefono ci sono già
         await allinea(B); n = len(I[B].viste); I[B].fai = [['GET', 502, 1]]; await B.evaluate("() => { FM.sync(); }"); await B.wait_for_timeout(3000); atteso(len(I[B].viste) == n + 1, f'un controllo andato male senza niente da mandare aspetta quello dopo: {len(I[B].viste) - n}')
 
