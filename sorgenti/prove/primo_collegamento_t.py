@@ -129,6 +129,9 @@ async def main():
             # quello vecchio incollato è ancora in prova (linea lenta) quando si inquadra il QR di quello nuovo, e si tocca il tasto con la casella piena: vale il QR, e quello vecchio se ne va
             N.appeso = True; await incolla(vecchio); await inquadra_ora(P, nuovo); await P.click('[data-a=inc]'); await P.wait_for_timeout(150); N.appeso, N.tutto = False, True; await N.ferme[0].fulfill(status=404, json={})
             x = [await finche(P, "t => document.getElementById('err').textContent === t", INTERNET), N.letti[-1] == invito(nuovo), await P.input_value('#cod')]; N.tutto = False; atteso(x == [True, True, ''], f'incollato quello vecchio, inquadrato il QR e toccato il tasto: si prova il QR, e la casella si svuota: {x} {await P.evaluate("() => _detto")}'); await P.fill('#cod', '')
+            # inquadrati tutti e due, prima quello vecchio, e toccato il tasto con la casella vuota: mentre sta provando il tocco non conta, e si prova il nuovo
+            N.appeso = True; await inquadra_ora(P, vecchio); await inquadra_ora(P, nuovo); await P.click('[data-a=inc]'); await P.wait_for_timeout(150); N.appeso, N.tutto = False, True; await N.ferme[-1].fulfill(status=404, json={})
+            ok = await finche(P, "t => document.getElementById('err').textContent === t", INTERNET); N.tutto = False; atteso(ok and N.letti[-1] == invito(nuovo), f'inquadrati il QR vecchio e quello nuovo, e toccato il tasto a vuoto: si prova il nuovo: {await P.evaluate("() => _detto.slice(-3)")}')
             # il codice buono è in prova, se ne dà uno sbagliato e poi di nuovo quello buono: vale l'ultimo, e se la rete lo fa cadere si dice quello. Incollandolo o inquadrandolo
             async def scrivi(x): await P.fill('#cod', x); await P.click('[data-a=inc]'); await P.wait_for_timeout(100)
             for (come, dai) in (('incollato', scrivi), ('inquadrato', lambda x: inquadra_ora(P, x))):
