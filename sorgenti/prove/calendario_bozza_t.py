@@ -30,6 +30,7 @@ async def giro(P, chi, marco):
     atteso(v == scritto[:1] + [g[11] + 'T19:00'] + scritto[2:], f'{chi}: toccando un giorno resta il testo, e la data è quella del giorno: {v}')
     q = TRA(5, '18:30'); await P.fill('#fmCq', q); await P.click('[data-mese="1"]'); await P.wait_for_timeout(250); await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [q] + scritto[2:], f'{chi}: con le frecce del mese resta tutto, anche la data messa a mano: {v}')
     await P.click('[data-mese="-1"]'); await P.wait_for_timeout(250); await P.click(f'.cal-g [data-g="{g[3]}"]'); await P.wait_for_timeout(250); await linguetta(1); v = await P.evaluate(MODULO); atteso(v[1] == q, f'{chi}: la data messa a mano non la cambia un giorno guardato dopo: {v}')
+    await P.fill('#fmCq', ''); await vai('oggi'); await vai('calendario'); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [g[3] + 'T19:00'] + scritto[2:], f'{chi}: svuotata, la data torna quella di partenza e il resto rimane: {v}'); await P.fill('#fmCq', q)
 
     # ---- 3. un avviso toccato, l'app chiusa e riaperta ----
     await P.evaluate("() => dispatchEvent(new CustomEvent('fm-campana', { detail: 'messaggi' }))"); await P.wait_for_timeout(300); await vai('calendario'); await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [q] + scritto[2:], f'{chi}: toccando un avviso il testo resta: {v}')
