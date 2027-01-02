@@ -147,22 +147,39 @@
      prima lettura è piena). Dopo trenta «niente di nuovo» di fila si rilegge tutto comunque; se la domanda non passa (rete, o una risposta che il browser
      non lascia leggere) si richiede subito senza: al peggio si scarica tutto, come prima */
   const FILA_304 = 30;
+  /* Una richiesta può restare appesa senza mai finire (la rete che cambia, l'app sospesa e ripresa), e con lei si fermerebbero il controllo, i messaggi e il campanello (2/1/2027). Ognuna ha un
+     tempo: per GitHub dodici secondi fino alla prima risposta, ventiquattro se scrive (più quelli per spedire un file grande), un minuto per scaricare il resto; poi si lascia perdere e si rifà. Da
+     lì in poi, finché quel sito non risponde, i tempi sono quattro volte tanto: una linea lenta deve farcela, e una linea «morta» su iPhone può metterci più di mezzo minuto a riprendersi.
+     Creare uno spazio (POST) non ha tempo: rifarlo ne farebbe due.
+     Con l'app messa via i timer dell'iPhone si fermano: ogni dieci secondi si guarda anche l'orologio. E dopo più di cinque secondi di assenza quello che era in corso può non finire mai: si chiude e
+     si riparte subito (resto: quanto aspettare ancora una risposta che forse è già lì, per il campanello).
+     e.passa: un errore che passa da solo (vedi inciampo); e.subito: non è ancora un errore, si rifà e basta */
+  const lenti = new Set(), aperte = new Set(); let viaDa = 0;
+  async function conTempo(u, primo, chiedi, leggi, resto) { const sito = new URL(u).host, volte = lenti.has(sito) ? 4 : 1, x = { ab: new AbortController(), resto };
+    x.entro = ms => { clearTimeout(x.tm); x.fine = Date.now() + ms; x.tm = setTimeout(() => x.basta(), ms); };
+    x.basta = tornata => { const lenta = !tornata && Date.now() - x.fine < 12000; x.scaduta = true; x.subito = !lenta || volte === 1; if (lenta) lenti.add(sito); x.ab.abort(); }; if (primo) { aperte.add(x); x.entro(primo * volte); }
+    try { const r = await chiedi(x.ab.signal); if (primo) x.entro((resto ? primo : 60000) * volte); const v = await leggi(r); lenti.delete(sito); return v; }
+    catch (e) { if (x.scaduta) { e = new Error("GitHub non risponde: controlla la rete e riprova"); e.scaduta = true; e.subito = x.subito; } if (x.scaduta || e.status === undefined) e.passa = true; throw e; }
+    finally { clearTimeout(x.tm); aperte.delete(x); } }
+  setInterval(() => aperte.forEach(x => { if (Date.now() >= x.fine) x.basta(); }), 10000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { viaDa = Date.now(); return; } const tornata = Date.now() - viaDa > 5000; aperte.forEach(x => { if (tornata && x.resto) x.entro(x.resto); else if (tornata || Date.now() >= x.fine) x.basta(tornata); }); });
   async function gh(path, opt, token, copia) {
     if (Date.now() < ghPausa) { const e = new Error("GitHub chiede una pausa: riprovo alle " + new Date(ghPausa).toTimeString().slice(0, 5)); e.status = 429; throw e; }
-    const hd = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, chiedi = () => fetch(API + path, Object.assign({ cache: "no-store" }, opt || {}, { headers: hd }));
-    let r;
+    const hd = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, come = (opt || {}).method || "GET";
+    const chiedi = () => conTempo(API, come === "POST" ? 0 : come === "GET" ? 12000 : 24000 + String((opt || {}).body || "").length / 20, signal => fetch(API + path, Object.assign({ cache: "no-store" }, opt || {}, { headers: hd, signal })), r => leggi(r, copia));
     if (copia && copia.etag && copia.n < FILA_304) { hd["If-None-Match"] = copia.etag;
-      try { r = await chiedi(); } catch (e) { delete hd["If-None-Match"]; copia.etag = ""; r = await chiedi(); }
-      if (r.status === 304) { copia.n++; return copia.dati; } }
-    else r = await chiedi();
+      try { return await chiedi(); } catch (e) { if (e.scaduta || e.status) throw e; delete hd["If-None-Match"]; copia.etag = ""; } }
+    return chiedi(); }
+  async function leggi(r, copia) {
+    if (r.status === 304 && copia) { copia.n++; return copia.dati; }
     if (!r.ok && (r.status === 403 || r.status === 429)) { const h = n => { try { return r.headers.get(n); } catch (x) { return null; } }, ra = +h("retry-after"), rs = +h("x-ratelimit-reset");
       let limite = ra > 0 || h("x-ratelimit-remaining") === "0"; if (!limite) { try { limite = /rate limit/i.test(await r.clone().text()); } catch (x) {} } /* intestazioni non leggibili: vale il messaggio di GitHub */
       if (limite) { ghPausa = Math.min(Date.now() + 3600e3, Math.max(Date.now() + 60e3, ra > 0 ? Date.now() + ra * 1000 : rs > 0 ? rs * 1000 : 0));
         const e = new Error("GitHub chiede una pausa: riprovo alle " + new Date(ghPausa).toTimeString().slice(0, 5)); e.status = r.status; throw e; } }
-    if (!r.ok) { const e = new Error(r.status === 401 ? "chiave GitHub non valida" : r.status === 404 ? "spazio di famiglia non trovato" : r.status === 403 ? "permesso negato o troppe richieste" : "errore " + r.status); e.status = r.status; throw e; }
+    if (!r.ok) { const e = new Error(r.status === 401 ? "chiave GitHub non valida" : r.status === 404 ? "spazio di famiglia non trovato" : r.status === 403 ? "permesso negato o troppe richieste" : "errore " + r.status); e.status = r.status; e.passa = r.status === 409 || r.status >= 500; throw e; } /* 409: qualcun altro sta scrivendo nello stesso momento */
     if (r.status === 204) return null;
-    try { const j = await r.json(); if (copia) { let et = ""; try { et = r.headers.get("etag") || ""; } catch (x) {} copia.etag = et; copia.dati = j; copia.n = 0; } return j; }
-    catch (x) { const e = new Error("GitHub non risponde bene: riprovo"); e.status = r.status; throw e; } /* pagina HTML al posto dei dati */
+    const testo = await r.text(); let j; try { j = JSON.parse(testo); } catch (x) { const e = new Error("GitHub non risponde bene: riprovo"); e.status = r.status; e.passa = true; throw e; } /* pagina HTML al posto dei dati */
+    if (copia) { let et = ""; try { et = r.headers.get("etag") || ""; } catch (x) {} copia.etag = et; copia.dati = j; copia.n = 0; } return j;
   }
 
   /* ---------- sincronizzazione ---------- */
@@ -188,8 +205,9 @@
      già letto qualcosa di più recente non lo trovava come nuovo e chi l'aveva scritto vedeva ✓✓. Quando è stato scritto, se ha aspettato
      più di due minuti, resta in s («scritto alle …»). rem = il mio file com'è nello spazio: chi c'è già non cambia più ora */
   const RITARDO = 2 * 60000;
-  function inPartenza(rem) { const a = inAttesa(), gia = new Set(((rem || {}).msgs || []).map(m => m.id)), via = mio.msgs.filter(m => a[m.id] && !gia.has(m.id)), ora = Date.now();
-    via.forEach((m, i) => { const t = ora - (via.length - 1 - i), nato = Math.min(m.t, a[m.id]); if (t <= m.t) return; if (!m.s && t - nato > RITARDO) m.s = nato; m.t = t; }); return a; } /* nato: a ogni invio fallito m.t si sposta, l'ora del tocco no */
+  function inPartenza(rem) { const a = inAttesa(), gia = new Set(((rem || {}).msgs || []).map(m => m.id)), via = mio.msgs.filter(m => a[m.id] && !gia.has(m.id)), ora = Date.now(), ultimo = via.length ? messaggi().reduce((t, m) => a[m.id] ? t : Math.max(t, m.t), 0) : 0;
+    via.forEach((m, i) => { const t = Math.max(ora - (via.length - 1 - i), ultimo + 1 + i), nato = Math.min(m.t, a[m.id]); if (t <= m.t) return; if (!m.s && ora - nato > RITARDO) m.s = nato; m.t = t; }); return a; } /* nato: a ogni invio fallito m.t si sposta, l'ora del tocco no.
+      Mai prima dell'ultimo messaggio arrivato (2/1/2027): con l'orologio di questo telefono indietro, per chi ha già letto quello il mio sarebbe nato già letto, e non suonerebbe */
   /* «Riparti da zero» (23/12/2026): Regia fa ripartire una lettera. Nel suo file scrive un numero nuovo per quella lettera (azzera), che passa nei
      link fatti da allora (z). I file con un numero più vecchio non valgono per nessuno, e il telefono che lo ha ancora si svuota e torna al benvenuto.
      È un numero e non un'ora da confrontare: gli orologi dei telefoni non c'entrano. */
@@ -215,7 +233,7 @@
     await togliInviti(c, k);
     await sync(); if (STATO.fase !== "ok") throw new Error(STATO.err || "non sincronizzato"); }
   /* un file grande si scarica a parte: una risposta d'errore di GitHub non va presa per il file */
-  const grezzo = u => fetch(u, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("GitHub non risponde (" + r.status + ")"); return r; });
+  const grezzo = u => conTempo(u, 12000, signal => fetch(u, { cache: "no-store", signal }), r => { if (!r.ok) throw new Error("GitHub non risponde (" + r.status + ")"); return r.text(); });
   function sync() {
     if (DEMO) { if (!mio.c) mio.c = NS; STATO.fase = "ok"; STATO.ts = Date.now(); avvisa(); return Promise.resolve(); }
     if (inCorso) { ancora = true; return inCorso; } /* chiesta mentre un'altra è in corso (es. un invio): si rifà subito dopo */
@@ -228,13 +246,11 @@
         for (const [fn, f] of Object.entries(F)) {
           const m = /^([a-z])\.fm$/.exec(fn); if (!m || !CODICI.includes(m[1])) continue;
           let txt = f.content;
-          if (f.truncated && f.raw_url) { try { const r = await grezzo(f.raw_url); if (r.ok === false) throw new Error("GitHub non risponde (" + r.status + ")"); txt = await r.text(); }
+          if (f.truncated && f.raw_url) { try { txt = await grezzo(f.raw_url); }
             catch (e) { if (m[1] === c.me) throw e; continue; } } /* il file di un altro troppo grande e non scaricato: resta la sua ultima copia buona */
           testi[m[1]] = txt;
         }
         { const ora = cfg(); if (!ora || ora.gist !== c.gist || ora.me !== c.me) return; } /* nel frattempo il telefono si è collegato a un altro ingresso: questo giro non vale */
-        const scaduti = Object.keys(F).filter(fn => INVITO_FILE.test(fn) && scadenzaInvito((F[fn] || {}).content) < Date.now());
-        if (scaduti.length) { try { await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: Object.fromEntries(scaduti.map(fn => [fn, null])) }) }, c.token); } catch (e) { nota(e, "inviti scaduti"); } } // inviti scaduti o rovinati: via
         const giroNoto = L => c.me === "r" ? Math.max(giroDi(mio, L), giroDi(nuovi.r, L)) : giroDi(nuovi.r || tutti.r, L); /* Regia: anche quando a farla ripartire è stato l'altro suo dispositivo */
         const pin = L => c.me === "r" ? chiaveNota(nuovi.r, L) : L === "r" ? c.rpub : (((nuovi.r || tutti.r || {}).chiavi || {})[L] || (c.pins || {})[L]);
         const fidato = async L => { // accetta il file di L solo se firmato dalla chiave nota (o, la prima volta, la registra)
@@ -306,19 +322,23 @@
         const aspetta = lettiT && !via && lettPush && impr(h) !== ultimoPush && impr(corpo(JSON.parse(lettPush))) === ultimoPush;
         const scrive = !STATO.sostituito && (unito || indietro || (impr(h) !== ultimoPush && !aspetta) || !(g.files || {})[c.me + ".fm"]);
         if (scrive) {
-          mio.at = Date.now(); mio.w = DEV; if (c.z) mio.z = c.z; salvaMio();
+          mio.at = Math.max(Date.now(), (mio.at || 0) + 1); mio.w = DEV; if (c.z) mio.z = c.z; salvaMio(); /* mai prima di quella di prima: con l'orologio corretto all'indietro gli altri prenderebbero questo file per una copia vecchia */
           const testo = await cifra(mio, c.key), fz = await firma(testo);
           await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: { [c.me + ".fm"]: { content: testo }, [c.me + ".sig"]: { content: fz.sig }, [c.me + ".pub"]: { content: fz.pub } } }) }, c.token);
           ultimoPush = impr(h); jset(K("hash"), ultimoPush); jset(K("visto"), mio.at); lettPush = lettOra;
         }
         arrivati(partono); suona(); /* prima di ogni altra richiesta: niente deve far tardare il campanello */
+        const scaduti = Object.keys(F).filter(fn => INVITO_FILE.test(fn) && scadenzaInvito((F[fn] || {}).content) < Date.now());
+        if (scaduti.length) { try { await gh("/gists/" + c.gist, { method: "PATCH", body: JSON.stringify({ files: Object.fromEntries(scaduti.map(fn => [fn, null])) }) }, c.token); } catch (e) { nota(e, "inviti scaduti"); } } // inviti scaduti o rovinati: via
         { const inv = jget(K("invito"), ""); if (inv) try { await (inv !== c.gist ? gh("/gists/" + inv, { method: "DELETE" }, c.token) : gh("/gists/" + inv, { method: "PATCH", body: JSON.stringify({ files: { [invitoFile(c.me)]: null } }) }, c.token)); jset(K("invito"), ""); }
           catch (e) { if (e.status === 404) jset(K("invito"), ""); else nota(e, "invito usato"); } } // l'invito con cui ci si è collegati non vale più, anche se la prima sincronizzazione non era riuscita
-        STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = ""; STATO.volta = questa;
+        STATO.fase = "ok"; STATO.ts = Date.now(); STATO.err = ""; STATO.volta = questa; inciampi = 0;
         if (c.me === "r" && !proprioScartato) copiaDelGiorno(F, testi, c.gist);
         const ipad = +jget(K("ipad"), 0) || 0, ipadVia = ipad && ipad < Date.now();
         if (c.me === "r" && (ipadVia || jget(K("invitiG"), "") !== iso(new Date()))) togliInviti(c, "").then(() => { jset(K("invitiG"), iso(new Date())); if (ipadVia && jget(K("ipad"), 0) === ipad) jset(K("ipad"), 0); }).catch(e => nota(e, "inviti scaduti")); /* una volta al giorno: via gli inviti scaduti; quello dell'iPad appena è passata la sua ora */
-      } catch (e) { STATO.fase = "errore"; STATO.err = /failed to fetch|networkerror|load failed/i.test(e.message || String(e)) ? "manca la rete" : e.message || String(e); suona(); /* quello che è già arrivato suona lo stesso */ }
+      } catch (e) { if (e.subito) ancora = urgente = true;
+        else { STATO.fase = "errore"; STATO.err = e.scaduta || /failed to fetch|networkerror|load failed/i.test(e.message || String(e)) ? "manca la rete" : e.message || String(e); if (e.passa) inciampo(); }
+        suona(); /* quello che è già arrivato suona lo stesso */ }
       avvisa();
     })().finally(() => { inCorso = null; if (ancora) { ancora = false; presto(); } });
     return inCorso;
@@ -481,6 +501,10 @@
   orari.dimentica = pal => { (pal == null ? Object.keys(ORARI) : [String(pal).trim()]).forEach(k => { if (ORARI[k] && !ORARI[k].inCorso) delete ORARI[k]; }); };
   /* i tocchi vicini partono insieme, dopo sei decimi. Quello che fa suonare il campanello (un messaggio, una chiamata, un invito) non aspetta: parte subito, o appena finisce il controllo in corso */
   const presto = () => { clearTimeout(timer); timer = setTimeout(sync, urgente ? 0 : 600); };
+  /* un inciampo che passa da solo (GitHub occupato o in errore, un attimo senza rete), con qualcosa che aspetta di partire o un avviso di cui qui non si sa ancora: si riprova dopo due, quattro e
+     otto secondi circa, poi ai controlli di sempre. «Circa»: telefoni che hanno inciampato insieme non devono riprovare insieme. Non di più: GitHub conta gli scritti di tutta la famiglia */
+  let inciampi = 0; const inciampo = () => { if (inciampi >= 3 || navigator.onLine === false || !(Object.keys(inAttesa()).length || campanaAccesa() && STATO.volta !== volta)) return;
+    clearTimeout(timer); timer = setTimeout(sync, 2000 * 2 ** inciampi++ * (.7 + Math.random() * .6)); };
   addEventListener("online", () => presto()); /* torna la rete: quello che era in attesa (messaggi, risposte) parte subito */
   orologio("riprova", 20000, () => { if (STATO.fase === "errore" && STATO.err === "manca la rete" && navigator.onLine !== false) return sync(); }); /* rete caduta a metà: si riprova presto, senza aspettare il minuto (gli altri errori no: non passano da soli) */
   orologio("sync", 60000, sync, { alRitorno: true }); // ogni 60 s ad app aperta e a ogni ritorno in primo piano (come prima, ma sull'orologio comune)
@@ -736,7 +760,7 @@
     if (r.status === 404) throw new Error(USATO);
     if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub chiede di aspettare un po': riprova tra qualche minuto" : "errore " + r.status);
     const f = ((await r.json()).files || {})[file]; if (!f) throw new Error(USATO);
-    let txt = f.content; if (f.truncated && f.raw_url) txt = await (await grezzo(f.raw_url)).text();
+    let txt = f.content; if (f.truncated && f.raw_url) txt = await grezzo(f.raw_url);
     const scade = scadenzaInvito(txt); if (!scade || scade < Date.now()) throw new Error(USATO);
     if (/^FMI\.\d+\.FM1\.z\./.test(txt) && typeof DecompressionStream === "undefined") throw new Error("Family serve iOS 16.4 o più recente: aggiorna l'iPhone e riapri il link");
     let d = null; try { d = await decifra(txt.slice(txt.indexOf(".", 4) + 1), ik); } catch (e) {} // chiave diversa: l'invito è stato sostituito
@@ -1737,7 +1761,7 @@
     const tutte = await copieElenco(); for (const x of tutte.slice(MAX_COPIE)) await dbCopie("readwrite", st => st.delete(x.k)); return true; }
   const copiaDa = (files, gist, k) => ({ v: 1, k: k || iso(new Date()), t: Date.now(), gist, n: Object.keys(files).filter(f => f.endsWith(".fm")).length, files });
   async function faiCopia(k) { const c = cfg(); if (!c || c.me !== "r") throw new Error("solo Regia"); const g = await gh("/gists/" + c.gist, null, c.token), files = {};
-    for (const [fn, f] of Object.entries(g.files || {})) { if (!FILE_COPIA.test(fn)) continue; files[fn] = f.truncated && f.raw_url ? await (await grezzo(f.raw_url)).text() : f.content; }
+    for (const [fn, f] of Object.entries(g.files || {})) { if (!FILE_COPIA.test(fn)) continue; files[fn] = f.truncated && f.raw_url ? await grezzo(f.raw_url) : f.content; }
     if (!files["r.fm"]) throw new Error("nello spazio manca il file di Regia"); return copiaDa(files, c.gist, k); }
   /* dalla sincronizzazione di Regia, una volta al giorno: i file sono già stati scaricati */
   function copiaDelGiorno(F, testi, gist) { try { const oggi = iso(new Date()); if (jget(K("copiaG"), "") === oggi) return; const files = {};
@@ -2076,7 +2100,7 @@
   /* al servizio si parla con una richiesta semplice: del mittente vede solo l'indirizzo del sito, che il browser mette sempre, non la pagina. Parte anche se intanto l'app si chiude (keepalive:
      di queste il browser ne tiene in volo 64 KB in tutto, e una di troppo la rifiuterebbe) */
   let peso = 0; const chiama = async (u, k, b) => { const body = JSON.stringify({ k, b }), n = peso + body.length < 60000 ? body.length : 0; peso += n;
-    try { return await fetch(u, { method: "POST", body, priority: "high", keepalive: !!n, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20000) }); } finally { peso -= n; } };
+    try { return await conTempo(u, 20000, signal => fetch(u, { method: "POST", body, priority: "high", keepalive: !!n, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal }), r => r.ok ? r.json() : null, 3000); } finally { peso -= n; } }; /* le risposte di Apple, una per busta; null: il servizio ha detto di no */
   /* quello che deve ancora far suonare gli altri, salvato sul telefono: { chiave: 1 } = tutti, non è ancora partito; { chiave: { dispositivo: n } } = i telefoni che mancano, e quante volte per
      ognuno la busta è partita senza che si sia saputo com'è andata (la versione di prima: { chiave: [dispositivi] }). La chiave è l'id di un messaggio nuovo, oppure "e:" / "s:" + l'id di un invito
      messo o spostato; non le correzioni, le reazioni o i voti. Nella busta contano solo i messaggi già arrivati nello spazio di famiglia: gli altri, partendo, cambiano ora.
@@ -2087,7 +2111,7 @@
      domani. Finché ha senso: un messaggio per un giorno, un invito finché è nel futuro, e solo a chi deve ancora leggere o rispondere */
   const PARTENZE = 6, inVolo = new Set(); let freni = {};
   const daSuonare = () => OGG(jget(K("suona"), {})), manca = (v, j) => v === 1 || (Array.isArray(v) ? v.includes(j) : OGG(v)[j] !== undefined);
-  const segnaNuovo = mid => { segnaAttesa(mid); if (!campanello()) return; inVolo.forEach(v => v.chiavi.delete(mid)); jset(K("suona"), Object.assign(daSuonare(), { [mid]: 1 })); freni = {}; urgente = true; };
+  const segnaNuovo = mid => { segnaAttesa(mid); if (!campanello()) return; inVolo.forEach(v => v.chiavi.delete(mid)); jset(K("suona"), Object.assign(daSuonare(), { [mid]: 1 })); freni = {}; inciampi = 0; urgente = true; };
   /* il conto di un telefono: una partenza in più (1) o una da non contare (-1); senza numero, con quel telefono si è finito */
   const conta = (j, chiavi, di) => { const q = daSuonare(); chiavi.forEach(i => { const v = OGG(q[i]); if (v[j] === undefined) return; if (di) v[j] += di; else delete v[j]; if (!Object.keys(v).length) delete q[i]; }); jset(K("suona"), q); };
   const riprovaPresto = () => { freni = {}; suona(); const a = inAttesa(); if (document.hidden && Object.keys(daSuonare()).some(i => a[i])) sync(); };
@@ -2113,11 +2137,11 @@
         sue.forEach(i => { resta[i][dev] = n(i); }); if (!chiavi.length || adesso < OGG(freni[dev]).da) continue;
         partono.push({ dev, tel, chi: d + "." + dev, chiavi: new Set(chiavi), dette: suoi.filter(i => !invitoDi(i)), dubbia: chiavi.every(n), dati: perBusta(l, d, chiavi.filter(invitoDi)) }); } }
     ora.forEach(i => { if (!Object.keys(resta[i]).length) delete resta[i]; }); jset(K("suona"), resta);
-    let eco; const cè = () => eco = eco || chiama(c.u, c.k, []).then(r => r.ok, () => false);
+    let eco; const cè = () => eco = eco || chiama(c.u, c.k, []).then(Array.isArray, () => false);
     partono.forEach(v => { inVolo.add(v); consegna(c, v, cè); }); }
   /* una busta per un telefono. n è la risposta di Apple: 0 o un rifiuto = di certo non è arrivata, NaN = non si sa */
   async function consegna(c, v, cè) { let b = null, n = 0; try { b = await busta(c, v.tel, v.dati); } catch (e) { nota(e, "campanello"); } /* un'iscrizione rovinata non suonerà mai */
-    if (b && v.chiavi.size && (!v.dubbia || await cè())) { conta(v.dev, v.chiavi, 1); n = NaN; try { const r = await chiama(c.u, c.k, [b]); if (r.ok) n = +(await r.json())[0]; } catch (e) { nota(e, "campanello"); } if (n >= 0) conta(v.dev, v.chiavi, -1); }
+    if (b && v.chiavi.size && (!v.dubbia || await cè())) { conta(v.dev, v.chiavi, 1); n = NaN; try { const l = await chiama(c.u, c.k, [b]); if (Array.isArray(l)) n = +l[0]; } catch (e) { nota(e, "campanello"); } if (n >= 0) conta(v.dev, v.chiavi, -1); }
     inVolo.delete(v); if (!v.chiavi.size) return; /* intanto sono state segnate di nuovo (l'invito spostato ancora): suoneranno quando sono arrivate */
     const via = n === 404 || n === 410, sì = n >= 200 && n < 300; /* 404 o 410: per Apple non è più iscritto, non si riprova e lo si fa sapere. Consegnata: diceva anche dei messaggi partiti con un'altra busta, che non serve più rimandare */
     if (!b || via || sì) { conta(v.dev, sì ? [...v.chiavi, ...v.dette] : v.chiavi); delete freni[v.dev]; if (via) segnaMuti([[v.chi, v.tel.e]]); return; }
@@ -2126,9 +2150,9 @@
   const soloRegia = () => { if (io() !== "r") throw new Error("solo Regia"); }, segnaCampana = x => { mio.campanello = Object.assign({}, mio.campanello, x, { t: oraDopo(OGG(mio.campanello).t) }); salvaMio(); avvisa(); presto(); };
   const chiaveCampana = async () => { const k = await crypto.subtle.generateKey(EC, true, ["sign", "verify"]); return { k: b64u(await crypto.subtle.exportKey("raw", k.publicKey)), d: (await crypto.subtle.exportKey("jwk", k.privateKey)).d }; };
   const ALTRO_CODICE = "a quell'indirizzo Cloudflare risponde, ma non con il codice di Family: incollalo al posto di quello che c'è e tocca «Deploy» (o per oggi sono finite le chiamate gratuite: in quel caso riprova domani)";
-  async function chiediCampana(u, k, b) { let r; try { r = await chiama(u, k, b); } catch (e) { /* un servizio senza il nostro codice non lascia leggere la risposta, ma c'è */
+  async function chiediCampana(u, k, b) { let l; try { l = await chiama(u, k, b); } catch (e) { if (e.scaduta) throw new Error("il servizio non ha risposto in tempo: riprova tra poco"); /* un servizio senza il nostro codice non lascia leggere la risposta, ma c'è */
       try { await fetch(u, { mode: "no-cors", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }); } catch (x) { throw new Error("il servizio non risponde: controlla la rete e l'indirizzo"); } throw new Error(ALTRO_CODICE); }
-    const l = r.ok ? await r.json().catch(() => 0) : 0; if (!Array.isArray(l)) throw new Error(ALTRO_CODICE); return l; }
+    if (!Array.isArray(l)) throw new Error(ALTRO_CODICE); return l; }
   async function collegaCampana(x) { soloRegia(); const u = indirizzoCampana(x); if (!u) throw new Error("l'indirizzo giusto è quello di Cloudflare che finisce con workers.dev");
     await sync(); if (STATO.fase !== "ok") throw new Error(STATO.err || "lo spazio di famiglia non risponde: riprova tra poco"); /* può averlo già collegato l'altro dispositivo di Regia: con un'altra chiave dovrebbero iscriversi di nuovo tutti */
     const nuova = OGG(mio.campanello).d ? {} : await chiaveCampana(); await chiediCampana(u, nuova.k || mio.campanello.k, []); segnaCampana(Object.assign(nuova, { u })); }
