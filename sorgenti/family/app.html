@@ -218,7 +218,7 @@ const Lock = (function () {
   const un = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const r = atob(s), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
   const rnd = n => crypto.getRandomValues(new Uint8Array(n));
   const sha = async t => b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
-  const done = () => { mark(); root.classList.remove("locked"); };
+  const done = () => { mark(); root.classList.remove("locked"); $("lkPin").blur(); dispatchEvent(new Event("fm-sync")); }; /* sbloccata si rifà la pagina: quello che è arrivato intanto compare (col cursore nel campo del codice non poteva), e quello che si ha davanti è letto adesso, senza dover scorrere */
   let busy = false;
   async function face() { const C = cfg(); if (!C || !C.id) return pin(); if (busy) return; busy = true;
     try { const ch = rnd(32); const a = await navigator.credentials.get({ publicKey: { challenge: ch, rpId: location.hostname, allowCredentials: [{ type: "public-key", id: un(C.id) }], userVerification: "required", timeout: 60000 } });

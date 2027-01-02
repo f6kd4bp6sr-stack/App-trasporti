@@ -238,7 +238,7 @@ html.mv-chiaro #fmMenu .pann button.on:not(.regia){color:#c2500f}
  async function verify(pk,ad,cj,sig){try{var key=await crypto.subtle.importKey("spki",unb64(pk),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
   var ch=new Uint8Array(await crypto.subtle.digest("SHA-256",cj)),a=new Uint8Array(ad),data=new Uint8Array(a.length+ch.length);data.set(a,0);data.set(ch,a.length);
   return await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,der2raw(new Uint8Array(sig)),data)}catch(e){return null}}
- function done(){mark();root.classList.remove("locked");}
+ function done(){mark();root.classList.remove("locked");document.getElementById("lkPin").blur();dispatchEvent(new Event("fm-sync"))}/* sbloccata si rifà la pagina: quello che si ha davanti è letto adesso, senza dover scorrere */
  function msg(t){var e=document.getElementById("lkMsg");if(e)e.textContent=t}
  var busy=false;
  async function faceId(){C=cfg();if(!C||!C.id){showPin();return}if(busy)return;busy=true;msg("Guarda l'iPhone…");
@@ -544,7 +544,8 @@ setInterval(checkVer,30*60000);
   const manca=noi.concat(ang).filter(id=>!FM.moduli[id]&&!provati.has(id));if(manca.length){manca.forEach(id=>provati.add(id));const prima=Object.keys(FM.moduli).length;FM.caricaModuli(manca).then(()=>{if(Object.keys(FM.moduli).length>prima&&tab==="oggi"&&sub==="oggi"&&!scrive())disegna()})}
   el.onclick=async e=>{const t=e.target.closest("[data-t]");if(t){vaiTab(t.dataset.t);return}if(e.target.closest("[data-rivedi]")&&fe&&!document.querySelector(".fm-festa")){FM_FESTA.mostra(fe);return}const g=e.target.closest("[data-go]");if(!g)return;const k=g.dataset.go;
    if(k==="regia"){vaiTab("regia");return}if(k==="calendario"){vaiTab("calendario");return}if(k==="messaggi"){vaiTab("messaggi");return}
-   if(k==="spesa"){sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();FM.apriModulo("lista");disegna();R.scrollTop=0;return}if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
+   if(k==="spesa"){sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();FM.apriModulo("lista");disegna();R.scrollTop=0;return}if(k==="pallino"&&FM.campanello.possibile()){vaiSub("imp");const s=$f("fmCorpo").querySelector("[data-a=pallino]");if(s)s.closest(".card").scrollIntoView({block:"center"});return}/* la scheda dice che cosa arriva, che si sta aspettando e com'è andata */
+   if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
  const PAG={
   oggi:{oggi:["🏠 Oggi",oggi],imp:["⚙️ Impostazioni",impostazioni]},
   messaggi:{messaggi:["💬 Famiglia",el=>FM.ui.messaggi(el)]},/* una sola chat, quella di famiglia */
@@ -730,7 +731,7 @@ setInterval(checkVer,30*60000);
  function natale(){try{if(localStorage.getItem("fm-r-natale26")||!FM.cfg()||FM.stato.fase!=="ok")return;const v=FM.vista();FM.setVista("regia");const c=FM.eventiDelGiorno("2026-12-24").some(x=>x.k==="cena"||!x.k)||(FM.mio().via||[]).includes("natale26");FM.setVista(v);
   if(!c)FM.nuovoEvento({id:"natale26",k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
  addEventListener("fm-sync",natale);
- addEventListener("fm-campana",e=>{if(!inv&&FM.chatAttiva()){chiudiMenu();vaiTab(e.detail)}});/* toccato un avviso (o la fascia di una chiamata): la pagina dove quella cosa si legge */
+ addEventListener("fm-campana",e=>{if(!inv&&FM.chatAttiva()){via=0;chiudiMenu();vaiTab(e.detail)}});/* toccato un avviso (o la fascia di una chiamata): la pagina dove quella cosa si legge. via=0: se l'app lo sa un attimo prima di tornare davanti, chi mancava da più di cinque minuti resta lì e non riparte da Oggi */
  spazio();disegna();if(tab!=="muoviti")FM.sync();if(inv&&dallaHome)collegaInvito();
  /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
  /* 🎆 Prova festa (solo qui, in Regia): simulazione accesa = la festa parte subito e a ogni apertura di Muoviti, con la scena e i testi veri

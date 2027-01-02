@@ -38,9 +38,9 @@ async def main():
         for _, P, _ in DUE: await P.evaluate(TUTTI_SI)
         await allinea(C, B, R); atteso([await oggi(P) for _, P, _ in DUE] == [[], []], 'risposto: niente in arrivo'); await C.evaluate(CAMBIA, [alfa, 8, {}]); await allinea(B, R)
         for chi, P, X in DUE:
-            g, q = await oggi(P), await P.evaluate(BREVE, 8); atteso(len(g) == 1 and g[0].startswith('🍝 Cena alfa') and f'cambiato: {q}' in g[0] and 'avevi detto «Ci sono»' in g[0] and 'da noi' in g[0] and await P.evaluate(TASTI, alfa) == 0, f'{chi}: cena spostata, in Oggi: {g}')
+            g, q = await oggi(P), await P.evaluate(BREVE, 8); atteso(len(g) == 1 and g[0].startswith('🍝 Cena alfa') and f'✏️ invito cambiato · {q} · avevi detto «Ci sono» · da noi' in g[0] and await P.evaluate(TASTI, alfa) == 0, f'{chi}: cena spostata, in Oggi: {g}')
             await P.evaluate("() => { if (typeof apri === 'function') apri('calendario'); else document.querySelector('#fmTab [data-t=calendario]').click(); document.querySelector('[data-g].oggi').click(); }"); await oggi(P); await P.locator('#fmArr .arr-b').first.click(); await P.wait_for_timeout(400)
-            atteso(await P.evaluate(DOV) == 'calendario' and await finche(P, "k => [...document.querySelectorAll('[data-rs=si]')].some(b => b.dataset.c === k && b.offsetHeight)", alfa), f'{chi}: un tocco porta al Calendario, sull\'elenco'); await P.locator(f'[data-rs=si][data-c="{alfa}"]').first.click(); await P.wait_for_timeout(400)
+            atteso(await P.evaluate(DOV) == 'calendario' and await finche(P, "k => [...document.querySelectorAll('[data-rs=si]')].some(b => b.dataset.c === k && b.offsetHeight)", alfa) and await P.evaluate("k => (document.querySelector('[data-g].sel') || { dataset: {} }).dataset.g === FM.eventi().find(x => x.id === k).q.slice(0, 10)", alfa), f'{chi}: un tocco porta al suo giorno nel Calendario'); await P.locator(f'[data-rs=si][data-c="{alfa}"]').first.click(); await P.wait_for_timeout(400)
             atteso(await oggi(P) == [], f'{chi}: risposto di nuovo, la riga se ne va: {await P.evaluate(RIGHE)}')
         atteso(await B.evaluate(NUMERO_APP) == 0, f'e il numero va a zero: {await B.evaluate(NUMERO_APP)}')
         # un'altra risposta, e cambiato solo il luogo: si dice lo stesso

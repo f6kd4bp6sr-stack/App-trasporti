@@ -65,7 +65,7 @@ async def main():
 
         # 8. l'app di Marco: la stessa scheda e la stessa riga
         t = await impM(R); atteso('Muoviti' in t[0] and 'dice chi scrive, non il messaggio' in t[0] and t[1] == 'Attiva gli avvisi', f'Marco: {t}'); await chat(R); await R.wait_for_timeout(300); r = await R.evaluate(RIGA); atteso(r and r['intera'] and r['alta'] <= 52, f'Marco: la riga nei Messaggi: {r}')
-        await R.click('.ch-inv [data-a=pallino]'); atteso(await finche(R, "() => FM.campanello.acceso() && !document.querySelector('.ch-inv')", None, 6000), 'Marco: attivato dalla chat'); t = await impM(R); atteso(t[2] == 'Spegni gli avvisi', f'Marco: {t}'); await R.click('#fmCorpo [data-a=campanavia]'); atteso(await finche(R, "() => !FM.campanello.acceso()", None, 4000), 'Marco: spento')
+        await R.click('.ch-inv [data-a=pallino]'); atteso(await finche(R, "() => FM.campanello.acceso() && !document.querySelector('.ch-inv')", None, 6000), 'Marco: attivato dalla chat'); t = await impM(R); atteso(t[2] == 'Spegni gli avvisi', f'Marco: {t}'); await R.wait_for_timeout(500); await R.click('#fmCorpo [data-a=campanavia]'); atteso(await finche(R, "() => !FM.campanello.acceso()", None, 4000), 'Marco: spento')
 
         # 9. i testi che cambiano col campanello: «Limiti», la guida (che cosa passa da fuori)
         await chat(B); await B.wait_for_timeout(200); lim = await B.evaluate(LIMITI); atteso(len(lim) == 4 and lim[2][0].endswith('Avviso con il nome') and all(x in lim[2][1] for x in ('chi scrive', 'non il testo', '«🔔 Chiama tutti»', 'sopra la casella', 'frasi pronte')) and 'all\'apertura' in lim[3][1] and 'non cambia da solo' not in lim[3][1] and all(20 < len(x[1]) < 88 for x in lim), f'i «Limiti» col campanello: {lim}')

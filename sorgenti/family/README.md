@@ -151,7 +151,7 @@ e `storie-raccontami` (da tenere).
 
 ## Avvisi e numero sull'icona (prima «Pallino sull'icona»)
 Senza campanello si attiva solo dalle Impostazioni (dal 20/12/2026 non viene più proposto all'apertura): su iPhone il numero sull'icona richiede il permesso notifiche, che iOS non permette di saltare. Finché Regia non collega 🔔 Campanello l'app non manda notifiche: il permesso serve solo al numero, e la scheda lo dice (26/12/2026).
-Impostazioni (ingressi) e home di Marco (Muoviti) → «Attiva il pallino»: con il permesso notifiche l'icona mostra il numero delle novità (messaggi da leggere, cene senza risposta; per Marco anche le richieste nuove). Si aggiorna quando l'app viene aperta o chiusa: senza un servizio di notifiche push non cambia ad app chiusa.
+Impostazioni (ingressi) e home di Marco (Muoviti) → «Attiva il pallino»: con il permesso notifiche l'icona mostra il numero delle novità (messaggi da leggere; per la famiglia anche inviti da rispondere o cambiati e risposte alle idee, per Marco le richieste nuove). Si aggiorna quando l'app viene aperta o chiusa: senza un servizio di notifiche push non cambia ad app chiusa.
 Col campanello (1/1/2027) il numero cambia anche ad app chiusa quando arriva un messaggio, un invito o una chiamata a tutti, insieme a un avviso: come funziona sta nel `README.md` principale, «Campanello». La scheda è una sola per le due app (`FM.schedaPallino` e `FM.tastoPallino` in `motore.js`): col campanello si chiama «🔔 Avvisi e numero sull'icona» e il tasto «Attiva gli avvisi», senza resta «🔴 Pallino sull'icona».
 Sempre dall'1/1/2027, per scelta di Marco, col campanello collegato l'app lo propone da sé all'apertura, al più una volta al giorno finché non si risponde («Attiva», «No, grazie» o la ✕ nei Messaggi; è l'unica eccezione a «non viene più proposto all'apertura» qui sopra): la finestra è del motore (`finestraCampana`), uguale nelle due app; ogni app dice quando non va interrotta con `window.FM_OCCUPATA`.
 
@@ -416,7 +416,7 @@ corretti e coperti dalla prova `blindatura_t` (più righe nuove in `turni_tastie
   massimo. Se il file su GitHub è stato scritto dall'altro dispositivo si unisce sempre prima di inviare. Ricollegare lo stesso
   ingresso allo stesso spazio non cambia più la chiave di firma.
 - **Messaggi letti**: non si usa più l'orologio del telefono (un orologio sbagliato faceva sparire o tornare i «da leggere»). Si
-  ricorda l'ultimo messaggio mostrato (`lett` sincronizzato + gli id visti su questo telefono); niente «letto» con l'app nascosta o bloccata.
+  ricorda l'ultimo messaggio mostrato (`lett` sincronizzato + gli id visti su questo telefono); niente «letto» con l'app nascosta o bloccata; appena sbloccata la pagina si rifà, e quello che si ha davanti è letto.
 - **Conversazione aperta**: mentre si scrive nella casella arrivano lo stesso i messaggi nuovi (si ridisegna solo l'elenco: tastiera
   e cursore restano). Una bozza lasciata nella casella, la ricerca o «Porto io…» non fermano più gli aggiornamenti della pagina.
 - **Calendario → ＋ Nuovo**: il modulo non si azzera più quando arriva una sincronizzazione (`FM.occupato()`); lo stesso per le bozze

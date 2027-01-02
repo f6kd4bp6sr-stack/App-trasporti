@@ -38,7 +38,7 @@
     const ids = (v, al = 60) => Array.isArray(v) ? [...new Set(v.filter(k => typeof k === "string" && k && k.length <= 40))].slice(0, al) : [];
     const cosa = invito[1] === "f" ? "una festa" : "una cena", sa = Array.isArray(s.i), suoi = ids(s.i), noti = coppie(s.g), ignoto = ([k, o]) => !(noti.get(k) >= o);
     const qui = ids(d.i, 10).map(k => [k, ore([Array.isArray(d.o) ? d.o[d.i.indexOf(k)] : 0])[0] || 0]), primo = invito && qui[0], risposto = sa && !!primo && !ignoto(primo) && !suoi.includes(primo[0]);
-    const suo = invito && !chiama && !d.p; /* il titolo parla di quell'invito: sotto si dice solo degli altri */
+    const suo = invito && !d.p && (!chiama || !risposto); /* di quell'invito si dice già per intero, nel titolo o dopo la frase della chiamata: più in là si contano solo gli altri */
     const j = sa ? [...coppie((Array.isArray(s.j) ? s.j : []).concat(qui))].filter(ignoto).slice(0, 60) : [], k = j.filter(([x]) => !suo || !primo || x !== primo[0]).length, inviti = k > 1 ? k + (suo ? " altri inviti" : " inviti") : k ? (suo ? "1 altro invito" : "1 invito") : "";
     /* lo stesso avviso può arrivare due volte (il servizio l'aveva consegnato, ma chi ha scritto non l'ha saputo e ha riprovato), o quando qui è già stato letto tutto. L'iPhone pretende che si
        mostri lo stesso: allora è muto. Suona se porta almeno un messaggio o un invito di cui qui non si è ancora dato l'avviso (degli inviti che l'app conosce già conta solo quello di cui la
@@ -48,7 +48,7 @@
     const dove = d.p || chiama ? "" : invito ? (invito[0] === "n" && !invito[2] ? "oggi" : "calendario") : !n && j.length ? "oggi" : "";
     const titolo = d.p ? "🔔 Gli avvisi funzionano" : chiama ? "🔔 " + chiamata[1] + " chiama tutti" : invito ? (invito[0] === "n" ? (da ? da + " invita a " : "Invito a ") + cosa : da ? da + " ha spostato " + cosa : "Un invito ha cambiato data")
       : da && scritto ? da + " ha scritto" : n > 1 ? "Nuovi messaggi in famiglia" : "Nuovo messaggio in famiglia";
-    const corpo = [d.p ? "È solo una prova" + (da ? " di " + da : "") : chiama ? chiamata[2] : risposto ? "Hai già risposto" : invito ? (invito[0] === "n" ? "Apri per rispondere" : "Apri per vedere quando") : "", chiama && !d.p && n < 2 ? "" : quanti, inviti].filter(Boolean).join(" · ");
+    const corpo = [d.p ? "È solo una prova" + (da ? " di " + da : "") : chiama ? chiamata[2] + (suo ? " · " + cosa + (invito[0] === "n" ? " nuova" : " spostata") : "") : risposto ? "Hai già risposto" : invito ? (invito[0] === "n" ? "Apri per rispondere" : "Apri per vedere quando") : "", chiama && !d.p && n < 2 ? "" : quanti, inviti].filter(Boolean).join(" · ");
     await prova(() => registration.showNotification(titolo, Object.assign({ lang: "it", body: corpo, data: dove }, muto && { silent: true })), 0, 5000);
     if (!d.p && !muto && gia !== undefined) await scrivi("campana-detti", JSON.stringify([...new Set(detti.concat(voci))].slice(-300)));
     prima.forEach(a => { if (!d.p || a.title === titolo) a.close(); }); /* una prova prende il posto solo di un'altra prova: l'avviso vero resta */
