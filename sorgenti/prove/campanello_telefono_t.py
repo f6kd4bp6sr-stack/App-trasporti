@@ -22,12 +22,7 @@ async def main():
         for P in (R, B, C): await schermo(P, 402, 874, 62, 34); await altrove(P)
         await collega(b, R); await allinea(B, C)
         for P in (B, C, R): await attiva(P)
-        await allinea(R, B, C, R); T = await Telefono().prepara(B, 'family/b/'); M = await Telefono().prepara(R, 'muoviti/'); K = await Telefono().prepara(C, 'family/c/'); await suonate()
-
-        # 0. (finisce in fondo) l'iPhone non lascia togliere un avviso comparso da meno di trenta secondi: letto il messaggio, l'app ci riprova da sola
-        duro = """async () => { const g = self.registration || await navigator.serviceWorker.getRegistration(), nato = Date.now(), v = Object.getPrototypeOf((await g.getNotifications())[0]).close; self._centro = await g.getNotifications(); self._tolte = [];
-          _centro.forEach(a => { a.close = () => { const ha = Date.now() - nato; _tolte.push(ha); if (ha > 29000) { _centro = _centro.filter(x => x !== a); v.call(a); } }; }); ServiceWorkerRegistration.prototype.getNotifications = async () => _centro.slice(); }"""
-        await manda(R, 'Per Carlo'); await R.wait_for_timeout(500); _, sc = await suonate(T.Q, C); await K.W.evaluate("() => { const m = clients.matchAll; clients.matchAll = async () => []; self._torna = () => { clients.matchAll = m; }; }"); await K.consegna(*sc); await C.evaluate(duro); await K.W.evaluate("async () => { const p = Object.getPrototypeOf((await registration.getNotifications())[0]), v = p.close; p.close = function () { if (Date.now() - this.timestamp > 30000) v.call(this); }; }"); await K.W.evaluate('_torna()'); await allinea(C); await chat(C); await finche(C, "() => FM.nonLetti() === 0"); await altrove(C); t0 = time.monotonic(); await C.wait_for_timeout(300); tolte = await C.evaluate('() => _tolte'); atteso(tolte and await C.evaluate('() => _centro.length') == 1, f'letto subito: l\'avviso non si riesce a togliere {tolte}')
+        await allinea(R, B, C, R); T = await Telefono().prepara(B, 'family/b/'); M = await Telefono().prepara(R, 'muoviti/'); K = await Telefono().prepara(C, 'family/c/'); await suonate(); t0 = time.monotonic()
 
         # 1. lo stesso avviso due volte: il secondo è muto, il numero non cambia e ne resta uno. Un messaggio in più suona
         await tutto_letto(B); await T.chiudi(); ora = await T.Q.evaluate('() => Date.now()'); uno = {'f': ora - 3600000, 'm': [ora + 1000], 'n': 1, 'da': 'Carlo'}
@@ -98,9 +93,5 @@ async def main():
         # 4. sull'iPhone il service worker può non trovare l'app anche se è aperta: se ne accorge lei, guardando sul telefono ogni dieci secondi. E un tocco sull'avviso vale anche così
         await tutto_letto(C); await K.W.evaluate("() => { clients.matchAll = async () => []; clients.openWindow = async () => null; }"); await suonate(); await manda(R, 'App aperta'); await R.wait_for_timeout(400); await K.consegna(*(await suonate(C))[0]); t4 = time.monotonic()
         atteso(await C.evaluate("() => FM.nonLetti()") == 0 and await finche(C, "() => FM.nonLetti() === 1", None, 12500), f'busta trovata dall\'app da sola in {round(time.monotonic() - t4, 1)} s'); await K.tocca(); atteso(await finche(C, "() => pagina === 'messaggi'", None, 11000), 'e il tocco porta ai Messaggi')
-
-        # 0. (seguito) passati i trenta secondi
-        while time.monotonic() - t0 < 33: await C.wait_for_timeout(500)
-        tolte = await C.evaluate('() => _tolte'); atteso(await C.evaluate('() => _centro.length') == 0 and sum(x > 29000 for x in tolte) == 1, f'passati i trenta secondi l\'app lo toglie da sola, e una volta basta: {tolte}')
         print('errori', eR, eB, eC, round(time.monotonic() - t0), 's'); await b.close()
 asyncio.run(main())

@@ -14,6 +14,10 @@ SUBITO_OK = "() => new Promise(r => setTimeout(r, 720))" # il tempo in cui un se
 MENU = "() => [...document.querySelectorAll('#menu, #fmMenu')].some(m => m.classList.contains('aperto') || m.classList.contains('su'))"
 async def di_traverso(P, w, h, giu=21, lati=62):
     await schermo(P, w, h, 0, giu); await _CDP[id(P)].send('Emulation.setSafeAreaInsetsOverride', {'insets': {'top': 0, 'topMax': 0, 'bottom': giu, 'bottomMax': giu, 'left': lati, 'leftMax': lati, 'right': lati, 'rightMax': lati}}); await P.wait_for_timeout(150)
+async def tutto(P):
+    """scorre tutta la chat dall'alto in fondo, come chi la legge per intero"""
+    for y in range(0, await P.evaluate("() => (document.querySelector('.thread').closest('#fmRegia') || document.scrollingElement).scrollHeight"), 350): await P.evaluate(SCORRI, y); await P.wait_for_timeout(70)
+    await P.evaluate(SCORRI, -1); atteso(await finche(P, '() => FM.nonLetti() === 0'), 'letti tutti')
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); R, eR = await regia(b); T = {}
@@ -61,6 +65,10 @@ async def main():
         await B.evaluate(SCORRI, 0); await B.wait_for_timeout(200); await C.evaluate(CHIAMA, 3); await allinea(B); atteso(await finche(B, FASCIA) and 'Venite un momento' in await B.evaluate(FASCIA), f'fermi più su nella chat la chiamata si vede: {await B.evaluate(FASCIA)}')
         await altrove(B); atteso('Venite un momento' in (await B.evaluate(FASCIA) or ''), 'e anche uscendo'); await B.wait_for_timeout(450); await B.click('.fm-fascia [data-f=apri]'); atteso(await finche(B, "() => FM.nonLetti() === 0 && !document.querySelector('.fm-fascia')") and bene(await B.evaluate(DOVE, 'Venite un momento')), f'un tocco porta alla chiamata: {await B.evaluate(DOVE, "Venite un momento")}')
         await B.evaluate(SCORRI, 0); await B.wait_for_timeout(200); await C.evaluate(CHIAMA, 4); await allinea(B); atteso(await finche(B, FASCIA), 'un\'altra chiamata, fermi più su'); await B.evaluate(SCORRI, -1); atteso(await finche(B, "() => FM.nonLetti() === 0 && !document.querySelector('.fm-fascia')"), 'arrivati a leggerla scorrendo, se ne va da sola')
+        # la chiamata sta in mezzo a tanti messaggi ancora da leggere, prima e dopo: il tocco porta lì, non al primo da leggere
+        await altrove(B); await manda(R, *[f'Prima {i}: un messaggio un po\' lungo, che nella chat prende due righe intere' for i in range(16)]); await allinea(R, C); await C.evaluate(CHIAMA, 2); frase, quale = await C.evaluate("() => { const m = FM.messaggi().filter(m => m.ch).pop(); return [m.x, `.thread .msg[data-mid='${m.id}']`]; }"); await allinea(R); await manda(R, *[f'Dopo {i}: un messaggio un po\' lungo, che nella chat prende due righe intere' for i in range(16)]); await allinea(R, B)
+        atteso(await finche(B, FASCIA) and frase in await B.evaluate(FASCIA), f'tra tanti messaggi: {await B.evaluate(FASCIA)}'); await B.wait_for_timeout(450); await B.click('.fm-fascia [data-f=apri]'); await B.wait_for_timeout(500); atteso(await B.evaluate('() => FM.nonLetti()') > 0 and bene(await B.evaluate(DOVE, quale)), f'il tocco porta proprio alla chiamata: {await B.evaluate(DOVE, quale)}, da leggere {await B.evaluate("() => FM.nonLetti()")}')
+        await B.wait_for_timeout(2800); await tutto(B)
         # arrivata, e uscendo subito, prima che la chat l'abbia fatta vedere: la fascia c'è già nell'altra pagina
         await B.evaluate(SCORRI, 0); await B.wait_for_timeout(200); await C.evaluate(CHIAMA, 0); ms = await B.evaluate("async () => { await FM.sync(); const t = performance.now(); (typeof apri === 'function' ? apri : vaiTab)('calendario'); return document.querySelector('.fm-fascia') ? performance.now() - t : -1; }"); atteso(0 <= ms < 250, f'uscendo subito dalla chat la fascia c\'è già: {ms}'); await chat(B); await B.evaluate(SCORRI, -1); await finche(B, "() => FM.nonLetti() === 0")
         await B.click('[data-a=usa]'); await B.wait_for_timeout(200); await C.evaluate(CHIAMA, 1); await allinea(B); atteso(await finche(B, FASCIA) and 'Si parte: tutti pronti!' in await B.evaluate(FASCIA), f'con «Come si usa» aperto si vede: {await B.evaluate(FASCIA)}')

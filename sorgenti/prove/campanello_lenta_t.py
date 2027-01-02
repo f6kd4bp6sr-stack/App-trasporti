@@ -71,7 +71,7 @@ async def main():
         await B.evaluate(RIEMPI); await B.context.route(API, giu); CF['giù'] = True; await B.evaluate("() => { FM.invia('A memoria piena'); }"); await B.wait_for_timeout(400); prima = await B.evaluate(SUONA)
         atteso(json.loads(prima[0]) and not prima[1], f'l\'avviso aspetta, la copia dei dati degli altri è andata: {prima}') # se no questa prova non dice niente
         await B.reload(); await finche(B, "() => window.FM && FM.stato.fase === 'errore'", None, 12000); await B.wait_for_timeout(400); atteso(json.loads((await B.evaluate(SUONA))[0]) == json.loads(prima[0]), f'riaperta senza rete l\'avviso aspetta ancora: {await B.evaluate(SUONA)}')
-        pal = await B.evaluate('() => _pal'); atteso(0 not in pal and None not in pal, f'il numero sull\'icona non si cancella: {pal}')
+        await B.evaluate('() => FM.sync()'); await B.wait_for_timeout(200); pal = await B.evaluate('() => _pal'); atteso(0 not in pal and None not in pal, f'il numero sull\'icona non si cancella: {pal}')
         await B.evaluate("() => { const d = new Date(Date.now() + 5 * 864e5); FM.nuovoEvento({ k: 'cena', q: FM.iso(d) + 'T20:00', d: '', per: 'tutti' }); }"); await B.wait_for_timeout(300); q = json.loads((await B.evaluate(SUONA))[0]); atteso(len(q) == 2 and any(k.startswith('e:') for k in q), f'anche l\'invito aspetta: {q}')
         await B.context.unroute(API, giu); CF['giù'] = False; await B.evaluate("() => FM.sync()"); await B.wait_for_timeout(1200); s, = await suonate(R); await allinea(R)
         atteso(len(s) == 1 and s[0].get('e') == 'nc' and len(s[0].get('i') or []) == 1 and s[0]['n'] >= 1, f'tornata la rete suona, e dice del messaggio e dell\'invito: {s}'); atteso(json.loads((await B.evaluate(SUONA))[0]) == {}, 'e non aspetta più niente')

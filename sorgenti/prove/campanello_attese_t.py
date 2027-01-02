@@ -14,6 +14,10 @@ async def main():
         await collega(b, R); await allinea(C, D)
 
         # 1. Apple non risponde: la finestra si può chiudere, e quello che si è chiesto va avanti da solo. I tasti delle Impostazioni dicono che si sta aspettando
+        # chiusa mentre aspetta, e Apple alla fine non risponde: com'è andata si legge nelle Impostazioni
+        await D.evaluate("() => { localStorage._appeso = 'iscrizione'; }"); await domani(D, 'd'); await riaperta(D); await D.evaluate(TOGLI); await D.evaluate("() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms >= 5000 ? ms / 8 : ms, ...a); }"); atteso(await compare(D), 'la finestra'); await D.click('.fm-camp [data-camp=si]'); await D.wait_for_timeout(650)
+        await D.click('.fm-camp button:not([disabled])'); atteso(await chiusa(D), 'chiusa mentre aspetta'); await D.evaluate("() => { apri('imp'); }"); prima = await D.evaluate("() => document.body.innerText.includes('Apple non risponde')"); atteso(not prima and await finche(D, "() => document.body.innerText.includes('Apple non risponde')", None, 5000) and await chiusa(D), 'Apple non risponde, a finestra chiusa: si legge nelle Impostazioni'); await altrove(D); await D.evaluate("() => { delete localStorage._permesso; }")
+        # e se invece risponde, si attiva
         await D.evaluate("() => { localStorage._appeso = 'iscrizione'; }"); await domani(D, 'd'); await riaperta(D); await D.evaluate(TOGLI); atteso(await compare(D), 'la finestra'); await D.click('.fm-camp [data-camp=si]'); await D.wait_for_timeout(650) # per mezzo secondo non ascolta: il tasto è cambiato sotto il dito
         tasti = (await foglio(D))['tasti']; atteso([t[0] for t in tasti] == ['Attendo…', 'Chiudi'], f'mentre aspetta: {tasti}'); await D.click('.fm-camp button:not([disabled])'); atteso(await chiusa(D), 'si chiude anche mentre aspetta')
         atteso(await D.evaluate("() => localStorage['fm-d-noCampana'] || ''") in ('', '0'), 'e non è un no'); await D.evaluate("() => { delete localStorage._appeso; _sblocca(); }"); atteso(await finche(D, "() => FM.campanello.acceso()") and await D.evaluate("() => !document.querySelector('.fm-camp')"), 'quando Apple risponde si attiva, senza altre finestre')
@@ -36,5 +40,11 @@ async def main():
             await P.evaluate("() => { document.body.style.zoom = ''; }"); await schermo(P, 402, 874, 62, 34)
         await domani(C, 'c'); await altrove(C); await assente(C); atteso(await compare(C), 'la richiesta'); await guarda(C, 'chiedi'); await C.click('.fm-camp [data-camp=no]'); await chiusa(C)
         await D.evaluate("() => { localStorage._permesso = 'granted'; localStorage['fm-d-campana'] = '\"\"'; localStorage['fm-d-noCampana'] = '0'; localStorage['fm-d-campanaDaDire'] = '0'; delete localStorage._push; }"); await altrove(D); await assente(D); atteso(await compare(D) and await D.evaluate(TIPO, 'attivo'), f'chi aveva già il permesso: {await foglio(D)}'); await guarda(D, 'attivo')
+
+        # 3. l'iPhone non lascia togliere un avviso comparso da meno di trenta secondi: letto il messaggio, l'app ci riprova da sola, una volta (qui i secondi lunghi passano venti volte più in fretta: 1,5 invece di 30)
+        await D.click('.fm-camp [data-camp=ok]'); await chiusa(D); await allinea(D, R); await manda(R, 'Per Dario'); await allinea(R, D); atteso(await D.evaluate('() => FM.nonLetti()') == 1, 'un messaggio da leggere')
+        await D.evaluate("() => { const nato = Date.now(); window._tolte = []; window._centro = [{ close: () => { const ha = Date.now() - nato; _tolte.push(ha); if (ha > 1500) _centro = []; } }]; ServiceWorkerRegistration.prototype.getNotifications = async () => _centro.slice(); }")
+        await chat(D); await finche(D, '() => FM.nonLetti() === 0 && _tolte.length > 0'); tolte = await D.evaluate('() => _tolte.slice()'); atteso(len(tolte) == 1 and tolte[0] < 1200 and await D.evaluate('() => _centro.length') == 1, f'letto subito: l\'avviso non si lascia togliere {tolte}')
+        atteso(await finche(D, '() => _centro.length === 0', None, 2500), f'dopo un po\' l\'app lo toglie da sola: {await D.evaluate("() => _tolte")}'); await D.wait_for_timeout(1800); tolte = await D.evaluate('() => _tolte'); atteso(len(tolte) == 2, f'e una volta basta: {tolte}')
         print('errori', eR, eC, eD); await b.close()
 asyncio.run(main())
