@@ -249,7 +249,7 @@
         const g = await gh("/gists/" + c.gist, null, c.token, copiaDi(c)), F = g.files || {}, nuovi = {}, testi = {}; let proprioIllegibile = false;
         /* l'ora, se l'orologio di questo telefono è indietro: almeno quella dell'ultima scrittura nello spazio, che GitHub dice con ogni lettura (al secondo). Senza, quello che si scrive nascerebbe già letto
            per gli altri, e quello che arriva per chi è qui (2/1/2027) */
-        const vera = Math.max(Date.now(), (Date.parse(g.updated_at) || 0) + 1000);
+        const vera = Math.max(Date.now(), Date.parse(g.updated_at) || 0);
         for (const [fn, f] of Object.entries(F)) {
           const m = /^([a-z])\.fm$/.exec(fn); if (!m || !CODICI.includes(m[1])) continue;
           let txt = f.content;

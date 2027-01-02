@@ -30,13 +30,16 @@ async def main():
             atteso('Attivi anche ad app chiusa' in t and '⚠️' not in t, f'{chi}: attivi, e l\'errore di prima non c\'è più: {t}')
 
         # 2. due tocchi veri di fila: «Spegni» spegne e «Attiva» attiva, anche quando il tasto ha già cambiato faccia sotto il dito
-        for chi, P, casi in (('b', B, ((0, 0, 130), (0, 0, 250), (0, 0, 400), (300, 50, 130), (300, 50, 400), (800, 200, 250))), ('r', R, ((0, 0, 130), (300, 50, 250)))):
+        for chi, P, casi in (('b', B, ((0, 0, 130), (0, 0, 250), (0, 0, 400), (300, 50, 130), (300, 50, 400), (800, 200, 250), (700, 600, 0))), ('r', R, ((0, 0, 130), (300, 50, 250), (700, 600, 0)))):
             for iscr, via, ms in casi:
                 await P.evaluate(LENTA, [iscr, via])
+                quando = f'a {ms} ms' if ms else 'e un attimo dopo la risposta'
                 for sel, vuole in ((SPEGNI, False), (ATTIVA, True)):
                     await P.evaluate("s => document.querySelector(s).scrollIntoView({ block: 'center' })", sel); await P.wait_for_timeout(600); q = await P.locator(sel).first.bounding_box(); x, y = q['x'] + q['width'] / 2, q['y'] + q['height'] / 2
-                    await P.touchscreen.tap(x, y); await P.wait_for_timeout(ms); await P.touchscreen.tap(x, y); await P.wait_for_timeout(ms + 500 + 2 * (iscr + via)); ora = await P.evaluate("() => FM.campanello.acceso()")
-                    atteso(ora == vuole, f'{chi}: due tocchi su «{"Attiva" if vuole else "Spegni"}» a {ms} ms, Apple in {iscr} e {via} ms: {"acceso" if ora else "spento"}')
+                    await P.touchscreen.tap(x, y)
+                    if not ms: await finche(P, '([s, a]) => { const b = document.querySelector(s); return FM.campanello.acceso() === a && !!b && !b.disabled; }', [ATTIVA if sel == SPEGNI else SPEGNI, vuole]) # 0: chi tocca di nuovo un attimo dopo che Apple, lenta, ha risposto
+                    await P.wait_for_timeout(ms or 120); await P.touchscreen.tap(x, y); await P.wait_for_timeout(ms + 500 + 2 * (iscr + via)); ora = await P.evaluate("() => FM.campanello.acceso()")
+                    atteso(ora == vuole, f'{chi}: due tocchi su «{"Attiva" if vuole else "Spegni"}» {quando}, Apple in {iscr} e {via} ms: {"acceso" if ora else "spento"}')
                     if ora != vuole: await P.evaluate("v => v ? FM.attivaPallino() : FM.campanello.spegni()", vuole); await P.evaluate(VAI[chi])
 
         # 3. Marco aveva detto «No, grazie». Il riquadro in Oggi apre la scheda, senza chiedere ancora niente; da lì tocca «Attiva», e Apple tace
