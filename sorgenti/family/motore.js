@@ -841,7 +841,7 @@
   /* che cosa dire a chi si sta collegando (2/1/2027). Letto l'invito il telefono è già collegato: se la prima lettura dei dati non riesce si riprova da soli, e «Non riuscito», che restava scritto anche quando poi
      riusciva, è solo per quello che da solo non passa. no = perché non è andato l'ultimo codice provato */
   const esitoCollega = no => STATO.fase !== "errore" ? "Mi collego…" : /^(chiave GitHub non valida|spazio di famiglia non trovato)$/.test(STATO.err) ? "Non riuscito: " + (no || STATO.err) :
-    STATO.err === "manca la rete" ? "Manca la rete: appena torna mi collego da sola." : "GitHub non risponde: tra poco riprovo da sola.";
+    STATO.err === "manca la rete" ? "Manca la rete: appena torna mi collego da sola." : /^GitHub/.test(STATO.err) ? STATO.err /* dice già che riprova, e quando */ : "GitHub non risponde (" + STATO.err + "): tra poco riprovo da sola.";
   async function creaSpazio(token) { // solo Regia
     token = String(token || "").trim(); if (!token) throw new Error("inserisci la chiave GitHub");
     const u = await gh("/user", null, token);

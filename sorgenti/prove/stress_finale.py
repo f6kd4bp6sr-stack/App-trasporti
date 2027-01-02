@@ -173,7 +173,7 @@ async def main():
         await app['c'].evaluate("(()=>{const D=Date.now.bind(Date);Date.now=()=>D()+61000})()") # per c è passato il minuto di pausa
         s, n = await controlla('B. giornata peggiore')
         atteso(collegato and dentro_a, f"il telefono a cui è stata svuotata la memoria resta collegato (seconda copia del collegamento) e si rientra nell'app: collegato {collegato}, dentro {dentro_a}")
-        if passi: nota(f"B. DA SAPERE: dopo lo svuotamento della memoria l'app resta collegata e non perde niente, ma ripropone il benvenuto ({', '.join(passi)}): chi lo vede deve toccare «Annulla, resto collegato». Non è un errore di dati; è una cosa da sistemare con calma")
+        if passi: nota(f"B. DA SAPERE: dopo lo svuotamento della memoria l'app resta collegata e non perde niente, ma ripropone il benvenuto ({', '.join(passi)})")
         nota(f"B. giornata peggiore: GitHub lento (0,2-0,9 s) con {CAOS['err'] - e0} errori su {CAOS['n'] - n0} richieste, una pausa imposta a un telefono («{pausa_c[:60]}»), un telefono richiuso subito dopo aver scritto, uno con la memoria piena, uno con la memoria svuotata dal sistema ({svuotata} voci), tutti e sette riaperti insieme; riallineati in {s:.0f} s; {n} messaggi, nessuno perso")
         # ---------- C. il carico: più messaggi di quanti un telefono ne tiene (300), tanti lunghi; la chat si apre lo stesso in fretta ----------
         CAOS['lat'] = (40, 250); F = app['f']

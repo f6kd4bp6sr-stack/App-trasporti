@@ -719,7 +719,7 @@ setInterval(checkVer,30*60000);
  (function(){const pgr=document.getElementById("pager");if(!pgr)return;let x0=0,y0=0,inFondo=false;
   pgr.addEventListener("touchstart",e=>{inFondo=pgr.scrollLeft>=pgr.scrollWidth-pgr.clientWidth-4;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   pgr.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(inFondo&&dx<-70&&Math.abs(dy)<50)vaiTab("oggi")},{passive:true})})();
- addEventListener("fm-sync",()=>{spazio();if(inv&&dallaHome&&FM.cfg()&&FM.stato.fase==="ok"){inv="";invFatto=true;senzaInvito()}/* collegata: subito, o più tardi da sola quando torna la rete */if(tab==="regia"&&sub==="collega"&&aggiornaColl($f("fmCorpo"))){badge();return}/* Collegamenti: si aggiorna sul posto, anche mentre Marco scrive un nome o ha un link aperto */
+ addEventListener("fm-sync",()=>{spazio();if(inv&&dallaHome&&FM.cfg()){if(FM.stato.fase==="ok"){inv="";invFatto=true;senzaInvito()}/* collegata: subito, o più tardi da sola quando torna la rete */else if(invNo)invNo=FM.esitoCollega()}if(tab==="regia"&&sub==="collega"&&aggiornaColl($f("fmCorpo"))){badge();return}/* Collegamenti: si aggiorna sul posto, anche mentre Marco scrive un nome o ha un link aperto */
   const modulo=FM.SEZIONI[sub]&&FM.sezioneAperta();/* modulo aperto: si ridisegna solo se sono cambiati i dati degli altri */
   if(tab!=="muoviti"&&!scrive()&&(!modulo||(FM.moduloDaRidisegnare&&FM.moduloDaRidisegnare())))disegna();badge()});
  try{const c=JSON.parse(localStorage.getItem("fm-catalogo")||"[]");FM.setCatalogo(Array.isArray(c)&&c.length?c:CAT0)}catch(e){FM.setCatalogo(CAT0)}
