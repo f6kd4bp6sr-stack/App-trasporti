@@ -238,7 +238,7 @@ html.mv-chiaro #fmMenu .pann button.on:not(.regia){color:#c2500f}
  async function verify(pk,ad,cj,sig){try{var key=await crypto.subtle.importKey("spki",unb64(pk),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
   var ch=new Uint8Array(await crypto.subtle.digest("SHA-256",cj)),a=new Uint8Array(ad),data=new Uint8Array(a.length+ch.length);data.set(a,0);data.set(ch,a.length);
   return await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,der2raw(new Uint8Array(sig)),data)}catch(e){return null}}
- function done(){mark();root.classList.remove("locked");}
+ function done(){mark();root.classList.remove("locked");dispatchEvent(new Event("fm-sync"))}/* sbloccata si rifà la pagina: quello che si ha davanti è letto adesso, senza dover scorrere */
  function msg(t){var e=document.getElementById("lkMsg");if(e)e.textContent=t}
  var busy=false;
  async function faceId(){C=cfg();if(!C||!C.id){showPin();return}if(busy)return;busy=true;msg("Guarda l'iPhone…");
@@ -439,7 +439,7 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.service
 let nuova=null;
 /* si aggiorna quando non si sta scrivendo (un campo attivo); i campi già compilati
    (pausa, paga, note dei turni…) non bloccano più l'aggiornamento */
-const libero=()=>{const a=document.activeElement;return !(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!document.querySelector(".fm-festa")&&!(window.FM&&FM.occupato&&FM.occupato())};
+const libero=()=>{const a=document.activeElement;return !(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!document.querySelector(".fm-festa,.fm-camp")&&!(window.FM&&FM.occupato&&FM.occupato())};
 function aggiorna(v){let n=0;try{n=+sessionStorage.getItem("mv-rl-"+v)||0}catch(e){}
  if(n>=1)return; // già tentato per questa versione: niente loop, riprova alla prossima apertura
  try{sessionStorage.setItem("mv-rl-"+v,String(n+1))}catch(e){}
@@ -523,18 +523,18 @@ setInterval(checkVer,30*60000);
   FM.setVista("regia");const rq=FM.richieste().filter(x=>!x.ris).length,ok=oggiK(),
    attivi=FM.CODICI.filter(k=>{if(k==="r")return false;const d=FM.tutti()[k];if(!d||!d.at)return false;const t=new Date(d.at);return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")===ok}).length;
   FM.setVista("marco");
-  const pres=c?FM.presenti(c):0;
+  const pres=c?FM.presenti(c):0,nota=FM.notaInviti(ev);/* gli inviti che aspettano qualcosa da Marco e che «In arrivo» non mostra */
   /* la prossima festa: Natale negli ultimi 10 giorni, un compleanno da 30 giorni prima (riga sottile fino a 11): lo stesso riquadrino delle app di famiglia */
   let fe=null;try{fe=window.FM_FESTA&&FM.cfg()?FM_FESTA.oggi(FM,"r"):null}catch(x){}
   let h=(FM.promemoriaHtml?FM.promemoriaHtml():"")+`<div id="fmArr"></div>`+(fe?`<button type="button" class="card" data-rivedi style="display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;font:700 16px -apple-system,system-ui,sans-serif;color:inherit;border:2px solid #ff9f0a;cursor:pointer">${fe.scena==="torta"?"🎂":"🎆"} ${E(fe.titolo)} <span style="font-weight:600;font-size:14px;white-space:nowrap">Rivedi la festa ›</span></button>`:(window.FM_FESTA?FM_FESTA.conto(FM,"r"):""))+/* il giorno della festa, come nelle app di tutti: «Rivedi la festa» al posto del conto *//* avvisi (🆘, telefono nuovo) e «In arrivo» prima del conto di Natale */`<div id="fmVic"></div><div class="oggi-griglia">`+
    (FM.chatAttiva()?tile("messaggi","💬 Messaggi",n?`<span class="nr"><span class="gr">${n}</span>da leggere</span>`:"",n?"":"nessuno nuovo",n?"nuovo":""):"")+/* il numero grande c'è solo quando c'è qualcosa di nuovo */
-   tile("calendario","🗓️ Calendario",ev?`<b>${E(FM.titoloEv(ev))}</b>`:"<b>Niente in programma</b>",ev?E(FM.quandoBreve(ev.q)):"aggiungi un appuntamento")+
+   tile("calendario","🗓️ Calendario",ev?`<b>${E(FM.titoloEv(ev))}</b>`:"<b>Niente in programma</b>",(ev?E(FM.quandoBreve(ev.q)):"aggiungi un appuntamento")+nota.mio+nota.altro,nota.mio||nota.altro?"nuovo":"")+
    (c&&(!ev||c.id!==ev.id)?tile("calendario","🍝 Cena",`<b>${E(FM.quandoBreve(c.q))}</b>`,pres?pres+(pres===1?" presente":" presenti"):"nessuna risposta"):"")+
    (noi.includes("lista")?tile("spesa","🛒 Lista della spesa","",riass(["lista"]).join("")||"apri la lista"):"")+
    (noi.length?tile("noi",E(FM.SEZIONI.noi.i+" "+FM.nomeSezione("noi")),"",riass(noi.filter(x=>x!=="lista")).join("<br>")||"regali, agenda, note"):"")+
    (ang.length?tile("angolo",E(FM.SEZIONI.angolo.i+" "+FM.nomeSezione("angolo")),"",riass(ang).join("<br>")||"barzellette e settimana"):"")+
    tile("regia","🧭 Regia",rq?`<span class="nr"><span class="gr">${rq}</span>${rq===1?"richiesta nuova":"richieste nuove"}</span>`:"",(rq?"":"nessuna richiesta<br>")+(attivi===1?"1 attivo oggi":attivi+" attivi oggi"),"regia")+
-   (FM.puoPallino()&&!FM.badgeOk()?tile("pallino","🔴 Pallino","","attiva il numero delle novità sull'icona"):"")+`</div>`;
+   (FM.puoPallino()&&!FM.badgeOk()?FM.campanello.possibile()?tile("pallino","🔔 Avvisi","","attiva gli avvisi e il numero sull'icona"):tile("pallino","🔴 Pallino","","attiva il numero delle novità sull'icona"):"")+`</div>`;
   el.innerHTML=h;
   /* «In arrivo»: lo stesso riquadro delle app di tutti; i Turni di Marco stanno in Regia, gli altri moduli nelle pagine «prova-» */
   FM.ui.arrivo($f("fmArr"),dove=>{if(dove==="messaggi"||dove==="calendario")vaiTab(dove);else if(dove==="turni")FM.caricaModuli(["turni"]).then(()=>{const m=FM.moduli.turni;if(m&&m.scegli)m.scegli("r")/* i propri, non quelli dell'ultima persona guardata */;vaiTab("regia");vaiSub("turni")});else vaiSub("prova-"+dove)});
@@ -544,7 +544,8 @@ setInterval(checkVer,30*60000);
   const manca=noi.concat(ang).filter(id=>!FM.moduli[id]&&!provati.has(id));if(manca.length){manca.forEach(id=>provati.add(id));const prima=Object.keys(FM.moduli).length;FM.caricaModuli(manca).then(()=>{if(Object.keys(FM.moduli).length>prima&&tab==="oggi"&&sub==="oggi"&&!scrive())disegna()})}
   el.onclick=async e=>{const t=e.target.closest("[data-t]");if(t){vaiTab(t.dataset.t);return}if(e.target.closest("[data-rivedi]")&&fe&&!document.querySelector(".fm-festa")){FM_FESTA.mostra(fe);return}const g=e.target.closest("[data-go]");if(!g)return;const k=g.dataset.go;
    if(k==="regia"){vaiTab("regia");return}if(k==="calendario"){vaiTab("calendario");return}if(k==="messaggi"){vaiTab("messaggi");return}
-   if(k==="spesa"){sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();FM.apriModulo("lista");disegna();R.scrollTop=0;return}if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
+   if(k==="spesa"){sub="noi";localStorage.setItem("fm-sub-oggi","noi");FM.chiudiChat();FM.apriModulo("lista");disegna();R.scrollTop=0;return}if(k==="pallino"&&FM.campanello.possibile()){vaiSub("imp");const s=$f("fmCorpo").querySelector("[data-a=pallino]");if(s)s.closest(".card").scrollIntoView({block:"center"});return}/* la scheda dice che cosa arriva, che si sta aspettando e com'è andata */
+   if(k==="pallino"){try{await FM.attivaPallino();badge();disegna()}catch(x){alert(x.message)}return}vaiSub(k)}}
  const PAG={
   oggi:{oggi:["🏠 Oggi",oggi],imp:["⚙️ Impostazioni",impostazioni]},
   messaggi:{messaggi:["💬 Famiglia",el=>FM.ui.messaggi(el)]},/* una sola chat, quella di famiglia */
@@ -602,11 +603,11 @@ setInterval(checkVer,30*60000);
   ritocca(el);return true}
  /* 🔔 Campanello (1/1/2027): il numero sull'icona anche ad app chiusa. Da qui Marco collega il servizio che fa suonare i telefoni (motore.js, «il campanello»): basta il suo
     indirizzo. SERVIZIO è il codice che sta su Cloudflare (sorgenti/campanello/servizio.js), da copiare se il servizio va creato */
- const SERVIZIO=__SERVIZIO__;let passiCamp=false,copiatoCamp=0,dettoCamp=["",0];/* restano anche se un aggiornamento ridisegna la pagina */
- function campanello(el){FM.ui.stile();el.classList.add("fm");const C=FM.campanello,g=el.dataset.giro,su=C.collegato(),chi=C.chi();
+ const SERVIZIO=__SERVIZIO__;let passiCamp=false,copiatoCamp=0,dettoCamp=["",0],dettoChi=["",0];/* restano anche se un aggiornamento ridisegna la pagina */
+ function campanello(el){FM.ui.stile();el.classList.add("fm");const C=FM.campanello,g=el.dataset.giro,su=C.collegato(),chi=C.chi(),muti=C.muti();
   if(!FM.cfg()){el.innerHTML=`<div class="card"><h3>🔔 Campanello</h3><p>Prima crea lo spazio di famiglia, o collegati, da 🔗 Collegamenti.</p></div>`;return}
-  const stato=`<p class="mut" role="status">${E(Date.now()-dettoCamp[1]<60000?dettoCamp[0]:"")}</p>`,cosa="Il servizio è di Cloudflare, gratuito e con un account tuo: vede quando parte un messaggio, da quale connessione, da quale sito e verso quali telefoni, non i nomi né il testo.";
-  el.innerHTML=!su?`<div class="card"><h3>🔔 Il numero anche ad app chiusa</h3><p>Ora il numero rosso sull'icona cambia solo aprendo l'app. Col campanello, quando qualcuno scrive nei Messaggi, agli altri arrivano subito il numero e un avviso «Nuovo messaggio in famiglia», senza nomi né testo.</p><p class="mut">${cosa}</p></div>
+  const stato=`<p class="mut" role="status">${E(Date.now()-dettoCamp[1]<60000?dettoCamp[0]:"")}</p>`,cosa="Il servizio è di Cloudflare, gratuito e con un account tuo: vede quando parte un avviso, da quale connessione, da quale sito e verso quali telefoni, non i nomi né il testo.";
+  el.innerHTML=!su?`<div class="card"><h3>🔔 Il numero anche ad app chiusa</h3><p>Ora il numero rosso sull'icona cambia solo aprendo l'app. Col campanello, quando qualcuno scrive nei Messaggi, invita a una cena o a una festa, o chiama tutti, agli altri arrivano subito il numero e un avviso con il nome di chi scrive, senza il testo del messaggio (di una chiamata si legge la frase scelta).</p><p class="mut">${cosa}</p></div>
    <div class="card"><h3>Collega il servizio</h3><p>Incolla il suo indirizzo, quello che finisce con <b>workers.dev</b>. Si fa una volta sola.</p>
     <input id="cpU" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" aria-label="Indirizzo del servizio" placeholder="https://….workers.dev" style="margin-top:6px"><button type="button" class="w" data-a="collega">Collega</button>${stato}</div>
    <details data-k="passi"${passiCamp?" open":""}><summary>Il servizio non c'è ancora?</summary><div class="body"><p class="mut">Conviene farlo da un computer. Su Cloudflare le parole possono essere un po' diverse.</p><ol class="passi">
@@ -614,17 +615,22 @@ setInterval(checkVer,30*60000);
     <li>In <b>Workers &amp; Pages</b> tocca <b>Create application</b>, scegli <b>Hello World</b> e poi <b>Deploy</b>. Se chiede un nome per i tuoi indirizzi, scegline uno che non dica chi sei.</li>
     <li>Tocca <b>Edit code</b>, cancella tutto quello che c'è, incolla questo codice e tocca <b>Deploy</b>.<div style="display:flex;gap:8px;margin:6px 0"><button type="button" class="alt" style="flex:1" data-a="copia">${Date.now()-copiatoCamp<60000?"Copiato ✓":"Copia il codice"}</button>${navigator.share?`<button type="button" class="alt" style="flex:1" data-a="manda">Manda il codice…</button>`:""}</div></li>
     <li>Copia l'indirizzo che finisce con <b>workers.dev</b> e incollalo qui sopra.</li></ol></div></details>`
-  :`<div class="card"><h3>🔔 Campanello collegato</h3><p>Quando qualcuno scrive nei Messaggi, agli altri arrivano subito il numero sull'icona e un avviso «Nuovo messaggio in famiglia», senza nomi né testo.</p>${C.acceso()?`<button type="button" class="w" data-a="prova">Prova su questo telefono</button>`:C.possibile()?`<button type="button" class="w" data-a="attiva">Attiva su questo telefono</button>`:chi.length>1?`<p>Per attivarlo qui apri Muoviti dall'icona sulla Home di iPhone o iPad.</p>`:""}${stato}</div>
-   <div class="card"><h3>Chi lo riceve</h3>${chi.length>1?chi.map(([k,n])=>`<div class="row">${FM.avatar(k)}<div class="t">${E(FM.nome(k))}${k==="r"?" (tu)":""}</div><span class="tag ${n?"ok":""}">${n?"✓ attivo"+(n>1?" su "+n:""):"da attivare"}</span></div>`).join("")+`<p class="mut">Ognuno lo attiva una volta dal suo telefono: ☰ → Impostazioni → «🔴 Pallino sull'icona».</p>`:`<p>Nessuno ha ancora i Messaggi: si danno da 🧩 Moduli.</p>`}</div>
+  :`<div class="card"><h3>🔔 Campanello collegato</h3><p>Quando qualcuno scrive nei Messaggi, invita a una cena o a una festa, o chiama tutti, agli altri arrivano subito il numero sull'icona e un avviso con il nome di chi scrive, senza il testo del messaggio (di una chiamata si legge la frase scelta).</p>${C.acceso()?`<button type="button" class="w" data-a="prova">Prova su questo telefono</button>`:C.possibile()?`<button type="button" class="w" data-a="attiva">Attiva su questo telefono</button>`:chi.length>1?`<p>Per attivarlo qui apri Muoviti dall'icona sulla Home di iPhone o iPad.</p>`:""}${stato}</div>
+   <div class="card"><h3>Chi lo riceve</h3>${chi.length>1?chi.map(([k,n])=>{const z=muti[k]||0;/* z: apparecchi che per Apple non sono più iscritti. «Prova» sui telefoni degli altri: per il proprio c'è il tasto sopra */
+     return `<div class="row">${FM.avatar(k)}<div class="t">${E(FM.nome(k))}${k==="r"?" (tu)":""}</div><span class="tag ${n?"ok":z?"ko":""}">${n?"✓ attivo"+(n>1?" su "+n:""):z?"non riceve più":"da attivare"}</span>${k!=="r"&&n+z?`<button type="button" class="mini alt" style="min-height:44px" data-a="provachi" data-k="${k}" aria-label="Prova il campanello di ${E(FM.nome(k))}">Prova</button>`:""}</div>`}).join("")+`<p class="mut" role="status" data-st="chi">${E(Date.now()-dettoChi[1]<60000?dettoChi[0]:"")}</p><p class="mut">Ogni app lo chiede da sola all'apertura, una volta al giorno finché non si risponde («Attiva» o «No, grazie»); chi aveva già il numero sull'icona, e non aveva detto di no, si trova iscritto e può spegnerlo. Chi ha detto di no, o ha tolto la riga nei Messaggi con la ✕, lo attiva quando vuole da ☰ → Impostazioni → «🔔 Avvisi e numero sull'icona».</p><p class="mut">Se a qualcuno arriva tardi o non suona, si guarda sul suo iPhone, in Impostazioni: Notifiche → «Riepilogo programmato», l'app non ci dev'essere; Full immersion → quella che usa → App → «Consenti notifiche da», l'app ci dev'essere.</p>`:`<p>Nessuno ha ancora i Messaggi: si danno da 🧩 Moduli.</p>`}</div>
    <div class="card"><h3>Il servizio</h3><p class="code">${E(C.indirizzo())}</p><p class="mut">${cosa}</p><button type="button" class="w alt" data-a="scollega">Scollega</button></div>`;
   const dire=t=>{dettoCamp=[t,Date.now()];const s=el.querySelector("[role=status]");if(s)s.textContent=t},rifai=()=>{if(el.dataset.giro===g)campanello(el)};/* se intanto si è cambiata pagina non si tocca */
   const passi=el.querySelector("details");if(passi)passi.ontoggle=()=>{passiCamp=passi.open};
   el.onclick=async e=>{const b=e.target.closest("button[data-a]"),a=b&&b.dataset.a;if(!a)return;
    if(a==="copia"){try{await navigator.clipboard.writeText(SERVIZIO);copiatoCamp=Date.now();b.textContent="Copiato ✓"}catch(x){b.textContent="Copia non riuscita"}return}
    if(a==="manda"){try{await navigator.share({title:"Codice del campanello",text:SERVIZIO})}catch(x){}return}
-   if(a==="scollega"){if(confirm("Scollegare il campanello? Il numero sull'icona tornerà a cambiare solo aprendo l'app. Se lo ricolleghi, i telefoni riprendono da soli.")){C.scollega();dettoCamp=["",0];rifai()}return}
+   if(a==="provachi"){const k=b.dataset.k,com=()=>JSON.stringify([C.chi(),C.muti()]),era=com(),dire2=t=>{dettoChi=[t,Date.now()];const s=el.querySelector("[data-st=chi]");if(s)s.textContent=t};b.disabled=true;dire2("Mando…");
+    try{await C.prova(k);dire2("Mandato ✓ L'avviso arriva a "+FM.nome(k)+" tra qualche secondo.")}catch(x){dire2("⚠️ "+x.message)}
+     /* si ridisegna solo se è cambiato qualcosa: chi ascolta lo schermo sente l'esito, e il tasto toccato resta quello attivo */
+     if(com()!==era)rifai();const q=el.querySelector(`[data-a=provachi][data-k="${k}"]`),at=document.activeElement;if(q){q.disabled=false;if(!at||at===document.body)q.focus({preventScroll:true})}return}
+   if(a==="scollega"){if(confirm("Scollegare il campanello? A nessuno arriveranno più avvisi di messaggi, inviti e chiamate, «Chiama tutti» sparisce, e il numero sull'icona tornerà a cambiare solo aprendo l'app. Se lo ricolleghi, i telefoni riprendono da soli.")){C.scollega();dettoCamp=["",0];rifai()}return}
    b.disabled=true;dire(a==="prova"?"Mando…":"Controllo…");
-   try{if(a==="prova"){await C.prova();dire("Mandato ✓ L'avviso arriva tra qualche secondo. Se non lo vedi guarda nelle Impostazioni dell'iPhone → Notifiche.")}
+   try{if(a==="prova"){await C.prova();dire("Mandato ✓ L'avviso arriva tra qualche secondo. Se non lo vedi guarda nelle Impostazioni dell'iPhone o dell'iPad → Notifiche.")}
     else{if(a==="collega")await C.collega(el.querySelector("#cpU").value);else{await FM.attivaPallino();badge()}dettoCamp=["",0];rifai()}}catch(x){dire("⚠️ "+x.message)}b.disabled=false}}
  const TIT={oggi:"Oggi",messaggi:"Messaggi",calendario:"Calendario",regia:"Regia"};
  const pagine=()=>{const o=Object.assign({},PAG[tab]||{});if(tab==="oggi")["noi","angolo","altro"].forEach(s=>{FM.setVista("marco");if(FM.idsSezione(s).length)o[s]=[FM.SEZIONI[s].i+" "+FM.nomeSezione(s),el=>FM.ui.sezione(el,s,()=>{})]});
@@ -640,7 +646,7 @@ setInterval(checkVer,30*60000);
   if(FM.occupato&&FM.occupato())return true;/* la casella dei messaggi (bozza salvata), la ricerca e «Porto io…» non bloccano il ridisegno */
   return [...R.querySelectorAll("textarea,input:not([type]),input[type=text],input[type=search]")].some(x=>x.dataset.sp&&x.value.trim()!==""&&!x.matches("#fmTxt,#fmCerca,[data-porto]"))};/* solo il testo scritto a mano (data-sp): i campi già compilati, come i nomi in Collegamenti, non fermano gli aggiornamenti */
  R.addEventListener("input",e=>{const x=e.target;if(x&&x.matches&&x.matches("textarea,input")){if(x.value.trim()!=="")x.dataset.sp="1";else delete x.dataset.sp}},true);
- window.FM_SCRIVE=()=>!R.hidden&&scrive();window.FM_TAB=()=>tab;
+ window.FM_SCRIVE=()=>!R.hidden&&scrive();window.FM_TAB=()=>tab;let provaVista=false;window.FM_OCCUPATA=()=>window.FM_SCRIVE()||!!(window.FM_FESTA&&FM.cfg()&&(prova().on?!provaVista:festaDaVedere()));/* il motore lo chiede prima di proporre il campanello: non si interrompe chi sta scrivendo, e la festa del giorno viene prima (quella di prova finché non è partita: lasciata accesa, lo nasconderebbe per sempre) */
  function badge(){const v=FM.vista();FM.setVista("marco");const n=FM.nonLetti();FM.setVista(v);T.querySelector('[data-t="messaggi"]').hidden=!FM.chatAttiva();/* i Messaggi sono un modulo: il tasto c'è solo se Regia li ha dati a qualcuno */const r=FM.richieste().filter(x=>!x.ris).length;
   const a=$f("fmN"),b=$f("fmNr");a.hidden=!n;a.textContent=n>99?"99+":String(n);b.hidden=!r;b.textContent=r>99?"99+":String(r);const ch=$f("fmChips").querySelector('[data-k="richieste"]');if(ch){let em=ch.querySelector("em");if(r){if(!em){em=document.createElement("em");ch.appendChild(em)}em.textContent=b.textContent}else if(em)em.remove()}/* il numero sulla linguetta segue subito la risposta, anche se la pagina non si ridisegna */if(FM.badgeOk())FM.pallino(n+r);return n}
  function disegna(){if(tab==="messaggi"&&!FM.chatAttiva()){tab="oggi";sub="oggi"}T.hidden=false;root.classList.add("con-tab");
@@ -725,7 +731,7 @@ setInterval(checkVer,30*60000);
  function natale(){try{if(localStorage.getItem("fm-r-natale26")||!FM.cfg()||FM.stato.fase!=="ok")return;const v=FM.vista();FM.setVista("regia");const c=FM.eventiDelGiorno("2026-12-24").some(x=>x.k==="cena"||!x.k)||(FM.mio().via||[]).includes("natale26");FM.setVista(v);
   if(!c)FM.nuovoEvento({id:"natale26",k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
  addEventListener("fm-sync",natale);
- addEventListener("fm-campana",()=>{if(!inv&&FM.chatAttiva()){chiudiMenu();vaiTab("messaggi")}});/* toccato l'avviso di un messaggio */
+ addEventListener("fm-campana",e=>{if(!inv&&FM.chatAttiva()){via=0;chiudiMenu();vaiTab(e.detail)}});/* toccato un avviso (o la fascia di una chiamata): la pagina dove quella cosa si legge. via=0: se l'app lo sa un attimo prima di tornare davanti, chi mancava da più di cinque minuti resta lì e non riparte da Oggi */
  spazio();disegna();if(tab!=="muoviti")FM.sync();if(inv&&dallaHome)collegaInvito();
  /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
  /* 🎆 Prova festa (solo qui, in Regia): simulazione accesa = la festa parte subito e a ogni apertura di Muoviti, con la scena e i testi veri
@@ -766,10 +772,11 @@ setInterval(checkVer,30*60000);
    if(v){p.v=v.dataset.v;salvaProva(p);provaFesta(el);return}if(c){p.chi=c.dataset.chi;salvaProva(p);provaFesta(el);return}if(!a)return;
    if(a.dataset.a==="pon"){p.on=!p.on;salvaProva(p);provaFesta(el);if(p.on)lanciaProva(p);return}
    if(a.dataset.a==="pvai")lanciaProva(p)}}
+ const festaDaVedere=()=>{let f=null,k="";try{f=FM_FESTA.oggi(FM,"r");k=localStorage.getItem("fm-r-festa")||""}catch(e){}return f&&k!==f.k?f:null};/* la festa di oggi, finché non è stata vista */
  function festa(){if(!window.FM_FESTA||!FM.cfg()||document.querySelector(".fm-festa"))return;if(document.documentElement.classList.contains("locked")){setTimeout(festa,1500);return}
-  const pr=prova();if(pr.on){lanciaProva(pr);return}
-  let f=null,k="";try{f=FM_FESTA.oggi(FM,"r");k=localStorage.getItem("fm-r-festa")||""}catch(e){}if(!f||k===f.k)return;FM_FESTA.mostra(f,()=>{try{localStorage.setItem("fm-r-festa",f.k)}catch(e){}})}/* «vista» solo quando si chiude */
- setTimeout(festa,700);document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(festa,700)});
+  const pr=prova();if(pr.on){provaVista=true;lanciaProva(pr);return}
+  const f=festaDaVedere();if(f)FM_FESTA.mostra(f,()=>{try{localStorage.setItem("fm-r-festa",f.k)}catch(e){}})}/* «vista» solo quando si chiude */
+ setTimeout(festa,700);document.addEventListener("visibilitychange",()=>{if(!document.hidden){provaVista=false;setTimeout(festa,700)}});
  let via=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){via=Date.now();badge();return}
   if(via&&Date.now()-via>5*60000&&!inv&&!scrive()){FM.chiudiChat();FM.chiudiSezione();tab="oggi";sub="oggi";disegna();R.scrollTop=0;FM.sync()}else if(tab==="oggi"&&sub==="oggi")disegna()});
 })();

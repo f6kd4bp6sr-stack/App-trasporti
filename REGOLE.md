@@ -21,10 +21,20 @@
    al server non si dicono né la posizione né le linee che interessano. Il 27/12/2026 Marco ha chiesto più scambio di dati a mappa aperta: le
    posizioni passano alla mappa appena arrivano e gli orari delle fermate nel foglio aperto si richiedono ogni 30 secondi. Vale la stessa
    condizione, solo finché la mappa è sullo schermo; se il server rifiuta «tutte le linee» si chiede per nome l'elenco intero, uguale per tutti.
-   Eccezione decisa da Marco l'1/1/2027 (cambia «nessun avviso» del 26/12/2026): con 🔔 Campanello collegato da Regia, ad app chiusa arriva l'avviso
-   di un messaggio nuovo, e con lui il numero sull'icona. Solo a chi lo attiva sul suo telefono, solo per i Messaggi, sempre con le stesse parole:
-   «Nuovo messaggio in famiglia» («Nuovi messaggi…» da due in su) e quanti sono da leggere, mai nomi né testo. Passa dall'account Cloudflare di
-   Marco e da Apple: vedono quando parte, da quale connessione e verso quale telefono, non che cosa c'è scritto.
+   Eccezione decisa da Marco l'1/1/2027 (cambia «nessun avviso» del 26/12/2026): con 🔔 Campanello collegato da Regia, ad app chiusa arriva un
+   avviso, e con lui il numero sull'icona. Solo a chi ha i Messaggi e ha dato il permesso sul suo telefono. Lo stesso giorno Marco ha allargato la prima
+   versione («solo per i Messaggi, mai nomi né testo»): l'avviso dice chi ha scritto, anche a telefono bloccato, ma mai il testo del messaggio;
+   suona anche per una cena o una festa nuova o spostata nel calendario (dice chi invita e se è una cena o una festa: non il titolo, il luogo o
+   la data) e per la «chiamata a tutti», con una frase scelta da un elenco fisso dell'app, mai scritta a mano. Passa dall'account Cloudflare di
+   Marco e da Apple: vedono quando parte, da quale connessione e verso quale telefono, non che cosa c'è scritto (la busta la apre solo il
+   telefono che la riceve). Sempre l'1/1/2027 Marco ha voluto che il campanello si proponga da sé: è l'unica domanda che l'app fa all'apertura.
+   Una finestra con «Attiva» e «No, grazie», solo col campanello collegato e mai a metà di quello che si sta facendo: al più una volta al giorno
+   finché non si risponde («Attiva», «No, grazie» o la ✕ nei Messaggi), e dopo un no non si chiede più. Chi aveva già il numero sull'icona, e non
+   aveva detto di no, viene iscritto senza domande, e la finestra glielo dice con il tasto per spegnere. Ogni altra scelta resta nelle Impostazioni.
+   Con l'app aperta una chiamata a tutti si vede anche in una fascia in alto, su ogni pagina (nei Messaggi solo se lì non è in vista), finché non è
+   letta e al più per un quarto d'ora.
+   E l'ha voluto prioritario: **niente, nell'app, deve farlo tardare**. Suona appena il messaggio è arrivato nello spazio di famiglia, prima di ogni
+   altra richiesta, e se non riesce riprova subito. Chi aggiunge qualcosa a quel punto lo mette dopo.
 10. **Contenuti veri.** Da fonte verificabile; se la fonte manca, lo si dice.
 11. **Come viene chiamato.** Nei testi per i figli Marco è «papà»; per A ed E è «Marco»; per F chiedere.
 

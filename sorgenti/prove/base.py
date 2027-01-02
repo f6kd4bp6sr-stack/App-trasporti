@@ -43,6 +43,8 @@ if not getattr(_Browser, '_senza_mezzi', False):
         k['args'] = list(k.get('args') or []) + ['--host-resolver-rules=MAP mapi.5t.torino.it ~NOTFOUND']; return await _lancio_vero(self, *a, **k)
     _Tipo.launch = _lancio
 G={}; N=[0]; NOTE_G={}
+# GitHub dice anche quando lo spazio è stato scritto l'ultima volta (updated_at, al secondo). Qui solo se la prova mette {}: molte hanno un orologio finto, fermo su un altro giorno
+SCRITTO=None
 def hhmm(d): t=datetime.datetime.now()+datetime.timedelta(minutes=d); return t.strftime('%H:%M')
 def impronta(gid): return 'W/"'+hashlib.sha256(json.dumps(G[gid],sort_keys=True).encode()).hexdigest()+'"'
 async def gh(route):
@@ -57,13 +59,14 @@ async def gh(route):
         for k,v in json.loads(req.post_data)['files'].items():
             if v is None: G[gid].pop(k,None)
             else: G[gid][k]=v
+        if SCRITTO is not None: SCRITTO[gid]=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         return await route.fulfill(json={'id':gid})
     if m=='DELETE': del G[gid]; return await route.fulfill(status=204,body='')
     # come GitHub vero (dal 26/12/2026 l'app glielo chiede): ogni lettura dello spazio ha la sua impronta (ETag), leggibile dalla pagina; a chi la rimanda,
     # se niente è cambiato, un 304 senza contenuto
     H={'Content-Type':'application/json; charset=utf-8','ETag':impronta(gid),'Access-Control-Expose-Headers':'ETag'}
     if req.headers.get('if-none-match')==H['ETag']: return await route.fulfill(status=304,headers=H,body='')
-    return await route.fulfill(status=200,headers=H,body=json.dumps({'id':gid,'files':{k:{'content':v['content'],'truncated':False} for k,v in G[gid].items()}}))
+    return await route.fulfill(status=200,headers=H,body=json.dumps({'id':gid,**({'updated_at':SCRITTO[gid]} if (SCRITTO or {}).get(gid) else {}),'files':{k:{'content':v['content'],'truncated':False} for k,v in G[gid].items()}}))
 async def gtt(route):
     if 'gtt' in route.request.url:
         return await route.fulfill(json=[{'Linea':'10','Passaggi':';'.join(hhmm(x) for x in (4,11,19)),'PassaggiRT':[hhmm(4)]},{'Linea':'60','Passaggi':';'.join(hhmm(x) for x in (7,22)),'PassaggiRT':[]}])

@@ -3,6 +3,14 @@ Niente esce dal computer: Cloudflare è il codice vero di sorgenti/campanello/se
 del telefono e risponde come Apple), e l'avviso arriva al service worker vero dell'app con lo strumento di prova del browser."""
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
+SCRITTO = {} # qui il finto GitHub dice anche l'ora dell'ultima scrittura, come quello vero
+# quando una pagina si chiude con una richiesta in volo (keepalive) il browser la porta avanti da solo, fuori dalla prova: con un proxy che non c'è non va da nessuna parte
+from playwright.async_api import BrowserType as _Tipo
+if not getattr(_Tipo, '_senza_rete', False):
+    _prima_di_me = _Tipo.launch
+    async def _isolato(self, *a, **k):
+        k['args'] = list(k.get('args') or []) + ['--proxy-server=http://127.0.0.1:9']; return await _prima_di_me(self, *a, **k)
+    _Tipo.launch, _Tipo._senza_rete = _isolato, True
 SERVIZIO = open(os.path.join(QUI, '..', 'campanello', 'servizio.js'), encoding='utf-8').read() if os.path.exists(os.path.join(QUI, '..', 'campanello', 'servizio.js')) else ''
 # chi riceve: apre una busta «aes128gcm» come fa il telefono (RFC 8291), scritto a parte dal motore per non ripeterne gli errori. Lo controlla l'esempio ufficiale della RFC
 APRI = """window.b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
@@ -33,16 +41,18 @@ async def chiedi(O, corpo, metodo='POST'):
 
 # ---------- telefoni che possono ricevere avvisi ----------
 # un iPhone con l'app sulla Home: il permesso si chiede una volta, con un tocco; l'iscrizione la dà Apple, resta sul telefono e vale per una chiave sola. Sul telefono (localStorage):
-# _permesso = la risposta data, _rispondi = che cosa si risponderà, _push = l'iscrizione con la sua chiave segreta, _noApple = Apple non risponde
+# _permesso = la risposta data, _rispondi = che cosa si risponderà, _push = l'iscrizione con la sua chiave segreta, _noApple = Apple non risponde, _serveTocco = per iscriversi vuole un tocco appena dato, anche col permesso,
+# _appeso = non risponde mai («permesso», «iscrizione» o «via»: togliere l'iscrizione), finché non si chiama _sblocca()
 TELEFONO = "(() => {" + APRI + """ const L = localStorage, ecdh = { name: 'ECDH', namedCurve: 'P-256' };
-  window._push = { chieste: 0, colTocco: 0, iscritte: 0, tolte: 0 }; window._pal = []; let tocco = false; addEventListener('click', () => { tocco = true; setTimeout(() => { tocco = false; }, 0); }, true);
+  window._push = { chieste: 0, colTocco: 0, iscritte: 0, tolte: 0 }; window._pal = []; let tocco = false, toccato = 0; addEventListener('click', () => { tocco = true; toccato = Date.now(); setTimeout(() => { tocco = false; }, 0); }, true);
+  const appeso = k => L._appeso === k ? new Promise(ok => { window._sblocca = ok; }) : 0;
   const N = function () {}; Object.defineProperty(N, 'permission', { get: () => L._permesso || 'default' }); window.Notification = N;
-  N.requestPermission = async () => { _push.chieste++; if (tocco) _push.colTocco++; if (!L._permesso) L._permesso = L._rispondi || 'granted'; return L._permesso; };
+  N.requestPermission = async () => { _push.chieste++; if (tocco) _push.colTocco++; await appeso('permesso'); if (!L._permesso) L._permesso = L._rispondi || 'granted'; return L._permesso; };
   Object.defineProperty(navigator, 'setAppBadge', { configurable: true, value: async n => { _pal.push(n); } }); Object.defineProperty(navigator, 'clearAppBadge', { configurable: true, value: async () => { _pal.push(0); } });
-  const fatta = o => o && { endpoint: o.e, options: { userVisibleOnly: true, applicationServerKey: da64(o.k).buffer }, getKey: n => da64(n === 'auth' ? o.a : o.p).buffer, unsubscribe: async () => { delete L._push; _push.tolte++; return true; } }, mia = () => fatta(JSON.parse(L._push || 'null'));
+  const fatta = o => o && { endpoint: o.e, options: { userVisibleOnly: true, applicationServerKey: da64(o.k).buffer }, getKey: n => da64(n === 'auth' ? o.a : o.p).buffer, unsubscribe: async () => { await appeso('via'); delete L._push; _push.tolte++; return true; } }, mia = () => fatta(JSON.parse(L._push || 'null'));
   PushManager.prototype.getSubscription = async () => mia();
   PushManager.prototype.subscribe = async o => { const no = (n, t) => { throw new DOMException(t, n); }, k = new Uint8Array(o.applicationServerKey); if (L._permesso !== 'granted') no('NotAllowedError', 'permesso'); if (o.userVisibleOnly !== true) no('NotAllowedError', 'visibile'); if (k.length !== 65 || k[0] !== 4) no('InvalidAccessError', 'chiave');
-    if (L._noApple) no('AbortError', 'servizio'); if (L._push) { if (JSON.parse(L._push).k !== b64(k)) no('InvalidStateError', 'altra chiave'); return mia(); }
+    await appeso('iscrizione'); if (L._noApple) no('AbortError', 'servizio'); if (L._serveTocco && Date.now() - toccato > 3000) no('NotAllowedError', 'serve un tocco'); if (L._push) { if (JSON.parse(L._push).k !== b64(k)) no('InvalidStateError', 'altra chiave'); return mia(); }
     const p = await crypto.subtle.generateKey(ecdh, true, ['deriveBits']), r = n => b64(crypto.getRandomValues(new Uint8Array(n)));
     L._push = JSON.stringify({ e: 'https://web.push.apple.com/Q' + r(60), k: b64(k), p: b64(await crypto.subtle.exportKey('raw', p.publicKey)), d: (await crypto.subtle.exportKey('jwk', p.privateKey)).d, a: r(16) }); _push.iscritte++; return mia(); };
 })();"""
@@ -66,6 +76,41 @@ async def telefono(P): return json.loads(await P.evaluate("() => localStorage._p
 async def riaperta(P):
     """chiude e riapre l'app, e aspetta che il primo controllo sia finito (col computer carico tarda), poi ancora un attimo: chi deve suonare suona, e se suonasse due volte si vede"""
     await P.reload(); await finche(P, "() => window.FM && FM.stato.fase === 'ok'", None, 12000); await P.wait_for_timeout(700)
+# ---------- la finestra con cui il campanello si propone da sé (campanello_da_se_t, campanello_da_se_gia_t) ----------
+FOGLIO = """([su, giu]) => { const o = document.querySelector('.fm-camp'); if (!o) return null; const d = o.querySelector('[role=dialog]'), q = e => e.getBoundingClientRect(), r = q(d), h = d.querySelector('h2'), p = document.elementFromPoint(innerWidth / 2, su + 3);
+  return { t: o.dataset.t, titolo: h.innerText.trim(), testo: d.innerText.replace(/\\s+/g, ' ').trim(), tasti: [...d.querySelectorAll('button')].map(b => [b.innerText.trim(), b.dataset.camp, Math.round(q(b).width), Math.round(q(b).height)]),
+    dentro: r.top >= su - 1 && r.bottom <= innerHeight - giu + 1 && r.left >= 0 && r.right <= innerWidth, intero: d.scrollHeight <= d.clientHeight + 1, modale: d.getAttribute('aria-modal') === 'true' && !!h.id && d.getAttribute('aria-labelledby') === h.id, sopra: !!p && o.contains(p), pagina: document.documentElement.scrollWidth <= innerWidth, larga: Math.round(r.width) }; }"""
+async def foglio(P, su=0, giu=0): return await P.evaluate(FOGLIO, [su, giu])
+async def compare(P, ms=6000):
+    """la finestra è comparsa e ha passato il mezzo secondo in cui non ascolta i tocchi (chi stava per toccare altro non risponde per sbaglio)"""
+    return await finche(P, "() => { const o = document.querySelector('.fm-camp.su'); return !!o && performance.now() - o.dataset.da > 550; }", None, ms)
+async def niente(P, ms=1300):
+    await P.wait_for_timeout(ms); return await P.evaluate("() => !document.querySelector('.fm-camp')")
+async def chiusa(P): return await finche(P, "() => !document.querySelector('.fm-camp')", None, 2500)
+async def fuori(P):
+    """un tocco sul velo, fuori dalla finestra"""
+    await P.mouse.click(6, 300); return await chiusa(P)
+TORNA = "async () => { document.dispatchEvent(new Event('visibilitychange')); await FM.sync(); }"
+# si esce dall'app (la pagina non si vede più) e ci si rientra: subito è ancora la visita di prima, dopo più di cinque minuti è una visita nuova (assente)
+ESCE = "() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }"
+RIENTRA = "async () => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); await FM.sync(); }"
+async def assente(P, minuti=6):
+    """si esce dall'app, e ci si torna dopo un po'"""
+    await P.evaluate("m => { const ora = Date.now; Date.now = () => ora() - m * 60000; try { (" + ESCE + ")(); } finally { Date.now = ora; } }", minuti); await P.evaluate(RIENTRA)
+async def tira(P, y=70):
+    """un dito che tira giù partendo dal velo, sopra la finestra: torna True se l'app non si è aggiornata (il gesto non è arrivato alla pagina sotto)"""
+    t0 = await P.evaluate("() => FM.stato.ts"); cdp = await P.context.new_cdp_session(P); x = await P.evaluate("() => innerWidth / 2")
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for k in range(1, 17): await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y + 10 * k}]}); await P.wait_for_timeout(12)
+    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await P.wait_for_timeout(1300)
+    return await P.evaluate("t => FM.stato.ts === t && !/Aggiorn/.test((document.getElementById('ptr') || {}).innerText || '')", t0)
+# quando la finestra cambia faccia, un tocco nello stesso istante sul tasto nuovo (chi tocca due volte): si mette prima del tocco che la fa cambiare
+SUBITO = "([t, a]) => { const o = document.querySelector('.fm-camp'); window._subito = 0; new MutationObserver((_, m) => { if (o.dataset.t !== t) return; m.disconnect(); window._subito = 1; o.querySelector(`[data-camp=${a}]`).click(); }).observe(o, { attributes: true }); }"
+async def domani(P, k):
+    """il giorno dopo: la richiesta lasciata senza risposta può tornare"""
+    await P.evaluate("k => { localStorage['fm-' + k + '-campanaVista'] = JSON.stringify(FM.iso(new Date(Date.now() - 864e5))); }", k)
+async def pronto(P): await P.evaluate("async () => { if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }")
+PERMESSO = "() => [_push.chieste, _push.colTocco, _push.iscritte, _push.tolte]"
 async def suonate(*pp):
     """che cosa Apple ha portato a ognuno da quando è stato chiesto l'ultima volta: [[quello che c'è nella busta, …], …]. Apple porta solo le buste con la chiave a cui il telefono si è iscritto"""
     V = await CF['O'].evaluate("() => VERSO.splice(0)"); out = []
@@ -78,7 +123,7 @@ async def suonate(*pp):
 # l'icona sulla Home (si segna il numero chiesto) e l'apertura dell'app da un avviso
 SPIA = """() => { if (self._pal) return; self._pal = []; self._mostrati = []; self._aperte = []; const d = (o, k, value) => Object.defineProperty(o, k, { configurable: true, writable: true, value });
   d(navigator, 'setAppBadge', async n => { _pal.push(n); }); d(navigator, 'clearAppBadge', async () => { _pal.push(0); }); d(clients, 'openWindow', async u => { _aperte.push(new URL(u, location).href); return null; });
-  const m = ServiceWorkerRegistration.prototype.showNotification; ServiceWorkerRegistration.prototype.showNotification = function (t, o) { _mostrati.push([t, (o || {}).body]); return m.call(this, t, o); }; }"""
+  const m = ServiceWorkerRegistration.prototype.showNotification; ServiceWorkerRegistration.prototype.showNotification = function (t, o) { const x = o || {}; _mostrati.push([t, x.body, !!x.silent, x.data === undefined ? null : x.data]); return m.call(this, t, o); }; }"""
 class Telefono:
     """il telefono su cui gira l'app P, anche quando l'app è chiusa"""
     async def prepara(t, P, dove):

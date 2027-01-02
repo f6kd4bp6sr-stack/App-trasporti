@@ -218,7 +218,7 @@ const Lock = (function () {
   const un = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const r = atob(s), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
   const rnd = n => crypto.getRandomValues(new Uint8Array(n));
   const sha = async t => b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
-  const done = () => { mark(); root.classList.remove("locked"); };
+  const done = () => { mark(); root.classList.remove("locked"); $("lkPin").blur(); dispatchEvent(new Event("fm-sync")); }; /* sbloccata si rifà la pagina: quello che è arrivato intanto compare (col cursore nel campo del codice non poteva), e quello che si ha davanti è letto adesso, senza dover scorrere */
   let busy = false;
   async function face() { const C = cfg(); if (!C || !C.id) return pin(); if (busy) return; busy = true;
     try { const ch = rnd(32); const a = await navigator.credentials.get({ publicKey: { challenge: ch, rpId: location.hostname, allowCredentials: [{ type: "public-key", id: un(C.id) }], userVerification: "required", timeout: 60000 } });
@@ -572,11 +572,10 @@ function uiCasa(el) {
   const pres = cena ? FM.presenti(cena) : 0;
   const T = senzaChat({
     messaggi: tile("messaggi", "💬 Messaggi", n ? `<span class="nr"><span class="gr">${n}</span>da leggere</span>` : "", n ? "" : "nessuno nuovo", n ? "nuovo" : ""), /* il numero grande c'è solo quando c'è qualcosa di nuovo */
-    /* un solo riquadro per l'appuntamento più vicino. Se è un invito a cui non ho risposto i tre tasti stanno qui dentro, a meno che in cima ci sia già
-       il promemoria (oggi e domani) con gli stessi tasti; un altro invito più avanti senza risposta è una riga sola */
-    cena: (() => { const inviti = FM.cene().filter(x => new Date(x.q).getTime() > Date.now() && x.da !== P.code && !((FM.mio().rsvp || {})[x.id] || {}).s), giaSu = (FM.daRispondere ? FM.daRispondere() : []).map(x => x.id);
-      const mio = pe && inviti.find(x => x.id === pe.id), tasti = mio && !giaSu.includes(pe.id), altro = inviti.find(x => (!pe || x.id !== pe.id) && !giaSu.includes(x.id)), cenaPe = pe && cena && cena.id === pe.id;
-      const sotto = !pe ? "aggiungi un appuntamento" : ESC(FM.quandoBreve(pe.q)) + (cenaPe && !mio && pres ? " · " + pres + (pres === 1 ? " presente" : " presenti") : "") + (mio ? " · non hai ancora risposto" : "") + (altro ? "<br>📩 Da rispondere: " + ESC(FM.titoloEv(altro)) + ", " + ESC(FM.quandoBreve(altro.q)) : "");
+    /* un solo riquadro per l'appuntamento più vicino. Se è un invito a cui non ho risposto i tre tasti stanno qui dentro, a meno che in cima ci siano già, in «In arrivo»;
+       un altro invito che lì non c'è (più lontano di due settimane) è una riga sola: da rispondere, o cambiato dopo la risposta */
+    cena: (() => { const nota = FM.notaInviti(pe), altro = nota.altro, mio = nota.mio, tasti = nota.da && !FM.daRispondere().some(x => x.id === pe.id), cenaPe = pe && cena && cena.id === pe.id;
+      const sotto = (pe ? ESC(FM.quandoBreve(pe.q)) : "aggiungi un appuntamento") + (cenaPe && !mio && pres ? " · " + pres + (pres === 1 ? " presente" : " presenti") : "") + mio + altro;
       const t = tile("calendario", "🗓️ Calendario", pe ? `<b>${ESC(FM.titoloEv(pe))}</b>` : "<b>Niente in programma</b>", sotto, altro ? "nuovo solo" : mio ? "nuovo" : ""); /* con un invito a cui rispondere le righe sono di più: il riquadro prende tutta la larghezza */
       return tasti ? `<div class="tile tilew nuovo">${t.replace(/class="tile nuovo( solo)?"/, 'class="tile"')}<span class="ev-s">${["si", "forse", "no"].map(st => `<button type="button" data-prs="${st}" data-c="${ESC(pe.id)}">${{ si: "✓ Ci sono", forse: "? Forse", no: "✗ No" }[st]}</button>`).join("")}</span></div>` : t; })(),
     idee: (() => { const n = FM.risposteNuove ? FM.risposteNuove() : 0; return n ? tile("idee", "💡 Le mie idee", `<b>Marco ti ha risposto</b>`, n === 1 ? "tocca per leggere" : n + " risposte nuove", "nuovo") : tile("idee", "💡 Le mie idee", "", "chiedi una funzione nuova"); })()
@@ -634,7 +633,7 @@ function uiImpostazioni(el) {
   el.innerHTML = `<p class="big">Impostazioni</p><div class="card"><h3>Il mio nome e la mia foto</h3><div class="row" style="border:0">${fo ? `<img src="${ESC(fo)}" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">` : ""}<input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}"><label class="btn mini file">Foto<input type="file" accept="image/*" id="pf"></label></div><button class="w alt" data-a="nome">Salva il nome</button></div>
     <div class="card"><h3>Aspetto</h3><p>Lo sfondo: bianco, un colore tenue o una tua foto. Resta solo su questo telefono.</p>${sceltaTinta()}<div style="display:flex;gap:8px;margin:5px 0"><label class="btn mini file">🖼️ ${L.get("sfondo", "") ? "Cambia la foto di sfondo" : "Foto di sfondo"}<input type="file" accept="image/*" id="sfF"></label>${L.get("sfondo", "") ? `<button class="mini alt" data-a="sfvia">Togli</button>` : ""}</div><button class="w alt" data-a="aspetto">Cambia colore, testo e pagina iniziale</button></div>
     <div class="card"><h3>Apertura con Face ID</h3><p>${lk && lk.on ? "Attiva." : "Protegge l'apertura dell'app. Serve anche un codice di riserva."}</p>${lk && lk.on ? `<button class="w alt" data-a="off">Disattiva</button>` : `<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="Codice di riserva (4–8 cifre)"><button class="w" data-a="on">Attiva Face ID</button>`}<p id="err" class="mut"></p></div>
-    ${FM.schedaPallino("Family", "cene a cui rispondere")}
+    ${FM.schedaPallino("Family", "inviti a cui rispondere")}
     ${FM.sfondi.scheda()}
     ${FM.suoni.scheda()}
     <div class="card"><h3>Le mie idee</h3><button class="w alt" data-a="idee">Apri</button></div>
@@ -672,15 +671,15 @@ const vociSezioni = () => Object.fromEntries(sezioniAttive().map(k => [k, { i: F
 const GUIDA = () => [
   ["casa", "🏠", "Oggi", "La tua giornata in una pagina. In cima, quando c'è qualcosa di vicino, «📌 In arrivo»: gli inviti a cui rispondere, il turno di oggi o di domani, le date da non perdere. Poi «🚋 I miei mezzi» con i minuti che mancano (si aggiornano da soli)" + (FM.chatAttiva() ? ", i messaggi nuovi" : "") + " e il prossimo appuntamento."],
   ["trasporti", "🚋", "Muoviti", "In alto le schede, su una riga: le tue linee, «🔍 Cerca» (" + (MAPPA_PRIMA ? "si apre qui: la mappa della tua zona, le fermate vicine, " : "fermate vicine, ") + "vie e linee in una casella sola" + (MEZZI_VIVI ? "; sulla mappa si vedono anche bus e tram in movimento" : "") + ")" + (NP ? ", «🧭 Percorso»" : "") + ", «Ⓜ️ Metro» e «⋯ Altro» per aggiungere una linea. Gli orari veri arrivano e si aggiornano da soli; per rifarli subito trascina la pagina in basso."],
-  ["messaggi", "💬", "Messaggi", "Una sola chat per tutta la famiglia. «🍝 Proponi» una cena o una festa e ognuno risponde con un tocco; «📊 Sondaggio» per decidere insieme. Tocca un messaggio per ❤️, rispondere o fissarlo in alto. 🕓 aspetta la rete (parte da solo, con l'app aperta), ✓ è arrivato, ✓✓ l'hanno letto. Gli indirizzi internet si aprono con un tocco. In alto a destra «? Come si usa»: un telefono disegnato da provare, senza mandare niente."],
+  ["messaggi", "💬", "Messaggi", "Una sola chat per tutta la famiglia. «🍝 Proponi» una cena o una festa e ognuno risponde con un tocco; «📊 Sondaggio» per decidere insieme." + (FM.campanello.collegato() ? " «🔔 Chiama tutti» per farti sentire subito, con una frase pronta." : "") + " Tocca un messaggio per ❤️, rispondere o fissarlo in alto. 🕓 aspetta la rete (parte da solo, con l'app aperta), ✓ è arrivato, ✓✓ l'hanno letto. Gli indirizzi internet si aprono con un tocco. In alto a destra «? Come si usa»: un telefono disegnato da provare, senza mandare niente."],
   ["calendario", "🗓️", "Calendario", "Cene, feste e impegni. In «＋ Nuovo» lo vede tutta la famiglia; se tocchi dei nomi lo vedono solo loro. Rispondi «✓ Ci sono» e scrivi che cosa porti."]
 ].filter(v => v[0] !== "messaggi" || FM.chatAttiva()).concat(sezioniAttive().map(k => [k, FM.SEZIONI[k].i, FM.nomeSezione(k), FM.idsSezione(k).map(id => { const c = (FM.catalogo() || []).find(m => m.id === id); return c ? c.icona + " " + c.nome + ": " + c.descrizione : ""; }).filter(Boolean).join(" · ") || "Le cose pensate per te."]), [
   ["idee", "💡", "Le mie idee", "Manca qualcosa? Scrivilo qui: arriva a " + FM.nome("r") + ", che lo costruisce."],
-  ["imp", "⚙️", "Impostazioni", "Nome e foto, aspetto (colori, sfondo, grandezza del testo), blocco con Face ID, pallino delle novità sull'icona."]]);
+  ["imp", "⚙️", "Impostazioni", "Nome e foto, aspetto (colori, sfondo, grandezza del testo), blocco con Face ID, " + (FM.campanello.collegato() && FM.chatAttiva() ? "avvisi e numero" : "pallino delle novità") + " sull'icona."]]);
 function uiGuida(el) { const prima = !L.get("guida", 0);
   el.innerHTML = `<p class="big" style="margin:8px 4px 2px">Come funziona la tua app</p><p class="mut" style="margin:0 4px 6px">Tocca una voce per aprirla. In basso trovi sempre Oggi, Muoviti${FM.chatAttiva() ? ", Messaggi" : ""} e Calendario; il resto è nel menu ☰ in alto. Per aggiornare una pagina trascinala in basso.</p>` +
     GUIDA().map(v => `<button type="button" class="card g-voce" data-g="${ESC(v[0])}"><span class="g-i">${ESC(v[1])}</span><span class="g-t"><b>${ESC(v[2])}</b><small>${ESC(v[3])}</small></span><i>›</i></button>`).join("") +
-    `<div class="card"><h3>📡 Che cosa si aggiorna da solo</h3><p>Finché l'app è aperta: la famiglia, gli orari dei tuoi mezzi, gli avvisi GTT, il calcio e le novità, se la tua app li ha. I mezzi in movimento solo mentre guardi la mappa. Ad app chiusa, ${FM.campanello.collegato() && FM.chatAttiva() ? "solo l'avviso di un messaggio nuovo, se l'hai attivato" : "niente"}. A questi siti non arrivano né il tuo nome né la tua posizione.</p></div>` +
+    `<div class="card"><h3>📡 Che cosa si aggiorna da solo</h3><p>Finché l'app è aperta: la famiglia, gli orari dei tuoi mezzi, gli avvisi GTT, il calcio e le novità, se la tua app li ha. I mezzi in movimento solo mentre guardi la mappa. Ad app chiusa, ${FM.campanello.collegato() && FM.chatAttiva() ? "solo gli avvisi di messaggi, inviti e chiamate, se li hai attivati" : "niente"}. A questi siti non arrivano né il tuo nome né la tua posizione.</p></div>` +
     `<div class="card"><h3>🔒 Solo nostra</h3><p>Quello che scriviamo viaggia cifrato: fuori dalla famiglia non lo legge nessuno. Niente pubblicità, niente estranei.</p></div>` + COSA_VEDE_REGIA() +
     `<button type="button" class="w" data-g="casa">${prima ? "Ho capito, entro" : "Vai a Oggi"}</button>`;
   el.onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; mappaPrima(b.dataset.g); apri(b.dataset.g); }; }
@@ -849,11 +848,13 @@ const scrive = () => { const a = document.activeElement; if (a && /TEXTAREA|INPU
      Impostazioni, «Scendo a») non ferma più gli aggiornamenti */
   return [...document.querySelectorAll("#main textarea, #main input:not([type]), #main input[type=text]")].some(x => x.dataset.sp && x.value.trim() !== "" && !x.matches("#fmTxt, #fmCerca, #vcQ, [data-porto]")); };
 $("main").addEventListener("input", e => { const x = e.target; if (x && x.matches && x.matches("textarea, input")) { if (x.value.trim() !== "") x.dataset.sp = "1"; else delete x.dataset.sp; } }, true);
+/* il motore lo chiede prima di proporre il campanello, che è una finestra sopra tutto: non si interrompe la prima configurazione né un testo lasciato a metà, e la festa del giorno viene prima (menu, fogli e tavolo delle Carte li vede da sé) */
+window.FM_OCCUPATA = () => L.get("passo", 0) < PASSI.length || !FM.cfg() || !!festaDaVedere() || scrive();
 /* pallino sull'icona: messaggi da leggere + cene future senza la mia risposta */
-function novita() { const io = P.code, c = FM.cene().filter(x => { const r = (FM.mio().rsvp || {})[x.id]; return new Date(x.q).getTime() > Date.now() && x.da !== io && (!r || (x.m && (r.t || 0) < x.m)); }).length; /* anche un invito cambiato dopo la mia risposta */ return FM.nonLetti() + c + (FM.risposteNuove ? FM.risposteNuove() : 0); }
-function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita()); }
+function novita() { return FM.nonLetti() + FM.invitiAperti().length /* anche un invito cambiato dopo la mia risposta */ + (FM.risposteNuove ? FM.risposteNuove() : 0); }
+function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita(), true); }
 window.addEventListener("fm-sync", aggiornaPallino);
-window.addEventListener("fm-campana", () => { if (L.get("passo", 0) >= PASSI.length && FM.chatAttiva()) apri("messaggi"); }); /* toccato l'avviso di un messaggio */
+window.addEventListener("fm-campana", e => { if (L.get("passo", 0) >= PASSI.length && FM.chatAttiva()) apri(e.detail === "oggi" ? "casa" : e.detail); }); /* toccato un avviso (o la fascia di una chiamata): la pagina dove quella cosa si legge */
 document.addEventListener("visibilitychange", aggiornaPallino);
 let ricollego = false;
 window.addEventListener("fm-sync", () => { /* telefono sostituito che ha aperto un link nuovo di Regia: si ricollega da solo con quello */
@@ -879,10 +880,11 @@ const primaApertura = () => { if (ultimaApertura) { window.removeEventListener("
 let nascostaDa = 0;
 /* la piccola festa (festa.js): il 24 dicembre e nei compleanni, alla prima apertura del giorno */
 function festaDiOggi() { try { return window.FM_FESTA ? FM_FESTA.oggi(FM, P.code) : null; } catch (e) { return null; } } /* funzione (non const): Oggi la usa già al primo disegno della pagina, più in alto */
+function festaDaVedere() { const fe = festaDiOggi(); return fe && L.get("festa", "") !== fe.k ? fe : null; } /* la festa di oggi, finché non è stata vista */
 function benvenutoApertura(poi) {
   if (L.get("passo", 0) < PASSI.length || !FM.cfg() || document.querySelector(".fm-festa")) return poi && poi();
   if (document.documentElement.classList.contains("locked")) { setTimeout(() => benvenutoApertura(poi), 1500); return; } // prima Face ID, poi la festa
-  const fe = festaDiOggi(); if (fe && L.get("festa", "") !== fe.k) { FM_FESTA.mostra(fe, () => { L.set("festa", fe.k); if (poi) poi(); }); return; }
+  const fe = festaDaVedere(); if (fe) { FM_FESTA.mostra(fe, () => { L.set("festa", fe.k); if (poi) poi(); }); return; }
   return poi && poi();
 }
 setTimeout(() => benvenutoApertura(), 300);
@@ -896,7 +898,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { nas
 async function controlla() {
   try { const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return; const v = (await r.json()).v;
     if (v && v !== VER) { const k = "fm-rl-" + P.code + "-" + v; let n = 0; try { n = +sessionStorage.getItem(k) || 0; } catch (e) {}
-      const a = document.activeElement, attivo = (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector(".fm-festa") || !!(FM.occupato && FM.occupato()); // un campo attivo, la festa o un modulo aperto rimandano l'aggiornamento
+      const a = document.activeElement, attivo = (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector(".fm-festa, .fm-camp") || !!(FM.occupato && FM.occupato()); // un campo attivo, la festa, la richiesta del campanello o un modulo aperto rimandano l'aggiornamento
       if (n < 1 && !attivo) { try { sessionStorage.setItem(k, "1"); } catch (e) {} location.reload(); } } } catch (e) {}
 }
 if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js").catch(() => {});

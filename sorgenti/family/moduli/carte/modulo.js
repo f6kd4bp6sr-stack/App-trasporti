@@ -549,6 +549,7 @@ html.cg-su,html.cg-su body{background:#06070a!important}
       if (a === "esci") { foglio = ""; chiudiTavolo(); return; } if (a === "butta") { foglio = ""; chiudiPartita(null); return; } });
     try { if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(s => { sveglia = s; }).catch(() => {}); } catch (e) {} /* lo schermo resta acceso mentre si gioca, dove si può */
     disTavolo(); }
+  addEventListener("fm-campana", () => { if (tavolo) chiudiTavolo(true); }); /* toccato un avviso con il tavolo aperto: si va dove porta l'avviso, la partita resta salvata */
   function chiudiTavolo(zitto) { chiudiDadi(); try { if (sveglia) sveglia.release(); } catch (e) {} sveglia = null; pop = null; if (tavolo) { tavolo.remove(); tavolo = null; scuro(false); } if (!zitto) { if (radice && radice.isConnected && radice._disegna) radice._disegna(); try { if (typeof window.FM_DIS_RINFRESCA === "function") window.FM_DIS_RINFRESCA(); } catch (e) {} } }
 
   /* ---------- la pagina dell'ampliamento: nuova partita, serata, regole ---------- */
