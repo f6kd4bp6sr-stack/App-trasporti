@@ -34,8 +34,8 @@ async def main():
         await T.consegna(*sb2); atteso(await T.avvisi() == [] and await T.numero() == 0, f'già letti: {await T.avvisi()} {await T.numero()}')
 
         # 6. la prova di Regia dice di chi è, se lo sa
-        await T.consegna({'p': 1, 'da': 'Marco'}); atteso(await T.avvisi() == [['🔔 Il campanello funziona', 'È solo una prova di Marco']], f'prova col nome: {await T.avvisi()}')
-        await T.consegna({'p': 1}); atteso(await T.avvisi() == [['🔔 Il campanello funziona', 'È solo una prova']], f'prova senza nome: {await T.avvisi()}')
+        await T.consegna({'p': 1, 'da': 'Marco'}); atteso(await T.avvisi() == [['🔔 Gli avvisi funzionano', 'È solo una prova di Marco']], f'prova col nome: {await T.avvisi()}')
+        await T.consegna({'p': 1}); atteso(await T.avvisi() == [['🔔 Gli avvisi funzionano', 'È solo una prova']], f'prova senza nome: {await T.avvisi()}')
 
         # 7. il caso più pesante: più di sessanta messaggi da leggere, un nome lungo con lettere che pesano, una chiamata ancora da leggere e tanti inviti. La busta parte lo stesso, intera e lunga come le altre
         await T.apri(); await B.evaluate("() => { FM.profilo({ nome: 'Elisabétta Mariàngela €€€€€€€€€€' }); return FM.sync(); }"); await allinea(R, C); nomeB = await C.evaluate("() => FM.nome('b')"); atteso(len(nomeB) == 30, f'nome di trenta caratteri: {nomeB!r}')

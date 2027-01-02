@@ -9,6 +9,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'campana.py')
 NUOVO = "async ([g, o, altro]) => { const d = new Date(Date.now() + g * 864e5), e = FM.nuovoEvento(Object.assign({ k: 'cena', q: FM.iso(d) + 'T' + o }, altro)); await FM.sync(); return e.id; }"
 NUMERO_APP = "() => window._pal.length ? window._pal[window._pal.length - 1] : null"
 VEDE = "x => { const e = [...document.querySelectorAll('main *, #fmRegia *')].filter(y => !y.children.length && y.textContent.includes(x)).map(y => y.getBoundingClientRect()).filter(r => r.height > 0 && r.top > 0 && r.bottom < innerHeight); return e.length > 0; }"
+LEGGE = "x => { const e = [...document.querySelectorAll('main *, #fmRegia *')].find(y => !y.children.length && y.textContent.includes(x) && y.getBoundingClientRect().height > 0); if (!e) return false; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }" # c'è, e ci si arriva scorrendo
 async def ultimi(T, n=1): return (await T.W.evaluate('_mostrati'))[-n:]
 async def segna_tocco(T, dove='', fa=0): await T.Q.evaluate("async ([k, d, fa]) => (await caches.open('fm-campana')).put(k + 'campana-tocco', new Response(Date.now() - fa + d))", [T.scope, dove, fa])
 async def tutto_letto(*pp):
@@ -24,8 +25,9 @@ async def main():
         await allinea(R, B, C, R); T = await Telefono().prepara(B, 'family/b/'); M = await Telefono().prepara(R, 'muoviti/'); K = await Telefono().prepara(C, 'family/c/'); await suonate()
 
         # 0. (finisce in fondo) l'iPhone non lascia togliere un avviso comparso da meno di trenta secondi: letto il messaggio, l'app ci riprova da sola
-        duro = "async r => { const [a] = await (self.registration || await navigator.serviceWorker.getRegistration()).getNotifications(), p = Object.getPrototypeOf(a), v = p.close; p.close = function () { if (Date.now() - this.timestamp > 30000) v.call(this); }; }"
-        await manda(R, 'Per Carlo'); await R.wait_for_timeout(500); _, sc = await suonate(T.Q, C); await K.W.evaluate("() => { const m = clients.matchAll; clients.matchAll = async () => []; self._torna = () => { clients.matchAll = m; }; }"); await K.consegna(*sc); await C.evaluate(duro); await K.W.evaluate(duro); await K.W.evaluate('_torna()'); await allinea(C); await chat(C); await finche(C, "() => FM.nonLetti() === 0"); await altrove(C); t0 = time.monotonic(); resta0 = await K.avvisi(); atteso(resta0 == [['Marco ha scritto', '1 messaggio da leggere']], f'letto subito: l\'avviso non si riesce a togliere {resta0}')
+        duro = """async () => { const g = self.registration || await navigator.serviceWorker.getRegistration(), nato = Date.now(), v = Object.getPrototypeOf((await g.getNotifications())[0]).close; self._centro = await g.getNotifications(); self._tolte = [];
+          _centro.forEach(a => { a.close = () => { const ha = Date.now() - nato; _tolte.push(ha); if (ha > 29000) { _centro = _centro.filter(x => x !== a); v.call(a); } }; }); ServiceWorkerRegistration.prototype.getNotifications = async () => _centro.slice(); }"""
+        await manda(R, 'Per Carlo'); await R.wait_for_timeout(500); _, sc = await suonate(T.Q, C); await K.W.evaluate("() => { const m = clients.matchAll; clients.matchAll = async () => []; self._torna = () => { clients.matchAll = m; }; }"); await K.consegna(*sc); await C.evaluate(duro); await K.W.evaluate("async () => { const p = Object.getPrototypeOf((await registration.getNotifications())[0]), v = p.close; p.close = function () { if (Date.now() - this.timestamp > 30000) v.call(this); }; }"); await K.W.evaluate('_torna()'); await allinea(C); await chat(C); await finche(C, "() => FM.nonLetti() === 0"); await altrove(C); t0 = time.monotonic(); await C.wait_for_timeout(300); tolte = await C.evaluate('() => _tolte'); atteso(tolte and await C.evaluate('() => _centro.length') == 1, f'letto subito: l\'avviso non si riesce a togliere {tolte}')
 
         # 1. lo stesso avviso due volte: il secondo è muto, il numero non cambia e ne resta uno. Un messaggio in più suona
         await tutto_letto(B); await T.chiudi(); ora = await T.Q.evaluate('() => Date.now()'); uno = {'f': ora - 3600000, 'm': [ora + 1000], 'n': 1, 'da': 'Carlo'}
@@ -59,7 +61,9 @@ async def main():
         await T.tocca(); await T.apri(); atteso(await finche(B, VEDE, 'Cena dal calendario', 4000) and await B.evaluate('() => pagina') == 'calendario', f'toccato l\'avviso di un invito spostato: {await B.evaluate("() => pagina")}')
         await B.evaluate("() => { apri('calendario'); document.querySelector('[data-g].oggi').click(); }"); await B.wait_for_timeout(200); await altrove(B); await segna_tocco(T, ' calendario'); await B.evaluate(TORNA); atteso(await finche(B, VEDE, 'Cena dal calendario', 4000) and await B.evaluate('() => pagina') == 'calendario', f'con un altro giorno aperto: {await B.evaluate("() => pagina")}')
         # più lontano di due settimane Oggi non lo mostra in cima: anche lì il Calendario
-        await tutto_letto(B); await allinea(C); await C.evaluate(NUOVO, [30, '20:00', {'n': 'Festa lontana', 'k': 'festa', 'per': 'tutti'}]); await allinea(B); await segna_tocco(T, ' oggi'); await B.evaluate(TORNA); atteso(await finche(B, "() => pagina === 'calendario'", None, 3000), f'invito lontano: {await B.evaluate("() => pagina")}'); await suonate()
+        await tutto_letto(B, R); await allinea(C); await suonate(); await T.chiudi(); await M.chiudi(); await C.evaluate(NUOVO, [30, '20:00', {'n': 'Festa lontana', 'k': 'festa', 'per': 'tutti'}]); await C.wait_for_timeout(500); sb, sr = await suonate(T.Q, M.Q); await T.consegna(*sb); await M.consegna(*sr)
+        for t, dove in ((T, '() => pagina'), (M, '() => FM_TAB()')):
+            a = await t.avvisi(); await t.tocca(); await t.apri(); atteso(a == [['Carlo invita a una festa', 'Apri per rispondere']] and await finche(t.P, LEGGE, 'Festa lontana', 4000) and await t.P.evaluate(dove) == 'calendario', f'toccato un invito lontano: {a} {await t.P.evaluate(dove)}'); await altrove(t.P)
         # un messaggio: i Messaggi
         await tutto_letto(B); await T.chiudi(); await allinea(C); await manda(C, 'Un messaggio'); await C.wait_for_timeout(400); await T.consegna(*(await suonate(T.Q))[0]); await T.tocca(); await T.apri(); await B.wait_for_timeout(300); atteso(await B.evaluate('() => pagina') == 'messaggi', f'toccato un messaggio: {await B.evaluate("() => pagina")}')
         # l'iPhone può segnare il tocco quando l'app è già aperta da un po': vale lo stesso. Se intanto si è già toccato altro no
@@ -97,5 +101,6 @@ async def main():
 
         # 0. (seguito) passati i trenta secondi
         while time.monotonic() - t0 < 33: await C.wait_for_timeout(500)
+        tolte = await C.evaluate('() => _tolte'); atteso(await C.evaluate('() => _centro.length') == 0 and sum(x > 29000 for x in tolte) == 1, f'passati i trenta secondi l\'app lo toglie da sola, e una volta basta: {tolte}')
         print('errori', eR, eB, eC, round(time.monotonic() - t0), 's'); await b.close()
 asyncio.run(main())

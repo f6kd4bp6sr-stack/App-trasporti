@@ -5,7 +5,7 @@ finché Marco non collega il campanello, né a metà di quello che si sta facend
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'campana.py'), encoding='utf-8').read())
 exec(open(os.path.join(QUI, 'leggibile.py'), encoding='utf-8').read())
-SCHEDA = "() => { const c = [...document.querySelectorAll('.card')].find(x => /Pallino sull'icona/.test((x.querySelector('h3') || {}).innerText || '')); return c ? [c.innerText.replace(/\\s+/g, ' ').trim(), ...['pallino', 'campanavia'].map(a => (c.querySelector(`[data-a=${a}]`) || {}).innerText || '')] : null; }"
+SCHEDA = "() => { const c = [...document.querySelectorAll('.card')].find(x => /(Pallino|numero) sull'icona/.test((x.querySelector('h3') || {}).innerText || '')); return c ? [c.innerText.replace(/\\s+/g, ' ').trim(), ...['pallino', 'campanavia'].map(a => (c.querySelector(`[data-a=${a}]`) || {}).innerText || '')] : null; }"
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); R, eR = await regia(b); T = {}
@@ -69,12 +69,12 @@ async def main():
         f = await foglio(B); atteso(await B.evaluate(PERMESSO) == [1, 1, 1, 0] and [t[:2] for t in f['tasti']] == [['Va bene', 'ok']] and 'Avvisi attivi' in f['titolo'] and 'Impostazioni' in f['testo'] and f['dentro'] and f['intero'], f'chiesto una volta, dentro il tocco; poi dice che è attivo e dove si spegne: {await B.evaluate(PERMESSO)} {f}')
         await B.click('.fm-camp [data-camp=ok]'); atteso(await chiusa(B), '«Va bene» la chiude'); await allinea(B, R); await altrove(B); await suonate(); await manda(R, 'Chi porta il pane?'); await R.wait_for_timeout(400); atteso(len((await suonate(B))[0]) == 1, 'e il telefono suona')
         await riapre(B); atteso(await niente(B, 900), 'chi l\'ha attivato non vede più niente'); await domani(B, 'b'); await B.evaluate(TORNA); atteso(await niente(B, 900) and await B.evaluate(PERMESSO) == [0, 0, 0, 0], 'nemmeno nei giorni dopo, e non viene iscritto di nuovo')
-        t = await B.evaluate("() => { apri('imp'); return new Promise(r => setTimeout(() => r((" + SCHEDA + ")()), 300)); }"); atteso(t and t[0].startswith("🔴 Pallino sull'icona Attivo") and t[2] == 'Spegni gli avvisi', f'nelle Impostazioni risulta attivo, e lì si spegne: {t}')
+        t = await B.evaluate("() => { apri('imp'); return new Promise(r => setTimeout(() => r((" + SCHEDA + ")()), 300)); }"); atteso(t and t[0].startswith("🔔 Avvisi e numero sull'icona Attivi") and t[2] == 'Spegni gli avvisi', f'nelle Impostazioni risulta attivo, e lì si spegne: {t}')
 
         # 8. «No, grazie»: non si chiede più, nemmeno nei giorni dopo; dalle Impostazioni si può sempre. Chi ha negato il permesso all'iPhone non vede niente
         await C.click('.fm-camp [data-camp=no]'); atteso(await chiusa(C) and await C.evaluate("() => JSON.parse(localStorage['fm-c-noCampana']) === 1") and await C.evaluate(PERMESSO) == [0, 0, 0, 0], '«No, grazie» la chiude senza chiedere niente all\'iPhone')
         await riapre(C); atteso(await niente(C, 900), 'chi ha detto di no non la rivede'); await domani(C, 'c'); await C.evaluate(TORNA); atteso(await niente(C, 900), 'nemmeno nei giorni dopo')
-        await chat(C); atteso(await C.evaluate("() => !document.querySelector('.ch-inv')"), 'e nei Messaggi non c\'è più la riga'); t = await C.evaluate("() => { apri('imp'); return new Promise(r => setTimeout(() => r((" + SCHEDA + ")()), 300)); }"); atteso(t and t[1] == 'Attiva il pallino', f'dalle Impostazioni si può ancora: {t}')
+        await chat(C); atteso(await C.evaluate("() => !document.querySelector('.ch-inv')"), 'e nei Messaggi non c\'è più la riga'); t = await C.evaluate("() => { apri('imp'); return new Promise(r => setTimeout(() => r((" + SCHEDA + ")()), 300)); }"); atteso(t and t[1] == 'Attiva gli avvisi', f'dalle Impostazioni si può ancora: {t}')
 
         # 9. Marco scollega mentre la finestra è aperta: si toglie da sola. Ricollegato, se ne riparla alla prossima apertura
         await R.evaluate("() => FM.campanello.scollega()"); await allinea(R, E); atteso(await chiusa(E), 'scollegato da Regia: la finestra va via da sola'); await R.evaluate("u => FM.campanello.collega(u)", CAMPANA); await allinea(R, E); atteso(await niente(E, 900), 'ricollegato a metà visita: niente')

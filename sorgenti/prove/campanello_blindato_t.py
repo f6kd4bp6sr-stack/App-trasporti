@@ -37,9 +37,9 @@ async def main():
         await T.apri(); await allinea(B); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letto'); await altrove(B); await B.wait_for_timeout(300); await T.chiudi()
         festa = await C.evaluate(NUOVO, [4, '17:00', {'k': 'festa'}]); await manda(C, 'Venite?'); await C.wait_for_timeout(500); await allinea(R); await suonate()
         atteso(await R.evaluate("() => FM.campanello.prova('b').then(() => 'ok', e => e.message)") == 'ok', 'prova mandata'); sb, = await suonate(T.Q); atteso(len(sb) == 1 and sb[0].get('p') == 1 and sb[0].get('n') == 1 and sorted(sb[0].get('i', [])) == sorted([cena, festa]), f'la prova porta con sé quello che aspetta: {sb}')
-        await T.consegna(*sb); atteso(await T.avvisi() == [['🔔 Il campanello funziona', 'È solo una prova di Marco · 1 messaggio da leggere · 1 invito']] and await T.numero() == 3, f'e lo dice: {await T.avvisi()} {await T.numero()}')
+        await T.consegna(*sb); atteso(await T.avvisi() == [['🔔 Gli avvisi funzionano', 'È solo una prova di Marco · 1 messaggio da leggere · 1 invito']] and await T.numero() == 3, f'e lo dice: {await T.avvisi()} {await T.numero()}')
         await manda(C, 'Dai!'); await C.wait_for_timeout(500); vero, = await suonate(T.Q); await T.consegna(*vero); uno = await T.avvisi(); atteso([x[0] for x in uno] == ['Carlo ha scritto'], f'un messaggio vero prende il posto della prova: {uno}')
-        await T.consegna(*sb); await T.consegna(*sb); due = sorted(x[0] for x in await T.avvisi()); atteso(due == ['Carlo ha scritto', '🔔 Il campanello funziona'], f'la prova invece non toglie l\'avviso vero, e di prove ne resta una: {due}')
+        await T.consegna(*sb); await T.consegna(*sb); due = sorted(x[0] for x in await T.avvisi()); atteso(due == ['Carlo ha scritto', '🔔 Gli avvisi funzionano'], f'la prova invece non toglie l\'avviso vero, e di prove ne resta una: {due}')
 
         # 3. nell'app di Marco il numero non conta gli inviti, ma l'avviso li dice lo stesso
         await T.apri(); await allinea(B); await allinea(R); await chat(R); atteso(await finche(R, "() => FM.nonLetti() === 0"), 'letto'); await altrove(R); await R.wait_for_timeout(400); await M.chiudi(); cena2 = await C.evaluate(NUOVO, [5, '20:00', {}]); await C.wait_for_timeout(500); await suonate()

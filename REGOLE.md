@@ -29,9 +29,10 @@
    Marco e da Apple: vedono quando parte, da quale connessione e verso quale telefono, non che cosa c'è scritto (la busta la apre solo il
    telefono che la riceve). Sempre l'1/1/2027 Marco ha voluto che il campanello si proponga da sé: è l'unica domanda che l'app fa all'apertura.
    Una finestra con «Attiva» e «No, grazie», solo col campanello collegato e mai a metà di quello che si sta facendo: al più una volta al giorno
-   finché non si risponde, e dopo un no non si chiede più. Chi aveva già dato il permesso per il numero sull'icona viene iscritto senza domande, e
-   la finestra glielo dice con il tasto per spegnere. Ogni altra scelta resta nelle Impostazioni.
-   Con l'app aperta una chiamata a tutti si vede anche in una fascia in alto, su ogni pagina, finché non è letta.
+   finché non si risponde («Attiva», «No, grazie» o la ✕ nei Messaggi), e dopo un no non si chiede più. Chi aveva già il numero sull'icona, e non
+   aveva detto di no, viene iscritto senza domande, e la finestra glielo dice con il tasto per spegnere. Ogni altra scelta resta nelle Impostazioni.
+   Con l'app aperta una chiamata a tutti si vede anche in una fascia in alto, su ogni pagina (nei Messaggi solo se lì non è in vista), finché non è
+   letta e al più per un quarto d'ora.
    E l'ha voluto prioritario: **niente, nell'app, deve farlo tardare**. Suona appena il messaggio è arrivato nello spazio di famiglia, prima di ogni
    altra richiesta, e se non riesce riprova subito. Chi aggiunge qualcosa a quel punto lo mette dopo.
 10. **Contenuti veri.** Da fonte verificabile; se la fonte manca, lo si dice.
