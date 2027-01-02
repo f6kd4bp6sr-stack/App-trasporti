@@ -780,7 +780,8 @@
   }
   /* legge e apre un file di invito dal suo gist (senza chiave GitHub): lo usano la consegna vera e quella di prova */
   async function leggiInvito(g, file, ik) {
-    let r, j; try { [r, j] = await conTempo(API, 12000, signal => fetch(API + "/gists/" + g, { cache: "no-store", headers: { Accept: "application/vnd.github+json" }, signal }), async r => [r, r.ok ? await r.json() : {}], "invito"); } catch (e) { throw new Error("serve internet per collegarsi: riprova tra poco"); }
+    const da = Date.now(), chiedi = () => conTempo(API, 12000, signal => fetch(API + "/gists/" + g, { cache: "no-store", headers: { Accept: "application/vnd.github+json" }, signal }), async r => [r, r.ok ? await r.json() : {}], "invito");
+    let r, j; try { [r, j] = await chiedi().catch(e => { if (e.subito && viaDa > da) return chiedi(); throw e; }); /* rimasta a metà con l'app messa via: tornando si rifà subito */ } catch (e) { throw new Error("serve internet per collegarsi: riprova tra poco"); }
     if (r.status === 404) throw new Error(USATO);
     if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub chiede di aspettare un po': riprova tra qualche minuto" : "errore " + r.status);
     const f = (j.files || {})[file]; if (!f) throw new Error(USATO);
