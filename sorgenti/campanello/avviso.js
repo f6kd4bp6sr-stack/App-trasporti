@@ -47,7 +47,7 @@
     /* già letto tutto e nessun invito, o app davanti agli occhi (quello che è arrivato compare lì): l'avviso non resta. Una chiamata sì: la toglie l'app quando è letta */
     if (!d.p && !chiama && (!(n || invito) || app.some(c => c.visibilityState === "visible"))) (await avvisi()).forEach(a => a.close());
     /* per ognuno il punto più avanti: l'app capisce se GitHub le sta dando una copia di prima */
-    const w = new Map((Array.isArray(s.w) ? s.w : []).concat([d.w]).filter(v => !d.p && Array.isArray(v) && /^[a-z]$/.test(v[0]) && Number.isFinite(v[1])).sort((a, b) => a[1] - b[1]));
+    const w = new Map((Array.isArray(s.w) ? s.w : []).concat(d.p ? [] : [d.w]).filter(v => Array.isArray(v) && /^[a-z]$/.test(v[0]) && Number.isFinite(v[1])).sort((a, b) => a[1] - b[1]));
     const tot = n + x + (s.k ? j.length : 0); await prova(() => tot ? navigator.setAppBadge(tot) : navigator.clearAppBadge());
     await scrivi("campana-stato", JSON.stringify(Object.assign({ f, v: visti, m, x, b: d.p ? ore([s.b])[0] || 0 : Date.now() }, chiamata && { c: chiamata }, sa && { i: suoi, k: s.k ? 1 : 0 }, j.length && { j }, w.size && { w: [...w] })));
     if (!d.p) app.forEach(c => c.postMessage("campana")); /* la prova no: l'app aperta, aggiornandosi, toglierebbe l'avviso dopo un attimo, e non si capirebbe se funziona */

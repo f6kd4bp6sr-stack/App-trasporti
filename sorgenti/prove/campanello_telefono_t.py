@@ -40,6 +40,8 @@ async def main():
         u = await ultimi(T, 2); atteso([x[2] for x in u] == [False, False], f'le prove suonano sempre: {u}')
         # la prova non conta come un avviso già dato
         await T.consegna({'p': 1, 'da': 'Marco', 'm': [ora + 20000], 'n': 1, 'f': 0}); await T.consegna({'f': 0, 'm': [ora + 20000], 'n': 1, 'da': 'Carlo'}); atteso((await ultimi(T))[0][2] is False, 'un messaggio di cui aveva detto solo la prova suona'); await T.consegna({'f': 0, 'm': [ora + 20000], 'n': 1, 'da': 'Carlo'}); atteso((await ultimi(T))[0][2] is True, 'e la volta dopo no')
+        # e non cambia quello che il telefono sapeva: che cosa c'è da leggere e a che punto erano i file degli altri
+        await T.consegna({'f': 0, 'm': [ora + 21000], 'n': 1, 'da': 'Carlo', 'w': ['c', ora]}); prima = await T.stato(); await T.consegna({'p': 1, 'da': 'Marco'}); dopo = await T.stato(); atteso(prima.get('w') == [['c', ora]] and dopo == prima, f'la prova non cambia lo stato: {prima} {dopo}')
         # una memoria rovinata non zittisce
         await T.Q.evaluate("async k => (await caches.open('fm-campana')).put(k + 'campana-detti', new Response('{rotto'))", T.scope); await T.consegna({'f': 0, 'm': [ora + 20000], 'n': 1, 'da': 'Carlo'}); atteso((await ultimi(T))[0][2] is False, 'memoria rovinata: suona')
         # spento il campanello quel ricordo se ne va
