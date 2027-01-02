@@ -8,6 +8,9 @@ MODULO = """() => { const v = i => (document.getElementById(i) || {}).value, t =
   return [v('fmEn'), v('fmCq'), v('fmCd'), v('fmCx'), t && t.dataset.tipo, [...document.querySelectorAll('.persone[data-gruppo="cal"] [aria-pressed=true]')].map(b => b.dataset.pers || 'tutti').sort().join()]; }"""
 APERTO = "() => { const b = document.querySelector('[data-pag=\"1\"]'), c = document.querySelector('#fmCalp'); return !!b && b.classList.contains('on') && Math.abs(c.scrollLeft - c.clientWidth) < 5 ? b.innerText.trim() : ''; }"
 TASTO = "a => { const b = document.querySelector('.calp [data-a=' + a + ']'); return b && b.offsetHeight ? b.innerText.trim() : ''; }"
+# la riga in cima al modulo quando quello che c'è scritto è di prima: che cosa dice, il tasto accanto, e quanti tasti uguali ci sono in tutto
+CIMA = "() => { const c = document.querySelectorAll('.calp .calpg')[1], r = c.querySelector('.card > .row:first-child'), b = r && r.querySelector('[data-a=nomod]'); return r ? [r.querySelector('.t').innerText.trim(), b ? b.innerText.trim() : '', c.querySelectorAll('[data-a=nomod]').length] : []; }"
+GIA, MODIFICHE = ["✍️ L'avevi iniziato e non salvato", 'Ricomincia da capo', 1], ["✍️ Ci sono modifiche non salvate", "Lascia com'era", 2]
 RESTA = "x => Object.keys(localStorage).filter(k => localStorage.getItem(k).includes(x))"
 async def giro(P, chi, marco):
     eventi = lambda: P.evaluate("() => FM.mio().cene.map(x => [x.n, x.q, x.d, x.x, x.k, x.per === 'tutti' ? 'tutti' : x.per.slice().sort().join()])")
@@ -17,12 +20,20 @@ async def giro(P, chi, marco):
     async def riapri():
         await P.reload(); await P.wait_for_timeout(1200); await P.evaluate(TOGLI); await P.evaluate("() => document.querySelectorAll('#pop').forEach(x => x.hidden = true)"); await vai('calendario')
     await P.evaluate(TOGLI); await vai('calendario'); await linguetta(1); vuoto = await P.evaluate(MODULO)
-    atteso(vuoto[0] == '' and vuoto[4:] == ['cena', 'tutti'] and not await P.evaluate(TASTO, 'nomod'), f'{chi}: il modulo nuovo parte vuoto, senza tasti in più: {vuoto}')
+    atteso(vuoto[0] == '' and vuoto[4:] == ['cena', 'tutti'] and not await P.evaluate(TASTO, 'nomod'), f'{chi}: il modulo nuovo parte vuoto, senza tasti in più: {vuoto}'); atteso(await P.evaluate(CIMA) == [], f'{chi}: e senza righe in più: {await P.evaluate(CIMA)}')
+
+    # ---- 0. mentre si sceglie arriva qualcosa dagli altri: le scelte restano, e non compare una riga che sposta i tasti sotto il dito ----
+    await P.click('[data-tipo=festa]'); await P.click('.persone[data-gruppo="cal"] [data-pers=c]'); alto = "() => Math.round(document.querySelector('[data-tipo=festa]').getBoundingClientRect().top)"; prima = await P.evaluate(alto); await P.evaluate("() => FM.sync()"); await P.wait_for_timeout(300); v = await P.evaluate(MODULO)
+    atteso(v[4:] == ['festa', 'c'] and await P.evaluate(CIMA) == [] and await P.evaluate(alto) == prima, f'{chi}: mentre si sceglie le scelte restano e niente si sposta: {v} {await P.evaluate(CIMA)} {prima} {await P.evaluate(alto)}')
+    await vai('oggi'); await vai('calendario'); x = await P.evaluate(CIMA); v = await P.evaluate(MODULO); atteso(x == GIA and v[4:] == ['festa', 'c'], f'{chi}: uscendo e tornando invece dice che era già iniziato, anche senza un testo: {x} {v}'); prima = await P.evaluate(alto); await P.evaluate("() => FM.sync()"); await P.wait_for_timeout(300)
+    atteso(await P.evaluate(CIMA) == GIA and await P.evaluate(alto) == prima, f'{chi}: e la riga non va e viene: {await P.evaluate(CIMA)}')
+    if x: await P.click('[data-a=nomod]'); await P.wait_for_timeout(300)
+    await P.fill('#fmEn', 'x'); await P.fill('#fmEn', ''); atteso(not [k for k in await P.evaluate(RESTA, '"nuovo"') if 'bozze' in k], f'{chi}: scritto e cancellato, non resta niente da parte')
 
     # ---- 1. si cambia pagina a metà ----
     await P.fill('#fmEn', 'Pizza "da Gino"'); await P.fill('#fmCd', 'in <centro>'); await P.fill('#fmCx', 'portare i giochi'); await P.click('[data-tipo=sport]'); await P.click('.persone[data-gruppo="cal"] [data-pers=c]')
     scritto = ['Pizza "da Gino"', vuoto[1], 'in <centro>', 'portare i giochi', 'sport', 'c']; atteso(await P.evaluate(MODULO) == scritto, f'{chi}: la prova ha riempito il modulo: {await P.evaluate(MODULO)}')
-    await vai('oggi'); await vai('calendario'); v = await P.evaluate(MODULO); atteso(v == scritto, f'{chi}: cambiando pagina il testo resta: {v}'); atteso(await P.evaluate(APERTO) == '＋ Nuovo', f'{chi}: e si torna lì dove si scriveva')
+    await vai('oggi'); await vai('calendario'); v = await P.evaluate(MODULO); atteso(v == scritto, f'{chi}: cambiando pagina il testo resta: {v}'); atteso(await P.evaluate(APERTO) == '＋ Nuovo', f'{chi}: e si torna lì dove si scriveva'); x = await P.evaluate(CIMA); atteso(x == GIA, f'{chi}: in cima dice che è di prima, col tasto per ricominciare: {x}')
     atteso(not await P.evaluate("() => JSON.stringify(FM.mio()).includes('Gino')"), f'{chi}: finché non si salva resta su questo telefono')
 
     # ---- 2. nella stessa pagina: un giorno, le frecce del mese, «Tutti i prossimi». Il giorno non toccato a mano segue quello scelto, l'ora scritta a mano resta ----
@@ -35,26 +46,35 @@ async def giro(P, chi, marco):
     # ---- 3. un avviso toccato, l'app chiusa e riaperta ----
     await P.evaluate("() => dispatchEvent(new CustomEvent('fm-campana', { detail: 'messaggi' }))"); await P.wait_for_timeout(300); await vai('calendario'); await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [q] + scritto[2:], f'{chi}: toccando un avviso il testo resta: {v}')
     await riapri(); await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [q] + scritto[2:], f'{chi}: chiusa e riaperta l\'app il testo c\'è ancora: {v}')
+    # il giorno toccato sul calendario, senza scrivere la data: anche quello si ritrova, e non diventa «domani»
+    await P.fill('#fmCq', ''); await P.click('[data-mese="1"]'); await P.wait_for_timeout(250); d = (await P.evaluate("() => [...document.querySelectorAll('.cal-g [data-g]')].map(x => x.dataset.g)"))[11]; await P.click(f'.cal-g [data-g="{d}"]'); await P.wait_for_timeout(250); await linguetta(1); await P.fill('#fmCx', 'portare i giochi, tutti'); await P.fill('#fmCx', 'portare i giochi')
+    await riapri(); await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [d + 'T19:00'] + scritto[2:], f'{chi}: riaperta l\'app l\'appuntamento è ancora nel giorno che si era toccato: {v}')
+    await P.click('[data-mese="1"]'); await P.wait_for_timeout(250); await linguetta(1); v = await P.evaluate(MODULO); atteso(v[1] == d + 'T19:00', f'{chi}: e anche con le frecce del mese: {v}'); await P.fill('#fmCq', q)
 
     # ---- 4. un altro appuntamento da cambiare non si mescola con quello nuovo ----
     eid = await P.evaluate("q => FM.nuovoEvento({ k: 'festa', n: 'Festa vecchia', q, d: 'a casa', x: 'nota', per: ['c'] }).id", TRA(3, '20:00')); await vai('oggi'); await vai('calendario'); await linguetta(0); await P.click(f'[data-modev="{eid}"]'); await P.wait_for_timeout(650); v = await P.evaluate(MODULO)
-    atteso(v == ['Festa vecchia', TRA(3, '20:00'), 'a casa', 'nota', 'festa', 'c'], f'{chi}: «✏️» mostra l\'appuntamento, non il testo di quello nuovo: {v}')
+    atteso(v == ['Festa vecchia', TRA(3, '20:00'), 'a casa', 'nota', 'festa', 'c'], f'{chi}: «✏️» mostra l\'appuntamento, non il testo di quello nuovo: {v}'); atteso(await P.evaluate(CIMA) == [], f'{chi}: «✏️» appena toccato non dice che ci sono modifiche: {await P.evaluate(CIMA)}')
     await P.fill('#fmEn', 'Festa rifatta'); await P.fill('#fmCx', ''); await vai('oggi'); await vai('calendario'); v = await P.evaluate(MODULO)
-    atteso(v == ['Festa rifatta', TRA(3, '20:00'), 'a casa', '', 'festa', 'c'] and await P.evaluate(APERTO) == '✏️ Modifica', f'{chi}: cambiando pagina resta anche la modifica a metà, con quello che si è cancellato: {v}')
+    atteso(v == ['Festa rifatta', TRA(3, '20:00'), 'a casa', '', 'festa', 'c'] and await P.evaluate(APERTO) == '✏️ Modifica', f'{chi}: cambiando pagina resta anche la modifica a metà, con quello che si è cancellato: {v}'); x = await P.evaluate(CIMA); atteso(x == MODIFICHE, f'{chi}: in cima dice che ci sono modifiche non salvate: {x}')
     # intanto l'altro dispositivo di Marco (o un'altra strada) cambia il posto: quello che non si è toccato qui è quello di adesso
     await P.evaluate("([id, q]) => { const x = FM.mio().cene.find(y => y.id === id); FM.modificaEvento(id, { k: x.k, n: x.n, q, d: 'in giardino', x: x.x, per: x.per }); }", [eid, TRA(4, '21:00')]); await vai('oggi'); await vai('calendario'); v = await P.evaluate(MODULO)
     atteso(v == ['Festa rifatta', TRA(4, '21:00'), 'in giardino', '', 'festa', 'c'], f'{chi}: i campi non toccati seguono l\'appuntamento di adesso: {v}')
     await riapri(); await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [q] + scritto[2:] and await P.evaluate(APERTO) == '＋ Nuovo', f'{chi}: riaperta l\'app «＋ Nuovo» ha il suo testo: {v}')
     await linguetta(0); await P.click(f'[data-modev="{eid}"]'); await P.wait_for_timeout(650); v = await P.evaluate(MODULO); atteso(v[0] == 'Festa rifatta' and v[3] == '', f'{chi}: e con «✏️» si ritrova la modifica a metà: {v}')
-    await P.click('[data-a=nomod]'); await P.wait_for_timeout(300); await P.click(f'[data-modev="{eid}"]'); await P.wait_for_timeout(650); v = await P.evaluate(MODULO); atteso(v == ['Festa vecchia', TRA(4, '21:00'), 'in giardino', 'nota', 'festa', 'c'], f'{chi}: «Lascia com\'era» butta via la modifica: {v}')
-    await P.fill('#fmEn', 'Festa nuova'); await P.click('[data-a=nuovo]'); await P.wait_for_timeout(400); atteso(['Festa nuova', TRA(4, '21:00'), 'in giardino', 'nota', 'festa', 'c'] in await eventi(), f'{chi}: la modifica salvata vale: {await eventi()}')
+    await P.evaluate("() => { window._passa = 0; document.addEventListener('click', e => { if (e.isTrusted) _passa++; }); }"); await due_tocchi(P, '.calp [data-a=nomod]', ms=90); x = await P.evaluate("() => _passa"); atteso(x == 1, f'{chi}: di un doppio tocco su «Lascia com\'era» vale solo il primo, il secondo non risponde a un invito: {x}')
+    await due_tocchi(P, f'[data-modev="{eid}"]', ms=90); await P.wait_for_timeout(650); x = await P.evaluate("() => _passa"); atteso(x == 2, f'{chi}: e anche su «✏️»: il secondo non cambia il tipo: {x}'); v = await P.evaluate(MODULO); atteso(v == ['Festa vecchia', TRA(4, '21:00'), 'in giardino', 'nota', 'festa', 'c'], f'{chi}: «Lascia com\'era» butta via la modifica: {v}')
+    # col modulo aperto arriva un cambio dall'altro dispositivo: salvando vale quello scritto qui, e il resto è quello di adesso
+    await P.fill('#fmEn', 'Festa nuova'); await P.evaluate("([id, q]) => { const x = FM.mio().cene.find(y => y.id === id); FM.modificaEvento(id, { k: x.k, n: x.n, q, d: 'al parco', x: x.x, per: x.per }); }", [eid, TRA(5, '17:00')]); v = await P.evaluate(MODULO); atteso(v[:3] == ['Festa nuova', TRA(4, '21:00'), 'in giardino'], f'{chi}: mentre si scrive il modulo non si ridisegna: {v}')
+    await P.click('[data-a=nuovo]'); await P.wait_for_timeout(400); atteso(['Festa nuova', TRA(5, '17:00'), 'al parco', 'nota', 'festa', 'c'] in await eventi(), f'{chi}: la modifica salvata vale, e non disfa quella dell\'altro dispositivo: {await eventi()}')
+    await P.click(f'[data-modev="{eid}"]'); await P.wait_for_timeout(650); await P.fill('#fmCq', ''); await P.evaluate("() => { window._detto = []; window.alert = x => _detto.push(x); }"); await P.click('[data-a=nuovo]'); await P.wait_for_timeout(300); x = await P.evaluate("() => _detto.join()"); atteso(x == 'Manca la data', f'{chi}: senza data non si salva, e lo dice: {x!r}'); await P.click('[data-a=nomod]'); await P.wait_for_timeout(300)
     await P.click(f'[data-modev="{eid}"]'); await P.wait_for_timeout(650); await P.fill('#fmCd', 'posto lasciato a metà'); await linguetta(0); await P.click(f'[data-ann="{eid}"]'); await P.wait_for_timeout(300)
+    atteso(not [k for k in await P.evaluate(RESTA, 'posto lasciato') if 'bozze' in k], f'{chi}: tolto l\'appuntamento, quello che si stava cambiando non resta sul telefono')
 
     # ---- 5. salvato l'appuntamento nuovo il modulo torna vuoto e non resta niente da parte ----
     await linguetta(1); v = await P.evaluate(MODULO); atteso(v == scritto[:1] + [q] + scritto[2:], f'{chi}: tolto l\'altro, «＋ Nuovo» ha ancora il suo testo: {v}')
     await P.click('[data-a=nuovo]'); await P.wait_for_timeout(400); atteso([scritto[0], q] + scritto[2:] in await eventi(), f'{chi}: si salva quello che si era scritto: {await eventi()}')
-    await linguetta(1); v = await P.evaluate(MODULO); atteso(v[0] == '' and v[2:] == ['', '', 'cena', 'tutti'], f'{chi}: dopo averlo salvato il modulo è vuoto: {v}'); await vai('oggi'); await vai('calendario'); await linguetta(1); v = await P.evaluate(MODULO); atteso(v[0] == '' and v[2:] == ['', '', 'cena', 'tutti'], f'{chi}: e resta vuoto cambiando pagina: {v}')
-    atteso(not [k for k in await P.evaluate(RESTA, 'posto lasciato') if 'bozze' in k] and not [k for k in await P.evaluate(RESTA, 'Gino') if 'bozze' in k], f'{chi}: di un appuntamento salvato o tolto non resta la bozza')
+    await linguetta(1); v = await P.evaluate(MODULO); atteso(v[0] == '' and v[2:] == ['', '', 'cena', 'tutti'], f'{chi}: dopo averlo salvato il modulo è vuoto: {v}'); atteso(await P.evaluate(CIMA) == [], f'{chi}: salvato, la riga in cima se ne va: {await P.evaluate(CIMA)}'); await vai('oggi'); await vai('calendario'); await linguetta(1); v = await P.evaluate(MODULO); atteso(v[0] == '' and v[2:] == ['', '', 'cena', 'tutti'], f'{chi}: e resta vuoto cambiando pagina: {v}')
+    atteso(not [k for k in await P.evaluate(RESTA, 'posto lasciato') if 'bozze' in k] and not [k for k in await P.evaluate(RESTA, 'Gino') if 'bozze' in k], f'{chi}: di un appuntamento salvato non resta la bozza')
 
     # ---- 6. ricominciare da capo ----
     await P.fill('#fmEn', 'Non mi serve'); await P.click('[data-tipo=viaggio]'); atteso(not await P.evaluate(TASTO, 'nomod'), f'{chi}: mentre si scrive il modulo non cambia'); await vai('oggi'); await vai('calendario'); t = await P.evaluate(TASTO, 'nomod'); atteso(t == 'Ricomincia da capo', f'{chi}: ritrovato il testo di prima si può ricominciare: {t!r}')
@@ -67,12 +87,24 @@ async def giro(P, chi, marco):
         await P.fill('#fmEn', 'Iniziato di là'); await P.evaluate("() => { const b = document.getElementById('fmMenuBtn'); (b.offsetParent ? b : document.getElementById('mvMenuBtn')).click(); document.querySelector('#fmMenuV [data-t=regia][data-k=calendario]').click(); }"); await P.wait_for_timeout(650)
         v = await P.evaluate(MODULO); atteso(v[0] == 'Iniziato di là' and await P.evaluate("() => FM_TAB()") == 'regia', f'{chi}: nel calendario di Regia c\'è lo stesso testo: {v}'); await P.click('[data-a=nomod]'); await P.wait_for_timeout(300)
 async def main():
+    DOPO = "(() => { const D = Date, d = %d * 864e5; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + d); } static now() { return D.now() + d; } }; })()"
     async with async_playwright() as pw:
         b = await pw.chromium.launch(); R, eR = await regia(b); B, eB = await persona(b, R, 'b'); C, eC = await persona(b, R, 'c'); await allinea(R, B, C, R)
         await asyncio.gather(giro(B, 'app di famiglia', False), giro(R, 'app di Marco', True))
-        # ---- 7. «Riparti da zero»: il telefono riparte vuoto, bozze comprese ----
+        # ---- 7. una data sbagliata, già passata mentre la si scrive, non fa perdere il testo; una che passa dopo sì: di un appuntamento di giorni fa non resta niente, e il modulo è quello del giorno toccato ----
+        await C.evaluate("() => apri('calendario')"); await C.click('[data-pag="1"]'); await C.wait_for_timeout(650); await C.fill('#fmEn', 'Regalo'); await C.evaluate("() => apri('casa')"); await C.evaluate(DOPO % 3); await C.evaluate("() => apri('calendario')"); await C.wait_for_timeout(300); v = await C.evaluate(MODULO)
+        atteso(v[:2] == ['Regalo', TRA(4, '20:00')] and await C.evaluate(CIMA) == GIA, f'la data proposta dal modulo è passata: resta il testo, con una data nuova: {v} {await C.evaluate(CIMA)}'); await C.fill('#fmEn', ''); await C.reload(); await C.wait_for_timeout(1300); await C.evaluate(TOGLI); await C.evaluate("() => apri('calendario')"); await C.click('[data-pag="1"]'); await C.wait_for_timeout(650)
+        await C.fill('#fmEn', 'Cinema'); await C.fill('#fmCq', TRA(-400, '18:30')); await C.click('.persone[data-gruppo="cal"] [data-pers=b]')
+        await C.evaluate("() => apri('casa')"); await C.evaluate("() => apri('calendario')"); await C.wait_for_timeout(300); v = await C.evaluate(MODULO); atteso(v[:2] == ['Cinema', TRA(-400, '18:30')], f'una data già passata scritta adesso resta, col testo: {v}')
+        await C.fill('#fmCq', TRA(5, '18:30')); await C.add_init_script(DOPO % 12); await C.reload(); await C.wait_for_timeout(1300); await C.evaluate(TOGLI); await C.evaluate("() => apri('calendario')"); await C.wait_for_timeout(300)
+        g = (await C.evaluate("() => [...document.querySelectorAll('.cal-g [data-g]')].map(x => x.dataset.g)"))[24]; await C.click(f'.cal-g [data-g="{g}"]'); await C.wait_for_timeout(250); await C.click('[data-pag="1"]'); await C.wait_for_timeout(650); v = await C.evaluate(MODULO)
+        atteso(v == ['', g + 'T19:00', '', '', 'cena', 'tutti'] and await C.evaluate(CIMA) == [] and not await C.evaluate(RESTA, 'Cinema'), f'passata la data, il modulo è quello del giorno toccato, e per tutti: {v} {await C.evaluate(CIMA)} {await C.evaluate(RESTA, "Cinema")}')
+        # ---- 8. «Riparti da zero»: il telefono riparte vuoto, bozze comprese ----
         await B.evaluate("() => apri('calendario')"); await B.click('[data-pag="1"]'); await B.wait_for_timeout(650); await B.fill('#fmEn', 'Scritto da chi c\'era prima'); await R.evaluate("() => FM.azzeraIngresso('b')"); link = await R.evaluate("() => FM.linkInstallazione('b')")
         await B.evaluate("l => FM.collega(l, 'b')", link); await B.wait_for_timeout(300); resta = await B.evaluate(RESTA, "Scritto da chi c'era prima"); atteso(not resta, f'ripartendo da zero non resta il testo di chi c\'era prima: {resta}')
+        # e anche se in quel momento qualcuno sta scrivendo: fra lo svuotamento e la ricarica della pagina passa quasi mezzo secondo
+        await B.evaluate("() => apri('calendario')"); await B.wait_for_timeout(300); await B.click('[data-pag="1"]'); await B.wait_for_timeout(650); await B.click('#fmEn'); await B.keyboard.type('Regalo per '); await R.evaluate("async () => { await FM.azzeraIngresso('b'); await FM.sync(); }"); await B.evaluate("() => { FM.sync(); }")
+        await B.keyboard.type('chi so io, la cosa rossa', delay=40); atteso(await finche(B, "() => !!window.FM && !FM.cfg()"), 'ripartito da zero, il telefono non è più collegato'); await B.wait_for_timeout(1200); resta = await B.evaluate(RESTA, 'Regalo per'); atteso(not resta, f'scrivendo proprio mentre si svuota non torna niente in memoria: {resta}')
         atteso(not eR and not eB and not eC, f'nessun errore: {eR} {eB} {eC}'); await b.close()
     print('fatta: calendario, il testo non si perde')
 asyncio.run(main())

@@ -63,19 +63,19 @@ async def appena_creato(b):
     atteso(not eR and not eI and not eM, f'nessun errore nelle pagine: {eR} {eI} {eM}'); await R.context.close(); await I.context.close(); await M.context.close()
 
 async def a_meta(b):
-    """l'invito si apre ma lo spazio di famiglia non risponde: non è collegata, e l'invito non deve restare buono per qualcun altro"""
+    """l'invito si apre ma lo spazio di famiglia non risponde: non dice che è collegata né «Non riuscito» (si collega da sola appena torna), e l'invito non deve restare buono per qualcun altro"""
     R, eR = await iphone(b); gs = await R.evaluate("FM.cfg().gist")
-    for caso, risposta in (('rete caduta', 0), ('GitHub in errore', 500), ('rete tornata da sola', 0)):
+    for caso, risposta, dice in (('rete caduta', 0, 'Manca la rete: appena torna mi collego da sola'), ('GitHub in errore', 500, 'GitHub non risponde (errore 500): tra poco riprovo da sola'), ('rete tornata da sola', 0, 'Manca la rete: appena torna mi collego da sola')):
         link = await R.evaluate("FM.linkInstallazione('r')"); g = dentro(link)['g']; I, eI, rete = await apparecchio(b, icona=True, misure={'width': 834, 'height': 1210}); rete.update(muto=gs, risposta=risposta)
-        await I.goto(link); await finche(I, "()=>/Non riuscito|è collegata/.test(document.querySelector('#fmCorpo').innerText)"); t = await testo(I)
-        atteso('è collegata' not in t and 'Non riuscito' in t, f'{caso}: non dice che è collegata, dice che non è riuscito: {t[:260]}')
-        await I.click('#fmCorpo [data-a=riprova]', timeout=2000); await I.wait_for_timeout(900); t = await testo(I); atteso('è collegata' not in t and 'Non riuscito' in t, f'{caso}: riprovando senza che sia tornata, lo stesso: {t[:200]}')
+        await I.goto(link); await finche(I, "()=>/Non riuscito|da sola|è collegata/.test(document.querySelector('#fmCorpo').innerText)"); t = await testo(I)
+        atteso('è collegata' not in t and 'Non riuscito' not in t and dice in t, f'{caso}: non dice che è collegata, dice che cosa manca: {t[:260]}')
+        await I.click('#fmCorpo [data-a=riprova]', timeout=2000); await I.wait_for_timeout(900); t = await testo(I); atteso('è collegata' not in t and 'Non riuscito' not in t and dice in t, f'{caso}: riprovando senza che sia tornata, lo stesso: {t[:200]}')
         rete['muto'] = ''
         if risposta: await I.click('#fmCorpo [data-a=riprova]', timeout=2000)
         elif caso == 'rete tornata da sola': await I.evaluate("dispatchEvent(new Event('online'))"); atteso(await finche(I, "()=>/è collegata/.test(document.querySelector('#fmCorpo').innerText)"), f'{caso}: la pagina lo dice da sé, senza toccare niente: {(await testo(I))[:160]}')
         else: await I.goto('about:blank'); await I.goto(link)  # riaperta dall'icona, che ha ancora l'invito
         atteso(await finche(I, "()=>!!FM.cfg()&&FM.stato.fase==='ok'&&FM.nome('b')==='Bice'"), f'{caso}: quando torna si collega'); await I.wait_for_timeout(600); t = await testo(I)
-        atteso(g not in G, f'{caso}: l\'invito usato si cancella anche se il primo tentativo si era fermato a metà'); atteso('#' not in I.url and 'Non riuscito' not in t, f'{caso}: indirizzo pulito e nessun errore rimasto: {I.url} {t[:120]}')
+        atteso(g not in G, f'{caso}: l\'invito usato si cancella anche se il primo tentativo si era fermato a metà'); atteso('#' not in I.url and 'Non riuscito' not in t and dice not in t, f'{caso}: indirizzo pulito e nessun errore rimasto: {I.url} {t[:120]}')
         atteso(not eI, f'nessun errore nelle pagine: {eI}'); await I.context.close()
     # lo stesso per un familiare: invito letto, spazio che non risponde, poi la rete torna
     link = await R.evaluate("FM.linkInstallazione('b')"); g = dentro(link)['g']; F, eF, rete = await apparecchio(b); rete['muto'] = gs; await F.goto('http://localhost:8766/family/b/'); await F.wait_for_timeout(700)
