@@ -727,10 +727,6 @@ setInterval(checkVer,30*60000);
  addEventListener("hashchange",()=>{if(location.hash==="#family")vaiTab("oggi");else if(invitoQui())location.reload()/* collegamento incollato nell'indirizzo con Muoviti già aperta */});
  if(location.hash==="#family")tab="oggi";
  {const h=invitoQui();if(h&&dallaHome&&(FM.cfg()||{}).gist)senzaInvito();else if(h){inv=location.origin+location.pathname+h;tab="regia";sub="collega";const m=document.querySelector('link[rel="manifest"]');if(m&&!dallaHome)m.remove()}}
- /* prima voce del calendario di famiglia: la cena di Natale (una sola volta, se nessuno l'ha già messa) */
- function natale(){try{if(localStorage.getItem("fm-r-natale26")||!FM.cfg()||FM.stato.fase!=="ok")return;const v=FM.vista();FM.setVista("regia");const c=FM.eventiDelGiorno("2026-12-24").some(x=>x.k==="cena"||!x.k)||(FM.mio().via||[]).includes("natale26");FM.setVista(v);
-  if(!c)FM.nuovoEvento({id:"natale26",k:"cena",n:"🎄 Cena di Natale",q:"2026-12-24T19:00",d:"a casa",x:"La vigilia tutti insieme.",per:"tutti"});localStorage.setItem("fm-r-natale26","1")}catch(e){}}
- addEventListener("fm-sync",natale);
  addEventListener("fm-campana",e=>{if(!inv&&FM.chatAttiva()){via=0;chiudiMenu();vaiTab(e.detail)}});/* toccato un avviso (o la fascia di una chiamata): la pagina dove quella cosa si legge. via=0: se l'app lo sa un attimo prima di tornare davanti, chi mancava da più di cinque minuti resta lì e non riparte da Oggi */
  spazio();disegna();if(tab!=="muoviti")FM.sync();if(inv&&dallaHome)collegaInvito();
  /* la piccola festa (festa.js): il 24 dicembre e nei compleanni scritti in Collegamenti, alla prima apertura del giorno (dopo Face ID) */
