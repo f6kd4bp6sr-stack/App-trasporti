@@ -207,11 +207,11 @@
      più di due minuti, resta in s («scritto alle …»). rem = il mio file com'è nello spazio: chi c'è già non cambia più ora, e nemmeno uno
      solo corretto (GitHub può dare ancora la copia di prima, dove non c'è) */
   const RITARDO = 2 * 60000;
-  function inPartenza(rem) { const a = inAttesa(), gia = new Set(((rem || {}).msgs || []).map(m => m.id)), via = mio.msgs.filter(m => a[m.id] > 0 && !gia.has(m.id)), ora = Date.now(), ultimo = via.length ? messaggi().reduce((t, m) => a[m.id] > 0 || m.t > ora + 5 * 60000 ? t : Math.max(t, m.t), 0) : 0;
+  function inPartenza(rem, vera) { const a = inAttesa(), gia = new Set(((rem || {}).msgs || []).map(m => m.id)), via = mio.msgs.filter(m => a[m.id] > 0 && !gia.has(m.id)), ora = Date.now(), ultimo = via.length ? messaggi().reduce((t, m) => a[m.id] > 0 || m.t > vera + 5 * 60000 ? t : Math.max(t, m.t), vera > ora ? vera : 0) : 0;
     via.forEach((m, i) => { const t = Math.max(ora - (via.length - 1 - i), ultimo + 1 + i * 10 + CODICI.indexOf(io())), nato = Math.min(m.t, a[m.id]); if (t <= m.t) return; if (!m.s && ora - nato > RITARDO) m.s = nato; m.t = t; }); return a; } /* nato: a ogni invio fallito m.t si sposta, l'ora del tocco no.
-      Mai prima dell'ultimo messaggio arrivato (2/1/2027): con l'orologio di questo telefono indietro, per chi ha già letto quello il mio sarebbe nato già letto, e non suonerebbe. Non
-       conta un messaggio nato nel futuro (l'orologio era avanti, poi è stato corretto): quelli dopo nascerebbero tutti là. Un orologio indietro di più di cinque minuti resta un limite (vedi pulisci). Se rispondono in due insieme ognuno ha la
-      sua ora: i messaggi il campanello li riconosce da quella */
+      Mai prima dell'ultimo messaggio arrivato (2/1/2027): con l'orologio di questo telefono indietro, per chi ha già letto quello il mio sarebbe nato già letto, e non suonerebbe. Lo stesso
+      con l'ultima scrittura nello spazio (vera, vedi sync). Non conta un messaggio nato nel futuro (l'orologio era avanti, poi è stato corretto): quelli dopo nascerebbero tutti là. Se rispondono in
+      due insieme ognuno ha la sua ora: i messaggi il campanello li riconosce da quella */
   /* «Riparti da zero» (23/12/2026): Regia fa ripartire una lettera. Nel suo file scrive un numero nuovo per quella lettera (azzera), che passa nei
      link fatti da allora (z). I file con un numero più vecchio non valgono per nessuno, e il telefono che lo ha ancora si svuota e torna al benvenuto.
      È un numero e non un'ora da confrontare: gli orologi dei telefoni non c'entrano. */
@@ -247,6 +247,9 @@
       if (!mio.c) mio.c = c.me;
       try {
         const g = await gh("/gists/" + c.gist, null, c.token, copiaDi(c)), F = g.files || {}, nuovi = {}, testi = {}; let proprioIllegibile = false;
+        /* l'ora, se l'orologio di questo telefono è indietro: almeno quella dell'ultima scrittura nello spazio, che GitHub dice con ogni lettura (al secondo). Senza, quello che si scrive nascerebbe già letto
+           per gli altri, e quello che arriva per chi è qui (2/1/2027) */
+        const vera = Math.max(Date.now(), (Date.parse(g.updated_at) || 0) + 1000);
         for (const [fn, f] of Object.entries(F)) {
           const m = /^([a-z])\.fm$/.exec(fn); if (!m || !CODICI.includes(m[1])) continue;
           let txt = f.content;
@@ -283,7 +286,7 @@
             if (giro) { let d = null; try { d = await decifra(testi[L], c.key); } catch (e) {}
               if (d && (+d.z || 0) < giro) { if (L === c.me) proprioScartato = true; continue; } } }
           if (L !== c.me && !(await fidato(L))) { if (tutti[L]) nuovi[L] = tutti[L]; STATO.scartati[L] = Date.now(); continue; }
-          try { const d = pulisci(await decifra(testi[L], c.key), L === c.me); if (!d) continue;
+          try { const d = pulisci(await decifra(testi[L], c.key), L === c.me, vera); if (!d) continue;
             if (L !== c.me) { const at = typeof d.at === "number" ? d.at : 0, prima = typeof visti[L] === "number" ? visti[L] : 0;
               if (at && prima && (at < prima - MARGINE || (at < prima && d.w && vistiW[L] === d.w))) { if (tutti[L]) nuovi[L] = tutti[L]; if (at < prima - MARGINE) STATO.scartati[L] = Date.now(); continue; } /* stesso telefono, versione più vecchia: copia vecchia servita da GitHub */
               if (at > prima) { visti[L] = Math.min(at, Date.now() + 5 * 60000); if (d.w) vistiW[L] = d.w; } }
@@ -318,7 +321,7 @@
         mio.ver = window.FM_VER || "";
         if (c.me !== "r" && !STATO.altroTelefono) soloQuesto(); /* le app di famiglia hanno un telefono solo: quello di prima non riceve più avvisi */
         potaMuti();
-        const partono = STATO.sostituito ? {} : inPartenza(rem);
+        const partono = STATO.sostituito ? {} : inPartenza(rem, vera);
         const corpo = lett => JSON.stringify([mio.msgs, mio.rq, mio.prof, mio.ris, mio.nomi, mio.comp, lett, mio.reaz, mio.fiss, mio.ver, mio.cene, mio.rsvp, mio.mod, mio.moduli, mio.fotoIniz, mio.via, mio.chiavi, mio.uso, mio.moduliT, mio.scelte, mio.modT, mio.modK, mio.voti, mio.decisi, mio.azzera, mio.push, mio.campanello, mio.muti]), h = corpo(mio.lett), lettOra = JSON.stringify(mio.lett) || "null";
         if (uguale) { ultimoPush = impr(h); jset(K("hash"), ultimoPush); lettPush = lettOra; } // stessi dati dell'altro dispositivo: niente da rimandare
         /* è cambiato solo il segno «letto» della chat e il suo turno non è arrivato: aspetta, questo controllo non scrive (fino al 26/12/2026 il primo controllo a
@@ -355,8 +358,8 @@
   function frena(v, lim, prof) { if (prof > 6 || !v || typeof v !== "object") return v;
     if (Array.isArray(v)) return v.map(x => frena(x, lim, prof + 1));
     const o = {}; for (const [k, x] of Object.entries(v)) { if (k === "__proto__") continue; o[k] = k === "t" && typeof x === "number" && x > lim ? 0 : frena(x, lim, prof + 1); } return o; }
-  function pulisci(d, proprio) { /* proprio: l'ha scritto un dispositivo di questa stessa lettera, e le ore restano come sono anche se il suo orologio è avanti: azzerandole i due continuerebbero a correggersi a vicenda */
-    if (!d || typeof d !== "object" || Array.isArray(d)) return null; const o = Object.assign({}, d), lim = proprio ? Infinity : Date.now() + 5 * 60000;
+  function pulisci(d, proprio, vera) { /* proprio: l'ha scritto un dispositivo di questa stessa lettera, e le ore restano come sono anche se il suo orologio è avanti: azzerandole i due continuerebbero a correggersi a vicenda */
+    if (!d || typeof d !== "object" || Array.isArray(d)) return null; const o = Object.assign({}, d), lim = proprio ? Infinity : (vera || Date.now()) + 5 * 60000;
     const ok = x => x && typeof x === "object" && !Array.isArray(x) && typeof x.id === "string" && x.id.length <= 60;
     o.msgs = Array.isArray(d.msgs) ? d.msgs.filter(x => ok(x) && typeof x.x === "string" && typeof x.a === "string") : [];
     delete o.ck; delete o.lettere; /* i check-in e le lettere di Natale non ci sono più */

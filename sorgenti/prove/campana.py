@@ -3,6 +3,7 @@ Niente esce dal computer: Cloudflare è il codice vero di sorgenti/campanello/se
 del telefono e risponde come Apple), e l'avviso arriva al service worker vero dell'app con lo strumento di prova del browser."""
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chat.py'), encoding='utf-8').read())
+SCRITTO = {} # qui il finto GitHub dice anche l'ora dell'ultima scrittura, come quello vero
 # quando una pagina si chiude con una richiesta in volo (keepalive) il browser la porta avanti da solo, fuori dalla prova: con un proxy che non c'è non va da nessuna parte
 from playwright.async_api import BrowserType as _Tipo
 if not getattr(_Tipo, '_senza_rete', False):

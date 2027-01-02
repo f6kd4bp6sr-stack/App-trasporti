@@ -411,8 +411,8 @@ versione qui sopra, che diceva «solo per i Messaggi, mai nomi né testo». Tocc
   nell'app o non ne arriva un altro dopo mezzo minuto; chi legge ed esce prima di mezzo minuto li ritrova lì, già letti, finché non riapre l'app o non arriva un altro avviso. Toccando un avviso con l'app già aperta l'iPhone a volte la porta solo davanti: per questo una chiamata ha anche
   la fascia. Un messaggio che ci mette secondi a partire, mentre qualcuno legge quello di un altro scritto un attimo dopo, a lui risulta già letto e non suona (è il
   limite della chat di due messaggi negli stessi secondi). Con la rete molto lenta una busta può arrivare dopo una partita più tardi: il numero si corregge all'avviso
-  dopo, o aprendo l'app. Se la risposta del servizio si perde e intanto di un invito si cambia il luogo, quell'invito può suonare due volte. Con l'orologio del telefono indietro di più di cinque minuti (messo a mano) quello che si scrive può risultare già letto da chi
-  ha letto cose più recenti, e non suonare; un messaggio scritto con l'orologio avanti di più di cinque minuti torna «da leggere» finché quell'ora non è passata. Sui telefoni che non hanno
+  dopo, o aprendo l'app. Se la risposta del servizio si perde e intanto di un invito si cambia il luogo, quell'invito può suonare due volte. Un messaggio scritto con l'orologio del telefono avanti di più di cinque minuti (messo a mano) torna «da
+  leggere» finché quell'ora non è passata; con l'orologio indietro ci si regola sull'ora dell'ultima scrittura nello spazio, che GitHub dice con ogni lettura. Sui telefoni che non hanno
   ancora la versione nuova (basta aprire l'app una volta) una chiamata o un invito si vedono come «Nuovo messaggio in famiglia» senza altro, e per un invito il numero
   non cambia.
 - Prove: `campanello_chi_t`, `campanello_chiamata_t`, `campanello_inviti_t`, `campanello_controllo_t`, `campanello_da_se_t`, `campanello_da_se_gia_t`,
@@ -421,7 +421,7 @@ versione qui sopra, che diceva «solo per i Messaggi, mai nomi né testo». Tocc
   difetti trovati da una famiglia simulata a caso), `campanello_dove_t` (dove si legge un invito cambiato o lontano), `campanello_fascia_t`; i tocchi e la finestra:
   `campanello_tocchi_t`, `campanello_attese_t`, `campanello_tasti_t`, `campanello_chiusa_t` (la fascia e la ✕), `campanello_traverso_t` (telefono di lato); gli inviti cambiati:
   `campanello_rispondi_t`; i casi rari: `campanello_sblocco_t` (app bloccata), `campanello_viva_t` (app messa via ma ancora viva), `campanello_insieme_t` (chiamata e invito),
-  `campanello_piena_t` (memoria piena nell'app di Marco), `campanello_orologi_t`, `campanello_tardi_t` (scritture in ritardo). Più quelle della sezione sopra, adattate. **Da provare su iPhone veri**: la finestra alla prima apertura
+  `campanello_piena_t` (memoria piena nell'app di Marco), `campanello_orologi_t` e `campanello_indietro_t` (orologi sbagliati), `campanello_tardi_t` (scritture in ritardo). Più quelle della sezione sopra, adattate. **Da provare su iPhone veri**: la finestra alla prima apertura
   dopo l'aggiornamento e il permesso chiesto da «Attiva»; chi aveva già il numero sull'icona (deve trovarsi iscritto senza domande dell'iPhone: se invece
   serve un tocco, compare la richiesta); il nome nell'avviso a telefono bloccato; una chiamata a tutti, anche con
   l'app aperta; un invito nuovo e il tocco che apre Oggi; un invito spostato; «Prova» da Regia su un altro telefono; un avviso che arriva due volte (il secondo muto);
