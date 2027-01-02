@@ -780,10 +780,10 @@
   }
   /* legge e apre un file di invito dal suo gist (senza chiave GitHub): lo usano la consegna vera e quella di prova */
   async function leggiInvito(g, file, ik) {
-    let r; try { r = await fetch(API + "/gists/" + g, { cache: "no-store", headers: { Accept: "application/vnd.github+json" } }); } catch (e) { throw new Error("serve internet per collegarsi: riprova tra poco"); }
+    let r, j; try { [r, j] = await conTempo(API, 12000, signal => fetch(API + "/gists/" + g, { cache: "no-store", headers: { Accept: "application/vnd.github+json" }, signal }), async r => [r, r.ok ? await r.json() : {}], "invito"); } catch (e) { throw new Error("serve internet per collegarsi: riprova tra poco"); }
     if (r.status === 404) throw new Error(USATO);
     if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? "GitHub chiede di aspettare un po': riprova tra qualche minuto" : "errore " + r.status);
-    const f = ((await r.json()).files || {})[file]; if (!f) throw new Error(USATO);
+    const f = (j.files || {})[file]; if (!f) throw new Error(USATO);
     let txt = f.content; if (f.truncated && f.raw_url) txt = await grezzo(f.raw_url);
     const scade = scadenzaInvito(txt); if (!scade || scade < Date.now()) throw new Error(USATO);
     if (/^FMI\.\d+\.FM1\.z\./.test(txt) && typeof DecompressionStream === "undefined") throw new Error("Family serve iOS 16.4 o più recente: aggiorna l'iPhone e riapri il link");
@@ -844,7 +844,7 @@
   }
   /* che cosa dire a chi si sta collegando (2/1/2027). Letto l'invito il telefono è già collegato: se la prima lettura dei dati non riesce si riprova da soli, e «Non riuscito», che restava scritto anche quando poi
      riusciva, è solo per quello che da solo non passa. no = perché non è andato l'ultimo codice provato */
-  const esitoCollega = no => STATO.fase !== "errore" ? "Mi collego…" : /^(chiave GitHub non valida|spazio di famiglia non trovato)$/.test(STATO.err) ? "Non riuscito: " + (no || STATO.err) :
+  const esitoCollega = no => STATO.fase !== "errore" ? "Mi collego…" : /^(chiave GitHub non valida$|spazio di famiglia non trovato$|il tuo file di famiglia non si legge)/.test(STATO.err) ? "Non riuscito: " + (no || STATO.err) :
     STATO.err === "manca la rete" ? "Manca la rete: appena torna mi collego da sola." : /^GitHub/.test(STATO.err) ? STATO.err /* dice già che riprova, e quando */ : "GitHub non risponde (" + STATO.err + "): tra poco riprovo da sola.";
   async function creaSpazio(token) { // solo Regia
     token = String(token || "").trim(); if (!token) throw new Error("inserisci la chiave GitHub");

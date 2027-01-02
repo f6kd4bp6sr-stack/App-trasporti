@@ -9,13 +9,18 @@ DETTO = """(() => { window._detto = []; const g = () => { const e = document.get
 ASPETTA, GIU, MIO = 'Manca la rete: appena torna mi collego da sola.', 'GitHub non risponde (errore 502): tra poco riprovo da sola.', 'Mi collego…'
 DENTRO = "() => { const n = document.getElementById('nav'); return !!n && !n.hidden && FM.stato.fase === 'ok' && !document.getElementById('cod'); }"
 TORNA = "() => dispatchEvent(new Event('online'))"
+SVELTO = "(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms >= 12000 && ms < 60000 ? ms / 20 : ms, ...a); })()" # le attese lunghe (dodici secondi e più) passano venti volte più in fretta
+INTERNET = 'Non riuscito: serve internet per collegarsi: riprova tra poco'
+# la memoria dell'app non accetta più una certa voce
+PIENA = "r => { const s = Storage.prototype.setItem, v = new RegExp(r); window._no = 0; Storage.prototype.setItem = function (k, x) { if (v.test(k + '=' + x)) { _no++; throw new DOMException('pieno', 'QuotaExceededError'); } return s.call(this, k, x); }; }"
 class Rete:
     """la rete di un telefono: conta le letture dell'invito e dello spazio, e quelle dello spazio (o tutto) le fa mancare"""
-    def __init__(self, gid): self.gid, self.spazio, self.inviti, self.cade, self.tutto, self.stato, self.lento = gid, 0, 0, 0, False, 0, 0
+    def __init__(self, gid): self.gid, self.spazio, self.inviti, self.cade, self.tutto, self.stato, self.lento, self.appeso = gid, 0, 0, 0, False, 0, 0, False
     async def rotta(self, route):
         r = route.request; lettura = r.method == 'GET' and '/gists/' in r.url; qui = lettura and r.url.split('?')[0].endswith('/gists/' + self.gid); self.spazio += qui; self.inviti += lettura and not qui
         if self.tutto or qui and self.cade > 0: self.cade -= qui; return await route.abort('internetdisconnected')
         if qui and self.stato: return await route.fulfill(status=self.stato, json={'message': 'API rate limit exceeded'} if self.stato == 429 else {})
+        if lettura and not qui and self.appeso: return # nessuna risposta, mai
         if lettura and not qui and self.lento: await asyncio.sleep(self.lento)
         await route.fallback()
 async def main():
@@ -23,9 +28,9 @@ async def main():
         b = await pw.chromium.launch(); R, eR = await regia(b); gid = await R.evaluate("() => FM.cfg().gist"); errori = []
         for k in 'abcdef': await assegna(R, k)
         await allinea(R)
-        async def telefono(k, icona=True, apri=True):
+        async def telefono(k, icona=True, apri=True, prima=''):
             """un telefono nuovo col link di Regia, aperto dall'icona (si collega da solo) o nel browser (si incolla il codice)"""
-            P, e = await ctx(b); errori.append(e); N = Rete(gid); await P.context.route('https://api.github.com/**', N.rotta); await P.add_init_script(DETTO); link = await R.evaluate("k => FM.linkInstallazione(k)", k)
+            P, e = await ctx(b); errori.append(e); N = Rete(gid); await P.context.route('https://api.github.com/**', N.rotta); await P.add_init_script(DETTO + ';' + prima); link = await R.evaluate("k => FM.linkInstallazione(k)", k)
             if icona: await P.add_init_script(ICONA)
             await P.goto(link); await P.wait_for_timeout(500)
             if not icona: await P.click('[data-a=b]')
@@ -43,7 +48,7 @@ async def main():
             P, N, _ = await telefono('b', icona=False); N.cade = 99; await P.click('[data-a=inc]'); atteso(await finche(P, "t => document.getElementById('err').textContent === t", ASPETTA), f'col codice: aspetta la rete: {await P.evaluate("() => _detto")}')
             N.tutto = True; await P.click('[data-a=inc]'); await P.wait_for_timeout(700); t = await P.inner_text('#err'); atteso(t == ASPETTA, f'col codice: un altro tocco senza rete non dice che è andata male: {t!r}')
             await P.reload(); await P.wait_for_timeout(900); t = await P.inner_text('#err'); atteso(t == ASPETTA, f'col codice: riaperta senza rete aspetta ancora: {t!r}')
-            N.tutto, N.cade = False, 0; prima = N.inviti; await P.evaluate(TORNA); await entrato(P, 'col codice, riaperta'); atteso(N.inviti == prima, f'col codice: riaperta non usa di nuovo l\'invito: {N.inviti - prima}')
+            N.tutto, N.cade = False, 0; prima = N.inviti; await P.click('[data-a=inc]'); await entrato(P, 'col codice, riaperta: il tasto riprova subito, anche con la casella vuota', ms=2500); atteso(N.inviti == prima, f'col codice: riaperta non usa di nuovo l\'invito: {N.inviti - prima}')
         async def icona_riaperta(): # ---- 3. come sopra ma dall'icona, dove il codice è da parte e si usava di nuovo da sé ----
             P, N, link = await telefono('c', apri=False); N.cade = 99; await accetta(P); atteso(await finche(P, "t => _detto.includes(t)", ASPETTA), 'icona riaperta: aspetta la rete'); await P.goto('about:blank'); await P.goto(link); await P.wait_for_timeout(900); d = await P.evaluate("() => _detto")
             atteso(d and d[-1] == ASPETTA and N.inviti == 1, f'icona riaperta: aspetta ancora, senza usare di nuovo l\'invito: {d}, letture dell\'invito {N.inviti}'); N.cade = 0; await P.evaluate(TORNA); await entrato(P, 'icona riaperta'); atteso(N.inviti == 1, f'icona riaperta: l\'invito si è letto una volta sola: {N.inviti}')
@@ -57,16 +62,37 @@ async def main():
         async def sbagliato(): # ---- 5. codici che non vanno: niente è collegato, la pagina resta e si riprova ----
             P, N, link = await telefono('e', icona=False); await P.fill('#cod', 'ciao'); await P.click('[data-a=inc]'); await P.wait_for_timeout(300); t = await P.inner_text('#err'); atteso(t.startswith('Non riuscito: codice non riconosciuto'), f'codice sbagliato: lo dice: {t!r}')
             N.tutto = True; await P.fill('#cod', link); await P.click('[data-a=inc]'); await P.wait_for_timeout(500); t = await P.inner_text('#err'); atteso(t == 'Non riuscito: serve internet per collegarsi: riprova tra poco' and await P.evaluate("() => !FM.cfg()"), f'senza rete dall\'inizio: non è collegato, e lo dice: {t!r}')
-            await P.evaluate("() => FM.sync()"); await P.wait_for_timeout(300); atteso(await P.input_value('#cod') == link, 'e il codice resta scritto'); N.tutto = False; await P.click('[data-a=inc]'); atteso(await finche(P, DENTRO, ms=6000), 'tornata la rete, un altro tocco e si entra')
+            await P.evaluate("() => FM.sync()"); await P.wait_for_timeout(300); atteso(await P.input_value('#cod') == link, 'e il codice resta scritto'); await P.evaluate("() => render()"); await P.wait_for_timeout(200); atteso(await P.input_value('#cod') == link and await P.inner_text('#err') == INTERNET, 'anche se la pagina si ridisegna'); N.tutto = False; await P.click('[data-a=inc]'); atteso(await finche(P, DENTRO, ms=6000), 'tornata la rete, un altro tocco e si entra')
         async def ridisegno(): # ---- 6. la pagina si ridisegna a metà (arriva l'elenco dei moduli): il collegamento in corso resta uno, e la pagina lo segue ----
-            P, N, _ = await telefono('f', apri=False); N.lento = 1.5; await accetta(P); await P.wait_for_timeout(200); await P.evaluate("() => render()"); await P.wait_for_timeout(200); t = await P.inner_text('#err'); atteso(t == MIO, f'ridisegnata a metà: dice ancora che si collega: {t!r}')
+            P, N, _ = await telefono('f', apri=False); N.lento = 1.5; await accetta(P); await P.wait_for_timeout(200); await P.evaluate("() => render()"); await P.wait_for_timeout(200); t = await P.inner_text('#err'); atteso(t == MIO, f'ridisegnata a metà: dice ancora che si collega: {t!r}'); t = await P.input_value('#cod'); atteso(t.startswith('FM2:'), f'ridisegnata a metà: il codice dell\'icona resta nella casella: {t[:12]!r}')
             await P.click('[data-a=inc]'); await P.wait_for_timeout(200); t = await P.inner_text('#err'); atteso(t == MIO, f'mentre si collega un altro tocco sul tasto non conta: {t!r}')
             await entrato(P, 'ridisegnata a metà'); atteso(N.inviti == 1, f'ridisegnata a metà: l\'invito si usa una volta sola: {N.inviti}')
         async def ipad(): # ---- l'iPad di Marco: la pagina è un'altra, la frase la stessa ----
-            P, e = await ctx(b); errori.append(e); N = Rete(gid); N.cade = 99; await P.context.route('https://api.github.com/**', N.rotta); await P.add_init_script(ICONA); await P.goto(await R.evaluate("() => FM.linkInstallazione('r')")); DICE = "() => (document.querySelector('#fmCorpo [role=status]') || {}).textContent"
+            P, e = await ctx(b); errori.append(e); N = Rete(gid); N.cade, N.appeso = 99, True; await P.context.route('https://api.github.com/**', N.rotta); await P.add_init_script(ICONA + ';' + SVELTO); await P.goto(await R.evaluate("() => FM.linkInstallazione('r')")); DICE = "() => (document.querySelector('#fmCorpo [role=status]') || {}).textContent"
+            atteso(await finche(P, "t => (document.querySelector('#fmCorpo [role=status]') || {}).textContent === t", INTERNET), f'iPad: l\'invito non risponde mai: dopo un po\' lo dice, col tasto per riprovare: {await P.evaluate(DICE)!r}'); N.appeso = False; await P.click('#fmCorpo [data-a=riprova]')
             atteso(await finche(P, "t => (document.querySelector('#fmCorpo [role=status]') || {}).textContent === t", ASPETTA), f'iPad: aspetta la rete: {await P.evaluate(DICE)!r}'); N.tutto = True; await P.click('#fmCorpo [data-a=riprova]'); await P.wait_for_timeout(700); t = await P.evaluate(DICE)
             atteso(t == ASPETTA, f'iPad: «Riprova» senza rete non dice che è andata male: {t!r}'); N.tutto, N.cade, N.stato = False, 0, 502; await P.evaluate(TORNA); atteso(await finche(P, "t => (document.querySelector('#fmCorpo [role=status]') || {}).textContent === t", GIU), f'iPad: se intanto cambia la causa, la frase cambia: {await P.evaluate(DICE)!r}'); N.stato = 0; await P.evaluate(TORNA); atteso(await finche(P, "() => /Muoviti è collegata/.test(document.querySelector('#fmCorpo').innerText)", ms=6000), 'iPad: tornata la rete si collega da sola')
+        async def appeso(): # ---- 6a. l'invito non risponde mai: la pagina non resta ferma, e il tasto riprova ----
+            P, N, _ = await telefono('a', apri=False, prima=SVELTO); N.appeso = True; await accetta(P); ok = await finche(P, "t => document.getElementById('err').textContent === t", INTERNET); atteso(ok, f'invito appeso: dopo un po\' lo dice: {await P.evaluate("() => _detto")}')
+            N.appeso = False; await P.click('[data-a=inc]'); atteso(await finche(P, DENTRO, ms=3000), f'invito appeso: un altro tocco e si entra: {await P.evaluate("() => _detto")}')
+        async def secondo_codice(): # ---- 6b. l'icona porta un invito sostituito; mentre lo prova si incolla quello nuovo: vale quello ----
+            P, N, _ = await telefono('b', apri=False); nuovo = await R.evaluate("() => FM.linkInstallazione('b')"); N.lento = 1.5; await accetta(P); await P.wait_for_timeout(200); await P.fill('#cod', nuovo); await P.click('[data-a=inc]'); await P.wait_for_timeout(300)
+            t = await P.inner_text('#err'); atteso(t == MIO, f'secondo codice: si collega: {t!r}'); await entrato(P, 'secondo codice'); atteso(N.inviti == 2, f'secondo codice: un invito per volta: {N.inviti}')
+        async def annullata(): # ---- 6c. riaperta l'app, «Annulla, resto collegato» mentre aspetta, e più tardi «Ricollega»: il codice dell'icona, ormai usato, non torna ----
+            P, N, link = await telefono('c', apri=False); N.cade = 99; await accetta(P); await finche(P, "t => _detto.includes(t)", ASPETTA); await P.reload(); await P.wait_for_timeout(900); await P.click('[data-a=annulla]'); await P.wait_for_timeout(300); x = await P.evaluate("() => localStorage['fm-c-codice']"); atteso(x in ('null', None), f'annullata: il codice dell\'icona non resta da parte: {str(x)[:12]}')
+            await P.evaluate("c => { localStorage['fm-c-codice'] = JSON.stringify(c); apri('imp'); }", link) # un telefono che ce l'ha ancora dalla versione di prima
+            await P.wait_for_timeout(300); prima = N.inviti; await P.click('[data-a=ricollega]'); await P.wait_for_timeout(700)
+            t = [await P.input_value('#cod'), await P.inner_text('#err')]; atteso(t == ['', ''] and N.inviti == prima, f'annullata: «Ricollega» parte da una pagina vuota: {t} {N.inviti - prima}')
+            # riuscito subito, si torna nelle Impostazioni: lì la riga dell'esito è quella di Face ID, e del collegamento non dice niente
+            N.cade = 0; await P.fill('#cod', await R.evaluate("() => FM.linkInstallazione('c')")); await P.click('[data-a=inc]'); atteso(await finche(P, DENTRO, ms=6000), 'annullata: col link nuovo si entra'); await P.wait_for_timeout(300); t = await P.evaluate("() => document.getElementById('main').innerText"); atteso('Ricevi' in t or 'Face ID' in t, 'e si torna nelle Impostazioni'); atteso(MIO not in t and 'Non riuscito' not in t, 'ricollegato: nelle Impostazioni non resta scritto che si sta collegando')
+        async def rovinato(): # ---- 6d. il proprio file nello spazio di famiglia non si legge: da solo non passa, e non si promette di riprovare ----
+            P, N, _ = await telefono('d', icona=False); f = G[gid]['d.fm']; buono = f['content']; f['content'] = 'FM1.rovinato'; await P.click('[data-a=inc]'); ok = await finche(P, "() => /^Non riuscito: il tuo file di famiglia non si legge/.test(document.getElementById('err').textContent)"); atteso(ok, f'file rovinato: lo dice: {await P.evaluate("() => _detto")}')
+            f['content'] = buono; await P.click('[data-a=inc]'); atteso(await finche(P, DENTRO, ms=3000), f'file tornato a posto: lo stesso tocco, e si entra: {await P.evaluate("() => _detto")}'); atteso(N.inviti == 1, f'senza rileggere l\'invito, che non vale più: {N.inviti}')
+        async def piena(): # ---- 6e. la memoria dell'app non accetta il collegamento, o il passo fatto: lo dice, e non si pianta ----
+            P, N, _ = await telefono('e', icona=False); await P.evaluate(PIENA, '-cfg='); await P.click('[data-a=inc]'); await finche(P, "() => _no > 0"); await P.wait_for_timeout(900); t = await P.inner_text('#err'); atteso(t == 'Non riuscito: il telefono non riesce a salvarlo', f'memoria piena: lo dice: {t!r} {await P.evaluate("() => _detto")}')
+            Q, M, _ = await telefono('f', icona=False); await Q.evaluate(PIENA, '-passo=4'); await Q.click('[data-a=inc]'); await finche(Q, "() => FM.stato.fase === 'ok'"); await Q.wait_for_timeout(600); n = await Q.evaluate("() => _no"); atteso(0 < n < 5 and await Q.evaluate("() => !!document.getElementById('cod')"), f'memoria piena: la pagina non chiama sé stessa senza fine: {n}')
         await asyncio.gather(dall_icona(), col_codice(), icona_riaperta(), github_giu(), sbagliato(), ridisegno(), ipad())
+        await asyncio.gather(appeso(), secondo_codice(), annullata(), rovinato(), piena())
         # ---- 7. «Ricollega con un nuovo codice»: il collegamento di prima continua a funzionare e non chiude la pagina; quello nuovo sì, anche se la rete manca un attimo ----
         P, e = await persona(b, R, 'b'); errori.append(e); N = Rete(gid); await P.context.route('https://api.github.com/**', N.rotta); await P.evaluate("() => document.querySelectorAll('.benv,.fm-festa').forEach(x => x.remove())")
         async def ricollega(): # il tasto c'è quando Family non riesce a sincronizzarsi; poi la rete torna

@@ -483,14 +483,15 @@ const EVID = { mezzi: "Prossimo mezzo", messaggi: "Messaggi", cena: "Calendario 
 /* che cosa vede Regia: lo stesso testo nel benvenuto e in «Come funziona», dove lo ritrova anche chi l'app l'ha già (25/12/2026: le
    statistiche contano, settimana per settimana, anche le pagine e i moduli aperti; mai l'ora) */
 const COSA_VEDE_REGIA = () => `<div class="card"><h3>Cosa vede Regia</h3><p>Marco, dalla sua app di Regia, ${FM.chatAttiva() ? "legge come tutti la chat di famiglia (è una sola) e " : ""}vede tutto il calendario, linee, preferenze, idee e le statistiche d'uso: quante volte al giorno si apre l'app e quante volte, settimana per settimana, si aprono le sue pagine e i suoi moduli (sono solo numeri: non dicono a che ora). Vede anche quando ogni telefono si è collegato l'ultima volta${FM.campanello.collegato() && FM.chatAttiva() ? " e se riceve gli avvisi dei messaggi" : ""}. Fuori dalla famiglia nessuno: su internet i dati viaggiano cifrati e restano illeggibili.${FM.campanello.collegato() && FM.chatAttiva() ? " Gli avvisi passano da Cloudflare e da Apple: vedono quando ne parte uno, da quale connessione, da quale sito e verso quale telefono, mai nomi né testi." : ""} Tra voi, chi vede cosa lo decide l'app: è una regola di famiglia, non un lucchetto.</p></div>`;
-/* la pagina «Collegati alla famiglia». preso: il collegamento di adesso l'ha fatto lei («rilego» è quello che c'era già, aprendola da «Ricollega con un nuovo codice»). collego: c'è un codice in prova; rifiuto: perché
-   l'ultimo non è andato */
-let collego = false, rifiuto = ""; const preso = () => ((FM.cfg() || {}).dal || 0) !== L.get("rilego", 0), esito = () => collego ? "Mi collego…" : preso() ? FM.esitoCollega(rifiuto) : rifiuto && "Non riuscito: " + rifiuto;
+/* la pagina «Collegati alla famiglia». preso: il collegamento di adesso l'ha fatto lei («rilego» è quello che c'era già, aprendola da «Ricollega con un nuovo codice»). collego: c'è un codice in prova; dopo: quello
+   dato intanto; buono: quello che ha collegato; rifiuto: perché l'ultimo non è andato */
+let collego = false, rifiuto = "", dopo = "", buono = ""; const preso = () => ((FM.cfg() || {}).dal || 0) !== L.get("rilego", 0), esito = () => collego ? "Mi collego…" : preso() ? FM.esitoCollega(rifiuto) : rifiuto && "Non riuscito: " + rifiuto;
+const dico = () => { const e = $("cod") && $("err"), t = esito(); if (e && e.textContent !== t) e.textContent = t; }; /* solo se la pagina è ancora questa: «err» c'è anche nelle Impostazioni */
 function wizard(el) {
   const p = L.get("passo", 0), passo = PASSI[p];
   const barra = p < 2 ? `<div class="passi">${[0, 1].map(i => `<i class="${i <= p ? "on" : ""}"></i>`).join("")}</div>` : ""; /* alla consegna i passi sono due; dalle Impostazioni (foto, aspetto) niente barra */
   const avanti = () => { L.set("passo", p + 1); render(); scrollTo(0, 0); };
-  const fine = () => { L.set("rifai", 0); L.set("passo", PASSI.length); if (!(FM.mio().prof || {}).pronto) FM.profilo({ pronto: Date.now() }); render(); scrollTo(0, 0); };
+  const fine = () => { L.set("rifai", 0); L.set("passo", PASSI.length); if (L.get("passo", 0) < PASSI.length) return false; /* la memoria non lo accetta: la pagina resta, e si ritenta alla prossima sincronizzazione */ if (!(FM.mio().prof || {}).pronto) FM.profilo({ pronto: Date.now() }); render(); scrollTo(0, 0); return true; };
   if (passo === "benvenuto") {
     el.innerHTML = barra + `<p class="big">${TESTO_BENVENUTO().titolo} 🎁</p>
       <div class="card"><p style="color:inherit">${TESTO_BENVENUTO().testo}</p></div>
@@ -505,12 +506,15 @@ function wizard(el) {
     el.onclick = e => { if (e.target.closest('[data-a="entra"]')) fine(); else if (e.target.closest('[data-a="riprova"]')) va(); }; va();
   } else if (passo === "collega" && DEMO) { fine(); /* nella dimostrazione non c'è niente da collegare */
   } else if (passo === "collega") {
-    if (preso() && FM.stato.fase === "ok") { L.set("codice", null); return fine(); } /* collegato: subito, o più tardi da sola quando torna la rete */
+    if (preso() && FM.stato.fase === "ok") { L.set("codice", null); if (fine()) return; } /* collegato: subito, o più tardi da sola quando torna la rete */
+    const icona = standalone && !preso() && L.get("codice", null) || "", cod = $("cod") ? $("cod").value : icona; /* icona: il codice con cui è stata installata. Solo nell'app sulla Home: Safari non deve diventare un secondo telefono. Ridisegnata, la casella resta com'era */
     el.innerHTML = barra + `<p class="big">Collegati alla famiglia</p><div class="card"><p>Inquadra il QR che ti mostra Marco dalla sua app, oppure incolla il codice.</p><button class="w" data-a="scan">📷 Inquadra il QR</button><div id="cam"></div>
-      <textarea id="cod" placeholder="FM2:… (o il link intero)" style="margin-top:7px;min-height:60px"></textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut">${ESC(esito())}</p>${FM.cfg() ? `<button class="w alt" data-a="annulla">Annulla, resto collegato</button>` : ""}</div>`;
-    const dico = () => { if ($("err")) $("err").textContent = esito(); }, usa = async s => { if (collego) return; collego = true; rifiuto = ""; dico(); try { await FM.collega(s, P.code); } catch (x) { rifiuto = x.message; } collego = false; dico(); }; /* riuscito, la pagina non c'è già più: vedi «fm-sync» più sotto */
-    el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "annulla") { L.set("passo", PASSI.length); render(); return; } if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
-    if (L.get("codice", null) && standalone && !collego && !preso()) { el.querySelector("#cod").value = L.get("codice"); usa(L.get("codice")); } // solo nell'app sulla Home: Safari non deve diventare un secondo telefono
+      <textarea id="cod" placeholder="FM2:… (o il link intero)" style="margin-top:7px;min-height:60px">${ESC(cod)}</textarea><button class="w alt" data-a="inc">Usa il codice</button><p id="err" class="mut" role="status">${ESC(esito())}</p>${FM.cfg() ? `<button class="w alt" data-a="annulla">Annulla, resto collegato</button>` : ""}</div>`;
+    const usa = async s => { if (collego) { dopo = s; return; } collego = true; rifiuto = dopo = ""; dico();
+      try { if (preso() && (!s.trim() || s === buono)) await FM.sync(); /* l'invito è già stato letto e non vale più: si rileggono solo i dati */ else { await FM.collega(s, P.code); buono = s; if (!preso()) rifiuto = "il telefono non riesce a salvarlo"; } } catch (x) { rifiuto = x.message; }
+      collego = false; if (dopo.trim() && dopo !== s && !(preso() && FM.stato.fase === "ok")) return usa(dopo); /* vale l'ultimo codice dato */ dico(); }; /* riuscito, la pagina non c'è già più: vedi «fm-sync» più sotto */
+    el.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; if (a.dataset.a === "annulla") { L.set("codice", null); L.set("passo", PASSI.length); render(); return; } if (a.dataset.a === "inc") usa(el.querySelector("#cod").value); if (a.dataset.a === "scan") scan(el.querySelector("#cam"), usa); };
+    if (icona && cod === icona && !collego) usa(icona);
   } else if (passo === "foto") {
     const f = FM.fotoDi(P.code);
     el.innerHTML = barra + `<p class="big">Nome e foto</p><div class="card"><p class="q" style="margin-top:0">Il tuo nome</p><input id="mioNome" maxlength="30" value="${ESC(FM.nome(P.code).startsWith("Ingresso") ? "" : FM.nome(P.code))}" placeholder="Come ti chiamano in famiglia"></div><div class="card" style="text-align:center">${f ? `<img src="${ESC(f)}" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">` : `<div style="width:120px;height:120px;border-radius:50%;background:var(--fm-acc-p,var(--c));margin:0 auto;display:grid;place-items:center;color:#fff;font-size:48px">🙂</div>`}
@@ -653,7 +657,7 @@ function uiImpostazioni(el) {
     if (a.dataset.a === "nome") { const n = el.querySelector("#mioNome").value.trim(); FM.profilo({ nome: n && n !== FM.nomeRegia(P.code) ? n : "" }); a.textContent = "Salvato ✓"; }
     if (a.dataset.a === "idee") apri("idee");
     if (a.dataset.a === "aspetto") { L.set("passo", PASSI.indexOf("aspetto")); L.set("rifai", 1); render(); }
-    if (a.dataset.a === "ricollega") { L.set("rilego", (FM.cfg() || {}).dal || 0); rifiuto = ""; L.set("passo", 1); render(); }
+    if (a.dataset.a === "ricollega") { L.set("rilego", (FM.cfg() || {}).dal || 0); rifiuto = ""; L.set("codice", null); L.set("passo", 1); render(); }
     if (a.dataset.a === "profilo") { L.set("passo", 2); render(); } };
 }
 const PAGINE = {
@@ -860,7 +864,7 @@ function aggiornaPallino() { if (FM.badgeOk()) FM.pallino(novita(), true); }
 window.addEventListener("fm-sync", aggiornaPallino);
 window.addEventListener("fm-campana", e => { if (L.get("passo", 0) >= PASSI.length && FM.chatAttiva()) apri(e.detail === "oggi" ? "casa" : e.detail); }); /* toccato un avviso (o la fascia di una chiamata): la pagina dove quella cosa si legge */
 document.addEventListener("visibilitychange", aggiornaPallino);
-window.addEventListener("fm-sync", () => { if (PASSI[L.get("passo", 0)] !== "collega" || !preso()) return; if (FM.stato.fase === "ok") render(); else if ($("err")) $("err").textContent = esito(); });
+window.addEventListener("fm-sync", () => { if (PASSI[L.get("passo", 0)] !== "collega" || !preso()) return; if (FM.stato.fase === "ok") render(); else dico(); });
 let ricollego = false;
 window.addEventListener("fm-sync", () => { /* telefono sostituito che ha aperto un link nuovo di Regia: si ricollega da solo con quello */
   const cn = L.get("codiceNuovo", ""); if (cn && FM.stato.sostituito && !ricollego) { ricollego = true; L.set("codiceNuovo", ""); FM.collega(cn, P.code).catch(() => {}).then(() => { ricollego = false; }); }
