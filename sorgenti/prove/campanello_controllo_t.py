@@ -34,7 +34,7 @@ async def main():
 
         # 2. «Prova» su Bice: una busta sola, al suo telefono, che dice di chi è la prova. Ad app chiusa l'avviso arriva
         await T.chiudi(); await suonate(); CF['viste'].clear(); await R.click('#fmCorpo [data-a=provachi][data-k=b]'); await dice(R, 'Mandato', 'la prova a Bice'); atteso('Bice' in await R.evaluate(DETTO), f'dice a chi: {await R.evaluate(DETTO)}')
-        sb, sc, sr = await suonate(T.Q, C, R); atteso(len(sb) == 1 and sb[0].get('p') == 1 and sb[0]['da'] == 'Marco' and sb[0]['m'] == [] and sb[0]['n'] == 0 and set(sb[0]) == {'f', 'm', 'n', 'da', 'p'} and sc == [] and sr == [] and len(CF['viste']) == 1, f'una busta sola, a Bice: {sb} {sc} {sr} {len(CF["viste"])}')
+        sb, sc, sr = await suonate(T.Q, C, R); atteso(len(sb) == 1 and sb[0].get('p') == 1 and sb[0]['da'] == 'Marco' and sb[0]['m'] == [] and sb[0]['n'] == 0 and set(sb[0]) == {'f', 'm', 'n', 'da', 'p', 'w'} and sc == [] and sr == [] and len(CF['viste']) == 1, f'una busta sola, a Bice: {sb} {sc} {sr} {len(CF["viste"])}')
         await T.consegna(*sb); atteso(await T.avvisi() == [['🔔 Il campanello funziona', 'È solo una prova di Marco']], f'sul telefono di Bice: {await T.avvisi()}'); atteso(await R.evaluate(MIEI) == [], 'niente da segnalare')
         # con l'app aperta e davanti agli occhi l'avviso della prova resta: se sparisse dopo un attimo non si capirebbe se funziona
         await T.apri(); await allinea(B); await B.wait_for_timeout(500); atteso(await T.avvisi() == [], 'aprendo l\'app l\'avviso di prima va via'); await T.consegna({'p': 1, 'da': 'Marco'}); await B.wait_for_timeout(2500)

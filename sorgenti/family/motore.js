@@ -2075,27 +2075,27 @@
   /* quello che questo telefono ha già letto, per il conto che il service worker fa ad app chiusa (n: il numero sull'icona, che conta anche inviti e richieste). Letto tutto, via anche l'avviso */
   function statoQui(n, inv) { const l = messaggi(), non = daLeggere(l), visti = new Set(vistiQui()), ore = v => v.map(m => Math.floor(m.t)); const ch = non.filter(chiamaDavvero).pop();
     return Object.assign({ f: Math.floor(lettoFin(io())), v: ore(l.filter(m => visti.has(m.id))), m: ore(non), x: Math.max(0, n - non.length) }, ch && { c: [Math.floor(ch.t), nomeCorto(ch.da), chiamataDi(ch)] },
-      { i: invitiPer(io()).map(x => x.id).slice(0, 20), k: inv ? 1 : 0 }); } /* i: gli inviti che l'app conosce (k: 1 = già contati in x). Uno arrivato con una busta e che qui non c'è lo aggiunge il service worker */
+      { i: invitiPer(io()).map(x => x.id).slice(0, 60), k: inv ? 1 : 0 }); } /* i: gli inviti che l'app conosce (k: 1 = già contati in x). Uno arrivato con una busta e che qui non c'è lo aggiunge il service worker */
   /* l'avviso si toglie con l'app davanti agli occhi, quando non c'è più niente da leggere: appena ci torna, o quando il conto cambia. Messa via (ma ancora viva) l'app può aggiornarsi
      senza che nessuno abbia visto niente, e un invito appena annunciato non è tra i messaggi da leggere: lì l'avviso resta. Se ne ha annunciato uno che qui non è ancora arrivato (j), pure.
      Uno comparso da meno di trenta secondi l'iPhone non lo lascia togliere: ci si riprova una volta, dopo */
   let togliT = 0, lettoTutto = false; const viaAvvisi = dopo => navigator.serviceWorker.getRegistration().then(g => g.getNotifications()).then(a => { a.forEach(x => x.close()); clearTimeout(togliT);
     if (a.length && dopo) togliT = setTimeout(() => { if (lettoTutto && !document.hidden) viaAvvisi(); }, 31000); }).catch(() => {});
-  const VOCI_STATO = ["f", "v", "m", "x", "c", "i", "k", "j", "b"]; /* sempre in quest'ordine: così due conti uguali sono uguali anche se uno l'ha scritto il service worker */
+  const VOCI_STATO = ["f", "v", "m", "x", "c", "i", "k", "j", "b", "w"]; /* sempre in quest'ordine: così due conti uguali sono uguali anche se uno l'ha scritto il service worker */
   function tieniStato(s) { const t = JSON.stringify(s, VOCI_STATO), cambia = t !== scritto; if (cambia) { scritto = t; memoriaCampana().then(c => c.put("campana-stato", new Response(t))).catch(() => { scritto = ""; }); }
     lettoTutto = !s.m.length && !s.j; if (!document.hidden) { if (lettoTutto && (cambia || arrivata)) viaAvvisi(true); arrivata = false; } return cambia; }
   /* l'app è appena tornata davanti e lo spazio di famiglia non si è ancora riletto (GitHub lento, niente rete): numero e avviso li ha messi il service worker, che può sapere di messaggi non ancora
      arrivati qui. Si parte dal suo conto e si toglie quello che intanto si è letto; se non si è letto niente resta tutto com'è */
   async function nelDubbio(n, inv) { const { x } = statoQui(n); try { const r = await (await memoriaCampana()).match("campana-stato"), suo = r ? OGG(await r.json()) : {}; if (STATO.volta === volta) return; const s = Object.assign(statoQui(0, inv), { x });
       s.f = Math.max(s.f, +suo.f || 0); s.m = [...new Set((suo.m || []).concat(s.m))].filter(o => o > s.f && !s.v.includes(o));
-      const j = (Array.isArray(suo.j) ? suo.j : []).filter(k => typeof k === "string" && !s.i.includes(k)).slice(0, 20); if (j.length) s.j = j; /* inviti annunciati ad app chiusa e non ancora arrivati qui */ if (suo.b) s.b = suo.b;
+      const noti = new Set(eventiDi(() => true).map(x => x.id)), j = (Array.isArray(suo.j) ? suo.j : []).filter(k => typeof k === "string" && !noti.has(k)).slice(0, 60); if (j.length) s.j = j; /* inviti annunciati ad app chiusa e non ancora arrivati qui */
+      if (suo.b) s.b = suo.b; if (suo.w) s.w = suo.w;
       if (Array.isArray(suo.c) && !(s.c && s.c[0] >= suo.c[0])) s.c = suo.c; scritto = JSON.stringify(suo, VOCI_STATO); if (tieniStato(s)) badge(s.m.length + x + (inv ? j.length : 0)); } catch (e) { nota(e, "campanello"); } }
-  /* GitHub può rispondere ancora per qualche secondo con la copia di un attimo prima. Se l'ultima busta (da meno di tre minuti) parlava di un messaggio o di un invito che nello spazio non si trova,
-     quel controllo non fa testo: numero e avviso restano com'erano (nelDubbio) e si rilegge dopo 3, 6, 12 e 24 secondi. Passati i tre minuti vale lo spazio: chi ha scritto può averci ripensato */
-  const statoSuo = async () => { let s = {}; try { s = OGG(await alMassimo(1000, (async () => { const r = await (await memoriaCampana()).match("campana-stato"); return r && r.json(); })(), "")); } catch (e) {} return { b: +s.b || 0, m: Array.isArray(s.m) ? s.m : [], j: Array.isArray(s.j) ? s.j : [] }; };
+  /* GitHub può rispondere ancora per qualche secondo con la copia di un attimo prima. Ogni busta dice a che punto era il file di chi l'ha mandata (w): se qui quel file è più vecchio, questo controllo
+     non fa testo. Numero e avviso restano com'erano (nelDubbio) e si rilegge dopo 3, 6, 12 e 24 secondi. Passati tre minuti dall'ultima busta vale comunque quello che c'è nello spazio */
+  const statoSuo = async () => { let s = {}; try { s = OGG(await alMassimo(1000, (async () => { const r = await (await memoriaCampana()).match("campana-stato"); return r && r.json(); })(), "")); } catch (e) {} return { b: +s.b || 0, w: Array.isArray(s.w) ? s.w : [] }; };
   let riletture = 0, rileggiT = 0; const rileggi = () => { clearTimeout(rileggiT); if (riletture < 4) rileggiT = setTimeout(sync, 3000 * 2 ** riletture++); };
-  const copiaVecchia = async () => { if (!campanaAccesa()) return false; const s = await statoSuo(), da = Date.now() - s.b; if (!(da >= 0 && da < 180000)) return false;
-    const f = lettoFin(io()), ore = new Set(messaggi().map(m => Math.floor(m.t))), inviti = new Set(eventiDi(() => true).map(x => x.id)); return s.m.some(t => t > f && !ore.has(t)) || s.j.some(k => !inviti.has(k)); };
+  const copiaVecchia = async () => { if (!campanaAccesa()) return false; const { b, w } = await statoSuo(), da = Date.now() - b, d = tutto(); return da >= 0 && da < 180000 && w.some(v => Array.isArray(v) && (+OGG(d[v[0]]).at || 0) < v[1]); };
   /* si è toccato un avviso da meno di un minuto: chi ha le pagine va dove quella cosa si legge (evento «fm-campana», con dove: "messaggi"; per un invito "oggi", dove si risponde, o "calendario"
      se è spostato o più lontano di quello che Oggi mostra). Non se intanto qui si è già toccato o scritto altro: chi ha preso un'altra strada non va spostato */
   let toccoQui = 0; ["pointerdown", "keydown", "input"].forEach(x => addEventListener(x, e => { if (e.isTrusted) toccoQui = Date.now(); }, { capture: true, passive: true }));
@@ -2155,7 +2155,7 @@
      o senza rete non ha ancora ricevuto Apple tiene solo l'ultima. In LUNGA stanno sessanta ore, una chiamata e dieci inviti: prima quelli appena messi o spostati, poi i più vicini */
   const perBusta = (l, d, suoi) => { const daL = daLeggere(l, d), ch = daL.filter(chiamaDavvero).pop(), primo = suoi.find(i => i[0] === "e") || suoi[0], quando = new Map(invitiPer(d).map(x => [x.id, Math.floor(x.m || x.t) || 0]));
     const i = [...new Set((primo ? [primo] : []).concat(suoi).map(x => x.slice(2)).concat([...quando.keys()]))].filter(k => k.length <= 40).slice(0, 10);
-    return Object.assign({ f: Math.floor(lettoFin(d)), m: daL.slice(-60).map(m => Math.floor(m.t)), n: daL.length, da: nomeCorto(io()) }, ch && { c: [Math.floor(ch.t), nomeCorto(ch.da), chiamataDi(ch)] },
+    return Object.assign({ f: Math.floor(lettoFin(d)), m: daL.slice(-60).map(m => Math.floor(m.t)), n: daL.length, da: nomeCorto(io()), w: [io(), +jget(K("visto"), 0) || 0] }, ch && { c: [Math.floor(ch.t), nomeCorto(ch.da), chiamataDi(ch)] },
       i.length && { i, o: i.map(k => quando.get(k) || 0) }, primo && { e: (primo[0] === "e" ? "n" : "s") + (tipoDi(invitoDi(primo)) === "festa" ? "f" : "c") }); };
   async function suona() { const q = daSuonare(), lista = Object.keys(q); if (!lista.length || STATO.altroTelefono && !STATO.sostituito) return; /* telefono non ancora accettato: quello che scrive non è arrivato a nessuno, e se viene accettato suonerà allora */
     const c = campanello(), att = inAttesa(), ore = new Map(mio.msgs.map(m => [m.id, m.t])), adesso = Date.now();

@@ -33,7 +33,7 @@ async def main():
 
         # 3. la busta: chi chiama, quando e quale frase (una di quelle dell'app). Il telefono di B, ad app chiusa: l'avviso della chiamata
         await C.evaluate("() => FM.sync()"); await C.wait_for_timeout(500); sb, = await suonate(T.Q); t = await C.evaluate("() => Math.floor(FM.messaggi().filter(m => m.ch).pop().t)")
-        atteso(len(sb) == 1 and sb[0].get('c') == [t, 'Carlo', frasi[1]] and sb[0]['da'] == 'Carlo' and sb[0]['n'] == 1 and set(sb[0]) == {'f', 'm', 'n', 'da', 'c'}, f'nella busta la chiamata: {sb}')
+        atteso(len(sb) == 1 and sb[0].get('c') == [t, 'Carlo', frasi[1]] and sb[0]['da'] == 'Carlo' and sb[0]['n'] == 1 and set(sb[0]) == {'f', 'm', 'n', 'da', 'c', 'w'}, f'nella busta la chiamata: {sb}')
         await T.consegna(*sb); atteso(await T.avvisi() == [['🔔 Carlo chiama tutti', frasi[1]]] and await T.numero() == 1, f'avviso della chiamata: {await T.avvisi()} {await T.numero()}')
 
         # 4. Marco risponde subito: la chiamata resta in vista, con il conto dei messaggi. Anche se la busta di chi risponde non sa ancora della chiamata
@@ -62,7 +62,7 @@ async def main():
         await metti_stato(T, vecchio); await T.consegna({'f': ora - 60000, 'm': [ora - 1000], 'n': 1, 'da': 'Marco', 'c': [ora - 1000, 'C' * 80, 'x\n' * 200]}); a = await T.avvisi(); atteso(len(a) == 1 and len(a[0][0]) <= 50 and len(a[0][1]) <= 60 and '\n' not in a[0][1], f'nome e frase troppo lunghi si tagliano: {a}')
 
         # 7. letta la chiamata nell'app, avviso e numero se ne vanno; il messaggio dopo è un messaggio normale
-        await T.dopo(); await T.apri(); await allinea(B); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letti'); await B.wait_for_timeout(400); atteso(await T.avvisi() == [], f'letta, via l\'avviso: {await T.avvisi()}')
+        await T.apri(); await allinea(B); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letti'); await B.wait_for_timeout(400); atteso(await T.avvisi() == [], f'letta, via l\'avviso: {await T.avvisi()}')
         await altrove(B); await T.chiudi(); await suonate(); await manda(R, 'A dopo'); await R.wait_for_timeout(500); sb3, = await suonate(T.Q); atteso(len(sb3) == 1 and 'c' not in sb3[0], f'chiamata letta: non viaggia più: {sb3}')
         await T.consegna(*sb3); atteso(await T.avvisi() == [['Marco ha scritto', '1 messaggio da leggere']], f'un messaggio normale: {await T.avvisi()}')
 

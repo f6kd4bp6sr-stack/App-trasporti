@@ -11,7 +11,7 @@ async def main():
 
         # 1. nella busta, oltre alle ore, c'è il nome di chi ha scritto, come lo vedono gli altri nella chat. Il testo no
         await T.chiudi(); CF['viste'].clear(); await manda(R, 'Stasera pizza da Bice?'); await R.wait_for_timeout(400); sb, sc = await suonate(T.Q, C)
-        atteso(len(sb) == 1 and len(sc) == 1 and sb[0].get('da') == 'Marco' and set(sb[0]) == {'f', 'm', 'n', 'da'}, f'nella busta: ore e nome di chi scrive, nient\'altro: {sb}')
+        atteso(len(sb) == 1 and len(sc) == 1 and sb[0].get('da') == 'Marco' and set(sb[0]) == {'f', 'm', 'n', 'da', 'w'} and sb[0]['w'] == ['r', await R.evaluate("() => FM.mio().at")], f'nella busta: ore e nome di chi scrive, nient\'altro: {sb}')
         corpo = CF['viste'][0]['corpo']; atteso(not re.search(r'pizza|Marco|Bice|Carlo', corpo), 'al servizio non arrivano né il nome né il testo: la busta è chiusa')
         lunghe = {len(x[2]) for x in json.loads(corpo)['b']}; atteso(len(lunghe) == 1, f'le buste sono lunghe uguali: {lunghe}')
 
@@ -30,7 +30,7 @@ async def main():
         atteso(len(await T.avvisi()) == 1, f'sempre un avviso solo: {await T.avvisi()}')
 
         # 5. tutto già letto: la busta arriva lo stesso (l'iPhone vuole il suo avviso) ma non resta niente, nemmeno col nome
-        await T.dopo(); await T.apri(); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letti'); await B.wait_for_timeout(400); await altrove(B); await T.chiudi()
+        await T.apri(); await chat(B); atteso(await finche(B, "() => FM.nonLetti() === 0"), 'letti'); await B.wait_for_timeout(400); await altrove(B); await T.chiudi()
         await T.consegna(*sb2); atteso(await T.avvisi() == [] and await T.numero() == 0, f'già letti: {await T.avvisi()} {await T.numero()}')
 
         # 6. la prova di Regia dice di chi è, se lo sa

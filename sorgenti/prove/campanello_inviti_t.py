@@ -16,7 +16,7 @@ async def main():
         # 1. C mette una cena nel calendario, per tutti: suona a B e a Marco, non a C. Nella busta: chi invita, che è una cena nuova, quale. Non il titolo, non il luogo, non la data
         await T.chiudi(); await M.chiudi(); await suonate(); CF['viste'].clear(); cena = await C.evaluate(NUOVO, [3, '20:00', {'n': 'Polenta dalla nonna', 'd': 'in collina'}]); await C.wait_for_timeout(500)
         sb, sm, sc = await suonate(T.Q, M.Q, C); atteso(len(sb) == 1 and len(sm) == 1 and sc == [], f'suona agli invitati, non a chi invita: {sb} {sm} {sc}')
-        atteso(sb and sb[0].get('e') == 'nc' and sb[0].get('i') == [cena] and sb[0]['da'] == 'Carlo' and sb[0]['n'] == 0 and sb[0]['m'] == [] and set(sb[0]) == {'f', 'm', 'n', 'da', 'e', 'i', 'o'} and len(sb[0]['o']) == 1 and sb[0]['o'][0] == await C.evaluate("k => { const x = FM.eventi().find(x => x.id === k); return Math.floor(x.m || x.t); }", cena), f'nella busta: {sb}')
+        atteso(sb and sb[0].get('e') == 'nc' and sb[0].get('i') == [cena] and sb[0]['da'] == 'Carlo' and sb[0]['n'] == 0 and sb[0]['m'] == [] and set(sb[0]) == {'f', 'm', 'n', 'da', 'e', 'i', 'o', 'w'} and len(sb[0]['o']) == 1 and sb[0]['o'][0] == await C.evaluate("k => { const x = FM.eventi().find(x => x.id === k); return Math.floor(x.m || x.t); }", cena), f'nella busta: {sb}')
         atteso(not any(x in json.dumps(sb) for x in ('Polenta', 'collina', '20:00')), f'niente titolo, luogo o ora: {sb}')
         await T.consegna(*sb); atteso(await T.avvisi() == [['Carlo invita a una cena', 'Apri per rispondere']] and await T.numero() == 1, f'B: avviso e numero: {await T.avvisi()} {await T.numero()}')
         # l'app di Marco: l'avviso arriva; il suo numero conta messaggi e richieste, come prima
@@ -83,7 +83,9 @@ async def main():
         for e in ('zz', 5, ['n', 'c'], {'n': 1}, '', None):
             await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [ora + 5], 'n': 1, 'da': 'Carlo', 'e': e, 'i': ['a1']}); a = await T.avvisi(); atteso(a == [['Carlo ha scritto', '1 messaggio da leggere · 1 invito']] and await T.numero() == 2, f'invito scritto male {e!r}: resta il messaggio, e che c\'è un invito: {a} {await T.numero()}')
         await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [], 'n': 0, 'e': 'nf', 'i': ['a1']}); atteso(await T.avvisi() == [['Invito a una festa', 'Apri per rispondere']], f'senza nome: {await T.avvisi()}')
-        await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'nc', 'i': ['a%d' % k for k in range(90)]}); atteso(await T.numero() <= 20, f'il numero non impazzisce: {await T.numero()}')
+        await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'nc', 'i': ['a%d' % k for k in range(90)]}); atteso(await T.numero() == 10, f'il numero non impazzisce: {await T.numero()}')
+        # più inviti di quanti una busta ne porti: quelli che l'app conosce già non si contano due volte
+        tanti = dict(pulito, i=['b%d' % k for k in range(30)], x=30); await metti_stato(T, tanti); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'nc', 'i': ['a1'] + ['b%d' % k for k in range(20, 29)]}); atteso(await T.numero() == 31, f'trenta inviti che l\'app conosce e uno nuovo: {await T.numero()}')
         # lo stesso invito annunciato due volte conta una volta; uno che l'app conosceva già non si conta di nuovo
         await metti_stato(T, pulito); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'nc', 'i': ['a1']}, {'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'sc', 'i': ['a1']}); atteso(await T.numero() == 1, f'due buste, un invito: {await T.numero()}')
         await metti_stato(T, {**pulito, 'x': 1, 'i': ['a1']}); await T.consegna({'f': ora, 'm': [], 'n': 0, 'da': 'Carlo', 'e': 'sc', 'i': ['a1']}); atteso(await T.numero() == 1, f'già contato dall\'app: {await T.numero()}')
